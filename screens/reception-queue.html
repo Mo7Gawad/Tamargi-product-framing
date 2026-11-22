@@ -58,6 +58,27 @@
     .t-lane-head { flex-wrap: wrap; }
     .t-lane-head .rq-doc { min-width: 0; flex: 1 1 140px; }
     .rq-lane-empty { padding: var(--s-3) var(--s-2); font-size: var(--fs-sm); color: var(--text-3); }
+    .t-qcard > div { min-width: 0; }
+    #rq-lanes.t-lanes { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+    .t-lane .t-qcard { grid-template-columns: auto minmax(0, 1fr); }
+    .t-lane .t-qcard .rq-actions { grid-column: 1 / -1; justify-content: flex-end; }
+    .t-qcard .rq-line .t-chip { white-space: normal; height: auto; min-height: 24px; padding-block: 2px; }
+    .rq-room { display: inline-flex; align-items: center; gap: 4px; }
+    .rq-room .t-icon { width: 13px; height: 13px; color: var(--accent); }
+    .rq-docs { display: flex; gap: var(--s-2); overflow-x: auto; padding-block-end: var(--s-2); margin-block-end: var(--s-3); scrollbar-width: thin; }
+    .rq-docpick { flex: none; height: auto; min-height: 44px; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 12px; border-radius: var(--r-md); text-align: start; }
+    .rq-docpick .rq-docpick-n { font-weight: var(--fw-sb); font-size: var(--fs-sm); white-space: nowrap; }
+    .rq-docpick .t-spec-tag { height: 18px; font-size: 10px; }
+    .rq-docpick .rq-docpick-c { font-size: var(--fs-xs); color: var(--text-3); white-space: nowrap; font-weight: var(--fw-r); }
+    .rq-docpick .rq-docpick-c b { color: var(--waiting-fg); }
+    .rq-docpick[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); }
+    .rq-docpick[aria-pressed="true"] .rq-docpick-n { color: var(--primary); }
+    .rq-single .rq-solo .t-card-head { flex-wrap: wrap; gap: var(--s-2); }
+    .rq-single .rq-solo .rq-doc h2 { font-size: var(--fs-lg); }
+    .rq-single .rq-solo .rq-doc small { display: block; font-size: var(--fs-xs); color: var(--text-3); }
+    .rq-single .rq-solo > .t-lane-body { padding: var(--s-3); }
+    .rq-done > summary .t-icon { transition: transform var(--dur) var(--ease); }
+    .rq-done[open] > summary .t-icon { transform: rotate(90deg); }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -116,8 +137,11 @@
           </section>
 
           <!-- Lanes: one per doctor x room in the branch -->
-          <div data-note="One lane per doctor and room in the selected branch, with the specialty and room on the lane head; under 'All branches' (owner) each lane also shows its branch. Every state is a word + colour + dot: waiting (saffron), called (ink), in room (green), done (slate), left (brick). Charge capture: when the doctor adds a service, the done card stays on top with 'Balance due' until reception collects. One next-step button per row (Collect → Call), everything else in the '…' menu."
-               data-note-ar="دور لكل طبيب وغرفة في الفرع المختار، والتخصص والغرفة على راس الدور؛ في «كل الفروع» (المالك) كل دور مكتوب عليه الفرع. كل حالة كلمة + لون + نقطة. لما الطبيب يضيف خدمة الكارت المنتهي يفضل فوق بعلامة «مطلوب تحصيل». زرار واحد للخطوة الجاية والباقي في «…».">
+          <div data-note="One queue per doctor: each doctor has his own room and his own ticket numbers (MS-3 = the 3rd patient for Dr. Mona today). The room shows as a small label under the doctor. Every state is a word + colour: waiting, called, in room, done, left. A single-doctor clinic sees one plain queue with no lanes."
+               data-note-ar="دور لكل دكتور: كل دكتور ليه أوضته وأرقامه (MS-3 = تالت مريض لد. منى النهارده). الأوضة مكتوبة صغيرة تحت اسم الدكتور. كل حالة كلمة + لون: منتظر، اتنادى، في الكشف، خلص، مشي. العيادة اللي فيها دكتور واحد بتشوف دور واحد بسيط من غير أعمدة.">
+            <div class="rq-docs" id="rq-docs" role="group" aria-label="Doctors" data-en-aria-label="Doctors"
+                 data-note="Doctor filter: one chip per doctor working today with his waiting, in-room and done counts. Tap a doctor to see only his queue; the busiest doctor is visible at a glance even with ten doctors."
+                 data-note-ar="فلتر الدكاترة: زرار لكل دكتور شغال النهارده عليه عدد المنتظرين واللي جوه واللي خلصوا. دوس على دكتور تشوف دوره بس؛ وتعرف مين عليه زحمة من نظرة حتى لو عندك ١٠ دكاترة."></div>
             <div class="t-lanes" id="rq-lanes"></div>
           </div>
         </div>
@@ -274,93 +298,177 @@
   function fee(a) { return isFree(a) ? 0 : D.price(a.service, a.doctor, a.branch); }
   function unpaid(a) { return !!LIVE[a.status] && !isFree(a) && (a.unpaid != null ? a.unpaid : a.source === "walkin"); }
   function owed(a) { var i = a.status === "done" && invOf(a); return i ? Math.max(0, i.total - i.paid) : 0; }
-  function nextNo(branch) { var m = 0; D.appointments.forEach(function (a) { if (a.org === C.org && a.branch === branch && a.date === D.today && a.queueNo > m) m = a.queueNo; }); return m + 1; }
+  function nextNo(doctor, branch) { var m = 0; D.appointments.forEach(function (a) { if (a.org === C.org && a.doctor === doctor && a.branch === branch && a.date === D.today && a.queueNo > m) m = a.queueNo; }); return m + 1; }
   function mins(a) { return Math.max(1, Math.round((D.now - (a.at != null ? a.at : a.from)) * 60)); }
 
-  /* lanes: one per branch x doctor x room that has appointments today; letter per branch */
+  /* ---- lanes: one per doctor per branch (each doctor has his own room and his own queue) ---- */
+  var NS = "http://www.w3.org/2000/svg", filterDoc = null;
+  function el(tag, cls, kids, attrs) {
+    var e = document.createElement(tag); if (cls) e.className = cls;
+    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    (kids == null ? [] : [].concat(kids)).forEach(function (k) { if (k != null && k !== false && k !== "") e.appendChild(typeof k === "object" ? k : document.createTextNode(String(k))); });
+    return e;
+  }
+  function ic(name, sm) { var s = document.createElementNS(NS, "svg"), u = document.createElementNS(NS, "use"); s.setAttribute("class", "t-icon" + (sm ? " sm" : "") + (name === "chevron" ? " flip" : "")); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", "#i-" + name); s.appendChild(u); return s; }
+  function chip(cls, text) { return el("span", "t-chip " + cls, text); }
+  function spTagEl(sp) { var s = D.specialties[sp]; return s ? el("span", "t-spec-tag " + s.cls, t(s)) : null; }
+  function brTagEl(id) { var b = D.branch(id); return b ? el("span", "t-branch-tag", [ic("pin"), tx(b.shortAr, b.shortEn)]) : null; }
+  function ageLabel(p) { var a = D.ageOf(p); return a ? t(a.label) : n(p.age); }
+  function shiftNow(doctor, branch) {
+    var sh = D.shiftsOn(doctor, D.today, [branch]);
+    return sh.filter(function (s) { return s.to > D.now; })[0] || sh[sh.length - 1] || null;
+  }
   function buildLanes(apps) {
     var map = {}, list = [];
-    apps.forEach(function (a) {
-      var k = a.branch + "|" + a.doctor + "|" + a.room;
-      if (!map[k]) { var sh = shiftOf(a); map[k] = { key: k, branch: a.branch, doctor: a.doctor, room: a.room, sh: sh, sp: sh ? sh.sp : D.doctor(a.doctor).sp[0], first: a.from, items: [] }; list.push(map[k]); }
-      map[k].items.push(a);
+    function lane(doctor, branch, first) {
+      var k = branch + "|" + doctor;
+      if (!map[k]) {
+        var sh = shiftNow(doctor, branch), r = D.roomOf(doctor, branch);
+        map[k] = { key: k, branch: branch, doctor: doctor, room: r ? r.id : null, sh: sh, sp: sh ? sh.sp : D.doctor(doctor).sp[0], first: first, items: [], gone: [] };
+        list.push(map[k]);
+      }
+      return map[k];
+    }
+    apps.forEach(function (a) { lane(a.doctor, a.branch, a.from).items.push(a); });
+    /* doctors with hours today but nobody booked yet still get their (empty) queue */
+    D.scopeBranches(C).forEach(function (bid) {
+      D.doctorsOf(C.org).forEach(function (d) { var sh = D.shiftsOn(d.id, D.today, [bid]); if (sh.length) lane(d.id, bid, sh[0].from); });
     });
-    var letters = {};
-    list.sort(function (x, y) { return x.branch < y.branch ? -1 : x.branch > y.branch ? 1 : x.first - y.first; });
-    list.forEach(function (l) { letters[l.branch] = (letters[l.branch] || 0); l.letter = "ABCDEFGH"[letters[l.branch]++]; });
-    /* lanes still working come first; a finished shift goes last */
-    list.sort(function (x, y) { var ax = x.items.some(function (a) { return LIVE[a.status] || owed(a); }) ? 0 : 1, ay = y.items.some(function (a) { return LIVE[a.status] || owed(a); }) ? 0 : 1; return ax - ay; });
+    /* cancelled today: shown under the doctor's queue, never in the line */
+    D.appointmentsOn(C).filter(function (a) { return a.status === "cancelled"; }).forEach(function (a) { lane(a.doctor, a.branch, a.from).gone.push(a); });
+    function working(l) { return l.items.some(function (a) { return LIVE[a.status] || owed(a) || a.status === "booked" || a.status === "confirmed"; }) ? 0 : 1; }
+    list.sort(function (x, y) { return working(x) - working(y) || (x.branch < y.branch ? -1 : x.branch > y.branch ? 1 : x.first - y.first); });
     return list;
   }
-  var laneByKey = {};
-  function ticket(a) { var l = laneByKey[a.branch + "|" + a.doctor + "|" + a.room]; return (l ? l.letter : "A") + "-" + (a.queueNo < 10 ? "0" : "") + a.queueNo; }
+  function counts(l) {
+    var c = { wait: 0, room: 0, done: 0, miss: 0 };
+    l.items.forEach(function (a) {
+      if (a.status === "waiting" || a.status === "arrived" || a.status === "called") c.wait++;
+      else if (a.status === "inroom") c.room++;
+      else if (a.status === "done") c.done++;
+      else if (a.status === "noshow" || a.status === "left") c.miss++;
+    });
+    c.miss += l.gone.length;
+    return c;
+  }
+  function ticket(a) { return D.ticket(a); }
 
   /* ---- queue card ---- */
   var ORD = { done: 0, inroom: 1, called: 2, arrived: 3, waiting: 3, left: 4 };
   function card(a, next) {
-    var p = D.patient(a.patient), s = D.service(a.service), f = fee(a), i = invOf(a), due = owed(a), st, pay = "", act;
-    var age = p.child ? ' <span class="t-faint t-small">· ' + n(p.age) + " " + tx(p.age === 1 ? "سنة" : "سنين", "yrs") + "</span>" : "";
-    if (a.status === "inroom") st = '<span class="t-chip inroom">' + tx("في الكشف · " + n(mins(a)) + " د", "In room · " + mins(a) + " min") + "</span>";
-    else if (a.status === "called") st = '<span class="t-chip called">' + tx("اتنادى · " + n(1) + " د", "Called · 1 min") + "</span>";
-    else if (a.status === "waiting" || a.status === "arrived") st = '<span class="t-chip waiting">' + tx("منتظر · " + n(mins(a)) + " د", "Waiting · " + mins(a) + " min") + "</span>";
-    else if (a.status === "done") st = '<span class="t-chip done">' + tx("خلص " + hr(a.from + a.dur / 60), "Done " + hr(a.from + a.dur / 60)) + "</span>";
-    else if (a.status === "noshow") st = '<span class="t-chip noshow">' + tx("مجاش", "No-show") + "</span>";
-    else st = '<span class="t-chip left">' + tx("مشي قبل الكشف", "Left before visit") + "</span>";
+    var p = D.patient(a.patient), s = D.service(a.service), f = fee(a), i = invOf(a), due = owed(a), st, pay = [], act;
+    if (a.status === "inroom") st = chip("inroom", tx("في الكشف · " + n(mins(a)) + " د", "In room · " + mins(a) + " min"));
+    else if (a.status === "called") st = chip("called", tx("اتنادى · " + n(1) + " د", "Called · 1 min"));
+    else if (a.status === "waiting" || a.status === "arrived") st = chip("waiting", tx("منتظر · " + n(mins(a)) + " د", "Waiting · " + mins(a) + " min"));
+    else if (a.status === "done") st = chip("done", tx("خلص " + hr(a.from + a.dur / 60), "Done " + hr(a.from + a.dur / 60)));
+    else if (a.status === "noshow") st = chip("noshow", tx("مجاش · حجز " + hr(a.from), "No-show · booked " + hr(a.from)));
+    else if (a.status === "cancelled") st = chip("cancelled", tx("اتلغى · كان " + hr(a.from), "Cancelled · was " + hr(a.from)));
+    else st = chip("left", tx("مشي قبل الكشف", "Left before visit"));
     if (a.status === "done" && i) {
       var add = i.lines.length > 1 ? " · " + t(i.lines[i.lines.length - 1]) : "";
-      pay = due ? '<span class="t-chip debt plain">' + tx("مطلوب " + F.money(due) + add, "Balance due " + F.money(due) + add) + "</span>"
-                : i.total === 0 ? '<span class="t-chip free">' + tx("متابعة مجانية", "Free follow-up") + "</span>" : '<span class="t-chip paid plain">' + tx("مدفوع " + F.money(i.paid), "Paid " + F.money(i.paid)) + "</span>";
+      pay.push(due ? chip("debt plain", tx("مطلوب " + F.money(due) + add, "Balance due " + F.money(due) + add))
+        : i.total === 0 ? chip("free", tx("متابعة مجانية", "Free follow-up")) : chip("paid plain", tx("مدفوع " + F.money(i.paid), "Paid " + F.money(i.paid))));
     } else if (LIVE[a.status]) {
-      if (isFree(a)) pay = '<span class="t-chip free">' + tx("متابعة مجانية · حتى " + dShort(p.followupUntil), "Free follow-up · until " + dShort(p.followupUntil)) + "</span>";
-      else if (unpaid(a)) pay = '<span class="t-chip unpaid plain">' + tx((a.source === "walkin" ? "بدون حجز · " : "") + t(s) + " " + F.money(f) + " · لم يدفع", (a.source === "walkin" ? "Walk-in · " : "") + t(s) + " " + F.money(f) + " · unpaid") + "</span>";
-      else pay = '<span class="t-chip paid plain">' + tx((a.status === "waiting" ? "حجز " + hr(a.from) + " · " : "") + "مدفوع " + F.money(f), (a.status === "waiting" ? "Booked " + hr(a.from) + " · " : "") + "Paid " + F.money(f)) + "</span>";
+      if (isFree(a)) pay.push(chip("free", tx("متابعة مجانية · حتى " + dShort(p.followupUntil), "Free follow-up · until " + dShort(p.followupUntil))));
+      else if (unpaid(a)) pay.push(chip("unpaid plain", tx((a.source === "walkin" ? "بدون حجز · " : "") + t(s) + " " + F.money(f) + " · لم يدفع", (a.source === "walkin" ? "Walk-in · " : "") + t(s) + " " + F.money(f) + " · unpaid")));
+      else pay.push(chip("paid plain", tx((a.status === "waiting" ? "حجز " + hr(a.from) + " · " : "") + "مدفوع " + F.money(f), (a.status === "waiting" ? "Booked " + hr(a.from) + " · " : "") + "Paid " + F.money(f))));
     }
-    if (p.debt && LIVE[a.status]) pay += '<span class="t-chip debt plain">' + tx("عليه " + F.money(p.debt) + " من قبل", "Owes " + F.money(p.debt) + " from before") + "</span>";
-    var file = "patient-file.html?p=" + p.id;
-    if (due) act = '<a class="t-btn sm primary" href="cashier-checkout.html"><svg class="t-icon sm"><use href="#i-cash"/></svg>' + tx("تحصيل " + F.money(due), "Collect " + F.money(due)) + "</a>";
-    else if (unpaid(a)) act = '<a class="t-btn sm" href="cashier-checkout.html"><svg class="t-icon sm"><use href="#i-cash"/></svg>' + tx("تحصيل " + F.money(f), "Collect " + F.money(f)) + "</a>";
-    else if (a.status === "waiting" || a.status === "arrived") act = '<button class="t-btn sm soft" type="button" data-call="' + a.id + '"><svg class="t-icon sm"><use href="#i-call"/></svg>' + tx("نادِ", "Call") + "</button>";
-    else if (a.status === "called") act = '<button class="t-btn sm" type="button" data-toast="تم النداء تاني على ' + ticket(a) + '" data-toast-en="Called ' + ticket(a) + ' again">' + tx("نادِ تاني", "Call again") + "</button>";
-    else if (a.status === "left") act = '<button class="t-btn sm ghost" type="button" data-back="' + a.id + '">' + tx("رجّعه للدور", "Back to queue") + "</button>";
-    else act = '<a class="t-btn sm ghost" href="' + file + '">' + tx("فتح الملف", "Open file") + "</a>";
-    var more = LIVE[a.status] || due ? '<div class="rq-more"><button class="t-btn sm icon ghost" type="button" data-more aria-label="' + tx("إجراءات أكتر", "More actions") + '" title="' + tx("إجراءات أكتر", "More actions") + '"><svg class="t-icon sm"><use href="#i-more"/></svg></button></div>' : "";
-    var tk = a.status === "done" ? "done" : a.status === "left" || a.status === "noshow" ? "" : a.status === "arrived" ? "waiting" : a.status;
-    return '<article class="t-qcard' + (due ? " is-owed" : "") + (next ? " is-next" : "") + '" data-q="' + ticket(a) + '" data-a="' + a.id + '">' +
-      '<span class="t-ticket ' + tk + '"><b>' + (a.queueNo ? ticket(a) : "—") + "</b></span>" +
-      '<div><div class="t-qname">' + t(p) + age + '</div><div class="rq-line">' + st + pay + "</div></div>" +
-      '<div class="rq-actions">' + act + more + "</div></article>";
+    if (p.debt && LIVE[a.status]) pay.push(chip("debt plain", tx("عليه " + F.money(p.debt) + " من قبل", "Owes " + F.money(p.debt) + " from before")));
+    var file = "patient-file.html?p=" + encodeURIComponent(p.id);
+    var payHref = "cashier-checkout.html?appt=" + encodeURIComponent(a.id);
+    if (due) act = el("a", "t-btn sm primary", [ic("cash", true), tx("تحصيل " + F.money(due), "Collect " + F.money(due))], { href: payHref });
+    else if (unpaid(a)) act = el("a", "t-btn sm", [ic("cash", true), tx("تحصيل " + F.money(f), "Collect " + F.money(f))], { href: payHref });
+    else if (a.status === "waiting" || a.status === "arrived") act = el("button", "t-btn sm soft", [ic("call", true), tx("نادِ", "Call")], { type: "button", "data-call": a.id });
+    else if (a.status === "called") act = el("button", "t-btn sm", tx("نادِ تاني", "Call again"), { type: "button", "data-recall": a.id });
+    else if (a.status === "left") act = el("button", "t-btn sm ghost", tx("رجّعه للدور", "Back to queue"), { type: "button", "data-back": a.id });
+    else if (a.status === "noshow" || a.status === "cancelled") act = el("a", "t-btn sm ghost", tx("احجز تاني", "Rebook"), { href: "appointment-book.html?p=" + encodeURIComponent(p.id) });
+    else act = el("a", "t-btn sm ghost", tx("فتح الملف", "Open file"), { href: file });
+    var more = LIVE[a.status] || due ? el("div", "rq-more", el("button", "t-btn sm icon ghost", ic("more", true), { type: "button", "data-more": "", "aria-label": tx("إجراءات أكتر", "More actions"), title: tx("إجراءات أكتر", "More actions") })) : null;
+    var tk = a.status === "done" ? "done" : a.status === "arrived" ? "waiting" : LIVE[a.status] ? a.status : "";
+    var age = p.child || p.age < 16 ? el("span", "t-faint t-small", " · " + ageLabel(p)) : null;
+    return el("article", "t-qcard" + (due ? " is-owed" : "") + (next ? " is-next" : ""), [
+      el("span", "t-ticket " + tk, el("b", null, a.queueNo ? ticket(a) : "—")),
+      el("div", null, [el("div", "t-qname", [t(p), age]), el("div", "rq-line", [st].concat(pay))]),
+      el("div", "rq-actions", [act, more])
+    ], { "data-q": a.queueNo ? ticket(a) : "", "data-a": a.id });
   }
 
-  function lane(l) {
-    var d = D.doctor(l.doctor), room = D.room(l.room);
+  function lane(l, solo) {
+    var d = D.doctor(l.doctor), room = l.room ? D.room(l.room) : null, c = counts(l);
     var active = l.items.filter(function (a) { return (LIVE[a.status] || a.status === "left" || owed(a)) && a.queueNo; })
       .sort(function (x, y) { var ox = owed(x) ? -1 : ORD[x.status], oy = owed(y) ? -1 : ORD[y.status]; return ox - oy || x.queueNo - y.queueNo; });
-    var past = l.items.filter(function (a) { return (a.status === "done" && !owed(a)) || a.status === "noshow"; });
+    var past = l.items.filter(function (a) { return (a.status === "done" && !owed(a)) || a.status === "noshow"; }).concat(l.gone);
     var firstWait = active.filter(function (a) { return (a.status === "waiting" || a.status === "arrived") && !unpaid(a); })[0];
-    var body = active.map(function (a) { return card(a, a === firstWait); }).join("");
-    var ended = l.sh && l.sh.to <= D.now;
-    if (!body) body = '<p class="rq-lane-empty">' + (ended ? tx("الوردية خلصت " + hr(l.sh.to) + " · مفيش حد منتظر", "Shift ended " + hr(l.sh.to) + " · no one waiting") : tx("مفيش حد منتظر للطبيب ده", "No one waiting for this doctor")) + "</p>";
-    var nLeft = past.filter(function (a) { return a.status === "noshow"; }).length;
-    var det = past.length ? '<details class="rq-done"><summary>' + tx("عرض المنتهي (" + n(past.length - nLeft) + ")" + (nLeft ? " واللي مجاش (" + n(nLeft) + ")" : ""), "Show done (" + (past.length - nLeft) + ")" + (nLeft ? " and no-show (" + nLeft + ")" : "")) + '</summary><div class="t-lane-body">' +
-      past.map(function (a) { return card(a); }).join("") + "</div></details>" : "";
-    return '<section class="t-lane" data-lane="' + l.key + '" aria-label="' + docShort(l.doctor) + '">' +
-      '<div class="t-lane-head"><span class="t-avatar sm">' + (L() ? d.en.replace(/^Dr\.\s*/, "").split(" ").map(function (w) { return w[0]; }).slice(0, 2).join("") : d.ini) + "</span>" +
-      '<h3 class="rq-doc">' + docShort(l.doctor) + "<small>" + t(room) + (l.sh ? " · " + F.range(l.sh.from, l.sh.to, C.lang) : "") + '</small><span class="rq-lane-tags">' + spTag(l.sp) + (C.all ? brTag(l.branch) : "") + "</span></h3>" +
-      '<div class="t-actions"><button class="t-btn sm" type="button" data-callnext="' + l.key + '"><svg class="t-icon sm"><use href="#i-call"/></svg>' + tx("نادِ على التالي", "Call next") + "</button></div></div>" +
-      '<div class="t-lane-body">' + body + "</div>" + det + "</section>";
+    var later = l.items.filter(function (a) { return (a.status === "booked" || a.status === "confirmed"); }).length;
+    var body = el("div", "t-lane-body", active.map(function (a) { return card(a, a === firstWait); }));
+    if (!active.length) {
+      var ended = l.sh && l.sh.to <= D.now, notYet = l.sh && l.sh.from > D.now;
+      body.appendChild(el("p", "rq-lane-empty", ended ? tx("الوردية خلصت " + hr(l.sh.to) + " · مفيش حد منتظر", "Shift ended " + hr(l.sh.to) + " · no one waiting")
+        : notYet ? tx("بيبدأ " + hr(l.sh.from) + (later ? " · " + n(later) + " حجز جاي" : ""), "Starts " + hr(l.sh.from) + (later ? " · " + later + " booked" : ""))
+        : tx("مفيش حد منتظر للدكتور ده", "No one waiting for this doctor")));
+    }
+    var nNo = past.filter(function (a) { return a.status === "noshow"; }).length, nCx = l.gone.length, nDone = past.length - nNo - nCx;
+    var parts = [];
+    if (nDone) parts.push(tx("خلص " + n(nDone), "Done " + nDone));
+    if (nNo) parts.push(tx("مجاش " + n(nNo), "No-show " + nNo));
+    if (nCx) parts.push(tx("اتلغى " + n(nCx), "Cancelled " + nCx));
+    var det = past.length ? el("details", "rq-done", [el("summary", null, [ic("chevron", true), " ", parts.join(" · ")]), el("div", "t-lane-body", past.map(function (a) { return card(a); }))]) : null;
+    var callBtn = el("button", "t-btn sm", [ic("call", true), tx("نادِ على التالي", "Call next")], { type: "button", "data-callnext": l.key });
+    var roomLine = el("small", null, [room ? el("span", "rq-room", [ic("door", true), t(room)]) : null, l.sh ? " · " + F.range(l.sh.from, l.sh.to, C.lang) : null]);
+    if (solo) {
+      return el("section", "t-card flush rq-solo", [
+        el("div", "t-card-head", [el("div", "rq-doc", [el("h2", null, tx("دور ", "Queue · ") + tx(d.shortAr, d.shortEn)), roomLine]),
+          el("div", "t-actions", [el("span", "t-small t-muted", tx(n(c.wait) + " منتظر · " + n(c.room) + " جوه · " + n(c.done) + " خلص", c.wait + " waiting · " + c.room + " in · " + c.done + " done")), callBtn])]),
+        body, det], { "data-lane": l.key, "aria-label": tx("دور ", "Queue of ") + docShort(l.doctor) });
+    }
+    return el("section", "t-lane", [
+      el("div", "t-lane-head", [el("span", "t-avatar sm", L() ? d.en.replace(/^(Dr\.|Prof\.)\s*/, "").split(" ").map(function (w) { return w[0]; }).slice(0, 2).join("") : d.ini, { "aria-hidden": "true" }),
+        el("h3", "rq-doc", [docShort(l.doctor), roomLine, el("span", "rq-lane-tags", [spTagEl(l.sp), C.all ? brTagEl(l.branch) : null])]),
+        el("div", "t-actions", callBtn)]),
+      body, det], { "data-lane": l.key, "aria-label": docShort(l.doctor) });
   }
 
+  /* doctor filter: one chip per doctor with his live counts */
+  function renderDocFilter() {
+    var host = $("rq-docs"); host.textContent = "";
+    host.hidden = lanes.length < 2;
+    if (lanes.length < 2) { filterDoc = null; return; }
+    if (filterDoc && !lanes.some(function (l) { return l.key === filterDoc; })) filterDoc = null;
+    var tot = { wait: 0, room: 0, done: 0 };
+    lanes.forEach(function (l) { var c = counts(l); tot.wait += c.wait; tot.room += c.room; tot.done += c.done; });
+    function pick(key, label, c, extra) {
+      return el("button", "t-pick rq-docpick", [el("span", "rq-docpick-n", label), extra,
+        el("span", "rq-docpick-c", [el("b", null, n(c.wait)), tx(" منتظر · ", " waiting · "), n(c.room), tx(" جوه · ", " in · "), n(c.done), tx(" خلص", " done")])],
+        { type: "button", "aria-pressed": String(filterDoc === key), "data-docfilter": key || "" });
+    }
+    host.appendChild(pick(null, tx("كل الدكاترة (" + n(lanes.length) + ")", "All doctors (" + lanes.length + ")"), tot));
+    lanes.forEach(function (l) { host.appendChild(pick(l.key, docShort(l.doctor) + (C.all ? " · " + tx(D.branch(l.branch).shortAr, D.branch(l.branch).shortEn) : ""), counts(l), spTagEl(l.sp))); });
+  }
+  function renderLanes() {
+    var host = $("rq-lanes"); host.textContent = "";
+    renderDocFilter();
+    if (!lanes.length) { host.appendChild(el("p", "t-muted", tx("مفيش دكاترة شغالين النهارده في الفرع ده.", "No doctors working today in this branch."))); return; }
+    var solo = lanes.length === 1;
+    host.className = solo ? "rq-single" : "t-lanes";
+    lanes.filter(function (l) { return !filterDoc || l.key === filterDoc; }).forEach(function (l) { host.appendChild(lane(l, solo)); });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-docfilter]"); if (!b) return;
+    filterDoc = b.getAttribute("data-docfilter") || null; renderLanes();
+    var f = document.querySelector('[data-docfilter="' + (filterDoc || "") + '"]'); if (f) f.focus();
+  });
+
   /* ---- main render ---- */
-  var lanes = [];
+  var lanes = [], laneByKey = {};
   function render() {
     T.scopeNotice({ needBranch: true, key: "queue" });
     var apps = D.queue(C), b = C.branchRec, o = C.orgRec;
-    lanes = buildLanes(apps);   /* booked-only doctors (later shift) get a lane too */
+    lanes = buildLanes(apps);   /* every doctor working today gets his own queue */
     laneByKey = {}; lanes.forEach(function (l) { laneByKey[l.key] = l; });
     var docs = {}; lanes.forEach(function (l) { docs[l.doctor] = 1; });
     var nDocs = Object.keys(docs).length;
     var hrs = b ? " · " + tx("الفرع شغال ", "open ") + F.range(b.hours.from, b.hours.to, C.lang) : "";
-    $("rq-sub").innerHTML = t(D.days[DAY]) + " " + dShort(D.today) + " · " + (C.all ? tx("كل الفروع (" + n(D.branchesOf(C.org).length) + ")", "All branches (" + D.branchesOf(C.org).length + ")") : t(b)) + hrs + " · " + tx(n(nDocs) + " دكاترة شغالين النهارده", nDocs + " doctors working today");
+    $("rq-sub").innerHTML = t(D.days[DAY]) + " " + dShort(D.today) + " · " + (C.all ? tx("كل الفروع (" + n(D.branchesOf(C.org).length) + ")", "All branches (" + D.branchesOf(C.org).length + ")") : t(b)) + hrs + " · " + (nDocs === 1 ? tx("دكتور واحد شغال النهارده", "1 doctor working today") : tx(n(nDocs) + " دكاترة شغالين النهارده", nDocs + " doctors working today"));
 
     /* counters */
     var w = 0, r = 0, dn = 0, owe = [];
@@ -382,13 +490,13 @@
       var p = D.patient(a.patient), s = D.service(a.service), f = fee(a);
       var what = isFree(a) ? tx("متابعة مجانية", "free follow-up") : t(s) + " · " + F.money(f) + " " + t(D.currency);
       var extra = p.debt ? tx(" · عليه " + F.money(p.debt), " · owes " + F.money(p.debt)) : a.source === "online" ? tx(" · حجز أونلاين", " · booked online") : a.source === "whatsapp" ? tx(" · من واتساب", " · via WhatsApp") : "";
-      return '<div class="rq-book"><div class="t-row tight between"><span class="rq-time">' + F.hour(a.from, "en").toUpperCase() + '</span><span class="t-chip ' + a.status + '">' + t(D.apptStatus[a.status]) + "</span></div>" +
+      return '<div class="rq-book"><div class="t-row tight between"><span class="rq-time">' + F.hour(a.from, C.lang) + '</span><span class="t-chip ' + a.status + '">' + t(D.apptStatus[a.status]) + "</span></div>" +
         "<div><b>" + t(p) + '</b><span class="rq-meta" style="display:block">' + docShort(a.doctor) + " · " + t(D.room(a.room)) + " · " + what + extra + "</span>" + (C.all ? '<span class="rq-lane-tags">' + brTag(a.branch) + "</span>" : "") + "</div>" +
         '<button class="t-btn sm soft" type="button" data-checkin="' + a.id + '"><svg class="t-icon sm"><use href="#i-check"/></svg>' + tx("تسجيل حضور", "Check in") + "</button></div>";
     }).join("") : '<p class="t-small t-muted mb-0">' + tx("مفيش حجوزات جاية النهارده.", "No more bookings today.") + "</p>";
 
     /* lanes */
-    $("rq-lanes").innerHTML = lanes.length ? lanes.map(lane).join("") : '<p class="t-muted">' + tx("مفيش أطباء شغالين النهارده في الفرع ده.", "No doctors working today in this branch.") + "</p>";
+    renderLanes();
 
     /* waiting to pay */
     $("rq-owe-n").textContent = n(owe.length);
@@ -435,7 +543,7 @@
     var h = '<li class="t-faint" style="cursor:default;font-size:12px">' + (q ? tx("نتايج البحث", "Matches") : tx("آخر المرضى", "Recent patients")) + "</li>";
     results.forEach(function (p, i) {
       h += '<li role="option" data-i="' + i + '"' + (i === active ? ' class="is-active"' : "") + '><span class="t-avatar sm">' + t(p).split(" ").slice(0, 2).map(function (w) { return w[0]; }).join(" ") + '</span><span class="t-grow"><span class="rq-sugg-name">' + t(p) +
-        '</span><small><span class="t-ltr">' + p.phone + "</span> · " + tx("ملف", "File") + ' <span class="t-ltr">' + p.fileNo + "</span> · " + n(p.age) + " " + tx("سنة", "yrs") + (multi() ? " · " + tx("اتسجل في ", "registered in ") + tx(D.branch(p.regBranch).shortAr, D.branch(p.regBranch).shortEn) : "") + "</small></span>" + pills(p) + "</li>";
+        '</span><small><span class="t-ltr">' + p.phone + "</span> · " + tx("ملف", "File") + ' <span class="t-ltr">' + p.fileNo + "</span> · " + ageLabel(p) + (multi() ? " · " + tx("اتسجل في ", "registered in ") + tx(D.branch(p.regBranch).shortAr, D.branch(p.regBranch).shortEn) : "") + "</small></span>" + pills(p) + "</li>";
     });
     h += '<li class="t-menu-sep"></li><li data-new><svg class="t-icon sm"><use href="#i-plus"/></svg><span>' + tx("تسجيل مريض جديد", "Register new patient") + (omni.value ? " «" + omni.value.replace(/</g, "&lt;") + "»" : "") + '</span><span class="t-kbd">F4</span></li>';
     sugg.innerHTML = h; sugg.hidden = false; omni.setAttribute("aria-expanded", "true");
@@ -470,7 +578,7 @@
     $("rq-d-av").textContent = p.ar.split(" ").slice(0, 2).map(function (w) { return w[0]; }).join(" ");
     $("rq-d-name").textContent = t(p);
     $("rq-d-file").href = "patient-file.html?p=" + p.id;
-    $("rq-d-facts").innerHTML = "<span><b>" + n(p.age) + "</b> " + tx("سنة · " + (p.sex === "F" ? "أنثى" : "ذكر"), "yrs · " + p.sex) + "</span><span>" + tx("ملف", "File") + ' <b class="t-ltr">' + p.fileNo + '</b></span><span class="t-ltr">' + p.phone + "</span>" +
+    $("rq-d-facts").innerHTML = "<span><b>" + ageLabel(p) + "</b> · " + tx(p.sex === "F" ? "أنثى" : "ذكر", p.sex === "F" ? "F" : "M") + "</span><span>" + tx("ملف", "File") + ' <b class="t-ltr">' + p.fileNo + '</b></span><span class="t-ltr">' + p.phone + "</span>" +
       (multi() ? "<span>" + tx("ملف واحد للمنشأة · اتسجل في ", "One org-wide file · registered in ") + tx(D.branch(p.regBranch).shortAr, D.branch(p.regBranch).shortEn) + "</span>" : "");
     var pl = "";
     if (p.allergies.length) pl += '<span class="t-allergy"><svg class="t-icon sm"><use href="#i-alert"/></svg>' + tx("حساسية: ", "Allergy: ") + p.allergies.map(t).join(tx("، ", ", ")) + "</span>";
@@ -480,7 +588,7 @@
     $("rq-d-pills").innerHTML = pl;
     $("rq-d-doc-l").textContent = tx("الطبيب — ", "Doctor — ") + t(C.branchRec);
     $("rq-d-doc").innerHTML = openLanes().map(function (x) {
-      return '<button type="button" aria-pressed="' + (x === l) + '" data-doc="' + x.key + '">' + docShort(x.doctor) + " · " + t(D.specialties[x.sp]) + " · " + t(D.room(x.room)) + "</button>";
+      return '<button type="button" aria-pressed="' + (x === l) + '" data-doc="' + x.key + '">' + docShort(x.doctor) + " · " + t(D.specialties[x.sp]) + "</button>";
     }).join("");
     $("rq-d-type").innerHTML = v.fu ? '<span class="t-chip free">' + tx("متابعة مجانية", "Free follow-up") + "</span>" : '<span class="t-chip info">' + tx("كشف جديد", "New consult") + "</span>";
     var over = !v.fu && v.fee !== v.base;
@@ -488,7 +596,7 @@
       ? tx("جوه مدة المتابعة المجانية لحد " + dShort(p.followupUntil) + " (" + n(o.followupDays) + " يوم في " + o.ar + ").", "Inside the free follow-up window until " + dShort(p.followupUntil) + " (" + o.followupDays + " days at " + o.en + ").")
       : tx("السعر من خدمة «" + v.svc.ar + "»" + (over ? " — سعر " + D.doctor(l.doctor).shortAr + " في " + C.branchRec.shortAr : "") + ".", "Fee from the '" + v.svc.en + "' service" + (over ? " — " + D.doctor(l.doctor).shortEn + "'s price in " + C.branchRec.shortEn : "") + ".");
     $("rq-d-fee").innerHTML = F.money(v.fee) + cur();
-    var ahead = l.items.filter(function (a) { return a.status === "waiting" || a.status === "arrived" || a.status === "called"; }).length, nx = l.letter + "-" + (nextNo(l.branch) < 10 ? "0" : "") + nextNo(l.branch);
+    var ahead = l.items.filter(function (a) { return a.status === "waiting" || a.status === "arrived" || a.status === "called"; }).length, nx = ticket({ doctor: l.doctor, room: l.room, queueNo: nextNo(l.doctor, l.branch) });
     $("rq-d-ticket").innerHTML = tx("هياخد رقم ", "Ticket ") + '<b class="t-ltr">' + nx + "</b>" + tx(" — قبله " + n(ahead) + " منتظرين (حوالي " + n(ahead * v.svc.minutes) + " دقيقة) · " + t(D.room(l.room)), " — " + ahead + " waiting ahead (about " + ahead * v.svc.minutes + " min) · " + t(D.room(l.room)));
   }
   function openDrawer(p) {
@@ -497,14 +605,14 @@
     if (!ls.length) { T.toast(tx("مفيش طبيب شغال دلوقتي في الفرع ده", "No doctor working now in this branch")); return; }
     curP = p || D.scoped("patients", C)[0];
     var mine = D.appointmentsOn(C).filter(function (a) { return a.patient === curP.id; })[0];
-    curLane = (mine && ls.filter(function (x) { return x.doctor === mine.doctor && x.room === mine.room; })[0]) ||
+    curLane = (mine && ls.filter(function (x) { return x.doctor === mine.doctor; })[0]) ||
       (curP.child && ls.filter(function (x) { return x.sp === "peds"; })[0]) ||
       (!curP.child && ls.filter(function (x) { return x.sp !== "peds" && (x.sp !== "gyn" || curP.sex === "F"); })[0]) || ls[0];
     closeSugg(); omni.blur(); paintDrawer(); drawer.hidden = false; $("rq-d-save").focus();
   }
   $("rq-d-doc").addEventListener("click", function (e) { var b = e.target.closest("[data-doc]"); if (b) { curLane = laneByKey[b.getAttribute("data-doc")]; paintDrawer(); } });
   $("rq-d-save").addEventListener("click", function () {
-    var l = curLane, v = visitFor(curP, l), no = nextNo(l.branch);
+    var l = curLane, v = visitFor(curP, l), no = nextNo(l.doctor, l.branch);
     var a = { id: "x-" + Date.now(), org: C.org, branch: l.branch, room: l.room, doctor: l.doctor, patient: curP.id, date: D.today, from: D.now, at: D.now, dur: v.svc.minutes, service: v.svc.id, status: "waiting", source: "walkin", queueNo: no, unpaid: !v.fu };
     D.appointments.push(a); drawer.hidden = true; omni.value = ""; render();
     T.toast(tx("اتضاف للدور — " + ticket(a), "Added to queue — " + ticket(a)));
@@ -518,7 +626,7 @@
     var b, a;
     if ((b = e.target.closest("[data-checkin]"))) {
       a = D.appointments.filter(function (x) { return x.id === b.getAttribute("data-checkin"); })[0];
-      a.status = "waiting"; a.at = D.now; a.queueNo = nextNo(a.branch); render();
+      a.status = "waiting"; a.at = D.now; a.queueNo = nextNo(a.doctor, a.branch); render();
       T.toast(tx("اتسجل الحضور — " + ticket(a) + " · الزيارة والفاتورة اتربطوا بالحجز", "Checked in — " + ticket(a) + " · visit and bill linked to the booking")); return;
     }
     if ((b = e.target.closest("[data-call]"))) {
@@ -530,9 +638,13 @@
       var first = document.querySelector('[data-lane="' + b.getAttribute("data-callnext") + '"] > .t-lane-body [data-call]');
       if (first) first.click(); else T.toast(tx("مفيش حد منتظر للطبيب ده", "No one waiting for this doctor")); return;
     }
+    if ((b = e.target.closest("[data-recall]"))) {
+      a = D.appointments.filter(function (x) { return x.id === b.getAttribute("data-recall"); })[0];
+      T.toast(tx("تم النداء تاني على " + ticket(a), "Called " + ticket(a) + " again")); return;
+    }
     if ((b = e.target.closest("[data-back]"))) {
       a = D.appointments.filter(function (x) { return x.id === b.getAttribute("data-back"); })[0];
-      a.status = "waiting"; a.at = D.now; a.queueNo = nextNo(a.branch); render();
+      a.status = "waiting"; a.at = D.now; a.queueNo = nextNo(a.doctor, a.branch); render();
       T.toast(tx("رجع للدور كآخر واحد", "Back in the queue, last in line")); return;
     }
     if ((b = e.target.closest("[data-more]"))) {

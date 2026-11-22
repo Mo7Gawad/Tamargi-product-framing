@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Tamargi — the doctor's assistant">تمرجي — مساعد الدكتور</title>
+  <meta name="description" content="تمرجي: الحجز والدور وملف المريض والروشتة والخزنة لعيادات مصر، بالعربي.">
+  <link rel="stylesheet" href="../assets/tamargi.css">
+  <style>
+    /* page-specific CSS: tokens only */
+    .sh-hero-copy h1 { font-size: clamp(30px, 5.2vw, 50px); letter-spacing: -.01em; }
+    .sh-hero-copy .lead { font-size: var(--fs-lg); color: var(--text-2); max-width: 46ch; margin: 0; }
+    .sh-mark { width: 56px; height: 56px; margin-block-end: var(--s-4); }
+    .sh-mark img { width: 100%; height: 100%; }
+    .sh-assure { list-style: none; padding: 0; margin: var(--s-4) 0 0; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); color: var(--text-2); font-size: var(--fs-sm); }
+    .sh-assure li { display: inline-flex; align-items: center; gap: 6px; }
+    .sh-assure .t-icon { width: 16px; height: 16px; color: var(--success-fg); }
+
+    /* hero product window: today's queue + one child's weight trend (from the demo data) */
+    .sh-window { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--e-2); overflow: hidden; }
+    .sh-win-head { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-3) var(--s-4); border-block-end: 1px solid var(--line); background: var(--surface-sunk); font-size: var(--fs-sm); }
+    .sh-win-head b { font-weight: var(--fw-sb); }
+    .sh-win-head .t-chip { margin-inline-start: auto; }
+    .sh-queue { list-style: none; margin: 0; padding: var(--s-2) 0; }
+    .sh-queue li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; padding: var(--s-2) var(--s-4); }
+    .sh-queue li + li { border-block-start: 1px solid var(--line); }
+    .sh-queue .t-ticket { min-width: 64px; white-space: nowrap; }
+    .sh-queue .t-ticket b { font-size: var(--fs-md); }
+    .sh-queue .nm { font-weight: var(--fw-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sh-queue .ag { display: block; font-size: var(--fs-xs); color: var(--text-3); }
+    .sh-trend { border-block-start: 1px solid var(--line); padding: var(--s-3) var(--s-4) var(--s-4); }
+    .sh-trend-head { display: flex; align-items: baseline; gap: var(--s-2); font-size: var(--fs-sm); }
+    .sh-trend-head b { margin-inline-start: auto; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+    .sh-trend svg { display: block; width: 100%; height: 72px; margin-block-start: var(--s-2); }
+    .sh-trend .t-hint { display: block; margin-block-start: 4px; }
+
+    /* how it works: a real sequence */
+    .sh-flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-4); counter-reset: f; }
+    .sh-flow li { counter-increment: f; position: relative; padding-block-start: var(--s-10); }
+    .sh-flow li::before { content: counter(f); position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--text-on-primary); font: var(--fw-b) var(--fs-sm)/1 var(--font-en); }
+    .sh-flow li::after { content: ""; position: absolute; inset-block-start: 16px; inset-inline-start: 44px; inset-inline-end: 0; border-block-start: 2px dashed var(--line-strong); }
+    .sh-flow li:last-child::after { display: none; }
+    .sh-flow h3 { font-size: var(--fs-md); margin-block-end: var(--s-1); }
+    .sh-flow p { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
+    .sh-flow .who { display: inline-block; margin-block-end: var(--s-2); font-size: var(--fs-xs); color: var(--accent); font-weight: var(--fw-sb); }
+    @media (max-width: 860px) { .sh-flow { grid-template-columns: 1fr 1fr; } .sh-flow li::after { display: none; } }
+    @media (max-width: 480px) { .sh-flow { grid-template-columns: 1fr; } }
+
+    /* who it is for */
+    .sh-for { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); }
+    .sh-for article { padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); display: flex; flex-direction: column; gap: var(--s-2); }
+    .sh-for .ico { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); }
+    .sh-for h3 { font-size: var(--fs-lg); }
+    .sh-for p { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
+    .sh-for .fit { margin-block-start: auto; padding-block-start: var(--s-3); font-size: var(--fs-sm); font-weight: var(--fw-sb); color: var(--text); }
+    @media (max-width: 860px) { .sh-for { grid-template-columns: 1fr; } }
+
+    /* feature mini-visuals */
+    .sh-viz { margin-block-start: var(--s-4); padding: var(--s-3); border-radius: var(--r-sm); background: var(--surface-sunk); border: 1px solid var(--line); font-size: var(--fs-xs); color: var(--text-2); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 52px; }
+    .sh-viz svg.spark { width: 100%; height: 40px; display: block; }
+    .sh-viz .line { display: flex; width: 100%; justify-content: space-between; gap: var(--s-2); }
+    .sh-viz .line b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .sh-viz .rx { font-family: var(--font-letterhead); font-size: var(--fs-md); color: var(--text); }
+    .sh-bubble { padding: 6px 10px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); color: var(--text); max-width: 100%; }
+
+    /* specialty strip */
+    .sh-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-block-end: var(--s-4); }
+    .sh-chips button { height: 36px; padding-inline: var(--s-4); border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+    .sh-chips button:hover { border-color: var(--primary); }
+    .sh-chips button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--text-on-primary); font-weight: var(--fw-sb); }
+    .sh-sp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: var(--s-5); padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+    .sh-sp h3 { font-size: var(--fs-lg); margin-block-end: var(--s-2); }
+    .sh-sp h4 { font-size: var(--fs-sm); color: var(--text-2); font-weight: var(--fw-m); margin-block-end: var(--s-2); }
+    .sh-sp ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+    .sh-sp .vit { display: flex; flex-wrap: wrap; gap: 6px; }
+    .sh-sp .vit span { padding: 4px 10px; border-radius: var(--r-pill); background: var(--surface-sunk); border: 1px solid var(--line); font-size: var(--fs-xs); }
+    .sh-sp .vit span.em { background: var(--accent-soft); border-color: var(--accent); color: var(--text); font-weight: var(--fw-sb); }
+    .sh-tool { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--s-2); align-items: start; padding: var(--s-2) 0; border-block-end: 1px solid var(--line); }
+    .sh-tool:last-child { border-block-end: 0; }
+    .sh-tool .t-icon { color: var(--accent); margin-block-start: 2px; }
+    .sh-tool b { font-size: var(--fs-sm); display: block; }
+    .sh-tool small { color: var(--text-3); font-size: var(--fs-xs); }
+    .sh-aid { margin-block-start: var(--s-3); font-size: var(--fs-xs); color: var(--text-2); display: flex; gap: 6px; align-items: center; }
+    @media (max-width: 760px) { .sh-sp { grid-template-columns: 1fr; padding: var(--s-4); } }
+
+    /* pricing */
+    .sh-pricing { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--s-5); align-items: start; }
+    .sh-period { margin-block-end: var(--s-2); }
+    .sh-save { font-size: var(--fs-sm); color: var(--success-fg); font-weight: var(--fw-sb); min-height: 1.4em; }
+    .sh-eff { font-size: var(--fs-sm); color: var(--text-2); }
+    .sh-centers { padding: var(--s-6); border: 1px dashed var(--line-strong); border-radius: var(--r-lg); background: var(--bg); display: flex; flex-direction: column; gap: var(--s-3); }
+    .sh-centers h3 { font-size: var(--fs-xl); }
+    .sh-centers p { margin: 0; color: var(--text-2); }
+    .sh-methods { display: flex; flex-wrap: wrap; gap: 6px; }
+    .sh-methods span { padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--r-xs); background: var(--surface); font-size: var(--fs-xs); color: var(--text-2); }
+    @media (max-width: 860px) { .sh-pricing { grid-template-columns: 1fr; } }
+
+    .sh-band { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4); justify-content: space-between; padding: var(--s-8) max(var(--s-4), calc((100% - 1200px) / 2)); background: var(--primary); color: var(--text-on-primary); }
+    .sh-band h2 { color: inherit; font-size: var(--fs-2xl); }
+    .sh-band p { margin: var(--s-1) 0 0; opacity: .85; }
+    .sh-band .t-btn { background: var(--surface); color: var(--primary); border-color: var(--surface); }
+    .sh-band .t-btn.ghost { background: transparent; color: var(--text-on-primary); border-color: currentColor; }
+    @media (prefers-reduced-motion: no-preference) {
+      .sh-window { animation: sh-in 520ms var(--ease) both; }
+      @keyframes sh-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    }
+  </style>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body data-screen="site-home" data-shell="public">
+<main id="screen">
+
+  <!-- HERO -->
+  <section class="t-hero" aria-labelledby="sh-h1">
+    <div class="sh-hero-copy">
+      <div class="sh-mark" aria-hidden="true">
+        <img class="t-brand-img on-light" src="../assets/brand/symbol.svg" alt="">
+        <img class="t-brand-img on-dark" src="../assets/brand/symbol-dark.svg" alt="">
+      </div>
+      <h1 id="sh-h1" data-en="Tamargi, the doctor's assistant in your clinic">تمرجي، مساعد الدكتور في عيادتك</h1>
+      <p class="lead" data-en="Bookings, the queue, patient files, prescriptions and the cash drawer in one place, in Arabic, built for Egyptian clinics.">الحجز والدور وملف المريض والروشتة والخزنة في مكان واحد، بالعربي، ومعمول لعيادات مصر.</p>
+      <div class="t-actions">
+        <a class="t-btn primary lg" href="signup.html"
+           data-note="One clear start: the 30-day trial needs no card. The button opens the sign-up form."
+           data-note-ar="بداية واحدة واضحة: تجربة ٣٠ يوم من غير كارت. الزرار بيفتح فورم التسجيل."><span data-en="Start a free 30-day trial">ابدأ تجربة ٣٠ يوم مجانًا</span></a>
+        <a class="t-btn lg" href="#how" data-en="See how it works">شوف إزاي بيشتغل</a>
+      </div>
+      <ul class="sh-assure">
+        <li><svg class="t-icon"><use href="#i-check"/></svg><span data-en="No card needed">من غير كارت</span></li>
+        <li><svg class="t-icon"><use href="#i-check"/></svg><span data-en="Cancel any time">تلغي في أي وقت</span></li>
+        <li><svg class="t-icon"><use href="#i-check"/></svg><span data-en="Your patients' data stays yours">بيانات مرضاك ملكك ومحمية</span></li>
+      </ul>
+    </div>
+    <div class="sh-window" role="img" id="sh-window"
+         data-note="A live look at the product: one doctor's queue for today and a child's weight across visits, drawn from the same sample clinic used in the app."
+         data-note-ar="لمحة من البرنامج نفسه: دور دكتورة النهارده ووزن طفل على كذا زيارة، من نفس بيانات العيادة التجريبية اللي في البرنامج.">
+      <div class="sh-win-head" id="sh-win-head"></div>
+      <ol class="sh-queue" id="sh-queue"></ol>
+      <div class="sh-trend" id="sh-trend"></div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="t-section alt" id="how" aria-labelledby="sh-how-h">
+    <h2 id="sh-how-h" data-en="One visit, start to finish">زيارة واحدة من الأول للآخر</h2>
+    <p class="t-sub" data-en="Everyone in the clinic works on the same patient file, so nothing is written twice.">كل اللي في العيادة شغالين على نفس ملف المريض، فمفيش حاجة بتتكتب مرتين.</p>
+    <ol class="sh-flow">
+      <li><span class="who" data-en="Reception">الاستقبال</span><h3 data-en="The patient arrives">المريض يوصل</h3><p data-en="Search by mobile, take the fee and give a ticket in the doctor's queue.">تدوّر بالموبايل، تحصّل الكشف وتديله رقم في دور الدكتور.</p></li>
+      <li><span class="who" data-en="Nurse">التمريض</span><h3 data-en="Vitals before the room">العلامات الحيوية قبل الدخول</h3><p data-en="The form changes with the specialty: weight and head size for children, blood pressure and fundal height in pregnancy.">الفورم بيتغير حسب التخصص: وزن ومحيط راس للأطفال، ضغط وارتفاع رحم للحوامل.</p></li>
+      <li><span class="who" data-en="Doctor">الدكتور</span><h3 data-en="Visit and prescription">الكشف والروشتة</h3><p data-en="History, charts and the specialty tools on one page, then a printed prescription on your letterhead.">التاريخ المرضي والرسومات وأدوات التخصص في صفحة واحدة، وبعدين روشتة مطبوعة على ورقتك.</p></li>
+      <li><span class="who" data-en="Cashier">الخزنة</span><h3 data-en="Close the day">قفل اليوم</h3><p data-en="Receipts, debts and the day's cash count match to the pound.">الإيصالات والمديونيات وجرد الخزنة مظبوطين بالجنيه.</p></li>
+    </ol>
+  </section>
+
+  <!-- WHO IT IS FOR -->
+  <section class="t-section" aria-labelledby="sh-for-h">
+    <h2 id="sh-for-h" data-en="Made for the way you work">على مقاس عيادتك</h2>
+    <p class="t-sub" data-en="Start small and grow: the same account goes from one doctor to several branches.">ابدأ صغير وكبّر: نفس الحساب يكبر معاك من دكتور واحد لكذا فرع.</p>
+    <div class="sh-for">
+      <article>
+        <span class="ico"><svg class="t-icon"><use href="#i-user"/></svg></span>
+        <h3 data-en="A one-doctor clinic">عيادة لدكتور واحد</h3>
+        <p data-en="The clinic page shows your profile, qualifications and hours. One room, one queue, set up in ten minutes.">صفحة العيادة بتعرض بياناتك ومؤهلاتك ومواعيدك. أوضة واحدة ودور واحد، وتتجهز في عشر دقايق.</p>
+        <span class="fit" data-en="Tamargi Basic, 1 doctor">تمرجي الأساسية، دكتور واحد</span>
+      </article>
+      <article>
+        <span class="ico"><svg class="t-icon"><use href="#i-users"/></svg></span>
+        <h3 data-en="A clinic with several doctors">عيادة فيها كذا دكتور</h3>
+        <p data-en="Each doctor has his own room, queue, prices and specialty tools. Reception sees all queues at once.">كل دكتور ليه أوضته ودوره وأسعاره وأدوات تخصصه. والاستقبال شايف كل الأدوار مرة واحدة.</p>
+        <span class="fit" data-en="Tamargi Basic, up to 3 doctors">تمرجي الأساسية، لحد ٣ دكاترة</span>
+      </article>
+      <article>
+        <span class="ico"><svg class="t-icon"><use href="#i-building"/></svg></span>
+        <h3 data-en="A medical center with branches">مركز طبي بفروع</h3>
+        <p data-en="One patient file across branches, a separate cash drawer and invoice series per branch, and an owner view of all branches.">ملف مريض واحد في كل الفروع، وخزنة وسلسلة فواتير لكل فرع، وشاشة للمالك بكل الفروع.</p>
+        <span class="fit" data-en="Centers plan: we call you">باقة المراكز: هنكلمك</span>
+      </article>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="t-section alt" id="features" aria-labelledby="sh-feat-h">
+    <h2 id="sh-feat-h" data-en="What Tamargi does for the clinic">تمرجي بيعمل إيه للعيادة</h2>
+    <p class="t-sub" data-en="The tools an assistant would handle, done on the screen.">الحاجات اللي التمرجي الشاطر بيعملها، بقت على الشاشة.</p>
+    <div class="t-feature-grid" id="sh-features"
+         data-note="Each feature card carries a small preview of the real screen, so a doctor sees what he gets before signing up."
+         data-note-ar="كل ميزة معاها لمحة صغيرة من الشاشة الحقيقية، عشان الدكتور يشوف هياخد إيه قبل ما يسجل."></div>
+  </section>
+
+  <!-- SPECIALTIES -->
+  <section class="t-section" id="specialties" aria-labelledby="sh-sp-h">
+    <h2 id="sh-sp-h" data-en="Different for every specialty">مختلف لكل تخصص</h2>
+    <p class="t-sub" data-en="Pick your specialty when you sign up and the matching vitals and calculators are added for you.">اختار تخصصك وانت بتسجل، والعلامات الحيوية والحاسبات المناسبة بتتضاف لوحدها.</p>
+    <div class="sh-chips" role="group" id="sh-chips" aria-label="التخصصات" data-en-aria-label="Specialties"
+         data-note="Specialty chips: each one previews the vitals that specialty records first and the calculators added to the doctor's pages, with their sources."
+         data-note-ar="أزرار التخصصات: كل واحد بيعرض العلامات الحيوية اللي التخصص بيبدأ بيها والحاسبات اللي بتتضاف لصفحات الدكتور، ومعاها مصادرها."></div>
+    <div class="sh-sp" id="sh-sp" aria-live="polite"></div>
+  </section>
+
+  <!-- PRICING -->
+  <section class="t-section alt" id="pricing" aria-labelledby="sh-price-h">
+    <h2 id="sh-price-h" data-en="One clear price">سعر واحد واضح</h2>
+    <p class="t-sub" data-en="Prices include VAT. No commission on patients and no ads on your prescriptions.">الأسعار شاملة الضريبة. من غير عمولة على المرضى ومن غير إعلانات على الروشتة.</p>
+    <div class="sh-pricing">
+      <div class="t-price-card is-featured" id="sh-price"
+           data-note="The plan card reads the launch price list: the period switch updates the total, the monthly equivalent and the saving."
+           data-note-ar="كارت الباقة بيقرا قايمة الأسعار: تغيير المدة بيحدّث الإجمالي والمقابل الشهري والتوفير."></div>
+      <div class="sh-centers">
+        <span class="t-chip plain info" data-en="4 doctors or more">٤ دكاترة أو أكتر</span>
+        <h3 data-en="Centers plan">باقة المراكز</h3>
+        <p data-en="A medical center, a polyclinic or more than one branch? We call you within one working day with a price for your size. The free trial still starts today.">مركز طبي أو بولي كلينك أو أكتر من فرع؟ هنكلمك خلال يوم عمل بسعر على قد حجمك. والتجربة المجانية تبدأ النهارده عادي.</p>
+        <div class="t-row tight">
+          <a class="t-btn primary" href="signup.html" data-en="Start the trial">ابدأ التجربة</a>
+          <button class="t-btn" type="button" data-open="#sh-lead" data-en="Ask for a visit">اطلب زيارة مندوب</button>
+        </div>
+        <hr>
+        <h4 class="t-small" data-en="Ways to pay">طرق الدفع</h4>
+        <div class="sh-methods">
+          <span>Visa</span><span>Mastercard</span><span data-en="Meeza">ميزة</span>
+          <span data-en="Vodafone Cash and other wallets">فودافون كاش وباقي المحافظ</span>
+          <span data-en="InstaPay">إنستاباي</span><span data-en="Aman / Masary kiosks">أمان / مصاري</span>
+          <span data-en="Cash to our representative">كاش للمندوب</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="t-section" id="faq" aria-labelledby="sh-faq-h">
+    <h2 id="sh-faq-h" data-en="Common questions">أسئلة متكررة</h2>
+    <div class="t-faq">
+      <details open>
+        <summary data-en="Who owns my patients' data, and where is it kept?">مين صاحب بيانات المرضى، ومتخزنة فين؟</summary>
+        <p data-en="The clinic owns its data and Tamargi processes it on your behalf, under the Egyptian Personal Data Protection Law. You can export everything as Excel and PDF at any time, free, even after you stop.">العيادة هي صاحبة البيانات وتمرجي بيعالجها نيابة عنها، حسب قانون حماية البيانات الشخصية المصري. تقدر تصدّر كل حاجة Excel وPDF في أي وقت ببلاش، حتى بعد ما توقف.</p>
+      </details>
+      <details>
+        <summary data-en="How do I pay?">بدفع إزاي؟</summary>
+        <p data-en="By card (Visa, Mastercard, Meeza), mobile wallet, InstaPay transfer, cash at an Aman or Masary kiosk, or cash to our representative. Online payments go through Paymob. Only cards can renew automatically, and only if you choose that.">بالكارت (فيزا، ماستركارد، ميزة)، أو محفظة الموبايل، أو تحويل إنستاباي، أو كاش من منفذ أمان أو مصاري، أو كاش للمندوب. الدفع أونلاين عن طريق Paymob. الكارت بس هو اللي ممكن يتجدد لوحده، ولو انت اخترت كده.</p>
+      </details>
+      <details>
+        <summary data-en="What happens during the free trial?">إيه اللي بيحصل في التجربة المجانية؟</summary>
+        <p data-en="You get the full product for 30 days with no card. On day 25 we remind you and the representative can visit. If you don't subscribe, the account turns read-only: nothing is deleted.">بتاخد البرنامج كامل ٣٠ يوم من غير كارت. يوم ٢٥ بنفكّرك والمندوب ممكن يعدّي عليك. لو مااشتركتش، الحساب بيبقى للقراية بس ومفيش حاجة بتتمسح.</p>
+      </details>
+      <details>
+        <summary data-en="Can I cancel?">أقدر ألغي؟</summary>
+        <p data-en="Yes, any time from the subscription page. The plan runs to the end of the period you paid for. If you paid and never used the account, we refund you within 14 days of the first payment. Kiosk payments are refunded by bank transfer.">أيوه، في أي وقت من صفحة الاشتراك. الباقة بتكمل لآخر المدة اللي دفعتها. ولو دفعت وماستخدمتش الحساب خالص، بنرجعلك فلوسك خلال ١٤ يوم من أول دفعة. مدفوعات المنافذ بترجع بتحويل بنكي.</p>
+      </details>
+      <details>
+        <summary data-en="What if the internet goes down?">لو النت فصل؟</summary>
+        <p data-en="The queue and the visit keep working on the device and sync when the connection is back.">الدور والكشف بيفضلوا شغالين على الجهاز، وبيتزامنوا أول ما النت يرجع.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="sh-band" aria-labelledby="sh-band-h">
+    <div>
+      <h2 id="sh-band-h" data-en="Set your clinic up today">جهّز عيادتك النهارده</h2>
+      <p data-en="30 days free, then from 299 EGP a month.">٣٠ يوم ببلاش، وبعدها من ٢٩٩ ج.م في الشهر.</p>
+    </div>
+    <div class="t-row tight">
+      <a class="t-btn lg" href="signup.html" data-en="Create an account">أنشئ حساب</a>
+      <button class="t-btn lg ghost" type="button" data-open="#sh-lead" data-en="Ask for a visit">اطلب زيارة مندوب</button>
+    </div>
+  </section>
+</main>
+
+<!-- Lead form: representative visit -->
+<div class="t-scrim" id="sh-lead" hidden>
+  <div class="t-modal" role="dialog" aria-modal="true" aria-labelledby="sh-lead-h">
+    <div class="t-modal-head">
+      <h2 id="sh-lead-h" data-en="Ask for a representative visit">اطلب زيارة مندوب</h2>
+      <button class="t-btn icon ghost" type="button" data-close aria-label="إغلاق" data-en-aria-label="Close" title="إغلاق" data-en-title="Close"><svg class="t-icon"><use href="#i-close"/></svg></button>
+    </div>
+    <form id="sh-lead-form" novalidate>
+      <div class="t-modal-body t-stack" id="sh-lead-body">
+        <div class="t-field">
+          <label class="t-label" for="sh-l-name"><span data-en="Your name">اسمك</span><span class="req">*</span></label>
+          <input id="sh-l-name" class="t-input" autocomplete="name" aria-describedby="sh-l-name-e">
+          <span class="t-error" id="sh-l-name-e"></span>
+        </div>
+        <div class="t-field">
+          <label class="t-label" for="sh-l-mob"><span data-en="Mobile">الموبايل</span><span class="req">*</span></label>
+          <input id="sh-l-mob" class="t-input ltr" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" aria-describedby="sh-l-mob-e">
+          <span class="t-error" id="sh-l-mob-e"></span>
+        </div>
+        <div class="t-field">
+          <label class="t-label" for="sh-l-gov"><span data-en="Governorate">المحافظة</span><span class="req">*</span></label>
+          <select id="sh-l-gov" class="t-select" aria-describedby="sh-l-gov-e"></select>
+          <span class="t-error" id="sh-l-gov-e"></span>
+        </div>
+      </div>
+      <div class="t-modal-body" id="sh-lead-done" hidden>
+        <div class="t-alert success" role="status"><svg class="t-icon"><use href="#i-check"/></svg><span data-en="Got it. The representative will call you within one working day.">تمام. المندوب هيكلمك خلال يوم عمل.</span></div>
+      </div>
+      <div class="t-modal-foot">
+        <button class="t-btn" type="button" data-close data-en="Close">إغلاق</button>
+        <button class="t-btn primary" type="submit" id="sh-l-send" data-en="Send">ابعت</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="../assets/demo-data.js"></script>
+<script src="../assets/clinical/growth-lms.js"></script>
+<script src="../assets/calculators.js"></script>
+<script src="../assets/signup.js"></script>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = Tamargi.data, S = window.TamargiSignup, CALC = window.TamargiCalc || { catalog: {} };
+  var h = S.h, fill = S.fill, icon = S.icon;
+  var $ = function (s) { return document.querySelector(s); };
+  function en() { return Tamargi.lang() === "en"; }
+  function tx(a, e) { return en() ? e : a; }
+  function t(r) { return r ? (en() ? r.en : r.ar) : ""; }
+  function num(x) { return D.fmt.num(x, en() ? "en" : "ar"); }
+  function egp(x) { return S.money(x) + " " + tx("ج.م", "EGP"); }
+
+  var STATUS = { inroom: ["في الكشف", "In room"], called: ["نودي عليه", "Called"], waiting: ["منتظر", "Waiting"], done: ["خلص", "Done"] };
+  var period = "monthly", spSel = "peds";
+
+  /* simple line through the values, scaled to the box */
+  function spark(values, w, hgt, stroke) {
+    var NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + w + " " + hgt); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
+    var lo = Math.min.apply(null, values), hi = Math.max.apply(null, values), pad = 6;
+    var pts = values.map(function (v, i) {
+      var x = values.length > 1 ? pad + i * (w - 2 * pad) / (values.length - 1) : w / 2;
+      var y = hgt - pad - (hi === lo ? .5 : (v - lo) / (hi - lo)) * (hgt - 2 * pad);
+      return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+    });
+    var area = document.createElementNS(NS, "path");
+    area.setAttribute("d", "M" + pts[0][0] + "," + (hgt - 2) + " L" + pts.map(function (p) { return p.join(","); }).join(" L") + " L" + pts[pts.length - 1][0] + "," + (hgt - 2) + " Z");
+    area.setAttribute("fill", "var(--chart-band)"); svg.appendChild(area);
+    var line = document.createElementNS(NS, "polyline");
+    line.setAttribute("points", pts.map(function (p) { return p.join(","); }).join(" "));
+    line.setAttribute("fill", "none"); line.setAttribute("stroke", stroke || "var(--chart-1)"); line.setAttribute("stroke-width", "2.5");
+    line.setAttribute("stroke-linejoin", "round"); line.setAttribute("stroke-linecap", "round"); line.setAttribute("vector-effect", "non-scaling-stroke");
+    svg.appendChild(line);
+    pts.forEach(function (p, i) {
+      if (i !== pts.length - 1) return;
+      var c = document.createElementNS(NS, "circle"); c.setAttribute("cx", p[0]); c.setAttribute("cy", p[1]); c.setAttribute("r", "4");
+      c.setAttribute("fill", "var(--chart-2)"); svg.appendChild(c);
+    });
+    return svg;
+  }
+
+  function renderHero() {
+    var doc = D.doctor("m-mona"), q = D.queueOf("m-mona", "msh");
+    var order = ["inroom", "called", "waiting", "done"];
+    var rows = q.filter(function (a) { return STATUS[a.status]; })
+      .sort(function (a, b) { return order.indexOf(a.status) - order.indexOf(b.status) || a.from - b.from; }).slice(0, 4);
+    var waiting = q.filter(function (a) { return a.status === "waiting" || a.status === "called"; }).length;
+    fill($("#sh-win-head"), [icon("queue", "sm"), h("b", { text: tx("دور ", "Queue · ") + (doc ? t({ ar: doc.shortAr || doc.ar, en: doc.shortEn || doc.en }) : "") }), h("span", { "class": "t-muted", text: tx("النهارده", "today") }),
+      h("span", { "class": "t-chip waiting", text: tx(num(waiting) + " مستنيين", waiting + " waiting") })]);
+    fill($("#sh-queue"), rows.map(function (a) {
+      var p = D.patient(a.patient), age = D.ageOf(p), st = STATUS[a.status];
+      return h("li", null, [
+        h("span", { "class": "t-ticket " + a.status }, h("b", { text: D.ticket(a) })),
+        h("span", { "class": "nm" }, [t(p), h("span", { "class": "ag", text: age ? t(age.label) : "" })]),
+        h("span", { "class": "t-chip " + a.status, text: en() ? st[1] : st[0] })
+      ]);
+    }));
+    var kid = D.patient("m-p3"), series = D.vitalSeries(kid, "weight").filter(function (s) { return typeof s.value === "number"; });
+    var tr = $("#sh-trend");
+    if (series.length >= 3) {
+      var vals = series.map(function (s) { return s.value; }), last = vals[vals.length - 1];
+      fill(tr, [
+        h("div", { "class": "sh-trend-head" }, [h("span", { text: tx("وزن ", "Weight · ") + t(kid).split(" ")[0] }), h("span", { "class": "t-muted t-small", text: tx(D.fmt.count(series.length, "visit", "ar"), series.length + " visits") }),
+          h("b", { "class": "t-ltr", text: last + " kg" })]),
+        spark(vals, 320, 72),
+        h("span", { "class": "t-hint", text: tx("من " + num(vals[0]).replace(".", "٫") + " لـ " + num(last).replace(".", "٫") + " كجم، على منحنى النمو بتاع منظمة الصحة العالمية", "From " + vals[0] + " to " + last + " kg, plotted on the WHO growth curve") })
+      ]);
+    } else fill(tr, null);
+    $("#sh-window").setAttribute("aria-label", tx("لمحة من البرنامج: دور اليوم ووزن طفل على كذا زيارة", "Product preview: today's queue and a child's weight across visits"));
+  }
+
+  function renderFeatures() {
+    var kidW = D.vitalSeries("m-p3", "weight").map(function (s) { return s.value; }).filter(function (v) { return typeof v === "number"; });
+    var bp = D.vitalSeries("n-p19", "bp").map(function (s) { return s.value && s.value[0]; }).filter(Boolean);
+    var F = [
+      { i: "queue", t: ["دور لكل دكتور", "A queue per doctor"], p: ["حجز وكشف مستعجل في نفس الدور، ورقم لكل مريض باسم الدكتور، وشاشة للاستقبال بكل الأدوار.", "Bookings and walk-ins in one queue, a ticket per patient with the doctor's code, and a reception view of every queue."],
+        v: function () { return ["inroom", "called", "waiting"].map(function (s, i) { return h("span", { "class": "t-ticket " + s }, h("b", { text: "MS-" + (5 + i) })); }); } },
+      { i: "chart", t: ["رسومات العلامات الحيوية", "Vitals charts"], p: ["الضغط والوزن والسكر على كل الزيارات، والرسم بيتغير على حسب عدد الزيارات: أرقام، ولا مقارنة قبل وبعد، ولا منحنى.", "Blood pressure, weight and sugar across visits. The view adapts to the number of visits: numbers, a before/after, or a trend."],
+        v: function () { return bp.length > 2 ? spark(bp, 240, 40, "var(--chart-2)") : null; }, cls: "spark" },
+      { i: "baby", t: ["أدوات التخصص", "Specialty tools"], p: ["منحنيات نمو منظمة الصحة العالمية للأطفال، وحاسبة الحمل وميعاد الولادة، ومؤشر كتلة الجسم ووظائف الكلى، ومصدر كل حاسبة ظاهر.", "WHO growth charts, pregnancy dating and due date, BMI and kidney function, each with its source shown."],
+        v: function () { return kidW.length > 2 ? spark(kidW, 240, 40) : null; } },
+      { i: "rx", t: ["روشتة على ورقتك", "Prescriptions on your letterhead"], p: ["أدوية مفضلة وروشتات جاهزة لكل تخصص، وطباعة على ترويسة العيادة.", "Favourite drugs and ready sets per specialty, printed on your clinic letterhead."],
+        v: function () { return [h("span", { "class": "rx", text: "℞" }), h("span", { text: tx("أموكسيسيلين ٢٥٠ مجم شراب، ٥ مل كل ٨ ساعات، ٧ أيام", "Amoxicillin 250 mg syrup, 5 ml every 8 h, 7 days") })]; } },
+      { i: "cash", t: ["الخزنة والمديونيات", "Cash drawer and debts"], p: ["إيصال لكل جنيه، ومديونية المريض ظاهرة قبل التحصيل، وقفل يومي للخزنة.", "A receipt for every pound, patient debt shown before you bill, and a daily cash close."],
+        v: function () { return h("span", { "class": "line" }, [h("span", { text: tx("كشف أطفال", "Paediatric visit") }), h("b", { text: egp(350) })]); } },
+      { i: "chat", t: ["واتساب للمرضى", "WhatsApp for patients"], p: ["تأكيد الحجز وتذكير قبل الميعاد ورسالة الروشتة، من رقم العيادة.", "Booking confirmations, reminders and the prescription message, from the clinic's number."],
+        v: function () { return h("span", { "class": "sh-bubble", text: tx("ميعادك بكرة الساعة ٦ مع د. منى. ردّ بـ ١ للتأكيد.", "Your visit with Dr. Mona is tomorrow at 6. Reply 1 to confirm.") }); } },
+      { i: "building", t: ["كذا فرع", "Several branches"], p: ["ملف المريض واحد في كل الفروع، وكل فرع بخزنته وأرقام فواتيره، والمالك شايف الكل.", "One patient file across branches, each branch with its own cash drawer and invoice numbers, and the owner sees them all."],
+        v: function () { return D.branchesOf("nile").map(function (b) { return h("span", { "class": "t-branch-tag" }, [icon("pin"), en() ? b.shortEn : b.shortAr]); }); } }
+    ];
+    fill($("#sh-features"), F.map(function (f) {
+      var viz = f.v();
+      return h("article", null, [
+        h("span", { "class": "ico" }, icon(f.i)),
+        h("h3", { text: en() ? f.t[1] : f.t[0] }),
+        h("p", { text: en() ? f.p[1] : f.p[0] }),
+        viz ? h("div", { "class": "sh-viz", "aria-hidden": "true" }, viz) : null
+      ]);
+    }));
+  }
+
+  var SP_ICON = { peds: "baby", gyn: "heart", im: "stethoscope", cardio: "heart", endo: "scale", derma: "eye", laser: "star", dent: "user", ophtha: "eye", ortho: "ruler", ent: "user" };
+  function renderSpecialties() {
+    var ids = Object.keys(D.specialties).filter(function (k) { return D.specialties[k].show; });
+    if (ids.indexOf(spSel) === -1) spSel = ids[0];
+    fill($("#sh-chips"), ids.map(function (k) {
+      return h("button", { type: "button", "aria-pressed": String(k === spSel), "data-sp": k, text: t(D.specialties[k]) });
+    }));
+    var sp = D.specialties[spSel], defs = D.vitalDefs || {};
+    var w = sp.widgets || {}, tools = [];
+    ["visit", "file", "home"].forEach(function (g) { (w[g] || []).forEach(function (id) { if (tools.indexOf(id) === -1) tools.push(id); }); });
+    var toolRows = tools.filter(function (id) { return CALC.catalog[id]; }).slice(0, 5).map(function (id) {
+      var c = CALC.catalog[id], src = (c.sources || [])[0];
+      return h("li", { "class": "sh-tool" }, [icon("check"), h("div", null, [h("b", { text: t(c) }), src ? h("small", { "class": "t-ltr", dir: "ltr", text: src.short }) : null])]);
+    });
+    fill($("#sh-sp"), [
+      h("div", null, [
+        h("h3", { text: tx("عيادة ", "") + t(sp) + tx("", " clinic") }),
+        h("h4", { text: tx("الممرضة بتسجل الأول", "The nurse records first") }),
+        h("div", { "class": "vit" }, (sp.vitals || []).filter(function (k) { return defs[k] && !defs[k].modifierOf; }).slice(0, 8).map(function (k) {
+          return h("span", { "class": (sp.emphasis || []).indexOf(k) > -1 ? "em" : "", text: t(defs[k]) });
+        }))
+      ]),
+      h("div", null, [
+        h("h4", { text: tx("الحاسبات اللي بتتضاف لصفحات الدكتور", "Calculators added to the doctor's pages") }),
+        toolRows.length ? h("ul", null, toolRows) : h("p", { "class": "t-muted t-small mb-0", text: tx("الكشف والروشتة والرسومات من غير حاسبات خاصة.", "Visit, prescription and charts, with no special calculators.") }),
+        h("p", { "class": "sh-aid" }, [icon("info", "sm"), h("span", { text: tx("أداة مساعدة، والقرار للدكتور.", "A decision aid: the doctor decides.") })])
+      ])
+    ]);
+  }
+
+  function renderPrice() {
+    var P = D.launchPlan, per = P.periods[period], total = S.planTotal(1, period), eff = S.effectiveMonthly(1, period), save = S.planSaving(1, period);
+    var seg = h("div", { "class": "t-seg sh-period", role: "group", "aria-label": tx("مدة الاشتراك", "Billing period") }, S.PERIODS.map(function (k) {
+      return h("button", { type: "button", "data-period": k, "aria-pressed": String(k === period), text: t(P.periods[k]) });
+    }));
+    var perTxt = { monthly: ["/ شهر", "/ month"], quarterly: ["/ ٣ شهور", "/ 3 months"], annual: ["/ سنة", "/ year"] }[period];
+    fill($("#sh-price"), [
+      h("div", { "class": "t-row between" }, [h("h3", { text: t(P) }), h("span", { "class": "t-chip plain paid", text: tx("الأكتر اختيارًا", "Most chosen") })]),
+      seg,
+      h("div", { "class": "price" }, [S.money(total) + " ", h("small", { text: tx("ج.م ", "EGP ") + (en() ? perTxt[1] : perTxt[0]) })]),
+      h("div", { "class": "sh-eff", text: period === "monthly" ? tx("فرع واحد ودكتور واحد، شامل الضريبة", "One branch, one doctor, VAT included") : tx("يعني " + egp(eff) + " في الشهر، شامل الضريبة", "That is " + egp(eff) + " a month, VAT included") }),
+      h("div", { "class": "sh-save", text: save ? tx("وفّرت " + egp(save) + " عن الدفع الشهري", "You save " + egp(save) + " against paying monthly") : "" }),
+      h("ul", null, [
+        [tx("+" + egp(per.extraDoctor) + " لكل دكتور زيادة، لحد " + num(P.maxDoctors) + " دكاترة", "+" + egp(per.extraDoctor) + " per extra doctor, up to " + P.maxDoctors + " doctors")],
+        [tx("الدور والحجز وملف المريض والكشف والروشتة والخزنة", "Queue, bookings, patient files, visits, prescriptions and cash")],
+        [tx("العلامات الحيوية والرسومات وأدوات التخصص", "Vitals, charts and specialty tools")],
+        [tx("أوضة لكل دكتور، ومستخدمين للاستقبال والتمريض", "A room per doctor, plus users for reception and nursing")],
+        [tx("تصدير بياناتك في أي وقت ببلاش", "Export your data any time, free")]
+      ].map(function (x) { return h("li", null, [icon("check", "sm"), h("span", { text: x[0] })]); })),
+      h("a", { "class": "t-btn primary lg block", href: "signup.html", text: tx("ابدأ تجربة " + num(P.trialDays) + " يوم مجانًا", "Start a free " + P.trialDays + "-day trial") }),
+      h("p", { "class": "t-hint mb-0", text: tx("من غير كارت. بتختار طريقة الدفع بعد التجربة.", "No card needed. You choose how to pay after the trial.") })
+    ]);
+  }
+
+  function renderLeadGov() {
+    var sel = $("#sh-l-gov"), cur = sel.value || "dakahlia";
+    fill(sel, [h("option", { value: "", text: tx("اختار المحافظة", "Choose a governorate") })].concat(S.GOVS.map(function (g) {
+      return h("option", { value: g.id, text: t(g) });
+    })));
+    sel.value = cur;
+  }
+
+  function render() { renderHero(); renderFeatures(); renderSpecialties(); renderPrice(); renderLeadGov(); }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-period]");
+    if (b) { period = b.getAttribute("data-period"); renderPrice(); var nb = document.querySelector('[data-period="' + period + '"]'); if (nb) nb.focus(); return; }
+    b = e.target.closest("[data-sp]");
+    if (b) { spSel = b.getAttribute("data-sp"); renderSpecialties(); var sb = document.querySelector('[data-sp="' + spSel + '"]'); if (sb) sb.focus(); }
+    if (e.target.closest('[data-open="#sh-lead"]')) { $("#sh-lead-body").hidden = false; $("#sh-lead-done").hidden = true; $("#sh-l-send").hidden = false; }
+  });
+  $("#sh-lead").addEventListener("click", function (e) { if (e.target === this) this.hidden = true; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("#sh-lead").hidden) $("#sh-lead").hidden = true; });
+
+  function setErr(id, msg) {
+    var inp = $("#" + id), er = $("#" + id + "-e");
+    er.textContent = msg || ""; inp.setAttribute("aria-invalid", msg ? "true" : "false");
+    inp.classList.toggle("is-invalid", !!msg);
+  }
+  $("#sh-lead-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var bad = [];
+    var nm = $("#sh-l-name").value.trim(), mob = $("#sh-l-mob").value, gov = $("#sh-l-gov").value;
+    setErr("sh-l-name", nm.length >= 3 ? "" : tx("اكتب اسمك", "Enter your name")); if (nm.length < 3) bad.push("sh-l-name");
+    setErr("sh-l-mob", S.isMobile(mob) ? "" : tx("رقم الموبايل لازم ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015", "The mobile is 11 digits starting 010, 011, 012 or 015")); if (!S.isMobile(mob)) bad.push("sh-l-mob");
+    setErr("sh-l-gov", gov ? "" : tx("اختار المحافظة", "Choose a governorate")); if (!gov) bad.push("sh-l-gov");
+    if (bad.length) { $("#" + bad[0]).focus(); return; }
+    $("#sh-l-mob").value = S.normMobile(mob);
+    $("#sh-lead-body").hidden = true; $("#sh-lead-done").hidden = false; $("#sh-l-send").hidden = true;
+    var c = $("#sh-lead .t-modal-foot [data-close]"); if (c) c.focus();
+  });
+
+  Tamargi.onCtx(render);
+  render();
+})();
+</script>
+</body>
+</html>

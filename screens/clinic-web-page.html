@@ -9,7 +9,7 @@
     /* page-specific CSS: tokens only. Mobile-first public page. */
     /* public page is phone-first: drop the prototype role switcher on narrow screens so the shell bar fits 390px */
     @media (max-width: 480px) { .t-topbar #t-role, .t-topbar [data-shell-search] { display: none; } .t-topbar { min-width: 0; } }
-    .cw { max-width: 720px; margin-inline: auto; display: flex; flex-direction: column; gap: var(--s-4); }
+    .cw { max-width: 960px; margin-inline: auto; display: flex; flex-direction: column; gap: var(--s-4); }
     .cw-hero { text-align: center; padding: var(--s-8) var(--s-5) var(--s-6); }
     .cw-logo { width: 76px; height: 76px; margin: 0 auto var(--s-3); border-radius: 50%; border: 2px solid var(--primary); color: var(--primary); display: grid; place-items: center; font-family: var(--font-letterhead); font-size: 34px; }
     .cw-hero h1 { font-family: var(--font-letterhead); font-size: var(--fs-3xl); color: var(--primary); font-weight: 700; }
@@ -45,6 +45,45 @@
     .cw-br button { min-height: 36px; }
     .cw-day-docs { display: flex; flex-wrap: wrap; gap: 6px; }
     .cw-day-docs .t-chip { white-space: normal; height: auto; min-height: 24px; }
+    /* doctor profile (single-doctor page + panel) */
+    .cw-prof { grid-template-columns: auto minmax(0, 1fr); }
+    .cw-prof .t-avatar { background: var(--accent-soft); color: var(--accent); border: 2px solid var(--accent); font-family: var(--font-letterhead); }
+    .cw-prof-body { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr); gap: var(--s-5) var(--s-6); min-width: 0; }
+    .cw-prof-main { min-width: 0; }
+    .cw-prof-clinic { margin: 0 0 var(--s-1); font-size: var(--fs-sm); color: var(--accent); font-weight: var(--fw-sb); }
+    h1.cw-prof-name { font-family: var(--font-letterhead); font-size: var(--fs-3xl); color: var(--primary); font-weight: 700; line-height: 1.25; margin: 0 0 var(--s-2); }
+    [dir="ltr"] h1.cw-prof-name { font-family: var(--font-en); font-size: var(--fs-2xl); }
+    h2.cw-prof-name, h3.cw-prof-name { font-size: var(--fs-xl); margin: 0 0 var(--s-2); color: var(--primary); }
+    .cw-prof-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .cw-prof-bio { margin: var(--s-3) 0 0; max-width: 60ch; color: var(--text); line-height: 1.7; }
+    .cw-prof-side { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-4); border-radius: var(--r-md); background: var(--surface-sunk); border: 1px solid var(--line); align-self: start; }
+    .cw-prof-side h3 { font-size: var(--fs-sm); color: var(--text-2); margin: 0; }
+    .cw-prof-side h3 + * { margin-block-end: var(--s-2); }
+    .cw-fees { display: grid; grid-template-columns: max-content 1fr; gap: 4px var(--s-3); margin: 0; font-size: var(--fs-sm); }
+    .cw-fees dt { color: var(--text-2); }
+    .cw-fees dd { margin: 0; font-weight: var(--fw-sb); font-variant-numeric: tabular-nums; }
+    .cw-fees dd.cw-free { color: var(--success-fg); font-weight: var(--fw-m); }
+    .cw-prof-hours { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); }
+    .cw-prof-hours li { display: flex; align-items: center; gap: 6px; }
+    .cw-prof-cta { grid-column: 1 / -1; display: flex; flex-direction: column; gap: var(--s-2); border-block-start: 1px solid var(--line); padding-block-start: var(--s-4); }
+    .cw-prof-cta .cw-cta { margin: 0; max-width: 420px; }
+    .cw-cta-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+    .cw-cta-row .t-btn { justify-content: center; padding-inline: var(--s-3); }
+    .cw-wa { color: var(--success-fg); }
+    .cw-filter { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-block-end: var(--s-4); }
+    .cw-filter .t-pick[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: var(--fw-m); }
+    .cw-count { display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding-inline: 5px; border-radius: var(--r-pill); background: var(--surface-sunk); color: var(--text-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .cw-docs { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+    .cw-card { width: 100%; font: inherit; color: inherit; text-align: start; cursor: pointer; position: relative; }
+    .cw-card:hover { border-color: var(--primary-line); background: var(--surface-hover); }
+    .cw-card .who { flex: 1; }
+    .cw-card .cw-go { color: var(--text-3); align-self: center; }
+    .cw-next { font-size: var(--fs-xs); color: var(--text-3); }
+    .cw-next.is-today { color: var(--success-fg); font-weight: var(--fw-m); }
+    .cw-panel { width: min(640px, 100%); }
+    .cw-panel .cw-prof { border: 0; padding: 0; }
+    .cw-panel .cw-prof-body { grid-template-columns: 1fr; }
+    @media (max-width: 720px) { .cw-prof-body { grid-template-columns: 1fr; } .cw-prof { grid-template-columns: 1fr; } }
     @media (max-width: 560px) { .cw-chat { inset: 0; width: 100%; height: 100%; border-radius: 0; border: 0; } .cw-hero h1 { font-size: var(--fs-2xl); } }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -56,43 +95,49 @@
     <div class="cw">
 
       <div class="t-alert info cw-proto" role="note"
-           data-note="Prototype only: the public page has no staff top bar, so this strip picks which organization's page you preview. One public page per organization; a polyclinic lists its branches on the same page."
-           data-note-ar="للنموذج بس: الصفحة العامة مفيهاش شريط الموظفين، فالشريط ده بيختار صفحة أنهي منشأة تتعرض. صفحة عامة واحدة لكل منشأة؛ المجمع بيعرض فروعه في نفس الصفحة.">
+           data-note="Prototype only: the public page has no staff top bar, so this strip picks which business's page you preview. One public page per business; a medical center lists its branches and doctors on the same page."
+           data-note-ar="للنموذج بس: الصفحة العامة مفيهاش شريط الموظفين، فالشريط ده بيختار صفحة أنهي منشأة تتعرض. صفحة عامة واحدة لكل منشأة؛ المركز الطبي بيعرض فروعه ودكاترته في نفس الصفحة.">
         <span data-en="Preview the page of:">معاينة صفحة:</span>
-        <div class="t-seg" role="group" id="cw-orgs" aria-label="Organization" data-en-aria-label="Organization"></div>
+        <div class="t-seg" role="group" id="cw-orgs" aria-label="Business" data-en-aria-label="Business"></div>
       </div>
 
-      <section class="t-card cw-hero" aria-labelledby="cw-name"
-               data-note="Public page generated from the clinic's own settings (profile, letterhead, schedules, fees). No extra setup. Mobile-first, Arabic default with an English toggle; most patients open it from a link on a phone."
-               data-note-ar="الصفحة العامة بتتعمل من إعدادات العيادة نفسها (البيانات، الترويسة، المواعيد، الأسعار). من غير إعداد زيادة. مصممة للموبايل الأول، بالعربي ومعاها إنجليزي؛ أغلب المرضى بيفتحوها من لينك على الموبايل.">
+      <!-- Single-doctor clinic: the page is the doctor's own profile -->
+      <section id="cw-solo" hidden aria-labelledby="cw-solo-name"
+               data-note="Single-doctor clinic: the page is the doctor's own profile, built from the doctor's details (title, specialty, qualifications, years, languages, fees and hours). Patients see the doctor first, then the address and the one action: chat to book."
+               data-note-ar="عيادة الدكتور الواحد: الصفحة هي بروفايل الدكتور نفسه، من بياناته (اللقب والتخصص والشهادات وسنين الخبرة واللغات والأسعار والمواعيد). المريض بيشوف الدكتور الأول، وبعدين العنوان وأكشن واحد: كلّم العيادة واحجز."></section>
+
+      <!-- Clinic / medical center with several doctors -->
+      <section class="t-card cw-hero" id="cw-hero" aria-labelledby="cw-name"
+               data-note="Public page generated from the business's own settings (profile, schedules, fees). No extra setup. Mobile-first, Arabic with an English toggle; most patients open it from a link on a phone."
+               data-note-ar="الصفحة العامة بتتعمل من إعدادات المنشأة نفسها (البيانات، المواعيد، الأسعار). من غير إعداد زيادة. للموبايل الأول، بالعربي ومعاها إنجليزي؛ أغلب المرضى بيفتحوها من لينك على الموبايل.">
         <div class="cw-logo" aria-hidden="true" id="cw-logo"></div>
         <h1 id="cw-name"></h1>
         <p class="t-muted mb-2" id="cw-sp"></p>
         <div class="t-seg cw-br" role="group" id="cw-br" aria-label="Branch" data-en-aria-label="Branch" hidden
-             data-note="Polyclinic: the visitor picks a branch. Address, phone, hours, doctors and fees below all follow that branch (a doctor who works in two branches shows each branch's own days and fee). A solo clinic has one branch, so no picker."
-             data-note-ar="المجمع: الزائر بيختار الفرع. العنوان والتليفون والمواعيد والأطباء والأسعار تحت بتتبع الفرع ده (الدكتور اللي شغال في فرعين بيظهر بأيامه وسعره في كل فرع). العيادة الفردية فرع واحد، فمفيش اختيار."></div>
+             data-note="Medical center: the visitor picks a branch. Address, phone, hours, doctors and fees below all follow that branch (a doctor who works in two branches shows each branch's own days and fee)."
+             data-note-ar="المركز الطبي: الزائر بيختار الفرع. العنوان والتليفون والمواعيد والدكاترة والأسعار تحت بتتبع الفرع ده (الدكتور اللي شغال في فرعين بيظهر بأيامه وسعره في كل فرع)."></div>
         <span class="cw-open" id="cw-open"></span>
-        <div class="cw-cta">
-          <button class="t-btn primary lg block" type="button" id="cw-start"
-                  data-note="One clear action: start a web chat to book. The receptionist answers it in the chat inbox and books from the conversation. WhatsApp joins the same inbox later. No online self-booking in MVP."
-                  data-note-ar="أكشن واحد واضح: ابدأ شات عشان تحجز. الاستقبال بترد من صندوق الرسائل وتحجز من المحادثة. واتساب هيدخل نفس الصندوق بعدين. مفيش حجز ذاتي في النسخة الأولى."><svg class="t-icon"><use href="#i-chat"/></svg><span data-en="Chat with the clinic to book">كلّم العيادة واحجز</span></button>
-          <a class="t-btn lg block" href="#" id="cw-call"><svg class="t-icon"><use href="#i-phone"/></svg><span data-en="Call">اتصل</span> <span class="t-ltr" id="cw-phone"></span></a>
-        </div>
+        <div class="cw-cta" id="cw-cta"
+             data-note="One clear action: start a web chat to book. The receptionist answers it in the chat inbox and books from the conversation. WhatsApp opens the clinic's own number."
+             data-note-ar="أكشن واحد واضح: ابدأ شات عشان تحجز. الاستقبال بترد من صندوق الرسائل وتحجز من المحادثة. وواتساب بيفتح رقم العيادة نفسه."></div>
       </section>
 
-      <section class="t-card" aria-labelledby="cw-docs-h">
-        <div class="t-card-head"><h2 id="cw-docs-h" data-en="Doctors">الأطباء</h2></div>
-        <div id="cw-docs"></div>
-        <p class="t-hint mt-4 mb-0" data-fee data-en="Fees shown by the clinic's choice. Payment at the clinic, in cash.">الأسعار معروضة باختيار العيادة. الدفع في العيادة، كاش.</p>
+      <section class="t-card" id="cw-docs-card" aria-labelledby="cw-docs-h"
+               data-note="Doctors list with a specialty filter (counts per specialty). Each card shows the doctor's title, specialties, consult fee and the next day he works. Tapping a card opens his full profile; the link can be shared (#doctor=…)."
+               data-note-ar="قايمة الدكاترة وفلتر بالتخصص (وعدد كل تخصص). كل كارت فيه لقب الدكتور وتخصصاته وسعر الكشف وأقرب يوم شغل. لما تدوس على الكارت بيفتح بروفايله كامل، واللينك يتبعت (#doctor=…).">
+        <div class="t-card-head"><h2 id="cw-docs-h" data-en="Doctors">الدكاترة</h2><div class="t-actions"><div class="t-seg" role="group" id="cw-scope" aria-label="Branches" data-en-aria-label="Branches" hidden></div></div></div>
+        <div class="cw-filter" id="cw-filter" role="group" aria-label="Specialty" data-en-aria-label="Specialty"></div>
+        <div class="cw-docs" id="cw-docs"></div>
+        <p class="t-hint mt-4 mb-0" data-en="Fees as set by the clinic. Payment at the clinic.">الأسعار زي ما العيادة حددتها. الدفع في العيادة.</p>
       </section>
 
       <section class="t-card flush" aria-labelledby="cw-hours-h"
-               data-note="Working hours are read from the doctor schedules (split shifts, Friday off, Ramadan hours, leaves), so the page is never out of date. Today's row is highlighted; a doctor on leave shows 'on leave' instead of hours."
-               data-note-ar="المواعيد بتتقري من جداول الأطباء (الفترتين، إجازة الجمعة، مواعيد رمضان، الإجازات)، فالصفحة عمرها ما بتبقى قديمة. صف النهارده متعلّم؛ والدكتور اللي في إجازة بيظهر 'إجازة' بدل المواعيد.">
+               data-note="Working hours are read from the doctor schedules (split shifts, Friday off, leaves), so the page is never out of date. Today's row is highlighted; a doctor on leave shows 'on leave' instead of hours."
+               data-note-ar="المواعيد بتتقري من جداول الدكاترة (الفترتين، إجازة الجمعة، الإجازات)، فالصفحة عمرها ما بتبقى قديمة. صف النهارده متعلّم؛ والدكتور اللي في إجازة بيظهر 'إجازة' بدل المواعيد.">
         <div class="t-card-head"><h2 id="cw-hours-h" data-en="Working hours">مواعيد العمل</h2></div>
         <div class="t-table-wrap" style="border:0;border-radius:0">
           <table class="t-table cw-hours">
-            <thead><tr><th data-en="Day">اليوم</th><th data-en="Doctors">الأطباء</th></tr></thead>
+            <thead><tr><th data-en="Day">اليوم</th><th id="cw-hours-col"></th></tr></thead>
             <tbody id="cw-hours-body"></tbody>
           </table>
         </div>
@@ -113,6 +158,16 @@
     </div>
   </div>
 </main>
+
+<!-- Doctor profile panel (multi-doctor pages) -->
+<div class="t-drawer cw-panel" id="cw-panel" role="dialog" aria-modal="true" aria-labelledby="cw-panel-h" hidden>
+  <div class="t-modal-head">
+    <h2 id="cw-panel-h" class="t-sr" data-en="Doctor profile">بروفايل الدكتور</h2>
+    <span class="t-small t-muted" id="cw-panel-sub"></span>
+    <button class="t-btn icon ghost t-end" type="button" id="cw-panel-close" aria-label="Close" data-en-aria-label="Close" title="إغلاق" data-en-title="Close"><svg class="t-icon"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="t-modal-body" id="cw-panel-body"></div>
+</div>
 
 <!-- Web chat -->
 <section class="cw-chat" id="cw-chat" hidden aria-label="Chat with the clinic" data-en-aria-label="Chat with the clinic" role="dialog">
@@ -151,23 +206,31 @@
 <script>
 (function () {
   "use strict";
-  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt;
+  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, NS = "http://www.w3.org/2000/svg";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   function L() { return C.lang === "en"; }
   function tx(o) { return F.t(o, C.lang); }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  var MON = { ar: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
-              en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] };
-  var st = { branch: null };
+  function tt(a, e) { return L() ? e : a; }
+  function n(x) { return F.num(x, C.lang); }
+  var st = { branch: null, sp: null, panel: null, allDocs: true };
+
+  /* ---------- DOM helpers ---------- */
+  function el(tag, cls, kids, attrs) {
+    var e = document.createElement(tag); if (cls) e.className = cls;
+    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    (function add(list) { list.forEach(function (k) { if (Array.isArray(k)) add(k); else if (k != null && k !== false && k !== "") e.appendChild(typeof k === "object" ? k : document.createTextNode(String(k))); }); })(kids == null ? [] : [].concat(kids));
+    return e;
+  }
+  function ic(name, sm, extra) { var s = document.createElementNS(NS, "svg"), u = document.createElementNS(NS, "use"); s.setAttribute("class", "t-icon" + (sm ? " sm" : "") + (extra ? " " + extra : "")); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", "#i-" + name); s.appendChild(u); return s; }
+  function fill(host, nodes) { host.textContent = ""; [].concat(nodes).forEach(function (x) { if (x) host.appendChild(x); }); }
+  function spTag(sp) { var s = D.specialties[sp]; return s ? el("span", "t-spec-tag " + s.cls, tx(s)) : null; }
 
   /* ---------- date + schedule helpers ---------- */
-  function pad(n) { return (n < 10 ? "0" : "") + n; }
-  function toDate(iso) { var p = iso.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
-  function addDays(iso, n) { var d = toDate(iso); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
-  function dayMonth(iso) { var d = toDate(iso); return L() ? d.getDate() + " " + MON.en[d.getMonth()] : F.num(d.getDate(), "ar") + " " + MON.ar[d.getMonth()]; }
+  function addDays(iso, k) { return D.addDays(iso, k); }
+  function dayMonth(iso) { return F.dayMonth(iso, C.lang); }
   function relDay(iso) {
-    if (iso === D.today) return L() ? "today" : "النهارده";
-    if (iso === addDays(D.today, 1)) return L() ? "tomorrow" : "بكرة";
+    if (iso === D.today) return tt("النهارده", "today");
+    if (iso === addDays(D.today, 1)) return tt("بكرة", "tomorrow");
     return F.day(D.dayIndex(iso), C.lang) + " " + dayMonth(iso);
   }
   function daysText(days) {
@@ -176,15 +239,12 @@
   }
   function curBranch() {
     var bs = D.branchesOf(C.org);
-    if (!st.branch || !bs.some(function (b) { return b.id === st.branch; })) {
-      st.branch = C.branch !== "all" && bs.some(function (b) { return b.id === C.branch; }) ? C.branch : bs[0].id;
-    }
+    if (!st.branch || !bs.some(function (b) { return b.id === st.branch; })) st.branch = C.branch !== "all" && bs.some(function (b) { return b.id === C.branch; }) ? C.branch : bs[0].id;
     return D.branch(st.branch);
   }
-  function docsIn(bId) { return D.doctors.filter(function (d) { return d.org === C.org && D.doctorBranches(d.id).indexOf(bId) > -1; }); }
+  function docsIn(bId) { return D.doctorsOf(C.org).filter(function (d) { return D.doctorBranches(d.id).indexOf(bId) > -1; }); }
   function shiftsOn(docId, bId, day) { return D.shifts.filter(function (s) { return s.doctor === docId && s.branch === bId && s.days.indexOf(day) > -1; }).sort(function (a, b) { return a.from - b.from; }); }
-  function onLeave(docId, iso) { var l = D.leaveAt(docId, iso); return !!(l && !l.hours); }   /* full-day leaves from D.leaves */
-  /* one chip per distinct time window: "Sat–Thu 10 am–3 pm" */
+  function onLeave(docId, iso) { var l = D.leaveAt(docId, iso); return !!(l && !l.hours); }
   function hoursChips(docId, bId) {
     var g = {};
     D.shifts.filter(function (s) { return s.doctor === docId && s.branch === bId; }).forEach(function (s) {
@@ -192,11 +252,32 @@
     });
     return Object.keys(g).map(function (k) { return daysText(g[k].days) + " " + F.range(g[k].from, g[k].to, C.lang); });
   }
+  function nextDay(docId, bId) {
+    for (var k = 0; k < 14; k++) {
+      var iso = addDays(D.today, k), sh = shiftsOn(docId, bId, D.dayIndex(iso));
+      if (!sh.length || onLeave(docId, iso) || (k === 0 && D.now >= sh[sh.length - 1].to)) continue;
+      return { iso: iso, sh: sh };
+    }
+    return null;
+  }
+  /* the first bookable 30-min slot after now (not the start of a shift that is already running) */
+  function nextSlot(docId, bId) {
+    for (var k = 0; k < 14; k++) {
+      var iso = addDays(D.today, k), sh = shiftsOn(docId, bId, D.dayIndex(iso));
+      if (!sh.length || onLeave(docId, iso)) continue;
+      for (var i = 0; i < sh.length; i++) {
+        var h = sh[i].from;
+        if (k === 0) h = Math.max(h, Math.ceil(D.now * 2) / 2);
+        for (; h + 0.5 <= sh[i].to; h += 0.5) if (D.slotLoad(docId, iso, h) < D.slotPer(docId)) return { iso: iso, h: h, now: k === 0 && h - D.now < 0.5 && D.now >= sh[i].from };
+      }
+    }
+    return null;
+  }
   function fuDays(doc) {
     var f = D.services.filter(function (s) { return s.org === doc.org && s.kind === "followup" && doc.sp.indexOf(s.sp) > -1 && s.freeWithinDays; })[0];
     return f ? f.freeWithinDays : null;
   }
-  function money(n) { return F.money(n) + (L() ? " EGP" : " ج.م"); }
+  function money(v) { return F.money(v) + (L() ? " EGP" : " ج.م"); }
   function fees(doc, bId) {
     return doc.sp.map(function (sp) {
       var s = D.mainService(doc.org, sp); if (!s) return null;
@@ -204,66 +285,110 @@
       return { sp: sp, svc: s, price: p, txt: tx(s) + " " + (s.fromPrice ? (L() ? "from " : "من ") : "") + money(p) };
     }).filter(Boolean);
   }
-  function slug(o) { return o.en.toLowerCase().replace(/\b(clinic|centre|center)\b/g, "").replace(/^dr\.\s*/, "dr ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+  function slug(o) { return o.en.toLowerCase().replace(/\b(clinic|centre|center|pediatric)\b/g, "").replace(/^dr\.\s*/, "dr ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
   function shortDoc(d) { return L() ? d.shortEn : d.shortAr; }
   function addrOf(b) { var a = L() ? b.addressEn : b.addressAr, c = tx(b.city); return a.indexOf(c) > -1 ? a : a + (L() ? ", " : "، ") + c; }
+  function waLink() {
+    var m = D.staff.filter(function (x) { return x.org === C.org && x.grants.some(function (g) { return g.role === "owner"; }); })[0];
+    var ph = m ? m.phone.replace(/\s/g, "") : "";
+    return ph ? "https://wa.me/2" + ph : "#";
+  }
+  /* open / closed now: a one-doctor clinic is open when its doctor's shift is (not the building's hours) */
+  function openState(b, docId) {
+    var di = D.dayIndex(D.today), hours = b.hours, closed = b.closedDays.indexOf(di) > -1, msg;
+    if (docId) {
+      var sh = onLeave(docId, D.today) ? [] : shiftsOn(docId, b.id, di);
+      closed = !sh.length;
+      if (sh.length) hours = { from: sh[0].from, to: sh[sh.length - 1].to };
+    }
+    if (closed) msg = tt("مقفول النهارده", "Closed today");
+    else if (D.now >= hours.from && D.now < hours.to) msg = tt("مفتوح دلوقتي · لحد ", "Open now · until ") + F.hour(hours.to, C.lang);
+    else if (D.now < hours.from) msg = tt("بيفتح الساعة ", "Opens at ") + F.hour(hours.from, C.lang);
+    else msg = docId ? tt("مقفول دلوقتي", "Closed now") : tt("مقفول دلوقتي · بيفتح بكرة ", "Closed now · opens tomorrow ") + F.hour(hours.from, C.lang);
+    return { text: msg, closed: closed || D.now < hours.from || D.now >= hours.to };
+  }
+  function ctas(b, extra) {
+    return el("div", "cw-cta", [
+      el("button", "t-btn primary lg block", [ic("chat"), tt("كلّم العيادة واحجز", "Chat with the clinic to book")], { type: "button", "data-chat": "" }),
+      el("div", "cw-cta-row", [
+        el("a", "t-btn lg", [ic("chat", false, "cw-wa"), tt("واتساب", "WhatsApp")], { href: waLink(), target: "_blank", rel: "noopener" }),
+        el("a", "t-btn lg", [ic("phone"), tt("اتصل", "Call"), " ", el("span", "t-ltr", b.phone)], { href: "tel:" + b.phone.replace(/\s/g, "") })
+      ]), extra || null]);
+  }
+
+  /* ---------- the doctor profile (single-doctor page AND the panel) ---------- */
+  function profile(docId, bId, opts) {
+    opts = opts || {};
+    var P = D.doctorProfile(docId, bId), d = P.doctor, b = D.branch(bId), ns = nextSlot(docId, bId);
+    var fu = P.fees.freeDays;
+    var head = el("div", "cw-prof-main", [
+      opts.clinic ? el("p", "cw-prof-clinic", opts.clinic) : null,
+      el(opts.h || "h2", "cw-prof-name", tx(d)),
+      el("div", "cw-prof-tags", [P.specialties.map(function (s) { return spTag(s.id); })]),
+      d.bio ? el("p", "cw-prof-bio", tx(d.bio)) : null,
+      d.quals && d.quals.length ? el("ul", "quals", d.quals.map(function (q) { return el("li", null, tx(q)); })) : null,
+      el("div", "facts", [
+        d.years ? el("span", "t-chip plain", tt("خبرة " + F.count(d.years, "year", "ar"), d.years + " years' experience")) : null,
+        d.langs && d.langs.length ? el("span", "t-chip plain", tt("بيتكلم ", "Speaks ") + d.langs.map(tx).join(tt(" و", ", "))) : null,
+        ns ? el("span", "t-chip " + (ns.iso === D.today ? "free" : "plain"), ns.now ? tt("متاح دلوقتي", "Available now") : tt("أقرب ميعاد: ", "Next: ") + relDay(ns.iso) + " " + F.hour(ns.h, C.lang)) : null
+      ])
+    ]);
+    var feeBox = el("dl", "cw-fees", [
+      P.fees.consult != null ? el("dt", null, tt("الكشف", "Consult")) : null, P.fees.consult != null ? el("dd", null, money(P.fees.consult)) : null,
+      P.fees.followup != null ? el("dt", null, tt("الاستشارة", "Follow-up")) : null, P.fees.followup != null ? el("dd", null, money(P.fees.followup)) : null,
+      fu ? el("dt", null, tt("استشارة مجانية", "Free follow-up")) : null, fu ? el("dd", "cw-free", tt("خلال " + F.count(fu, "day", "ar") + " من الكشف", "within " + fu + " days of the consult")) : null
+    ]);
+    var hours = el("ul", "cw-prof-hours", hoursChips(docId, bId).map(function (h) { return el("li", null, [ic("clock", true), h]); }));
+    var other = D.doctorBranches(docId).filter(function (x) { return x !== bId; }).map(function (x) { var r = D.branch(x); return L() ? r.shortEn : r.shortAr; });
+    var side = el("div", "cw-prof-side", [el("h3", null, tt("الأسعار", "Fees")), feeBox, el("h3", null, (d.gender === "F" ? tt("مواعيدها", "Her hours") : tt("مواعيده", "His hours")) + (D.branchesOf(C.org).length > 1 ? tt(" في " + b.shortAr, " at " + b.shortEn) : "")), hours,
+      other.length ? el("p", "t-small t-muted mb-0", tt("كمان في فرع " + other.join(" و"), "Also at our " + other.join(", ") + " branch")) : null]);
+    return el("article", "t-doctor-profile cw-prof", [el("span", "t-avatar", d.ini, { "aria-hidden": "true" }), el("div", "cw-prof-body", [head, side, opts.cta || null])]);
+  }
 
   /* ---------- render ---------- */
   function render() {
-    var o = D.org(C.org), b = curBranch(), bs = D.branchesOf(C.org), di = D.dayIndex(D.today), docs = docsIn(b.id);
+    var o = D.org(C.org), b = curBranch(), bs = D.branchesOf(C.org), solo = D.isSoloDoctor(C.org), docs = docsIn(b.id);
     document.title = tx(o) + " — " + tx(b.city);
-
-    $("#cw-orgs").innerHTML = D.orgs.map(function (x) { return '<button type="button" data-cw-org="' + x.id + '" aria-pressed="' + (x.id === C.org) + '">' + esc(tx(x)) + "</button>"; }).join("");
-
+    fill($("#cw-orgs"), D.orgs.map(function (x) { return el("button", null, tx(x), { type: "button", "data-cw-org": x.id, "aria-pressed": String(x.id === C.org) }); }));
     var ini = L() ? o.en.replace(/^Dr\.\s*/, "").charAt(0) : o.ini.charAt(0);
-    $("#cw-logo").textContent = ini; $("#cw-chat-ini").textContent = ini;
-    $("#cw-name").textContent = tx(o); $("#cw-chat-name").textContent = tx(o);
-    var sps = []; docs.forEach(function (d) { d.sp.forEach(function (s) { if (sps.indexOf(s) === -1) sps.push(s); }); });
-    $("#cw-sp").textContent = sps.map(function (s) { return tx(D.specialties[s]); }).join(" · ") + (bs.length > 1 ? " · " + (L() ? bs.length + " branches" : bs.length === 2 ? "فرعين" : F.num(bs.length, "ar") + " فروع") : "");
+    $("#cw-chat-ini").textContent = ini; $("#cw-chat-name").textContent = tx(o);
+    var os = openState(b, solo ? D.doctorsOf(C.org)[0].id : null);
 
-    var br = $("#cw-br"); br.hidden = bs.length < 2;
-    br.innerHTML = bs.length < 2 ? "" : bs.map(function (x) { return '<button type="button" data-cw-branch="' + x.id + '" aria-pressed="' + (x.id === b.id) + '">' + esc(L() ? x.shortEn : x.shortAr) + "</button>"; }).join("");
-
-    /* open now, from branch hours (demo clock D.now) */
-    var open = $("#cw-open"), closedToday = b.closedDays.indexOf(di) > -1, msg;
-    if (closedToday) msg = L() ? "Closed today" : "مقفول النهارده";
-    else if (D.now >= b.hours.from && D.now < b.hours.to) msg = (L() ? "Open now · until " : "مفتوح دلوقتي · لحد ") + F.hour(b.hours.to, C.lang);
-    else if (D.now < b.hours.from) msg = (L() ? "Opens at " : "بيفتح الساعة ") + F.hour(b.hours.from, C.lang);
-    else msg = (L() ? "Closed now · opens tomorrow " : "مقفول دلوقتي · بيفتح بكرة ") + F.hour(b.hours.from, C.lang);
-    open.textContent = msg; open.classList.toggle("is-closed", closedToday || D.now < b.hours.from || D.now >= b.hours.to);
-
-    $("#cw-phone").textContent = b.phone; $("#cw-call").href = "tel:" + b.phone.replace(/\s/g, "");
-
-    /* doctors in this branch */
-    $("#cw-docs").innerHTML = docs.length ? docs.map(function (d) {
-      var other = D.doctorBranches(d.id).filter(function (x) { return x !== b.id; }).map(function (x) { var r = D.branch(x); return L() ? r.shortEn : r.shortAr; });
-      var fu = fuDays(d);
-      return '<div class="cw-doc"><span class="t-avatar" style="width:48px;height:48px">' + esc(d.ini) + "</span><div>" +
-        "<b>" + esc(tx(d)) + "</b>" +
-        '<div class="t-row tight mt-1">' + d.sp.map(function (s) { return '<span class="t-spec-tag ' + D.specialties[s].cls + '">' + esc(tx(D.specialties[s])) + "</span>"; }).join("") + "</div>" +
-        '<div class="t-row tight mt-2">' +
-          hoursChips(d.id, b.id).map(function (h) { return '<span class="t-chip plain">' + esc(h) + "</span>"; }).join("") +
-          fees(d, b.id).map(function (f) { return '<span class="t-chip plain" data-fee>' + esc(f.txt) + "</span>"; }).join("") +
-          (fu ? '<span class="t-chip free" data-fee>' + (L() ? "Free follow-up within " + fu + " days" : "استشارة مجانية خلال " + F.num(fu, "ar") + " يوم") + "</span>" : "") +
-        "</div>" +
-        (other.length ? '<div class="t-small t-muted mt-1">' + (L() ? "Also at our " + other.join(", ") + " branch" : "كمان في فرع " + other.join(" و")) + "</div>" : "") +
-        "</div></div>";
-    }).join("") : '<p class="t-muted mb-0">' + (L() ? "No doctors scheduled in this branch yet." : "مفيش أطباء في جدول الفرع ده لسه.") + "</p>";
-
-    /* next 7 days, from today */
-    var rows = "";
-    for (var i = 0; i < 7; i++) {
-      var iso = addDays(D.today, i), d = D.dayIndex(iso);
-      var label = F.day(d, C.lang) + " " + dayMonth(iso) + (i === 0 ? (L() ? " (today)" : " (النهارده)") : "");
-      if (b.closedDays.indexOf(d) > -1) { rows += '<tr class="is-muted"><td>' + esc(label) + "</td><td>" + (L() ? "Closed" : "مقفول") + "</td></tr>"; continue; }
-      var chips = docs.map(function (doc) {
-        var sh = shiftsOn(doc.id, b.id, d); if (!sh.length) return "";
-        if (onLeave(doc.id, iso)) return '<span class="t-chip left">' + esc(shortDoc(doc)) + " · " + (L() ? "on leave" : "إجازة") + "</span>";
-        return '<span class="t-chip plain">' + esc(shortDoc(doc)) + " " + sh.map(function (s) { return F.range(s.from, s.to, C.lang); }).join(L() ? ", " : "، ") + "</span>";
-      }).join("");
-      rows += "<tr" + (i === 0 ? ' class="is-today"' : "") + "><td>" + esc(label) + '</td><td><div class="cw-day-docs">' + (chips || '<span class="t-faint">—</span>') + "</div></td></tr>";
+    $("#cw-solo").hidden = !solo; $("#cw-hero").hidden = solo; $("#cw-docs-card").hidden = solo;
+    if (solo) {
+      var d0 = D.doctorsOf(C.org)[0];
+      var openEl = el("span", "cw-open" + (os.closed ? " is-closed" : ""), os.text);
+      fill($("#cw-solo"), profile(d0.id, b.id, { h: "h1", clinic: tx(o), cta: el("div", "cw-prof-cta", [openEl, ctas(b)]) }));
+    } else {
+      $("#cw-logo").textContent = ini;
+      $("#cw-name").textContent = tx(o);
+      var sps = []; D.doctorsOf(C.org).forEach(function (d) { d.sp.forEach(function (s) { if (sps.indexOf(s) === -1) sps.push(s); }); });
+      var nd = D.doctorsOf(C.org).length;
+      $("#cw-sp").textContent = (o.type === "medical_center" ? tt("مركز طبي", "Medical center") : tt("عيادة", "Clinic")) + " · " +
+        (L() ? nd + " doctors · " + sps.length + " specialties" : n(nd) + " دكاترة · " + n(sps.length) + " تخصصات") +
+        (bs.length > 1 ? " · " + (L() ? bs.length + " branches" : bs.length === 2 ? "فرعين" : n(bs.length) + " فروع") : "");
+      var br = $("#cw-br"); br.hidden = bs.length < 2;
+      fill(br, bs.length < 2 ? [] : bs.map(function (x) { return el("button", null, L() ? x.shortEn : x.shortAr, { type: "button", "data-cw-branch": x.id, "aria-pressed": String(x.id === b.id) }); }));
+      var op = $("#cw-open"); op.textContent = os.text; op.classList.toggle("is-closed", os.closed);
+      var cta = $("#cw-cta"); fill(cta, Array.prototype.slice.call(ctas(b).childNodes));
+      renderDoctors(b, docs);
     }
-    $("#cw-hours-body").innerHTML = rows;
+
+    /* hours table: solo = the doctor's days; multi = every doctor of this branch per day */
+    $("#cw-hours-col").textContent = solo ? tt("المواعيد", "Hours") : tt("الدكاترة", "Doctors");
+    var rows = [];
+    for (var i = 0; i < 7; i++) {
+      var iso = addDays(D.today, i), di = D.dayIndex(iso);
+      var label = F.day(di, C.lang) + " " + dayMonth(iso) + (i === 0 ? tt(" (النهارده)", " (today)") : "");
+      if (b.closedDays.indexOf(di) > -1) { rows.push(el("tr", "is-muted", [el("td", null, label), el("td", null, tt("مقفول", "Closed"))])); continue; }
+      var chips = docs.map(function (doc) {
+        var sh = shiftsOn(doc.id, b.id, di); if (!sh.length) return null;
+        if (onLeave(doc.id, iso)) return el("span", "t-chip left", (solo ? "" : shortDoc(doc) + " · ") + tt("إجازة", "on leave"));
+        return el("span", "t-chip plain", (solo ? "" : shortDoc(doc) + " ") + sh.map(function (s) { return F.range(s.from, s.to, C.lang); }).join(L() ? ", " : "، "));
+      }).filter(Boolean);
+      rows.push(el("tr", i === 0 ? "is-today" : null, [el("td", null, label), el("td", null, el("div", "cw-day-docs", chips.length ? chips : el("span", "t-faint", solo ? tt("مش موجود", "Off") : "—")))]));
+    }
+    fill($("#cw-hours-body"), rows);
 
     $("#cw-addr").textContent = addrOf(b);
     var q = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(b.addressEn + ", " + b.city.en);
@@ -273,42 +398,84 @@
     /* booking-request choices: each doctor's next 2 working days in this branch */
     var opts = [];
     docs.forEach(function (doc) {
-      var n = 0;
-      for (var k = 0; k < 8 && n < 2; k++) {
+      var k2 = 0;
+      for (var k = 0; k < 8 && k2 < 2; k++) {
         var iso2 = addDays(D.today, k), sh = shiftsOn(doc.id, b.id, D.dayIndex(iso2));
         if (!sh.length || onLeave(doc.id, iso2) || (k === 0 && D.now >= sh[sh.length - 1].to)) continue;
-        n++; opts.push(shortDoc(doc) + " — " + relDay(iso2) + (k < 2 ? " (" + F.day(D.dayIndex(iso2), C.lang) + ")" : ""));
+        k2++; opts.push(shortDoc(doc) + " — " + relDay(iso2) + (k < 2 ? " (" + F.day(D.dayIndex(iso2), C.lang) + ")" : ""));
       }
     });
-    $("#cw-d").innerHTML = opts.map(function (t) { return "<option>" + esc(t) + "</option>"; }).join("");
+    fill($("#cw-d"), opts.map(function (x) { return el("option", null, x); }));
+    if (st.panel) openPanel(st.panel, true);
   }
+
+  function renderDoctors(b, branchDocs) {
+    var multiBr = D.branchesOf(C.org).length > 1, all = multiBr && st.allDocs, docs = all ? D.doctorsOf(C.org) : branchDocs;
+    var sc = $("#cw-scope"); sc.hidden = !multiBr;
+    fill(sc, multiBr ? [el("button", null, (L() ? b.shortEn : b.shortAr) + " (" + n(branchDocs.length) + ")", { type: "button", "data-cw-all": "0", "aria-pressed": String(!all) }),
+      el("button", null, tt("كل الفروع", "All branches") + " (" + n(D.doctorsOf(C.org).length) + ")", { type: "button", "data-cw-all": "1", "aria-pressed": String(all) })] : []);
+    var counts = {}; docs.forEach(function (d) { d.sp.forEach(function (s) { counts[s] = (counts[s] || 0) + 1; }); });
+    if (st.sp && !counts[st.sp]) st.sp = null;
+    var chips = [el("button", "t-pick", [tt("الكل", "All"), el("span", "cw-count", n(docs.length))], { type: "button", "data-cw-sp": "", "aria-pressed": String(!st.sp) })];
+    Object.keys(counts).sort(function (x, y) { return counts[y] - counts[x]; }).forEach(function (s) {
+      chips.push(el("button", "t-pick", [tx(D.specialties[s]), el("span", "cw-count", n(counts[s]))], { type: "button", "data-cw-sp": s, "aria-pressed": String(st.sp === s) }));
+    });
+    var f = $("#cw-filter"); f.hidden = docs.length < 3; fill(f, chips);
+    var list = docs.filter(function (d) { return !st.sp || d.sp.indexOf(st.sp) > -1; });
+    fill($("#cw-docs"), list.length ? list.map(function (d) {
+      var dbs = D.doctorBranches(d.id), bid = dbs.indexOf(b.id) > -1 ? b.id : dbs[0];
+      var P = D.doctorProfile(d.id, bid), nx = nextDay(d.id, bid);
+      return el("button", "t-doctor-card cw-card", [el("span", "t-avatar", d.ini, { "aria-hidden": "true" }),
+        el("span", "who", [el("span", "name", tx(d)),
+          el("span", "t-row tight", [P.specialties.map(function (s) { return spTag(s.id); }), all ? dbs.map(function (x) { return el("span", "t-branch-tag", [ic("pin"), L() ? D.branch(x).shortEn : D.branch(x).shortAr]); }) : null]),
+          el("span", "meta", [P.fees.consult != null ? tt("الكشف ", "Consult ") + money(P.fees.consult) : null, d.years ? tt(" · خبرة " + F.count(d.years, "year", "ar"), " · " + d.years + " yrs") : null]),
+          el("span", "cw-next" + (nx && nx.iso === D.today ? " is-today" : ""), nx ? tt("أقرب يوم: ", "Next day: ") + relDay(nx.iso) + " · " + F.range(nx.sh[0].from, nx.sh[0].to, C.lang) : tt("مفيش مواعيد الأسبوعين الجايين", "No hours in the next two weeks"))]),
+        ic("chevron", true, "flip cw-go")], { type: "button", "data-cw-doc": d.id, "aria-label": tx(d) });
+    }) : el("p", "t-muted mb-0", tt("مفيش دكاترة في الفرع ده لسه.", "No doctors in this branch yet.")));
+  }
+
+  /* ---------- doctor panel (#doctor=<id>) ---------- */
+  var panel = $("#cw-panel"), lastFocus = null;
+  function openPanel(id, quiet) {
+    var d = D.doctor(id); if (!d || d.org !== C.org || D.isSoloDoctor(C.org)) { st.panel = null; panel.hidden = true; return; }
+    var b = curBranch(), bid = D.doctorBranches(id).indexOf(b.id) > -1 ? b.id : D.doctorBranches(id)[0];
+    st.panel = id;
+    $("#cw-panel-sub").textContent = tx(D.org(C.org)) + (D.branchesOf(C.org).length > 1 ? " · " + (L() ? D.branch(bid).shortEn : D.branch(bid).shortAr) : "");
+    fill($("#cw-panel-body"), profile(id, bid, { h: "h3", cta: ctas(D.branch(bid)) }));
+    panel.hidden = false;
+    if (!quiet) { try { history.replaceState(null, "", "#doctor=" + encodeURIComponent(id)); } catch (e) { /* file:// */ } $("#cw-panel-close").focus(); }
+  }
+  function closePanel() {
+    st.panel = null; panel.hidden = true;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* file:// */ }
+    if (lastFocus) lastFocus.focus();
+  }
+  $("#cw-panel-close").addEventListener("click", closePanel);
 
   /* ---------- chat ---------- */
   var chat = $("#cw-chat"), body = $("#cw-body");
   function now() { var d = new Date(); return d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2); }
   function msg(dir, ar, en) {
-    var n = document.createElement("div"); n.className = "cw-msg " + dir;
+    var m = document.createElement("div"); m.className = "cw-msg " + dir;
     var s = document.createElement("span"); s.setAttribute("data-ar", ar); s.setAttribute("data-en", en || ar); s.textContent = L() ? (en || ar) : ar;
     var t = document.createElement("time"); t.textContent = now();
-    n.appendChild(s); n.appendChild(t); body.insertBefore(n, $("#cw-form").hidden ? null : $("#cw-form")); body.scrollTop = body.scrollHeight;
+    m.appendChild(s); m.appendChild(t); body.insertBefore(m, $("#cw-form").hidden ? null : $("#cw-form")); body.scrollTop = body.scrollHeight;
   }
-  function open() { chat.hidden = false; $("#cw-text").focus(); }
-  $("#cw-start").addEventListener("click", open);
-  $("#cw-close").addEventListener("click", function () { chat.hidden = true; $("#cw-start").focus(); });
+  function openChat() { chat.hidden = false; $("#cw-text").focus(); }
+  $("#cw-close").addEventListener("click", function () { chat.hidden = true; });
 
-  /* replies are built from the branch's schedule and price list, in both languages */
   function both(fn) { var keep = C.lang, out = []; C.lang = "ar"; out[0] = fn(); C.lang = "en"; out[1] = fn(); C.lang = keep; return out; }
   function reply(kind) {
     var b = curBranch(), docs = docsIn(b.id), di = D.dayIndex(D.today);
     if (kind === "book") return [["عايز أحجز كشف", "I'd like to book a consult"], ["تمام ابعتلنا الاسم والموبايل واليوم اللي يناسبك، والاستقبال هتأكد معاك.", "Sure. Send the name, mobile and a day that suits you; reception will confirm."], true];
     if (kind === "fu") {
-      var fd = docs.map(fuDays).filter(Boolean), n = fd.length ? Math.min.apply(null, fd) : D.org(C.org).followupDays;
-      return [["عايز أحجز استشارة", "I'd like a follow-up"], ["لو الكشف كان من أقل من " + F.num(n, "ar") + " يوم، الاستشارة مجانية. ابعتلنا الاسم والموبايل.", "If the consult was less than " + n + " days ago, the follow-up is free. Send the name and mobile."], true];
+      var fd = docs.map(fuDays).filter(Boolean), k = fd.length ? Math.min.apply(null, fd) : D.org(C.org).followupDays;
+      return [["عايز أحجز استشارة", "I'd like a follow-up"], ["لو الكشف كان من أقل من " + F.num(k, "ar") + " يوم، الاستشارة مجانية. ابعتلنا الاسم والموبايل.", "If the consult was less than " + k + " days ago, the follow-up is free. Send the name and mobile."], true];
     }
     if (kind === "hours") return [["مواعيد النهارده إيه؟", "What are today's hours?"], both(function () {
       var list = docs.map(function (d) { var sh = shiftsOn(d.id, b.id, di); return sh.length ? shortDoc(d) + " " + sh.map(function (s) { return F.range(s.from, s.to, C.lang); }).join(" / ") : null; }).filter(Boolean);
       var head = (L() ? "Today (" : "النهارده ") + F.day(di, C.lang) + (L() ? ")" : "") + (D.branchesOf(C.org).length > 1 ? (L() ? " at " + b.shortEn : " في فرع " + b.shortAr) : "") + ": ";
-      return head + (list.length ? list.join(L() ? ", " : "، ") + "." : (L() ? "no doctors today." : "مفيش أطباء النهارده."));
+      return head + (list.length ? list.join(L() ? ", " : "، ") + "." : (L() ? "no doctors today." : "مفيش دكاترة النهارده."));
     }), false];
     return [["الكشف بكام؟", "How much is a consult?"], both(function () {
       return docs.map(function (d) { return shortDoc(d) + ": " + fees(d, b.id).map(function (f) { return f.txt; }).join(L() ? ", " : "، "); }).join(L() ? "; " : " · ") + ".";
@@ -321,14 +488,14 @@
     setTimeout(function () { msg("in", r[1][0], r[1][1]); if (r[2]) { $("#cw-form").hidden = false; body.appendChild($("#cw-form")); body.scrollTop = body.scrollHeight; $("#cw-n").focus(); } }, 500);
   });
   $("#cw-send-form").addEventListener("click", function () {
-    var n = $("#cw-n").value.trim(), m = $("#cw-m").value.replace(/\s/g, ""), hint = $("#cw-m-msg");
+    var nm = $("#cw-n").value.trim(), m = $("#cw-m").value.replace(/\s/g, ""), hint = $("#cw-m-msg");
     var okM = /^01[0125]\d{8}$/.test(m);
-    $("#cw-m").classList.toggle("is-invalid", !okM); $("#cw-n").classList.toggle("is-invalid", !n);
+    $("#cw-m").classList.toggle("is-invalid", !okM); $("#cw-n").classList.toggle("is-invalid", !nm);
     if (!okM) { hint.className = "t-error"; hint.setAttribute("data-ar", "اكتب موبايل مصري ١١ رقم يبدأ بـ 01."); hint.setAttribute("data-en", "Enter an 11-digit Egyptian mobile starting with 01."); hint.textContent = L() ? hint.getAttribute("data-en") : hint.getAttribute("data-ar"); return; }
-    if (!n) return;
+    if (!nm) return;
     var d = $("#cw-d").options[$("#cw-d").selectedIndex], b = curBranch();
     $("#cw-form").hidden = true;
-    msg("out", n + " · " + m + " · " + (d ? d.textContent : ""));
+    msg("out", nm + " · " + m + " · " + (d ? d.textContent : ""));
     var bn = D.branchesOf(C.org).length > 1;
     setTimeout(function () { msg("in", "وصلنا طلبك" + (bn ? " لفرع " + b.shortAr : "") + ". الاستقبال هتكلمك على " + m + " تأكد الميعاد.", "Request received" + (bn ? " for our " + b.shortEn + " branch" : "") + ". Reception will call " + m + " to confirm the time."); }, 500);
   });
@@ -339,19 +506,25 @@
   }
   $("#cw-send").addEventListener("click", sendText);
   $("#cw-text").addEventListener("keydown", function (e) { if (e.key === "Enter") sendText(); });
-
-  /* a different org/branch page = a fresh conversation */
   function resetChat() {
-    Array.prototype.slice.call(body.querySelectorAll(".cw-msg")).slice(1).forEach(function (n) { n.remove(); });
+    Array.prototype.slice.call(body.querySelectorAll(".cw-msg")).slice(1).forEach(function (x) { x.remove(); });
     $("#cw-form").hidden = true; body.insertBefore($("#cw-form"), null);
   }
+
   document.addEventListener("click", function (e) {
     var b;
-    if ((b = e.target.closest("[data-cw-org]"))) { var id = b.getAttribute("data-cw-org"); if (id !== C.org) { st.branch = null; T.setCtx({ org: id }); } return; }
-    if ((b = e.target.closest("[data-cw-branch]"))) { st.branch = b.getAttribute("data-cw-branch"); resetChat(); render(); }
+    if (e.target.closest("[data-chat]")) { if (!panel.hidden) { panel.hidden = true; st.panel = null; } openChat(); return; }
+    if ((b = e.target.closest("[data-cw-org]"))) { var id = b.getAttribute("data-cw-org"); if (id !== C.org) { st.branch = null; st.sp = null; st.panel = null; T.setCtx({ org: id }); } return; }
+    if ((b = e.target.closest("[data-cw-branch]"))) { st.branch = b.getAttribute("data-cw-branch"); resetChat(); render(); return; }
+    if ((b = e.target.closest("[data-cw-all]"))) { st.allDocs = b.getAttribute("data-cw-all") === "1"; render(); var g = document.querySelector('[data-cw-all="' + (st.allDocs ? 1 : 0) + '"]'); if (g) g.focus(); return; }
+    if ((b = e.target.closest("[data-cw-sp]"))) { st.sp = b.getAttribute("data-cw-sp") || null; render(); var f = document.querySelector('[data-cw-sp="' + (st.sp || "") + '"]'); if (f) f.focus(); return; }
+    if ((b = e.target.closest("[data-cw-doc]"))) { lastFocus = b; openPanel(b.getAttribute("data-cw-doc")); }
   });
-  T.onCtx(function (c, reason) { if (reason === "org") resetChat(); render(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) closePanel(); });
+  T.onCtx(function (c, reason) { if (reason === "org") { resetChat(); st.panel = null; panel.hidden = true; } render(); });
   render();
+  var dl = (location.hash.match(/doctor=([\w-]+)/) || [])[1];
+  if (dl) { var dd = D.doctor(dl); if (dd && dd.org !== C.org) T.setCtx({ org: dd.org }); openPanel(dl); }
 })();
 </script>
 </body>

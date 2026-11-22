@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Checkout — Tamargi">صفحة الدفع — تمرجي</title>
+  <link rel="stylesheet" href="../assets/tamargi.css">
+  <style>
+    /* page-specific CSS: tokens only. The hosted page uses a neutral blue so it reads as the gateway, not the app. */
+    .pm { --pm: var(--info-fg); --pm-soft: var(--info-bg); --pm-line: var(--info-line); --pm-on: var(--surface); }
+    .pm-top { max-width: 960px; margin: var(--s-5) auto 0; padding-inline: var(--s-4); display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+    .pm-merchant { display: flex; align-items: center; gap: var(--s-2); font-weight: var(--fw-sb); }
+    .pm-merchant .mk { width: 36px; height: 36px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; padding: 4px; }
+    .pm-merchant .mk img { width: 100%; height: 100%; }
+    .pm-by { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); }
+    .pm-by .t-pay-gw { padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: var(--surface); }
+    .pm-main h1 { font-size: var(--fs-xl); margin-block-end: var(--s-3); }
+    .pm .t-pay-method:hover { border-color: var(--pm); }
+    .pm .t-pay-method[aria-pressed="true"] { border: 2px solid var(--pm); background: var(--pm-soft); }
+    .pm .t-pay-method .mi { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-sunk); color: var(--text-2); flex: none; }
+    .pm .t-pay-method[aria-pressed="true"] .mi { background: var(--pm); color: var(--pm-on); }
+    .pm-panel { margin-block-start: var(--s-4); padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); display: flex; flex-direction: column; gap: var(--s-4); }
+    .pm-panel h2 { font-size: var(--fs-lg); }
+    .pm-btn { height: 48px; border-radius: var(--r-sm); border: 1px solid var(--pm); background: var(--pm); color: var(--pm-on); font: inherit; font-weight: var(--fw-sb); font-size: var(--fs-md); cursor: pointer; width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); }
+    .pm-btn:hover { filter: brightness(1.08); }
+    .pm-btn[disabled] { opacity: .45; cursor: not-allowed; filter: none; }
+    .pm-btn.ghost { background: transparent; color: var(--pm); }
+    .pm-num { position: relative; }
+    .pm-num .t-input { padding-inline-end: 110px; }
+    .pm-brand { position: absolute; inset-inline-end: 8px; inset-block-start: 50%; transform: translateY(-50%); padding: 3px 8px; border-radius: var(--r-xs); border: 1px solid var(--line-strong); background: var(--surface-sunk); font: var(--fw-b) var(--fs-xs)/1 var(--font-en); color: var(--text); }
+    .pm-brand:empty { display: none; }
+    .pm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pm-chips span { padding: 4px 10px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); font-size: var(--fs-xs); background: var(--surface-sunk); }
+    .pm-chips span.on { border-color: var(--pm); background: var(--pm-soft); color: var(--text); font-weight: var(--fw-sb); }
+    .pm-wait { display: flex; gap: var(--s-4); align-items: center; padding: var(--s-4); border-radius: var(--r-md); background: var(--pm-soft); border: 1px solid var(--pm-line); }
+    .pm-spin { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--pm-line); border-block-start-color: var(--pm); flex: none; }
+    @media (prefers-reduced-motion: no-preference) { .pm-spin { animation: pm-spin 900ms linear infinite; } @keyframes pm-spin { to { transform: rotate(360deg); } } }
+    .pm-wait b { display: block; }
+    .pm-clock { font: var(--fw-b) var(--fs-lg)/1 var(--font-en); font-variant-numeric: tabular-nums; margin-inline-start: auto; }
+    .pm-steps { margin: 0; padding-inline-start: var(--s-5); display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); color: var(--text-2); }
+    .pm-code { font: var(--fw-b) var(--fs-3xl)/1 var(--font-en); letter-spacing: .14em; direction: ltr; text-align: center; padding: var(--s-4); border: 2px dashed var(--pm-line); border-radius: var(--r-md); background: var(--pm-soft); color: var(--text); }
+    .pm-sum { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+    .pm-sum h2 { font-size: var(--fs-md); }
+    .pm-sum .amount { font: var(--fw-b) var(--fs-3xl)/1 var(--font-en); font-variant-numeric: tabular-nums; }
+    .pm-sum .amount small { font: var(--fw-r) var(--fs-sm) var(--font); color: var(--text-2); }
+    .pm-sum .t-dl { font-size: var(--fs-xs); }
+    .pm-sum .exp { font-size: var(--fs-xs); color: var(--text-2); display: flex; align-items: center; gap: 6px; }
+    .pm-sum .exp b { font-family: var(--font-en); color: var(--text); }
+    .pm-sum a { color: var(--text-2); font-size: var(--fs-sm); }
+    .pm-test { border: 1px dashed var(--line-strong); border-radius: var(--r-md); padding: var(--s-3) var(--s-4); background: var(--surface-sunk); font-size: var(--fs-sm); margin-block-start: var(--s-4); }
+    .pm-test summary { cursor: pointer; font-weight: var(--fw-sb); }
+    .pm-test table { width: 100%; border-collapse: collapse; margin-block-start: var(--s-2); font-size: var(--fs-xs); }
+    .pm-test td { padding: 6px 4px; border-block-end: 1px solid var(--line); }
+    .pm-test td:last-child { text-align: end; }
+    .pm-test code { font-family: var(--font-en); direction: ltr; unicode-bidi: isolate; }
+    .pm-test button { border: 0; background: none; color: var(--primary); text-decoration: underline; font: inherit; cursor: pointer; padding: 0; }
+    @media (max-width: 820px) { .pm-aside { order: -1; } }
+  </style>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body data-screen="checkout-paymob" data-shell="public">
+<main id="screen" class="pm">
+  <div class="t-pay-banner" role="note"><svg class="t-icon sm"><use href="#i-alert"/></svg><span data-en="Prototype: no real money is paid">نموذج تجريبي - مفيش فلوس حقيقية بتتدفع</span></div>
+
+  <div class="pm-top">
+    <div class="pm-merchant">
+      <span class="mk"><img class="t-brand-img on-light" src="../assets/brand/symbol.svg" alt=""><img class="t-brand-img on-dark" src="../assets/brand/symbol-dark.svg" alt=""></span>
+      <span>Tamargi / تمرجي</span>
+    </div>
+    <span class="pm-by"><span data-en="Payment by">الدفع عن طريق</span><span class="t-pay-gw">Paymob</span></span>
+  </div>
+
+  <div class="t-pay">
+    <section class="pm-main" aria-labelledby="pm-h1">
+      <h1 id="pm-h1" data-en="Choose how to pay">اختار طريقة الدفع</h1>
+      <div class="t-pay-methods" role="group" aria-label="طرق الدفع" data-en-aria-label="Payment methods"
+           data-note="Hosted checkout, gateway style: the methods are a vertical list; the chosen one opens its form below. Card brands and wallets are text labels only."
+           data-note-ar="صفحة دفع البوابة: الطرق قايمة تحت بعض، واللي تختاره بيفتح الفورم بتاعه تحت. أسماء الكروت والمحافظ مكتوبة نص بس.">
+        <button type="button" class="t-pay-method" data-set-state="card"><span class="mi"><svg class="t-icon"><use href="#i-card"/></svg></span><span><b data-en="Bank card">كارت بنكي</b><span class="sub" data-en="Can renew automatically">ممكن يتجدد لوحده</span></span><span class="brands"><span>VISA</span><span>MC</span><span>MEEZA</span></span></button>
+        <button type="button" class="t-pay-method" data-set-state="wallet"><span class="mi"><svg class="t-icon"><use href="#i-wallet"/></svg></span><span><b data-en="Mobile wallet">محفظة موبايل</b><span class="sub" data-en="Vodafone Cash, Orange Cash, e&amp; money, WE Pay">فودافون كاش، أورنج كاش، e&amp; money، WE Pay</span></span></button>
+        <button type="button" class="t-pay-method" data-set-state="kiosk"><span class="mi"><svg class="t-icon"><use href="#i-cash"/></svg></span><span><b data-en="Cash at a kiosk">كاش من منفذ</b><span class="sub" data-en="Aman or Masary, with a payment code">أمان أو مصاري، بكود دفع</span></span></button>
+        <button type="button" class="t-pay-method" data-set-state="instapay-pick"><span class="mi"><svg class="t-icon"><use href="#i-qr"/></svg></span><span><b data-en="InstaPay (instant transfer)">إنستاباي (تحويل لحظي)</b><span class="sub" data-en="Confirmed within working hours">التأكيد خلال ساعات العمل</span></span></button>
+      </div>
+
+      <!-- CARD -->
+      <form class="pm-panel" data-state="card" id="pm-card" novalidate aria-labelledby="pm-card-h"
+            data-note="Card form: the number is checked as you type (Luhn) and the brand is read from its first digits; expiry must not be past, CVV is 3 digits. Pay stays off until the card is valid, then the bank's 3-D Secure check follows."
+            data-note-ar="فورم الكارت: الرقم بيتراجع وانت بتكتب، ونوع الكارت بيتعرف من أول أرقامه؛ تاريخ الانتهاء مايكونش فات، والـ CVV ٣ أرقام. زرار الدفع مقفول لحد ما الكارت يبقى سليم، وبعده تأكيد البنك.">
+        <h2 id="pm-card-h" data-en="Card details">بيانات الكارت</h2>
+        <div class="t-card-field">
+          <label class="t-label" for="pm-cc" data-en="Card number">رقم الكارت</label>
+          <div class="pm-num">
+            <input id="pm-cc" class="t-input" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" maxlength="23" aria-describedby="pm-cc-e">
+            <span class="pm-brand" id="pm-brand" aria-live="polite"></span>
+          </div>
+          <span class="t-error" id="pm-cc-e"></span>
+        </div>
+        <div class="t-card-row">
+          <div class="t-card-field">
+            <label class="t-label" for="pm-exp" data-en="Expiry (MM/YY)">تاريخ الانتهاء (شهر/سنة)</label>
+            <input id="pm-exp" class="t-input" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5" aria-describedby="pm-exp-e">
+            <span class="t-error" id="pm-exp-e"></span>
+          </div>
+          <div class="t-card-field">
+            <label class="t-label" for="pm-cvv">CVV</label>
+            <input id="pm-cvv" class="t-input" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="3" aria-describedby="pm-cvv-h pm-cvv-e">
+            <span class="t-hint" id="pm-cvv-h" data-en="The 3 digits on the back">الـ ٣ أرقام اللي ورا الكارت</span>
+            <span class="t-error" id="pm-cvv-e"></span>
+          </div>
+        </div>
+        <div class="t-card-field">
+          <label class="t-label" for="pm-name" data-en="Name on card">الاسم على الكارت</label>
+          <input id="pm-name" class="t-input" autocomplete="cc-name" placeholder="SARA MAHMOUD" maxlength="60" aria-describedby="pm-name-e">
+          <span class="t-error" id="pm-name-e"></span>
+        </div>
+        <label class="t-check"><input type="checkbox" id="pm-save"><span id="pm-save-l"></span></label>
+        <button class="pm-btn" type="submit" id="pm-pay" disabled><svg class="t-icon sm"><use href="#i-lock"/></svg><span id="pm-pay-l"></span></button>
+      </form>
+
+      <!-- WALLET -->
+      <div class="pm-panel" data-state="wallet" id="pm-wallet"
+           data-note="Wallet: enter the wallet number, approve the request in the wallet app, then type the wallet PIN. The request has a timer; if it runs out the payment ends as expired."
+           data-note-ar="المحفظة: اكتب رقم المحفظة، وافق على الطلب من تطبيق المحفظة، وبعدين اكتب الرقم السري. الطلب ليه وقت، ولو خلص الدفع بيتلغي."></div>
+
+      <!-- KIOSK -->
+      <div class="pm-panel" data-state="kiosk" id="pm-kiosk"
+           data-note="Kiosk: a payment code to pay cash at Aman or Masary. Confirmation can take time, so the account stays on the trial until the money arrives."
+           data-note-ar="المنفذ: كود دفع تدفع بيه كاش في أمان أو مصاري. التأكيد ممكن ياخد وقت، فالحساب بيفضل على التجربة لحد ما الفلوس توصل."></div>
+
+      <!-- INSTAPAY -->
+      <div class="pm-panel" data-state="instapay-pick" id="pm-ipa"></div>
+
+      <details class="pm-test" id="pm-test"
+               data-note="Test values for trying the prototype: published-style test cards and wallet number. Nothing is charged."
+               data-note-ar="أرقام للتجربة: كروت ومحفظة تجريبية. مفيش أي خصم.">
+        <summary data-en="Test numbers">أرقام التجربة</summary>
+        <table><tbody id="pm-test-rows"></tbody></table>
+      </details>
+    </section>
+
+    <aside class="pm-aside">
+      <div class="pm-sum" id="pm-sum" aria-label="ملخص الطلب" data-en-aria-label="Order summary"></div>
+    </aside>
+  </div>
+  <p class="t-pay-foot"><svg class="t-icon"><use href="#i-lock"/></svg><span>Secured by Paymob</span><span>PCI DSS</span><span data-en="Your card details go to the gateway, not to Tamargi">بيانات الكارت بتروح للبوابة مش لتمرجي</span></p>
+</main>
+<script src="../assets/demo-data.js"></script>
+<script src="../assets/signup.js"></script>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = Tamargi.data, S = window.TamargiSignup, h = S.h, fill = S.fill, icon = S.icon;
+  var $ = function (s) { return document.querySelector(s); };
+  function en() { return Tamargi.lang() === "en"; }
+  function tx(a, e) { return en() ? e : a; }
+  function t(r) { return r ? (en() ? r.en : r.ar) : ""; }
+  function num(x) { return en() ? String(x) : S.toArDigits(x); }
+  var P = D.launchPlan, data = S.load(), q = new URLSearchParams(location.search), renew = q.get("renew") === "1";
+  var docs = Math.min(P.maxDoctors, data.plan.doctors || 1), period = data.plan.period || "monthly";
+  var amount = S.planTotal(docs, period) || S.planTotal(1, "monthly");
+  function egp2(x) { return S.money2(x) + " " + tx("ج.م", "EGP"); }
+  var started = Date.now();
+  var wStep = "number", wNum = "", wWaitStart = 0, pinTries = 0, kioskCode = "";
+  var cardErr = {};
+
+  /* ---------- order summary ---------- */
+  function renderSummary() {
+    var sec = Math.max(0, 3600 - Math.floor((Date.now() - started) / 1000));
+    fill($("#pm-sum"), [
+      h("h2", { text: tx("ملخص الطلب", "Order summary") }),
+      h("div", { "class": "amount" }, [S.money2(amount) + " ", h("small", { text: tx("ج.م", "EGP") })]),
+      h("dl", { "class": "t-dl" }, [
+        h("dt", { text: tx("التاجر", "Merchant") }), h("dd", { text: "Tamargi / تمرجي" }),
+        h("dt", { text: tx("البند", "Item") }), h("dd", { text: t(P) + " · " + tx(num(docs) + (docs > 1 ? " دكاترة" : " دكتور"), docs + " doctor" + (docs > 1 ? "s" : "")) + " · " + t(P.periods[period]) }),
+        h("dt", { text: tx("رقم الطلب", "Order ref") }), h("dd", null, h("bdi", { "class": "t-ltr", text: data.payment.ref || S.ORDER })),
+        renew ? h("dt", { text: tx("التجديد", "Renewal") }) : null, renew ? h("dd", { text: tx("تلقائي بالكارت", "Automatic, by card") }) : null
+      ]),
+      h("p", { "class": "exp mb-0" }, [icon("clock", "sm"), tx("الصفحة صالحة لمدة ", "This page is valid for "), h("b", { text: S.clock(sec) })]),
+      h("a", { href: S.payFrom() === "account" ? "subscription-plan.html" : "signup-plan.html#state=summary", text: tx("إلغاء والرجوع لتمرجي", "Cancel and return to Tamargi") })
+    ]);
+    if (sec === 0) location.href = "payment-result.html?via=card#state=expired";
+  }
+
+  /* ---------- card ---------- */
+  function cardChecks(all) {
+    var n = $("#pm-cc").value, ex = S.parseExpiry($("#pm-exp").value), cv = $("#pm-cvv").value, nm = $("#pm-name").value.trim();
+    var d = S.digits(n), br = S.cardBrand(n);
+    return {
+      "pm-cc": !d ? "empty" : !br ? (d.length >= 6 ? "brand" : (all ? "num" : "")) : (d.length < 16 ? (all ? "num" : "") : !S.luhn(d) ? "num" : ""),
+      "pm-exp": !$("#pm-exp").value ? "empty" : (ex.yy.length < 2 ? (all ? "exp" : "") : !S.expiryOk(ex.mm, ex.yy, new Date(D.today + "T12:00:00")) ? "exp" : ""),
+      "pm-cvv": !cv ? "empty" : !S.cvvOk(cv) ? (all || cv.length >= 3 ? "cvv" : "") : "",
+      "pm-name": nm.length >= 2 ? "" : "empty"
+    };
+  }
+  var CMSG = { empty: ["مطلوب", "Required"], num: ["رقم الكارت مش صحيح، راجعه", "That card number isn't valid. Check it"], brand: ["بنقبل فيزا وماستركارد وميزة بس", "We accept Visa, Mastercard and Meeza only"],
+    exp: ["تاريخ الانتهاء فات أو مش صحيح", "The expiry date has passed or isn't valid"], cvv: ["الـ CVV ٣ أرقام", "The CVV has 3 digits"] };
+  function showCard(id) {
+    var c = cardErr[id] || "";
+    $("#" + id + "-e").textContent = c ? (en() ? CMSG[c][1] : CMSG[c][0]) : "";
+    $("#" + id).setAttribute("aria-invalid", c ? "true" : "false");
+    $("#" + id).classList.toggle("is-invalid", !!c);
+  }
+  function cardValid() { var c = cardChecks(true); return Object.keys(c).every(function (k) { return !c[k]; }); }
+  function renderCard() {
+    var br = S.cardBrand($("#pm-cc").value);
+    $("#pm-brand").textContent = br ? S.BRAND_LABEL[br] : "";
+    $("#pm-save-l").textContent = renew ? tx("الكارت هيتحفظ للتجديد التلقائي (اخترته في الملخص)", "The card is saved for auto-renewal (you chose it in the summary)") : tx("احفظ الكارت للمرة الجاية", "Save the card for next time");
+    $("#pm-save").checked = renew || $("#pm-save").checked; $("#pm-save").disabled = renew;
+    $("#pm-pay-l").textContent = tx("ادفع " + egp2(amount), "Pay " + egp2(amount));
+    $("#pm-pay").disabled = !cardValid();
+    Object.keys(cardErr).forEach(showCard);
+  }
+  $("#pm-cc").addEventListener("input", function () {
+    var pos = this.value.length; this.value = S.formatCard(this.value);
+    if (cardErr["pm-cc"]) { cardErr["pm-cc"] = cardChecks(false)["pm-cc"]; }
+    renderCard(); if (pos >= this.value.length) this.setSelectionRange(this.value.length, this.value.length);
+  });
+  $("#pm-exp").addEventListener("input", function (e) {
+    if (e.inputType && e.inputType.indexOf("delete") === 0) { renderCard(); return; }
+    this.value = S.formatExpiry(this.value); renderCard();
+  });
+  $("#pm-cvv").addEventListener("input", function () { this.value = S.digits(this.value).slice(0, 3); renderCard(); });
+  $("#pm-name").addEventListener("input", renderCard);
+  ["pm-cc", "pm-exp", "pm-cvv", "pm-name"].forEach(function (id) {
+    $("#" + id).addEventListener("blur", function () { if (!this.value) return; var c = cardChecks(true); cardErr[id] = c[id]; showCard(id); });
+  });
+  $("#pm-card").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var c = cardChecks(true); cardErr = c; Object.keys(c).forEach(showCard);
+    var bad = Object.keys(c).filter(function (k) { return c[k]; })[0];
+    if (bad) { $("#" + bad).focus(); return; }
+    var br = S.cardBrand($("#pm-cc").value), l4 = S.cardLast4($("#pm-cc").value);
+    data = S.save({ payment: { method: "card", status: "3ds", ref: data.payment.ref || S.ORDER } });
+    location.href = "payment-3ds.html?b=" + br + "&l4=" + l4 + (renew ? "&renew=1" : "");
+  });
+
+  /* ---------- wallet ---------- */
+  var WALLETS = { vodafone: ["فودافون كاش", "Vodafone Cash"], etisalat: ["e& money", "e& money"], orange: ["أورنج كاش", "Orange Cash"], we: ["WE Pay", "WE Pay"] };
+  function renderWallet() {
+    var host = $("#pm-wallet"), v = S.view(Tamargi.lang());
+    if (!wNum) wNum = v.mobile;
+    var w = S.walletOf(wNum);
+    if (wStep === "number") {
+      var inp = h("input", { id: "pm-w-num", "class": "t-input ltr", type: "tel", inputmode: "tel", autocomplete: "tel-national", value: wNum, placeholder: "01xxxxxxxxx", "aria-describedby": "pm-w-e" });
+      var err = h("span", { "class": "t-error", id: "pm-w-e" });
+      var chips = h("div", { "class": "pm-chips", "aria-hidden": "true" }, Object.keys(WALLETS).map(function (k) { return h("span", { "class": k === w ? "on" : "", text: en() ? WALLETS[k][1] : WALLETS[k][0] }); }));
+      inp.addEventListener("input", function () { wNum = inp.value; var ww = S.walletOf(wNum); Array.prototype.forEach.call(chips.children, function (c, i) { c.className = Object.keys(WALLETS)[i] === ww ? "on" : ""; }); });
+      var btn = h("button", { "class": "pm-btn", type: "submit" }, [icon("send", "sm"), h("span", { text: tx("ابعت طلب الدفع", "Send the payment request") })]);
+      var form = h("form", { "class": "t-stack", novalidate: true }, [
+        h("h2", { text: tx("الدفع بمحفظة الموبايل", "Pay with a mobile wallet") }), chips,
+        h("div", { "class": "t-field" }, [h("label", { "class": "t-label", "for": "pm-w-num", text: tx("رقم الموبايل المربوط بالمحفظة", "Mobile number linked to the wallet") }), inp, err]),
+        h("p", { "class": "t-hint mb-0", text: tx("المحافظ بتدفع مرة واحدة ومن غير تجديد تلقائي. هنفكّرك قبل ما الاشتراك يخلص.", "Wallets pay once, with no auto-renewal. We remind you before the plan ends.") }), btn
+      ]);
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (!S.isMobile(inp.value)) { err.textContent = tx("رقم المحفظة لازم ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015", "The wallet number is 11 digits starting 010, 011, 012 or 015"); inp.setAttribute("aria-invalid", "true"); inp.classList.add("is-invalid"); inp.focus(); return; }
+        wNum = S.normMobile(inp.value); wStep = "wait"; wWaitStart = Date.now(); renderWallet(); var b = $("#pm-w-ok"); if (b) b.focus();
+      });
+      fill(host, form);
+    } else if (wStep === "wait") {
+      var left = Math.max(0, 300 - Math.floor((Date.now() - wWaitStart) / 1000));
+      var wn = w ? (en() ? WALLETS[w][1] : WALLETS[w][0]) : tx("المحفظة", "the wallet");
+      fill(host, [
+        h("h2", { text: tx("وافق على الطلب من " + wn, "Approve the request in " + wn) }),
+        h("div", { "class": "pm-wait", role: "status" }, [h("span", { "class": "pm-spin", "aria-hidden": "true" }),
+          h("div", null, [h("b", { text: tx("مستنيين موافقتك…", "Waiting for your approval…") }), h("span", { "class": "t-small t-muted" }, [tx("بعتنا طلب دفع " + egp2(amount) + " على ", "We sent a " + egp2(amount) + " request to "), h("bdi", { "class": "t-ltr", text: S.formatMobile(wNum) })])]),
+          h("span", { "class": "pm-clock", id: "pm-w-clock", "aria-label": tx("الوقت الباقي", "Time left"), text: S.clock(left) })]),
+        h("ol", { "class": "pm-steps" }, (w === "vodafone" ? [
+          tx("هيوصلك SMS أو إشعار من فودافون كاش.", "You'll get an SMS or notification from Vodafone Cash."),
+          tx("وافق على الطلب، وبعدين دوس كمّل هنا.", "Approve it, then press continue here."),
+          tx("اكتب الرقم السري للمحفظة.", "Enter your wallet PIN.")
+        ] : [
+          tx("افتح تطبيق المحفظة ووافق على طلب الدفع.", "Open the wallet app and approve the payment request."),
+          tx("ارجع هنا ودوس كمّل.", "Come back here and press continue."),
+          tx("اكتب الرقم السري للمحفظة.", "Enter your wallet PIN.")
+        ]).map(function (s) { return h("li", { text: s }); })),
+        h("button", { "class": "pm-btn", type: "button", id: "pm-w-ok", onclick: function () { wStep = "pin"; pinTries = 0; renderWallet(); var p = $("#pm-w-pin"); if (p) p.focus(); } }, h("span", { text: tx("وافقت، كمّل", "I approved it, continue") })),
+        h("button", { "class": "pm-btn ghost", type: "button", onclick: function () { wStep = "number"; renderWallet(); } }, h("span", { text: tx("غيّر الرقم", "Change the number") }))
+      ]);
+    } else {
+      var pin = h("input", { id: "pm-w-pin", "class": "t-input ltr", type: "password", inputmode: "numeric", autocomplete: "off", maxlength: "6", "aria-describedby": "pm-w-pin-e" });
+      var pe = h("span", { "class": "t-error", id: "pm-w-pin-e", role: "alert" });
+      var f2 = h("form", { "class": "t-stack", novalidate: true }, [
+        h("h2", { text: tx("أدخل الرقم السري للمحفظة", "Enter your wallet PIN") }),
+        h("div", { "class": "t-field" }, [h("label", { "class": "t-label", "for": "pm-w-pin", text: tx("الرقم السري (MPIN)", "Wallet PIN (MPIN)") }), pin, pe]),
+        h("button", { "class": "pm-btn", type: "submit" }, [icon("lock", "sm"), h("span", { text: tx("ادفع " + egp2(amount), "Pay " + egp2(amount)) })])
+      ]);
+      f2.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (S.digits(pin.value) === "123456") { S.save({ payment: { method: "wallet", status: "paid", ref: data.payment.ref || S.ORDER } }); location.href = "payment-result.html?via=wallet&w=" + (w || "") + "&l2=" + wNum.slice(-2) + "#state=success"; return; }
+        pinTries++;
+        if (pinTries >= 3) { S.save({ payment: { method: "wallet", status: "failed", ref: data.payment.ref || S.ORDER } }); location.href = "payment-result.html?via=wallet&reason=mpin#state=failed"; return; }
+        pe.textContent = tx("الرقم السري غلط. باقي " + (3 - pinTries === 2 ? "محاولتين" : "محاولة واحدة"), "Wrong PIN. " + (3 - pinTries) + " tr" + (3 - pinTries === 1 ? "y" : "ies") + " left");
+        pin.value = ""; pin.setAttribute("aria-invalid", "true"); pin.focus();
+      });
+      fill(host, f2);
+    }
+  }
+  function walletTick() {
+    if (wStep !== "wait") return;
+    var left = Math.max(0, 300 - Math.floor((Date.now() - wWaitStart) / 1000)), c = $("#pm-w-clock");
+    if (c) c.textContent = S.clock(left);
+    if (!left) walletExpire();
+  }
+  function walletExpire() { S.save({ payment: { method: "wallet", status: "expired", ref: data.payment.ref || S.ORDER } }); location.href = "payment-result.html?via=wallet#state=expired"; }
+
+  /* ---------- kiosk ---------- */
+  function renderKiosk() {
+    var host = $("#pm-kiosk");
+    if (!kioskCode) {
+      fill(host, [
+        h("h2", { text: tx("ادفع كاش من أقرب منفذ", "Pay cash at a nearby kiosk") }),
+        h("p", { "class": "t-muted mb-0", text: tx("هنطلعلك كود دفع. روح أي منفذ أمان أو مصاري وقول إنك عايز تدفع بكود، وادّيهم الكود والمبلغ.", "We give you a payment code. At any Aman or Masary outlet, say you want to pay by code and give them the code and the amount.") }),
+        h("button", { "class": "pm-btn", type: "button", onclick: function () { kioskCode = "7612 3344"; renderKiosk(); var b = $("#pm-k-ok"); if (b) b.focus(); } }, [icon("receipt", "sm"), h("span", { text: tx("اطلع كود دفع", "Get a payment code") })])
+      ]);
+      return;
+    }
+    fill(host, [
+      h("h2", { text: tx("كود الدفع بتاعك", "Your payment code") }),
+      h("div", { "class": "pm-code", "aria-label": tx("كود الدفع", "Payment code") + " " + kioskCode, text: kioskCode }),
+      h("dl", { "class": "t-dl" }, [
+        h("dt", { text: tx("المبلغ", "Amount") }), h("dd", { text: egp2(amount) }),
+        h("dt", { text: tx("فين", "Where") }), h("dd", { text: tx("أي منفذ أمان أو مصاري", "Any Aman or Masary outlet") }),
+        h("dt", { text: tx("صالح لحد", "Valid until") }), h("dd", { text: tx(S.fmtDate(S.addDaysIso(D.today, 2), "ar") + "، ٩ م", S.fmtDate(S.addDaysIso(D.today, 2), "en") + ", 9 pm") })
+      ]),
+      h("div", { "class": "t-alert info" }, [icon("info"), h("span", { text: tx("الحساب شغّال على التجربة لحد ما الدفع يوصل. تأكيد المنفذ ممكن ياخد وقت، وهنبعتلك إيميل أول ما يتأكد. فلوس المنافذ مابترجعش أونلاين.", "Your account runs on the trial until the payment arrives. Kiosk confirmation can take time; we email you once it's confirmed. Kiosk payments can't be refunded online.") })]),
+      h("div", { "class": "t-row tight" }, [
+        h("button", { "class": "t-btn", type: "button", "data-toast": "بعتنالك الكود واتساب", "data-toast-en": "Code sent to you on WhatsApp" }, [icon("chat", "sm"), h("span", { text: tx("ابعت الكود لنفسي واتساب", "Send me the code on WhatsApp") })]),
+        h("button", { "class": "t-btn", type: "button", onclick: function () { try { navigator.clipboard.writeText(kioskCode.replace(/\s/g, "")); } catch (e) { /* ignore */ } Tamargi.toast(tx("الكود اتنسخ", "Code copied")); } }, [icon("copy", "sm"), h("span", { text: tx("انسخ الكود", "Copy the code") })])
+      ]),
+      h("button", { "class": "pm-btn", type: "button", id: "pm-k-ok", onclick: function () { S.save({ payment: { method: "kiosk", status: "pending", ref: "76123344" } }); location.href = "payment-result.html?via=kiosk#state=pending"; } }, h("span", { text: tx("تمام، هدفع في المنفذ", "OK, I'll pay at the kiosk") }))
+    ]);
+  }
+
+  /* ---------- InstaPay ---------- */
+  function renderIpa() {
+    fill($("#pm-ipa"), [
+      h("h2", { text: tx("التحويل بإنستاباي", "Transfer with InstaPay") }),
+      h("p", { "class": "t-muted mb-0", text: tx("هتحوّل " + egp2(amount) + " من تطبيق إنستاباي لحساب تمرجي مباشرة، ومعاه رقم مرجعي. الحساب بيشتغل على التجربة لحد ما نأكد التحويل خلال ساعات العمل.", "You transfer " + egp2(amount) + " from the InstaPay app straight to Tamargi's account, with a reference. Your account runs on the trial until we confirm the transfer during working hours.") }),
+      h("a", { "class": "pm-btn", href: "checkout-instapay.html" }, [icon("qr", "sm"), h("span", { text: tx("كمّل بإنستاباي", "Continue with InstaPay") })])
+    ]);
+  }
+
+  /* ---------- test numbers ---------- */
+  function renderTest() {
+    var rows = [
+      ["Visa", "4111 1111 1111 1111", "card"], ["Mastercard", "5123 4567 8901 2346", "card"], ["Meeza", "5078 0300 0000 0003", "card"],
+      [tx("الانتهاء / CVV", "Expiry / CVV"), "12/28 · 123", null], [tx("محفظة", "Wallet"), "01010101010", "wallet"], [tx("الرقم السري / كود البنك", "PIN / bank code"), "123456", null]
+    ];
+    fill($("#pm-test-rows"), rows.map(function (r) {
+      var useBtn = r[2] ? h("button", { type: "button", text: tx("استخدمه", "Use"), onclick: function () {
+        if (r[2] === "card") { Tamargi.setState("card"); history.replaceState(null, "", "#state=card"); $("#pm-cc").value = r[1]; $("#pm-exp").value = "12/28"; $("#pm-cvv").value = "123"; if (!$("#pm-name").value) $("#pm-name").value = "SARA MAHMOUD"; renderCard(); $("#pm-pay").focus(); }
+        else { Tamargi.setState("wallet"); history.replaceState(null, "", "#state=wallet"); wStep = "number"; wNum = r[1]; renderWallet(); var i = $("#pm-w-num"); if (i) i.focus(); }
+      } }) : null;
+      return h("tr", null, [h("td", { text: r[0] }), h("td", null, h("code", { text: r[1] })), h("td", null, useBtn)]);
+    }).concat([h("tr", null, [h("td", { colspan: "3" }, [tx("عشان تشوف طلب محفظة خلص وقته: ", "To see a wallet request time out: "),
+      h("button", { type: "button", text: tx("خلّص الوقت", "Run out the timer"), onclick: walletExpire })])])]));
+  }
+
+  function render() { renderSummary(); renderCard(); renderWallet(); renderKiosk(); renderIpa(); renderTest(); }
+  Tamargi.onCtx(render);
+  render();
+  setInterval(function () { renderSummaryClock(); walletTick(); }, 1000);
+  function renderSummaryClock() { var b = document.querySelector(".pm-sum .exp b"); if (b) b.textContent = S.clock(Math.max(0, 3600 - Math.floor((Date.now() - started) / 1000))); }
+})();
+</script>
+</body>
+</html>

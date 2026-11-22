@@ -3,22 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-en="Doctors & branches — Tamargi">الأطباء والفروع — تمرجي</title>
+  <title data-en="Doctors & branches — Tamargi">الدكاترة والفروع — تمرجي</title>
   <link rel="stylesheet" href="../assets/tamargi.css">
   <style>
     /* page-specific CSS: tokens only */
     .db-list { display: grid; gap: var(--s-4); }
     .db-doc { padding: 0; overflow: hidden; }
-    .db-doc-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding: var(--s-4) var(--s-5); }
+    .db-doc-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-3) var(--s-4); align-items: start; padding: var(--s-4) var(--s-5); }
     .db-doc-head h3 { font-size: var(--fs-lg); }
-    .db-tags { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    .db-doc-head .t-avatar { width: 48px; height: 48px; }
+    .db-tags { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-block-start: 4px; }
+    .db-facts { display: flex; flex-wrap: wrap; gap: 2px var(--s-3); margin-block-start: var(--s-2); font-size: var(--fs-xs); color: var(--text-2); }
+    .db-quals { margin: var(--s-2) 0 0; padding: 0; list-style: none; font-size: var(--fs-xs); color: var(--text-3); display: flex; flex-direction: column; gap: 2px; }
+    .db-side { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; text-align: end; }
     .db-pack { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--text-2); }
-    .db-doc .t-table td { height: 40px; }
+    .db-doc .t-table td { height: 42px; }
     .db-doc.is-multi { border-color: var(--primary-line); }
-    .db-shared { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
-    .db-shared > div { padding: var(--s-3); border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); }
-    .db-shared .tm { font-weight: var(--fw-sb); font-variant-numeric: tabular-nums; }
-    @media (max-width: 640px) { .db-shared { grid-template-columns: 1fr; } .db-hide-sm { display: none; } }
+    .db-room { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .db-doc .t-num { white-space: nowrap; }
+    .db-room .t-icon { color: var(--accent); }
+    .db-sum { display: grid; gap: var(--s-2); }
+    .db-sum-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding: var(--s-2) var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); font-size: var(--fs-sm); }
+    .db-sum-row b { font-variant-numeric: tabular-nums; }
+    .db-specs { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+    .db-specs .t-pick[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: var(--fw-m); }
+    .db-auto { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3) var(--s-4); border-radius: var(--r-md); border: 1px dashed var(--primary-line); background: var(--primary-soft); font-size: var(--fs-sm); }
+    .db-auto ul { margin: 0; padding-inline-start: var(--s-5); display: flex; flex-direction: column; gap: 2px; }
+    .db-auto .t-hint { color: var(--text-2); }
+    @media (max-width: 640px) {
+      .db-doc-head { grid-template-columns: auto minmax(0, 1fr); padding: var(--s-4); }
+      .db-side { grid-column: 1 / -1; align-items: flex-start; text-align: start; }
+      .db-hide-sm { display: none; }
+    }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -29,47 +45,44 @@
 
     <header class="t-screen-head">
       <div>
-        <h1><span data-en="Doctors & branches">الأطباء والفروع</span> <span class="t-tier">Tier 2</span></h1>
-        <p class="t-sub mb-0"><span data-en="Each doctor's specialties, the branches and rooms they work in, hours and fee per branch. Showing:">تخصصات كل طبيب، والفروع والغرف اللي بيشتغل فيها، ومواعيده وسعر كشفه في كل فرع. المعروض:</span> <b data-branch-name></b></p>
+        <h1><span data-en="Doctors & branches">الدكاترة والفروع</span> <span class="t-tier">Tier 2</span></h1>
+        <p class="t-sub mb-0"><span data-en="Each doctor's specialties, the branches he works in, his room there, hours and fee. Showing:">تخصصات كل دكتور، والفروع اللي بيشتغل فيها، وأوضته هناك، ومواعيده وسعر كشفه. المعروض:</span> <b data-branch-name></b></p>
       </div>
       <div class="t-actions">
-        <a class="t-btn" href="rooms.html"><svg class="t-icon sm"><use href="#i-door"/></svg><span data-en="Room occupancy">إشغال الغرف</span></a>
-        <button class="t-btn primary" type="button" data-open="#db-assign"><svg class="t-icon sm"><use href="#i-plus"/></svg><span data-en="Schedule doctor in a branch">جدول طبيب في فرع</span><span class="t-kbd">D</span></button>
+        <a class="t-btn" href="rooms.html"><svg class="t-icon sm"><use href="#i-door"/></svg><span data-en="Rooms">الأوض</span></a>
+        <button class="t-btn" type="button" data-open="#db-assign"><svg class="t-icon sm"><use href="#i-calendar"/></svg><span data-en="Add hours in a branch">ضيف مواعيد في فرع</span></button>
+        <button class="t-btn primary" type="button" id="db-add-btn"><svg class="t-icon sm"><use href="#i-plus"/></svg><span data-en="Add doctor">ضيف دكتور</span><span class="t-kbd">D</span></button>
       </div>
     </header>
 
     <div class="t-split aside-end">
-      <div data-note="Specialty belongs to the DOCTOR (with their specialty pack of templates), not to the branch or the room. A doctor is added once to the organization and then scheduled per branch × room × time. The consult fee shown per branch is a billing price (doctor + branch price in Services &amp; prices), not a field on the schedule. Dr. Ahmed works in both branches at different fees."
-           data-note-ar="التخصص بتاع الطبيب (ومعاه باقة قوالب تخصصه)، مش بتاع الفرع ولا الغرفة. الطبيب بيتضاف مرة واحدة للمنشأة وبعدين يتجدول لكل فرع × غرفة × وقت، وسعر الكشف لكل فرع هو سعر في قايمة الخدمات (سعر الطبيب في الفرع)، مش جزء من الجدول. د. أحمد شغال في الفرعين بسعرين مختلفين.">
+      <div data-note="The specialty belongs to the doctor, with its template pack and smart tools. A doctor is added once to the business and then given hours in one or more branches. The fee per branch comes from the price list, so Dr. Ahmed can charge differently in Toreil and University."
+           data-note-ar="التخصص بتاع الدكتور، ومعاه قوالب تخصصه وأدواته الذكية. الدكتور بيتضاف مرة واحدة للمنشأة وبعدين ياخد مواعيد في فرع أو أكتر. سعر الكشف في كل فرع جاي من قايمة الأسعار، فد. أحمد ممكن يبقى سعره في توريل غير الجامعة.">
         <div class="db-list" id="db-list"></div>
       </div>
 
       <aside class="t-stack">
-        <section class="t-card" aria-labelledby="db-shared-h" data-branch="tor"
-                 data-note="One room, three specialties: Toreil Consult room 3 hosts dermatology in the morning, paediatrics in the afternoon and ENT at night. Because the room has no specialty, nothing in setup has to change when a new doctor takes a free slot."
-                 data-note-ar="غرفة واحدة و٣ تخصصات: غرفة كشف ٣ في توريل فيها جلدية الصبح وأطفال العصر وأنف وأذن بالليل. لأن الغرفة ملهاش تخصص، مفيش حاجة في الإعداد بتتغير لما طبيب جديد ياخد ميعاد فاضي.">
-          <div class="t-card-head"><h2 id="db-shared-h" data-en="Shared room: Toreil · Consult room 3">غرفة مشتركة: توريل · غرفة كشف ٣</h2></div>
-          <div class="db-shared">
-            <div><span class="tm" data-en="10 am–2 pm">١٠ ص–٢ م</span><span data-en="Dr. Noha El-Sherbini">د. نهى الشربيني</span><span class="t-spec-tag derma" data-en="Dermatology">جلدية</span></div>
-            <div><span class="tm" data-en="2:30–6 pm">٢:٣٠–٦ م</span><span data-en="Dr. Marwa Hegazy">د. مروة حجازي</span><span class="t-spec-tag peds" data-en="Paediatrics">أطفال</span></div>
-            <div><span class="tm" data-en="7–11 pm">٧–١١ م</span><span data-en="Dr. Karim El-Desouky">د. كريم الدسوقي</span><span class="t-spec-tag ent" data-en="ENT">أنف وأذن</span></div>
-          </div>
-          <a class="t-small mt-2" style="display:inline-block" href="rooms.html" data-en="See the weekly grid and the Wednesday conflict">شوف جدول الأسبوع وتعارض يوم الأربع</a>
+        <section class="t-card" aria-labelledby="db-rooms-h"
+                 data-note="One room per doctor per branch, made automatically when the doctor gets hours there. Rooms are never shared, so there is nothing to clash: only a doctor booked in two branches at the same hour is flagged."
+                 data-note-ar="أوضة واحدة لكل دكتور في كل فرع، بتتعمل لوحدها لما الدكتور ياخد مواعيد هناك. الأوض مش مشتركة، فمفيش تعارض أوض: بس الدكتور اللي متجدول في فرعين في نفس الساعة بيتعلّم عليه.">
+          <div class="t-card-head"><h2 id="db-rooms-h" data-en="Rooms">الأوض</h2></div>
+          <div class="db-sum" id="db-rooms"></div>
+          <a class="t-small mt-2" style="display:inline-block" href="rooms.html" data-en="See every doctor's room">شوف أوضة كل دكتور</a>
         </section>
 
         <section class="t-card sunk"
-                 data-note="Privacy across organizations: Dr. Ahmed also runs his own clinic (a separate organization). Nile Medical Centre never sees that membership, his patients there or his hours there. Only Dr. Ahmed sees both, in his own organization switcher."
-                 data-note-ar="الخصوصية بين المنشآت: د. أحمد عنده عيادته الخاصة كمان (منشأة منفصلة). مجمع النيل عمره ما بيشوف العضوية دي ولا مرضاه هناك ولا مواعيده هناك. د. أحمد بس هو اللي بيشوف الاتنين في مبدّل المنشآت بتاعه.">
-          <h3 class="mb-2" style="font-size:var(--fs-sm)"><svg class="t-icon sm"><use href="#i-lock"/></svg> <span data-en="What this organization can see">المنشأة دي تقدر تشوف إيه</span></h3>
-          <p class="t-small mb-0" data-en="Only the hours, rooms and fees doctors have here. A doctor's work in other organizations stays private, even when it is the same person and the same phone number.">المواعيد والغرف والأسعار اللي الأطباء ليهم هنا بس. شغل الطبيب في منشآت تانية بيفضل خاص، حتى لو نفس الشخص ونفس رقم الموبايل.</p>
+                 data-note="Privacy across businesses: Dr. Ahmed also runs his own clinic (a separate business). Nile Medical Centre never sees that membership, his patients there or his hours there. Only Dr. Ahmed sees both, in his own switcher."
+                 data-note-ar="الخصوصية بين المنشآت: د. أحمد عنده عيادته الخاصة كمان (منشأة منفصلة). مجمع النيل عمره ما بيشوف العضوية دي ولا مرضاه هناك ولا مواعيده هناك. د. أحمد بس اللي بيشوف الاتنين في المبدّل بتاعه.">
+          <h3 class="mb-2" style="font-size:var(--fs-sm)"><svg class="t-icon sm"><use href="#i-lock"/></svg> <span data-en="What this business can see">المنشأة دي تقدر تشوف إيه</span></h3>
+          <p class="t-small mb-0" data-en="Only the hours, rooms and fees doctors have here. A doctor's work in other businesses stays private, even when it is the same person and the same mobile.">المواعيد والأوض والأسعار اللي الدكاترة ليهم هنا بس. شغل الدكتور في منشآت تانية بيفضل خاص، حتى لو نفس الشخص ونفس رقم الموبايل.</p>
         </section>
 
         <section class="t-card">
           <h3 class="mb-2" style="font-size:var(--fs-sm)" data-en="How booking uses this">الحجز بيستخدم ده إزاي</h3>
           <ol class="t-small" style="margin:0;padding-inline-start:var(--s-5)">
-            <li data-en="Reception picks specialty or doctor; only doctors working in the current branch are offered.">الاستقبال يختار التخصص أو الطبيب؛ بيظهر بس الأطباء اللي شغالين في الفرع الحالي.</li>
-            <li data-en="The fee comes from the doctor's fee in that branch.">السعر بييجي من سعر الطبيب في الفرع ده.</li>
-            <li data-en="The room is filled from the schedule; reception never types it.">الغرفة بتتملا من الجدول؛ الاستقبال مبيكتبهاش.</li>
+            <li data-en="Reception picks a specialty or a doctor; only doctors working in the current branch are offered.">الاستقبال يختار التخصص أو الدكتور؛ بيظهر بس الدكاترة اللي شغالين في الفرع الحالي.</li>
+            <li data-en="The fee comes from the doctor's fee in that branch.">السعر بييجي من سعر الدكتور في الفرع ده.</li>
+            <li data-en="The patient joins that doctor's own queue and room; reception never picks a room.">المريض بيدخل دور الدكتور وأوضته؛ الاستقبال عمره ما بيختار أوضة.</li>
           </ol>
         </section>
       </aside>
@@ -78,104 +91,248 @@
   </div>
 </main>
 
-<!-- Assign doctor to branch -->
+<!-- Add doctor drawer -->
+<div class="t-drawer" id="db-drawer" role="dialog" aria-modal="true" aria-labelledby="db-dr-h" hidden>
+  <div class="t-modal-head">
+    <h2 id="db-dr-h" data-en="Add a doctor">ضيف دكتور</h2>
+    <button class="t-btn icon ghost" type="button" data-close aria-label="Close" data-en-aria-label="Close" title="إغلاق" data-en-title="Close"><svg class="t-icon"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="t-modal-body t-stack lg">
+    <div class="t-form-grid">
+      <div class="t-field"><label class="t-label" for="db-n-title" data-en="Title">اللقب</label>
+        <select id="db-n-title" class="t-select"><option value="dr" data-en="Dr.">د.</option><option value="prof" data-en="Prof.">أ.د.</option></select></div>
+      <div class="t-field"><label class="t-label" for="db-n-name"><span data-en="Full name">الاسم بالكامل</span><span class="req">*</span></label>
+        <input id="db-n-name" class="t-input" placeholder="مثلًا: رحاب سمير الدميري" data-en-placeholder="e.g. Rehab Samir El-Domiry" autocomplete="off"></div>
+      <div class="t-field"><label class="t-label" for="db-n-mob"><span data-en="Mobile (his login)">الموبايل (ده حسابه)</span><span class="req">*</span></label>
+        <input id="db-n-mob" class="t-input ltr" inputmode="tel" placeholder="01xxxxxxxxx" maxlength="11"></div>
+      <div class="t-field"><label class="t-label" for="db-n-years" data-en="Years of experience">سنين الخبرة</label>
+        <input id="db-n-years" class="t-input ltr" type="number" min="0" max="60" value="8"></div>
+    </div>
+
+    <div class="t-field">
+      <span class="t-label" id="db-n-sp-l"><span data-en="Specialties (first = main)">التخصصات (الأول هو الأساسي)</span><span class="req">*</span></span>
+      <div class="db-specs" id="db-n-specs" role="group" aria-labelledby="db-n-sp-l"></div>
+    </div>
+
+    <div class="t-field">
+      <span class="t-label" data-en="Works in">بيشتغل في</span>
+      <div class="t-row tight" id="db-n-brs" role="group"></div>
+    </div>
+
+    <div class="db-auto" id="db-n-auto" aria-live="polite"
+         data-note="Picking a specialty shows what Tamargi adds by itself: the doctor's room in each branch, the specialty's smart tools on his pages, and the vitals the nurse records for his patients. Each tool can be turned off later in Clinic settings."
+         data-note-ar="اختيار التخصص بيوريك تمرجي هيضيف إيه لوحده: أوضة الدكتور في كل فرع، والأدوات الذكية لتخصصه على صفحاته، والقياسات اللي الممرضة هتسجلها لمرضاه. أي أداة ممكن تتقفل بعدين من إعدادات العيادة."></div>
+  </div>
+  <div class="t-modal-foot">
+    <button class="t-btn ghost" type="button" data-close data-en="Cancel">إلغاء</button>
+    <button class="t-btn primary" type="button" id="db-n-save"><span data-en="Add doctor">ضيف الدكتور</span><span class="t-kbd">Ctrl S</span></button>
+  </div>
+</div>
+
+<!-- Add hours in a branch -->
 <div class="t-scrim" id="db-assign" hidden>
   <div class="t-modal" role="dialog" aria-modal="true" aria-labelledby="db-as-h">
     <div class="t-modal-head">
-      <h2 id="db-as-h" data-en="Schedule a doctor in a branch">جدول طبيب في فرع</h2>
+      <h2 id="db-as-h" data-en="Add a doctor's hours in a branch">ضيف مواعيد دكتور في فرع</h2>
       <button class="t-btn icon ghost" type="button" data-close aria-label="Close" data-en-aria-label="Close" title="إغلاق" data-en-title="Close"><svg class="t-icon"><use href="#i-close"/></svg></button>
     </div>
     <div class="t-modal-body t-stack lg">
       <div class="t-form-grid">
-        <div class="t-field"><label class="t-label" for="db-doc" data-en="Doctor">الطبيب</label><select id="db-doc" class="t-select"><option data-en="Dr. Karim El-Desouky (ENT)">د. كريم الدسوقي (أنف وأذن)</option><option data-en="Dr. Ahmed Selim (Internal med.)">د. أحمد سليم (باطنة)</option></select></div>
-        <div class="t-field"><label class="t-label" for="db-br" data-en="Branch">الفرع</label><select id="db-br" class="t-select"><option data-en="Mansoura - University">المنصورة - الجامعة</option><option data-en="Mansoura - Toreil">المنصورة - توريل</option></select></div>
-        <div class="t-field"><label class="t-label" for="db-room" data-en="Room">الغرفة</label><select id="db-room" class="t-select"><option data-en="Consult room 2 — free Sat/Mon/Wed after 10 pm">غرفة كشف ٢ — فاضية السبت/الاتنين/الأربع بعد ١٠ م</option><option data-en="Consult room 1">غرفة كشف ١</option></select></div>
+        <div class="t-field"><label class="t-label" for="db-doc" data-en="Doctor">الدكتور</label><select id="db-doc" class="t-select"></select></div>
+        <div class="t-field"><label class="t-label" for="db-br" data-en="Branch">الفرع</label><select id="db-br" class="t-select"></select></div>
+        <div class="t-field span-2"><span class="t-label" data-en="Room">الأوضة</span><span class="t-small" id="db-room-auto"></span></div>
         <div class="t-field"><label class="t-label" for="db-fee" data-en="Consult fee in this branch">سعر الكشف في الفرع ده</label><div class="t-input-affix"><input id="db-fee" class="t-input ltr" type="number" value="300"><span class="t-affix" data-en="EGP">ج.م</span></div></div>
-        <div class="t-field span-2"><span class="t-label" data-en="Days">الأيام</span>
+        <div class="t-field"><span class="t-label" data-en="Days">الأيام</span>
           <div class="t-row tight"><button type="button" class="t-pick is-on" data-en="Sat">السبت</button><button type="button" class="t-pick" data-en="Sun">الأحد</button><button type="button" class="t-pick is-on" data-en="Mon">الاتنين</button><button type="button" class="t-pick" data-en="Tue">التلات</button><button type="button" class="t-pick is-on" data-en="Wed">الأربع</button><button type="button" class="t-pick" data-en="Thu">الخميس</button></div></div>
         <div class="t-field"><label class="t-label" for="db-from" data-en="From">من</label><input id="db-from" class="t-input ltr" type="time" value="20:00"></div>
         <div class="t-field"><label class="t-label" for="db-to" data-en="To">لحد</label><input id="db-to" class="t-input ltr" type="time" value="23:00"></div>
       </div>
-      <div class="t-alert warning"><svg class="t-icon"><use href="#i-alert"/></svg><span data-en="Dr. Karim is in Toreil on Sat and Mon until 11 pm. These hours overlap: saving keeps both and flags the conflict.">د. كريم في توريل السبت والاتنين لحد ١١ م. المواعيد دي متداخلة: الحفظ بيسيب الاتنين ويعلّم التعارض.</span></div>
+      <div class="t-alert warning" id="db-as-warn" hidden><svg class="t-icon"><use href="#i-alert"/></svg><span id="db-as-warn-t"></span></div>
     </div>
     <div class="t-modal-foot">
       <button class="t-btn ghost" type="button" data-close data-en="Cancel">إلغاء</button>
-      <button class="t-btn primary" type="button" data-close data-toast="اتحفظ الجدول — التعارض ظاهر في الغرف" data-toast-en="Schedule saved — conflict shown in Rooms"><span data-en="Save schedule">احفظ الجدول</span><span class="t-kbd">Ctrl S</span></button>
+      <button class="t-btn primary" type="button" data-close data-toast="اتحفظت المواعيد" data-toast-en="Hours saved"><span data-en="Save hours">احفظ المواعيد</span><span class="t-kbd">Enter</span></button>
     </div>
   </div>
 </div>
 
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/calculators.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
   "use strict";
-  /* All data comes from assets/demo-data.js (Tamargi.data); scope from Tamargi.ctx. */
-  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt;
+  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, NS = "http://www.w3.org/2000/svg";
+  var CALC = window.TamargiCalc || null;
   function L() { return C.lang === "en"; }
   function tx(a, e) { return L() ? e : a; }
-  function t(rec) { return F.t(rec, C.lang); }
+  function t(r) { return F.t(r, C.lang); }
+  function n(x) { return F.num(x, C.lang); }
   function fmt(h) { return F.hour(h, C.lang); }
-  function money(n) { return '<span class="t-money">' + F.money(n) + '<span class="cur">' + t(D.currency) + "</span></span>"; }
+  function el(tag, cls, kids, attrs) {
+    var e = document.createElement(tag); if (cls) e.className = cls;
+    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    (kids == null ? [] : [].concat(kids)).forEach(function (k) { if (k != null && k !== false) e.appendChild(typeof k === "object" ? k : document.createTextNode(String(k))); });
+    return e;
+  }
+  function ic(name, sm) { var s = document.createElementNS(NS, "svg"), u = document.createElementNS(NS, "use"); s.setAttribute("class", "t-icon" + (sm ? " sm" : "")); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", "#i-" + name); s.appendChild(u); return s; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function toast(ar, en) { T.toast(esc(tx(ar, en))); }
+  function money(v) { return el("span", "t-money", [F.money(v), el("span", "cur", t(D.currency))]); }
+  function spTag(sp) { var s = D.specialties[sp]; return s ? el("span", "t-spec-tag " + s.cls, t(s)) : null; }
+  function shortB(id) { var b = D.branch(id); return b ? tx(b.shortAr, b.shortEn) : ""; }
+  function calcName(id) { var c = CALC && CALC.catalog && CALC.catalog[id]; return c ? t(c) : id; }
+  function yearsTxt(y) { return L() ? y + " years' experience" : "خبرة " + n(y) + " سنة"; }
+
+  /* ---------- doctor cards ---------- */
+  function card(d, conflicts) {
+    var shifts = D.shiftsOf(d.id), brs = D.doctorBranches(d.id), multi = brs.length > 1;
+    var mine = conflicts.filter(function (c) { return c.a.doctor === d.id; });
+    function inConflict(s) { return mine.some(function (c) { return c.a.shift === s.id || c.b.shift === s.id; }); }
+    var head = el("div", "db-doc-head", [
+      el("span", "t-avatar", d.ini, { "aria-hidden": "true" }),
+      el("div", null, [
+        el("h3", null, t(d)),
+        el("div", "db-tags", [].concat(d.sp.map(spTag),
+          multi ? el("span", "t-chip info plain", L() ? "In " + brs.length + " branches" : brs.length === 2 ? "في فرعين" : "في " + n(brs.length) + " فروع") : null,
+          D.visibilityOf(d.id) === "own" ? el("span", "t-chip plain", tx("بيشوف مرضاه بس", "Own patients only")) : null)),
+        el("div", "db-facts", [d.years ? el("span", null, yearsTxt(d.years)) : null,
+          d.langs && d.langs.length ? el("span", null, tx("بيتكلم ", "Speaks ") + d.langs.map(t).join(tx(" و", ", "))) : null]),
+        d.quals && d.quals.length ? el("ul", "db-quals db-hide-sm", d.quals.map(function (q) { return el("li", null, t(q)); })) : null
+      ]),
+      el("div", "db-side", [el("a", "db-pack", [ic("template", true), tx(d.packAr, d.packEn)], { href: "settings-templates.html" }),
+        el("span", "t-small t-ltr t-faint", d.phone),
+        el("a", "t-small", tx("الأدوات الذكية", "Smart tools"), { href: "settings-clinic.html#sc-tools" })])
+    ]);
+    var thead = el("thead", null, el("tr", null, [el("th", null, tx("الفرع", "Branch")), el("th", null, tx("أوضته", "His room")), el("th", "db-hide-sm", tx("الأيام", "Days")), el("th", null, tx("المواعيد", "Hours")), el("th", "num", tx("سعر الكشف", "Fee"))]));
+    var tbody = el("tbody", null, shifts.map(function (s) {
+      var svc = D.mainService(d.org, s.sp), fee = svc ? D.price(svc.id, d.id, s.branch) : 0, room = D.roomOf(d.id, s.branch);
+      return el("tr", D.inScope(s, C) ? null : "is-muted", [
+        el("td", null, el("span", "t-branch-tag", [ic("pin"), t(D.branch(s.branch))])),
+        el("td", null, el("span", "db-room", [ic("door", true), room ? t(room) : "—"])),
+        el("td", "db-hide-sm", s.days.map(function (x) { return F.day(x, C.lang); }).join(tx("، ", ", "))),
+        el("td", null, [el("span", "t-num", fmt(s.from) + "–" + fmt(s.to)), s.sp !== d.sp[0] ? " " : null, s.sp !== d.sp[0] ? spTag(s.sp) : null, inConflict(s) ? " " : null, inConflict(s) ? el("span", "t-chip danger", tx("في فرعين", "Two branches")) : null]),
+        el("td", "num", [svc && svc.fromPrice ? tx("من ", "from ") : null, money(fee), svc && svc.kind === "session" ? el("span", "t-meta", tx("للجلسة", "per session")) : null])
+      ]);
+    }));
+    var foot = mine.map(function (c) {
+      var A = c.a, B = c.b, day = F.day(A.day, C.lang);
+      return el("div", "t-card-foot", [ic("alert", true),
+        el("span", "t-small", tx(day + ": متجدول في " + shortB(A.branch) + " " + fmt(A.from) + "–" + fmt(A.to) + " وفي " + shortB(B.branch) + " " + fmt(B.from) + "–" + fmt(B.to) + ". اختار واحد.",
+          day + ": booked in " + shortB(A.branch) + " " + fmt(A.from) + "–" + fmt(A.to) + " and " + shortB(B.branch) + " " + fmt(B.from) + "–" + fmt(B.to) + ". Pick one.")),
+        el("button", "t-btn sm t-end", tx("شيل مواعيد " + shortB(A.branch), "Remove " + shortB(A.branch) + " hours"), { type: "button", "data-drop": tx("اتشالت مواعيد " + shortB(A.branch) + " يوم " + day, day + " " + shortB(A.branch) + " hours removed") })]);
+    });
+    return el("article", "t-card db-doc" + (multi ? " is-multi" : ""), [head,
+      el("div", "t-table-wrap", el("table", "t-table", [thead, tbody]), { style: "border:0;border-block-start:1px solid var(--line);border-radius:0" })].concat(foot));
+  }
 
   function render() {
-    var conflicts = D.conflicts(C.org).filter(function (c) { return c.type === "doctor"; });
-    var docs = D.doctors.filter(function (d) { return d.org === C.org; })
-      .filter(function (d) { return D.shiftsOf(d.id).some(function (s) { return D.inScope(s, C); }); });
-    var h = docs.map(function (d) {
-      var shifts = D.shiftsOf(d.id), brs = D.doctorBranches(d.id), multi = brs.length > 1;
-      var mine = conflicts.filter(function (c) { return c.a.doctor === d.id; });
-      var inConflict = function (s) { return mine.some(function (c) { return c.a.shift === s.id || c.b.shift === s.id; }); };
-      var rows = shifts.map(function (s) {
-        var svc = D.mainService(d.org, s.sp), fee = svc ? D.price(svc.id, d.id, s.branch) : 0;
-        return "<tr" + (D.inScope(s, C) ? "" : ' class="is-muted"') + '><td><span class="t-branch-tag"><svg class="t-icon"><use href="#i-pin"/></svg>' + t(D.branch(s.branch)) + "</span></td>" +
-          "<td>" + t(D.room(s.room)) + '</td><td class="db-hide-sm">' + s.days.map(function (x) { return F.day(x, C.lang); }).join(tx("، ", ", ")) + "</td>" +
-          '<td><span class="t-num">' + fmt(s.from) + "–" + fmt(s.to) + "</span>" + (inConflict(s) ? ' <span class="t-chip danger">' + tx("تعارض", "Conflict") + "</span>" : "") + "</td>" +
-          '<td class="num">' + (svc && svc.fromPrice ? tx("من ", "from ") : "") + money(fee) + (svc && svc.kind === "session" ? '<span class="t-meta">' + tx("للجلسة", "per session") + "</span>" : "") + "</td></tr>";
-      }).join("");
-      var foot = mine.map(function (c) {
-        var A = c.a, B = c.b, day = F.day(A.day, C.lang);
-        var bA = D.branch(A.branch), bB = D.branch(B.branch);
-        return '<div class="t-card-foot"><svg class="t-icon sm"><use href="#i-alert"/></svg><span class="t-small">' +
-          tx(day + ": متجدول في " + bA.shortAr + " " + fmt(A.from) + "–" + fmt(A.to) + " وفي " + bB.shortAr + " " + fmt(B.from) + "–" + fmt(B.to) + ". اختار واحد.",
-             day + ": scheduled in " + bA.shortEn + " " + fmt(A.from) + "–" + fmt(A.to) + " and " + bB.shortEn + " " + fmt(B.from) + "–" + fmt(B.to) + ". Pick one.") +
-          '</span><button class="t-btn sm t-end" type="button" data-toast="' + tx("اتشالت وردية " + bA.shortAr + " يوم " + day, day + " " + bA.shortEn + " shift removed") + '">' + tx("شيل وردية " + bA.shortAr, "Remove " + bA.shortEn + " shift") + "</button></div>";
-      }).join("");
-      return '<article class="t-card db-doc' + (multi ? " is-multi" : "") + '">' +
-        '<div class="db-doc-head"><span class="t-avatar">' + d.ini + '</span><div class="t-grow"><h3>' + t(d) + '</h3><div class="db-tags">' +
-          d.sp.map(function (s) { return '<span class="t-spec-tag ' + D.specialties[s].cls + '">' + t(D.specialties[s]) + "</span>"; }).join("") +
-          (multi ? '<span class="t-chip info plain">' + tx("في " + F.num(brs.length, "ar") + " فروع", "In " + brs.length + " branches").replace("في ٢ فروع", "في فرعين") + "</span>" : "") +
-          (D.visibilityOf(d.id) === "own" ? '<span class="t-chip plain">' + tx("بيشوف مرضاه بس", "Own patients only") + "</span>" : "") + "</div></div>" +
-          '<div class="t-stack" style="gap:4px;align-items:flex-end"><a class="db-pack" href="settings-templates.html"><svg class="t-icon sm"><use href="#i-template"/></svg>' + tx(d.packAr, d.packEn) + "</a>" +
-          '<span class="t-small t-ltr t-faint">' + d.phone + "</span></div></div>" +
-        '<div class="t-table-wrap" style="border:0;border-block-start:1px solid var(--line);border-radius:0"><table class="t-table"><thead><tr><th>' + tx("الفرع", "Branch") + "</th><th>" + tx("الغرفة", "Room") + '</th><th class="db-hide-sm">' + tx("الأيام", "Days") + "</th><th>" + tx("المواعيد", "Hours") + '</th><th class="num">' + tx("سعر الكشف", "Fee") + "</th></tr></thead><tbody>" + rows + "</tbody></table></div>" +
-        foot + "</article>";
-    }).join("");
-    document.getElementById("db-list").innerHTML = h || '<div class="t-empty"><h3>' + tx("مفيش أطباء متجدولين في الفرع ده", "No doctors scheduled in this branch") + "</h3></div>";
-    renderModal();
+    var conflicts = (D.conflicts(C.org) || []).filter(function (c) { return c.type === "doctor"; });
+    var docs = D.doctorsOf(C.org).filter(function (d) { return D.shiftsOf(d.id).some(function (s) { return D.inScope(s, C); }); });
+    var host = document.getElementById("db-list"); host.textContent = "";
+    if (!docs.length) host.appendChild(el("div", "t-empty", [el("h3", null, tx("مفيش دكاترة متجدولين في الفرع ده", "No doctors scheduled in this branch")), el("p", null, tx("ضيف أول دكتور، وهتتعمل له أوضة لوحدها.", "Add the first doctor; his room is created for you."))]));
+    docs.forEach(function (d) { host.appendChild(card(d, conflicts)); });
+
+    var rh = document.getElementById("db-rooms"); rh.textContent = "";
+    D.scopeBranches(C).forEach(function (bid) {
+      var rooms = D.rooms.filter(function (r) { return r.branch === bid; });
+      rh.appendChild(el("div", "db-sum-row", [el("span", "t-branch-tag", [ic("pin"), shortB(bid)]),
+        el("span", null, [el("b", null, n(rooms.length)), tx(" دكتور · " + n(rooms.length) + " أوضة", " doctors · " + rooms.length + " rooms")])]));
+    });
+    rh.appendChild(el("p", "t-hint mb-0", conflicts.length ? tx(n(conflicts.length) + " دكتور متجدول في فرعين في نفس الوقت. التفاصيل تحت كارت الدكتور.", conflicts.length + " doctor booking(s) in two branches at once. Details under the doctor's card.")
+      : tx("مفيش دكتور متجدول في فرعين في نفس الوقت.", "No doctor is booked in two branches at once.")));
+    renderAssign();
+    if (!drawer.hidden) paintDrawer();
   }
 
-  function renderModal() {
-    var opt = function (v, label, on) { return '<option value="' + v + '"' + (on ? " selected" : "") + ">" + label + "</option>"; };
-    document.getElementById("db-doc").innerHTML = D.doctors.filter(function (d) { return d.org === C.org; })
-      .map(function (d) { return opt(d.id, t(d) + " (" + t(D.specialties[d.sp[0]]) + ")"); }).join("");
+  /* ---------- add hours modal (room is the doctor's own, never picked) ---------- */
+  function fillSelect(sel, items) { sel.textContent = ""; items.forEach(function (it) { var o = el("option", null, it[1], { value: it[0] }); if (it[2]) o.selected = true; sel.appendChild(o); }); }
+  function renderAssign() {
     var brs = D.branchesOf(C.org), cur = C.all ? brs[0].id : C.branch;
-    document.getElementById("db-br").innerHTML = brs.map(function (b) { return opt(b.id, t(b), b.id === cur); }).join("");
-    document.getElementById("db-room").innerHTML = D.rooms.filter(function (r) { return r.branch === cur && r.bookable; }).map(function (r) { return opt(r.id, t(r)); }).join("");
+    var keepDoc = document.getElementById("db-doc").value;
+    fillSelect(document.getElementById("db-doc"), D.doctorsOf(C.org).map(function (d) { return [d.id, t(d) + " (" + t(D.specialties[d.sp[0]]) + ")", d.id === keepDoc]; }));
+    fillSelect(document.getElementById("db-br"), brs.map(function (b) { return [b.id, t(b), b.id === cur]; }));
+    assignHint();
   }
-  document.getElementById("db-br").addEventListener("change", function (e) {
-    document.getElementById("db-room").innerHTML = D.rooms.filter(function (r) { return r.branch === e.target.value && r.bookable; })
-      .map(function (r) { return '<option value="' + r.id + '">' + t(r) + "</option>"; }).join("");
-  });
+  function assignHint() {
+    var did = document.getElementById("db-doc").value, bid = document.getElementById("db-br").value, d = D.doctor(did), r = D.roomOf(did, bid);
+    document.getElementById("db-room-auto").textContent = !d ? "" : r ? t(r) + tx(" (أوضته في الفرع ده)", " (his room in this branch)")
+      : tx("هتتعمل له «أوضة " + d.shortAr + "» في " + shortB(bid) + " لوحدها.", "'" + d.shortEn + "'s room' is created in " + shortB(bid) + " for him.");
+    var other = d ? D.shiftsOf(did).filter(function (s) { return s.branch !== bid; }) : [];
+    var w = document.getElementById("db-as-warn");
+    w.hidden = !other.length;
+    if (other.length) { var s = other[0]; document.getElementById("db-as-warn-t").textContent = tx(d.shortAr + " في " + shortB(s.branch) + " " + s.days.map(function (x) { return F.day(x, "ar"); }).join("/") + " " + F.range(s.from, s.to, "ar") + ". لو المواعيد اتداخلت، الحفظ بيسيب الاتنين ويعلّم عليهم.", d.shortEn + " is in " + shortB(s.branch) + " " + s.days.map(function (x) { return F.day(x, "en"); }).join("/") + " " + F.range(s.from, s.to, "en") + ". If hours overlap, saving keeps both and flags them."); }
+  }
+  document.getElementById("db-doc").addEventListener("change", assignHint);
+  document.getElementById("db-br").addEventListener("change", assignHint);
 
-  Tamargi.onCtx(render);
+  /* ---------- add doctor drawer ---------- */
+  var drawer = document.getElementById("db-drawer"), NEW = { sp: ["peds"], brs: [] };
+  function widgetsFor(sps) {
+    var out = { home: [], visit: [], file: [] };
+    sps.forEach(function (s) { var w = (D.specialties[s] || {}).widgets || {}; ["home", "visit", "file"].forEach(function (p) { (w[p] || []).forEach(function (id) { if (out[p].indexOf(id) === -1) out[p].push(id); }); }); });
+    return out;
+  }
+  function paintDrawer() {
+    var sh = document.getElementById("db-n-specs"); sh.textContent = "";
+    Object.keys(D.specialties).forEach(function (id) {
+      var i = NEW.sp.indexOf(id);
+      sh.appendChild(el("button", "t-pick", [t(D.specialties[id]), i === 0 ? el("span", "t-badge", tx("أساسي", "Main")) : null], { type: "button", "aria-pressed": String(i > -1), "data-sp": id }));
+    });
+    var bh = document.getElementById("db-n-brs"); bh.textContent = "";
+    D.branchesOf(C.org).forEach(function (b) {
+      bh.appendChild(el("button", "t-pick" + (NEW.brs.indexOf(b.id) > -1 ? " is-on" : ""), tx(b.shortAr, b.shortEn), { type: "button", "aria-pressed": String(NEW.brs.indexOf(b.id) > -1), "data-br": b.id }));
+    });
+    var name = document.getElementById("db-n-name").value.trim(), title = document.getElementById("db-n-title").value === "prof" ? tx("أ.د. ", "Prof. ") : tx("د. ", "Dr. ");
+    var who = name ? title + name.split(/\s+/).slice(0, 2).join(" ") : tx("الدكتور الجديد", "the new doctor");
+    var a = document.getElementById("db-n-auto"); a.textContent = "";
+    a.appendChild(el("b", null, tx("هيتضاف له لوحده:", "Added for him automatically:")));
+    if (!NEW.sp.length) { a.appendChild(el("span", "t-hint", tx("اختار تخصص عشان تشوف الأدوات اللي هتتضاف.", "Pick a specialty to see the tools that get added."))); return; }
+    a.appendChild(el("div", null, [ic("door", true), " ", NEW.brs.map(function (b) { return tx("أوضة " + who + " في " + shortB(b), who + "'s room in " + shortB(b)); }).join(tx("، ", ", "))]));
+    var w = widgetsFor(NEW.sp), PL = { home: tx("صفحته الرئيسية", "His home page"), visit: tx("صفحة الكشف", "Visit note"), file: tx("ملف المريض", "Patient file") };
+    ["home", "visit", "file"].forEach(function (p) {
+      if (!w[p].length) return;
+      a.appendChild(el("div", null, [el("span", "t-small t-muted", PL[p] + ": "), w[p].map(calcName).join(tx("، ", ", "))]));
+    });
+    var vit = D.vitalsSetFor(NEW.sp[0]);
+    NEW.sp.slice(1).forEach(function (s) { D.vitalsSetFor(s).forEach(function (k) { if (vit.indexOf(k) === -1) vit.push(k); }); });
+    a.appendChild(el("div", null, [el("span", "t-small t-muted", tx("الممرضة هتسجّل: ", "The nurse records: ")), vit.filter(function (k) { return !(D.vitalDefs[k] && D.vitalDefs[k].modifierOf); }).map(function (k) { return D.vitalDefs[k] ? t(D.vitalDefs[k]) : k; }).join(tx("، ", ", "))]));
+    a.appendChild(el("span", "t-hint", CALC && CALC.AID ? t(CALC.AID) : tx("أداة مساعدة للقرار، والقرار للدكتور", "Decision aid, the doctor decides")));
+  }
+  function openDrawer() {
+    NEW = { sp: ["peds"], brs: [C.all ? D.branchesOf(C.org)[0].id : C.branch] };
+    document.getElementById("db-n-name").value = ""; document.getElementById("db-n-mob").value = "";
+    paintDrawer(); drawer.hidden = false; document.getElementById("db-n-name").focus();
+  }
+  document.getElementById("db-add-btn").addEventListener("click", openDrawer);
+  drawer.addEventListener("click", function (e) {
+    var b;
+    if ((b = e.target.closest("[data-sp]"))) { var id = b.getAttribute("data-sp"), i = NEW.sp.indexOf(id); if (i > -1) NEW.sp.splice(i, 1); else NEW.sp.push(id); paintDrawer(); var f = drawer.querySelector('[data-sp="' + id + '"]'); if (f) f.focus(); return; }
+    if ((b = e.target.closest("[data-br]"))) { var bid = b.getAttribute("data-br"), k = NEW.brs.indexOf(bid); if (k > -1) { if (NEW.brs.length > 1) NEW.brs.splice(k, 1); } else NEW.brs.push(bid); paintDrawer(); }
+  });
+  ["db-n-name", "db-n-title"].forEach(function (id) { document.getElementById(id).addEventListener("input", paintDrawer); document.getElementById(id).addEventListener("change", paintDrawer); });
+  function saveDoctor() {
+    var nm = document.getElementById("db-n-name"), mb = document.getElementById("db-n-mob"), okN = !!nm.value.trim(), okM = /^01[0125]\d{8}$/.test(mb.value.replace(/\s/g, ""));
+    nm.classList.toggle("is-invalid", !okN); mb.classList.toggle("is-invalid", !okM);
+    if (!okN) { nm.focus(); return; } if (!okM) { mb.focus(); toast("اكتب موبايل مصري ١١ رقم يبدأ بـ 01", "Enter an 11-digit Egyptian mobile starting with 01"); return; }
+    if (!NEW.sp.length) { toast("اختار تخصص واحد على الأقل", "Pick at least one specialty"); return; }
+    drawer.hidden = true;
+    toast("اتبعتت دعوة للدكتور، واتعملت أوضته وأدوات تخصصه", "Invite sent; his room and specialty tools are ready");
+  }
+  document.getElementById("db-n-save").addEventListener("click", saveDoctor);
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-drop]"); if (b) { T.toast(esc(b.getAttribute("data-drop"))); }
+  });
+  T.onCtx(render);
   render();
 
   Array.prototype.forEach.call(document.querySelectorAll("#db-assign .t-pick"), function (p) { p.addEventListener("click", function () { p.classList.toggle("is-on"); }); });
   Array.prototype.forEach.call(document.querySelectorAll(".t-scrim"), function (s) { s.addEventListener("click", function (e) { if (e.target === s) s.hidden = true; }); });
   document.addEventListener("keydown", function (e) {
+    if (!drawer.hidden && (e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) { e.preventDefault(); saveDoctor(); return; }
     var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
-    if (!typing && (e.key === "d" || e.key === "D") && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); document.getElementById("db-assign").hidden = false; document.getElementById("db-doc").focus(); }
+    if (!typing && (e.key === "d" || e.key === "D") && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); openDrawer(); }
   });
 })();
 </script>

@@ -204,7 +204,7 @@
     var lines = inv.lines.map(function (l) {
       var free = l.price === 0, sum = l.qty * l.price - l.discount;
       return '<div class="t-receipt-row rc-line"><span>' + T(l) + (l.qty > 1 ? " × " + l.qty : "") +
-        (free ? "<small>" + tx("متابعة مجانية (خلال " + F.num(o.followupDays, "ar") + " يوم)", "Free follow-up (within " + o.followupDays + " days)") + "</small>" : "") +
+        (free ? "<small>" + tx("متابعة مجانية (خلال " + F.count(o.followupDays, "day", "ar") + ")", "Free follow-up (within " + o.followupDays + " days)") + "</small>" : "") +
         (l.discount ? "<small>" + tx("خصم ", "Discount ") + m2(l.discount) + "</small>" : "") + "</span><span>" + m2(sum) + "</span></div>";
     }).join("");
     var sub = inv.lines.reduce(function (t, l) { return t + l.qty * l.price; }, 0), disc = sub - inv.total;

@@ -36,6 +36,34 @@
     .pf-where { display: flex; flex-wrap: wrap; gap: 4px; margin-block-start: var(--s-1); }
     .pf-locked { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-sm); color: var(--text-3); }
     .pf-empty-k { padding-inline-start: 28px; font-size: var(--fs-sm); color: var(--text-3); }
+    .pf-vitals { margin-block-end: var(--s-5); }
+    .pf-vitals .t-card-head { flex-wrap: wrap; gap: var(--s-2); }
+    .pf-chips { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+    .pf-chips .t-pick[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: var(--fw-sb); }
+    .pf-vsub { margin: 0 0 var(--s-3); font-size: var(--fs-sm); color: var(--text-2); }
+    .pf-vgrid { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-block-start: var(--s-5); }
+    @media (max-width: 900px) { .pf-vgrid { grid-template-columns: minmax(0, 1fr); } }
+    .pf-vgrid > div { min-width: 0; }
+    @media (max-width: 480px) {
+      .pf-visits li { grid-template-columns: minmax(0, 1fr) auto; }
+      .pf-visits .when { grid-column: 1 / -1; min-width: 0; white-space: normal; padding-block-start: 0; }
+    }
+    .pf-h3 { font-size: var(--fs-md); margin: 0 0 var(--s-2); display: flex; align-items: center; gap: var(--s-2); }
+    .pf-visits { list-style: none; margin: 0; padding: 0; }
+    .pf-visits li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px var(--s-3); align-items: start; padding-block: var(--s-2); border-block-end: 1px solid var(--line); font-size: var(--fs-sm); }
+    .pf-visits li:last-child { border-block-end: 0; }
+    .pf-visits .when { color: var(--text-3); font-size: var(--fs-xs); white-space: nowrap; padding-block-start: 2px; min-width: 76px; }
+    .pf-visits .dx { display: block; color: var(--text); font-weight: var(--fw-m); overflow-wrap: anywhere; }
+    .pf-visits .who { display: flex; flex-wrap: wrap; gap: 4px var(--s-2); align-items: center; color: var(--text-2); font-size: var(--fs-xs); margin-block-start: 2px; }
+    .pf-labs td, .pf-labs th { vertical-align: middle; }
+    .pf-labs .t-name, .pf-labs .t-meta { display: block; }
+    .pf-labs .num { white-space: nowrap; }
+    .pf-trend { font-weight: var(--fw-sb); font-size: var(--fs-xs); white-space: nowrap; }
+    .pf-trend.better { color: var(--success-fg); } .pf-trend.worse { color: var(--danger-fg); } .pf-trend.same { color: var(--text-3); }
+    .pf-tools { margin-block-start: var(--s-5); padding-block-start: var(--s-4); border-block-start: 1px solid var(--line); }
+    .pf-cases { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-block-end: var(--s-5); padding: var(--s-3) var(--s-4); }
+    .pf-cases a { font-size: var(--fs-sm); }
+    .pf-cases a[aria-current="page"] { font-weight: var(--fw-b); text-decoration: none; color: var(--text); }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -71,6 +99,33 @@
         <a class="t-btn primary" href="visit-note.html"><svg class="t-icon sm"><use href="#i-plus"/></svg><span data-en="New visit">كشف جديد</span><span class="t-kbd">F2</span></a>
       </div>
     </header>
+
+    <nav class="t-card sunk pf-cases" aria-label="ملفات للتجربة" data-en-aria-label="Sample files" id="pf-cases"
+         data-note="Sample files to see how the vitals section adapts: a new file with no readings, one visit (numbers), two visits (before and after), a long history (trend charts), a 4-month baby on growth charts, a pregnancy at 28 weeks and an elderly patient with blood pressure, diabetes and kidney follow-up."
+         data-note-ar="ملفات للتجربة عشان تشوف قسم القياسات بيتغير إزاي: ملف جديد من غير قياسات، زيارة واحدة (أرقام)، زيارتين (قبل وبعد)، تاريخ طويل (منحنيات)، طفل على منحنيات النمو، حمل في الأسبوع ٢٨، ومريض كبير متابع ضغط وسكر وكلى."></nav>
+
+    <section class="t-card pf-vitals" aria-labelledby="pfVT" id="pf-vsec"
+             data-note="Vitals and follow-up: each measure picks its picture from how many readings exist. None = one short line; one = the number with its normal range; two = before and after with the change and whether it moved toward normal; three or more = a trend chart with the normal range shaded (age-based for children, weeks-based for fundal height). Chips switch between the specialty's key measures and every measure on file."
+             data-note-ar="القياسات والمتابعة: كل قياس بيتعرض حسب عدد قراءاته. مفيش = سطر صغير، واحدة = الرقم والمعدل الطبيعي، اتنين = قبل وبعد والفرق وهل اتحسن، تلاتة أو أكتر = منحنى والمعدل الطبيعي متظلل (حسب السن للأطفال وحسب أسابيع الحمل لارتفاع الرحم). الأزرار بتبدّل بين قياسات التخصص وكل القياسات.">
+      <div class="t-card-head"><h2 id="pfVT" data-en="Vitals &amp; follow-up">القياسات والمتابعة</h2><div class="pf-chips" id="pf-sp-chips" role="group" aria-label="عرض القياسات" data-en-aria-label="Measures view"></div></div>
+      <p class="pf-vsub" id="pf-vsub"></p>
+      <div id="pf-vitals"></div>
+      <div class="pf-vgrid">
+        <div>
+          <h3 class="pf-h3"><svg class="t-icon sm"><use href="#i-edit"/></svg><span id="pf-visits-t">الزيارات</span></h3>
+          <div id="pf-visits"></div>
+        </div>
+        <div data-note="Lab results with a trend arrow against the previous result, coloured by whether the change is better or worse for that test (for example HbA1c falling is better, eGFR-relevant creatinine rising is worse). Three or more results show a small trend line."
+             data-note-ar="نتايج التحاليل وسهم بيقارن بالنتيجة اللي قبلها، ولونه حسب التحليل (السكر التراكمي لما ينزل أحسن، الكرياتينين لما يطلع أسوأ). لو فيه ٣ نتايج أو أكتر بيظهر خط صغير للاتجاه.">
+          <h3 class="pf-h3"><svg class="t-icon sm"><use href="#i-chart"/></svg><span id="pf-labs-t">التحاليل</span></h3>
+          <div id="pf-labs"></div>
+        </div>
+      </div>
+      <div class="pf-tools" id="pf-tools-wrap">
+        <h3 class="pf-h3"><svg class="t-icon sm"><use href="#i-stethoscope"/></svg><span id="pf-tools-t">أدوات التخصص</span></h3>
+        <div id="pf-tools"></div>
+      </div>
+    </section>
 
     <div class="t-split three">
 
@@ -255,6 +310,10 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/clinical/growth-lms.js"></script>
+<script src="../assets/calculators.js"></script>
+<script src="../assets/vitals-chart.js"></script>
+<script src="../assets/widgets.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -278,7 +337,7 @@
   function spTag(sp) { var s = D.specialties[sp]; return s ? '<span class="t-spec-tag ' + s.cls + '">' + t(s) + "</span>" : ""; }
   function docShort(id) { var d = D.doctor(id); return d ? tx(d.shortAr, d.shortEn) : ""; }
   function first(p) { return t(p).split(" ")[0]; }
-  var DEF = { selim: "s-p3", nile: "n-p12" };
+  var DEF = { selim: "s-p6", nile: "n-p12", mona: "m-p3" };
   var urlP = (location.search.match(/[?&]p=([\w-]+)/) || [])[1];
 
   function current() {
@@ -294,6 +353,146 @@
     if (C.role === "doctor") { var me = viewerDoctor(); if (me && D.visibilityOf(me.id) === "own" && a.doctor !== me.id) return false; }
     return true;
   }
+  /* ---------- vitals & follow-up (DOM via createElement / textContent) ---------- */
+  var V = window.TamargiVitalsChart || null, spView = null, spViewFor = null, showAllVisits = false;
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function wipe(x) { while (x.firstChild) x.removeChild(x.firstChild); }
+  function ageText(p) { var a = D.ageOf(p); return a ? t(a.label) : tx(n(p.age) + " سنة", p.age + " yrs"); }
+  function esc(x) { return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+  /* lab names; direction: 1 = lower is better, -1 = higher is better, 0 = neither */
+  var LABS = {
+    creatinine: ["كرياتينين", "Creatinine", 1], hba1c: ["سكر تراكمي", "HbA1c", 1], tc: ["كوليسترول كلي", "Total cholesterol", 1], hdl: ["كوليسترول نافع HDL", "HDL", -1],
+    ldl: ["كوليسترول ضار LDL", "LDL", 1], tg: ["دهون ثلاثية", "Triglycerides", 1], alt: ["إنزيم كبد ALT", "ALT", 1], ast: ["إنزيم كبد AST", "AST", 1],
+    plt: ["صفايح دموية", "Platelets", 0], albumin: ["زلال الدم", "Albumin", -1], ca: ["كالسيوم", "Calcium", 0], fbs: ["سكر صايم", "Fasting glucose", 1],
+    insulin: ["إنسولين صايم", "Fasting insulin", 1], uacr: ["زلال البول (UACR)", "Urine albumin/creatinine", 1], hb: ["هيموجلوبين", "Haemoglobin", -1]
+  };
+  var CASES = [
+    ["n-p11", "ملف جديد (مفيش قياسات)", "New file (no readings)"], ["n-p22", "زيارة واحدة", "One visit"], ["n-p28", "زيارتين (قبل وبعد)", "Two visits (before/after)"],
+    ["n-p23", "١٢ زيارة (ضغط وسكر وكلى)", "12 visits (BP, diabetes, kidney)"], ["m-p2", "رضيع ٤ شهور", "Infant, 4 months"], ["m-p3", "طفل ١٢ زيارة", "Toddler, 12 visits"],
+    ["n-p8", "حامل ٢٨ أسبوع", "Pregnant, 28 weeks"], ["n-p26", "مياه زرقا (يمين/شمال)", "Glaucoma (right/left)"], ["n-p25", "صدفية (PASI)", "Psoriasis (PASI)"]
+  ];
+  function renderCases(p) {
+    var nav = $("pf-cases"); wipe(nav);
+    nav.appendChild(el("span", "t-small t-muted", tx("ملفات للتجربة:", "Sample files:")));
+    CASES.forEach(function (c) {
+      var q = D.patient(c[0]); if (!q) return;
+      var a = el("a", null, tx(c[1], c[2]));
+      a.href = "patient-file.html?org=" + q.org + "&p=" + q.id;
+      if (q.id === p.id) a.setAttribute("aria-current", "page");
+      nav.appendChild(a);
+    });
+  }
+  function spOfVisit(v) { return v.sp || (D.doctor(v.doctor) || { sp: [] }).sp[0]; }
+  function seriesKeys(p) {
+    var out = [];
+    Object.keys(D.vitalDefs).forEach(function (k) { var d = D.vitalDefs[k]; if (!d.modifierOf && D.vitalSeries(p, k).length) out.push(k); });
+    return out;
+  }
+  function keysFor(p, sp) {
+    if (sp === "all") { var all = seriesKeys(p); return all.length ? all : ["weight", "bp", "pulse"]; }
+    var s = D.specialties[sp]; if (!s) return [];
+    var keys = s.emphasis.slice();
+    s.vitals.forEach(function (k) { if (keys.indexOf(k) === -1 && D.vitalSeries(p, k).length) keys.push(k); });
+    return keys;
+  }
+  function doctorFor(p, sp) {
+    var v = D.visitsOf(p.id).filter(function (x) { return spOfVisit(x) === sp && D.doctor(x.doctor); })[0];
+    if (v) return v.doctor;
+    var d = D.doctors.filter(function (x) { return x.org === p.org && x.sp.indexOf(sp) > -1; })[0];
+    return d ? d.id : null;
+  }
+  function gaText(p) {
+    if (!p.pregnancy || !window.TamargiCalc || !TamargiCalc.preg) return "";
+    var g = TamargiCalc.preg.fromLmp(p.pregnancy.lmp, D.today, p.pregnancy.cycle);
+    return g && g.gaWeeks < 43 ? tx(" · حامل في الأسبوع " + n(g.gaWeeks), " · pregnant, week " + g.gaWeeks) : "";
+  }
+  function renderVitals(p) {
+    var sec = $("pf-vsec"), grid = sec.querySelector(".pf-vgrid");
+    $("pf-visits-t").textContent = tx("الزيارات", "Visits"); $("pf-labs-t").textContent = tx("التحاليل", "Lab results"); $("pf-tools-t").textContent = tx("أدوات التخصص", "Specialty tools");
+    if (C.role === "reception") {
+      wipe($("pf-sp-chips")); wipe($("pf-vitals")); wipe($("pf-visits")); wipe($("pf-labs")); wipe($("pf-tools"));
+      $("pf-vsub").textContent = tx("القياسات والتحاليل للأطباء والتمريض بس.", "Vitals and lab results: doctors and nurses only.");
+      grid.hidden = true; $("pf-tools-wrap").hidden = true; return;
+    }
+    grid.hidden = false;
+    var visits = D.visitsOf(p.id), sps = [];
+    visits.forEach(function (v) { var s = spOfVisit(v); if (s && sps.indexOf(s) === -1 && D.specialties[s]) sps.push(s); });
+    D.patientAppointments(p.id).forEach(function (a) { var s = (D.doctor(a.doctor) || { sp: [] }).sp[0]; if (s && sps.indexOf(s) === -1) sps.push(s); });
+    if (!sps.length) { var d0 = D.doctors.filter(function (d) { return d.org === p.org; })[0]; if (d0) sps.push(d0.sp[0]); }
+    if (spViewFor !== p.id || (spView !== "all" && sps.indexOf(spView) === -1)) { spView = sps[0] || "all"; spViewFor = p.id; showAllVisits = false; }
+    /* view chips: the patient's specialties, newest first, + every measure */
+    var chips = $("pf-sp-chips"); wipe(chips);
+    sps.concat(["all"]).forEach(function (s) {
+      var b = el("button", "t-pick", s === "all" ? tx("كل القياسات", "All measures") : t(D.specialties[s]));
+      b.type = "button"; b.setAttribute("aria-pressed", String(s === spView));
+      b.addEventListener("click", function () { spView = s; renderVitals(p); });
+      chips.appendChild(b);
+    });
+    var nRows = D.vitalsOf(p.id).length, lastV = visits[0];
+    $("pf-vsub").textContent = (nRows ? tx("اتقاس " + F.count(nRows, "time", "ar"), F.count(nRows, "vitals", "en")) : tx("لسه مفيش قياسات في الملف", "No vitals on file yet")) +
+      " · " + (visits.length ? tx(F.count(visits.length, "visit", "ar") + " · آخر زيارة " + dShort(lastV.date), F.count(visits.length, "visit", "en") + " · last " + dShort(lastV.date)) : tx("مفيش زيارات سابقة", "no earlier visits")) +
+      " · " + ageText(p) + gaText(p);
+    if (V) V.panel($("pf-vitals"), { patient: p, keys: keysFor(p, spView), lang: C.lang, recordHref: "nurse-vitals.html" });
+    /* visits */
+    var vb = $("pf-visits"); wipe(vb);
+    if (!visits.length) vb.appendChild(el("div", "t-empty-inline", tx("مفيش زيارات سابقة — أول كشف هيظهر هنا.", "No earlier visits — the first visit will show here.")));
+    else {
+      var ul = el("ul", "pf-visits"), list = showAllVisits ? visits : visits.slice(0, 6);
+      list.forEach(function (v) {
+        var li = el("li"), d = D.doctor(v.doctor), sp = D.specialties[spOfVisit(v)];
+        li.appendChild(el("span", "when", F.dateLong(v.date, C.lang, { noDay: true, year: v.date.slice(0, 4) !== D.today.slice(0, 4) })));
+        var mid = el("div"), locked = !canSeeClinical({ doctor: v.doctor });
+        mid.appendChild(el("span", "dx", locked ? tx("زيارة (الملاحظات للدكتور المعالج بس)", "Visit (notes: treating doctor only)") : t(v.dx)));
+        var who = el("div", "who");
+        if (d) who.appendChild(el("span", null, tx(d.shortAr, d.shortEn)));
+        if (sp) who.appendChild(el("span", "t-spec-tag " + sp.cls, t(sp)));
+        if ((v.status === "cancelled" || v.status === "noshow") && D.apptStatus[v.status]) who.appendChild(el("span", "t-chip " + v.status, t(D.apptStatus[v.status])));
+        if (multi() && v.branch && D.branch(v.branch)) who.appendChild(el("span", null, tx(D.branch(v.branch).shortAr, D.branch(v.branch).shortEn)));
+        mid.appendChild(who); li.appendChild(mid);
+        var a = el("a", "t-btn sm ghost", tx("فتح", "Open")); a.href = "visit-note.html" + (v.appointment ? "?appt=" + encodeURIComponent(v.appointment) : "");
+        a.setAttribute("aria-label", tx("فتح زيارة ", "Open visit of ") + dShort(v.date));
+        li.appendChild(a); ul.appendChild(li);
+      });
+      vb.appendChild(ul);
+      if (visits.length > 6) {
+        var more = el("button", "t-btn sm", showAllVisits ? tx("أقل", "Show fewer") : tx("كل الزيارات (" + n(visits.length) + ")", "All visits (" + visits.length + ")"));
+        more.type = "button"; more.addEventListener("click", function () { showAllVisits = !showAllVisits; renderVitals(p); });
+        vb.appendChild(more);
+      }
+    }
+    /* labs */
+    var lb = $("pf-labs"); wipe(lb);
+    var tests = [];
+    D.labsOf(p).forEach(function (l) { if (tests.indexOf(l.test) === -1) tests.push(l.test); });
+    if (!tests.length) lb.appendChild(el("div", "t-empty-inline", tx("مفيش تحاليل في الملف. ارفع ورقة التحاليل من المرفقات.", "No lab results on file. Upload the lab sheet in Attachments.")));
+    else {
+      var wrap = el("div", "t-table-wrap"), tb = el("table", "t-table pf-labs"), th = el("thead"), hr = el("tr");
+      [tx("التحليل", "Test"), tx("آخر نتيجة", "Latest"), tx("اللي قبلها", "Previous"), tx("الاتجاه", "Trend")].forEach(function (x, i) { hr.appendChild(el("th", i === 1 || i === 2 ? "num" : null, x)); });
+      th.appendChild(hr); tb.appendChild(th);
+      var body = el("tbody");
+      tests.forEach(function (tst) {
+        var rs = D.labsOf(p, tst), cur = rs[0], prev = rs[1], meta = LABS[tst] || [tst, tst, 0], tr = el("tr");
+        var c0 = el("td"); c0.appendChild(el("span", "t-name", tx(meta[0], meta[1]))); c0.appendChild(el("span", "t-meta", dShort(cur.date) + " · " + cur.unit)); tr.appendChild(c0);
+        var c1 = el("td", "num"); c1.appendChild(el("b", "t-ltr", String(cur.value))); tr.appendChild(c1);
+        var c2 = el("td", "num"); c2.appendChild(el("span", "t-ltr t-muted", prev ? String(prev.value) : "—")); tr.appendChild(c2);
+        var c3 = el("td");
+        if (prev) {
+          var diff = cur.value - prev.value, dir = Math.abs(diff) < 1e-9 ? 0 : diff > 0 ? 1 : -1;
+          var good = meta[2] === 0 || dir === 0 ? "same" : dir * meta[2] < 0 ? "better" : "worse";
+          c3.appendChild(el("span", "pf-trend " + good, (dir > 0 ? "↑ " : dir < 0 ? "↓ " : "→ ") + (good === "better" ? tx("أحسن", "better") : good === "worse" ? tx("أسوأ", "worse") : dir ? tx("اتغيّر", "changed") : tx("زي ما هو", "same"))));
+          if (rs.length >= 3 && V) { var sp2 = el("span"); sp2.style.marginInlineStart = "8px"; c3.appendChild(sp2); V.sparkline(sp2, { series: rs.slice().reverse().map(function (r) { return { date: r.date, value: r.value }; }), lang: C.lang }); }
+        } else c3.appendChild(el("span", "pf-trend same", tx("أول نتيجة", "first result")));
+        tr.appendChild(c3); body.appendChild(tr);
+      });
+      tb.appendChild(body); wrap.appendChild(tb); lb.appendChild(wrap);
+    }
+    /* specialty tools for the doctor of the chosen specialty */
+    var tw = $("pf-tools-wrap"), tools = $("pf-tools"); wipe(tools);
+    var doc = doctorFor(p, spView === "all" ? sps[0] : spView);
+    tw.hidden = !(window.TamargiWidgets && TamargiWidgets.mount && doc);
+    if (!tw.hidden) { try { TamargiWidgets.mount(tools, { placement: "file", doctor: doc, patient: p, lang: C.lang }); } catch (e) { tw.hidden = true; } }
+  }
+
   function spOf(a) { var s = D.service(a.service); return (s && s.sp) || D.doctor(a.doctor).sp[0]; }
 
   function render() {
@@ -304,7 +503,7 @@
     /* banner */
     $("pf-av").textContent = (L() ? p.en : p.ar).split(" ").slice(0, 2).map(function (w) { return w[0]; }).join(" ");
     $("pf-name").textContent = t(p);
-    $("pf-facts").innerHTML = "<span><b>" + n(p.age) + "</b> " + tx("سنة · " + (p.sex === "F" ? "أنثى" : "ذكر"), "yrs · " + p.sex) + "</span><span>" + tx("ملف", "File") + ' <b class="t-ltr">' + p.fileNo + '</b></span><span class="t-ltr">' + p.phone + "</span>" +
+    $("pf-facts").innerHTML = "<span><b>" + esc(ageText(p)) + "</b> · " + tx(p.sex === "F" ? "أنثى" : "ذكر", p.sex) + "</span><span>" + tx("ملف", "File") + ' <b class="t-ltr">' + p.fileNo + '</b></span><span class="t-ltr">' + p.phone + "</span>" +
       (multi() ? "<span>" + tx("ملف واحد في " + o.ar + " · اتفتح في " + D.branch(p.regBranch).shortAr, "One " + o.en + " file · opened in " + D.branch(p.regBranch).shortEn) + "</span>" : "");
     var al = p.allergies.length ? '<span class="t-allergy"><svg class="t-icon sm"><use href="#i-alert"/></svg>' + tx("حساسية: ", "Allergy: ") + p.allergies.map(t).join(tx("، ", ", ")) + "</span>" : '<span class="t-allergy none">' + tx("لا حساسية معروفة", "No known allergies") + "</span>";
     if (p.chronic.length) al += '<span class="t-flag">' + p.chronic.map(t).join(" · ") + "</span>";
@@ -319,11 +518,14 @@
     $("pf-acc-btn").href = $("pf-acc-link").href = "patient-account.html?p=" + p.id;
 
     /* details */
-    var dl = "<dt>" + tx("السن", "Age") + "</dt><dd>" + n(p.age) + " " + tx("سنة", "yrs") + "</dd>" +
+    var dl = "<dt>" + tx("السن", "Age") + "</dt><dd>" + esc(ageText(p)) + (p.dob ? ' <span class="t-faint t-small t-ltr">' + F.date(p.dob) + "</span>" : "") + "</dd>" +
+      (p.bloodGroup ? "<dt>" + tx("فصيلة الدم", "Blood group") + '</dt><dd class="t-ltr">' + esc(p.bloodGroup) + "</dd>" : "") +
+      (p.birth ? "<dt>" + tx("عند الولادة", "At birth") + "</dt><dd>" + esc(tx(n(p.birth.weight) + " كجم · " + n(p.birth.gaWeeks) + " أسبوع", p.birth.weight + " kg · " + p.birth.gaWeeks + " weeks")) + "</dd>" : "") +
       "<dt>" + tx("الموبايل", "Mobile") + '</dt><dd><span class="t-ltr">' + p.phone + "</span>" + (p.child ? ' <span class="t-faint t-small">' + tx("(ولي الأمر)", "(guardian)") + "</span>" : "") + "</dd>";
     if (p.guardian) dl += "<dt>" + tx("ولي الأمر", "Guardian") + "</dt><dd>" + t(p.guardian) + "</dd>";
     dl += "<dt>" + tx("اتفتح في", "Opened in") + "</dt><dd>" + t(D.branch(p.regBranch)) + "</dd>" +
-      "<dt>" + tx("الدفع", "Payer") + "</dt><dd>" + tx("كاش · بدون خصم", "Cash · no discount") + "</dd>";
+      (p.area ? "<dt>" + tx("السكن", "Lives in") + "</dt><dd>" + esc(t(p.area)) + "</dd>" : "") +
+      "<dt>" + tx("الدفع", "Payer") + "</dt><dd>" + (p.payer ? esc(t(p.payer)) : tx("كاش · بدون خصم", "Cash · no discount")) + "</dd>";
     $("pf-dl").innerHTML = dl;
 
     /* allergies + chronic */
@@ -415,6 +617,9 @@
       "<dt>" + tx("رصيد مقدم", "Deposit") + '</dt><dd><span class="t-money">' + F.money(p.deposit) + cur() + "</span></dd>" +
       "<dt>" + tx("متابعة مجانية", "Free follow-up") + "</dt><dd>" + (free ? tx("حتى " + dShort(p.followupUntil) + " (" + n(fuLeft) + " يوم)", "until " + dShort(p.followupUntil) + " (" + fuLeft + " days)") : tx("مفيش", "none")) + "</dd>" +
       "<dt>" + tx("الحجز الجاي", "Next booking") + "</dt><dd>" + (next ? (next.date === D.today ? tx("النهارده", "Today") : dShort(next.date)) + " " + F.hour(next.from, C.lang) + " · " + docShort(next.doctor) + (multi() ? " · " + tx(D.branch(next.branch).shortAr, D.branch(next.branch).shortEn) : "") : tx("مفيش", "none")) + "</dd>";
+
+    renderCases(p);
+    renderVitals(p);
   }
 
   /* timeline filter tabs */
@@ -459,6 +664,8 @@
     if (e.key === "F9") { e.preventDefault(); location.href = "cashier-checkout.html"; }
   });
 
+  /* ?p= opens that patient's organization on first load */
+  (function () { var u = urlP && D.patient(urlP); if (u && u.org !== C.org && T.setCtx) T.setCtx({ org: u.org }); })();
   T.onCtx(render);
   render();
 })();

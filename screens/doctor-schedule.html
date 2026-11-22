@@ -86,11 +86,11 @@
             </div>
           </div>
           <div class="t-table-wrap" style="border:0;border-radius:0"
-               data-note="Weekly grid: up to two periods per day for the classic Egyptian split day, each period tied to a branch and a room. A doctor who works in two branches sees both on one grid, and the grid flags the same doctor in two branches at once and a room already given to another doctor. A period may run past midnight as ONE period."
-               data-note-ar="جدول الأسبوع: لحد فترتين في اليوم، وكل فترة مربوطة بفرع وغرفة. الدكتور اللي شغال في فرعين بيشوف الاتنين في جدول واحد، والجدول بينبه لو الدكتور في فرعين في نفس الوقت أو الغرفة متاخدة لدكتور تاني. الفترة ممكن تعدي نص الليل كفترة واحدة.">
+               data-note="Weekly grid: up to two periods per day for the classic Egyptian split day, each period tied to a branch. The room is fixed: it is the doctor's own room in that branch, shown read-only. A doctor who works in two branches sees both on one grid, and the grid flags him being in two branches at once. A period may run past midnight as ONE period."
+               data-note-ar="جدول الأسبوع: لحد فترتين في اليوم، وكل فترة مربوطة بفرع. الأوضة ثابتة: هي أوضة الدكتور نفسه في الفرع ده وبتظهر للعرض بس. الدكتور اللي شغال في فرعين بيشوف الاتنين في جدول واحد، والجدول بينبه لو بقى في فرعين في نفس الوقت. الفترة ممكن تعدي نص الليل كفترة واحدة.">
             <table class="t-table">
               <thead><tr>
-                <th data-en="Day">اليوم</th><th data-en="Working">شغال</th><th data-en="Period 1 · branch &amp; room">الفترة الأولى · الفرع والغرفة</th><th data-en="Period 2 · branch &amp; room">الفترة التانية · الفرع والغرفة</th><th class="num" data-en="Slots">المواعيد</th>
+                <th data-en="Day">اليوم</th><th data-en="Working">شغال</th><th data-en="Period 1 · branch">الفترة الأولى · الفرع</th><th data-en="Period 2 · branch">الفترة التانية · الفرع</th><th class="num" data-en="Slots">المواعيد</th>
               </tr></thead>
               <tbody id="wk-body"></tbody>
             </table>
@@ -272,22 +272,19 @@
       if (!s) return;
       var p = w[k], list = []; for (var m = s[0]; m + M.slot / 60 <= s[1] + 1e-9; m += M.slot / 60) list.push(m);
       slots.push({ k: k, a: s[0], b: s[1], list: list, p: p });
-      /* room already given to another doctor at that time */
-      D.shifts.forEach(function (o) {
-        if (o.doctor === doc || o.room !== p.room || o.days.indexOf(i) === -1) return;
-        if (o.from < s[1] && s[0] < o.to) warn.push(["غرفة " + D.room(p.room).ar + " متاخدة لـ" + D.doctor(o.doctor).shortAr + " " + F.range(o.from, o.to, "ar") + ".", D.room(p.room).en + " is also given to " + D.doctor(o.doctor).shortEn + " " + F.range(o.from, o.to, "en") + "."]);
-      });
     });
     return { off: false, slots: slots, err: err, warn: warn };
   }
   function count(i) { return dayInfo(i).slots.reduce(function (c, s) { return c + s.list.length; }, 0); }
 
   /* ---------- weekly table ---------- */
+  /* the room is the doctor's own room in the chosen branch: shown, never picked */
+  function roomName(branch) { var r = D.roomOf(doc, branch); return r ? t(r) : tx("أوضته بتتعمل لوحدها", "his room is created for him"); }
   function roomSelect(i, k, p) {
-    var rooms = D.rooms.filter(function (r) { return r.org === C.org && r.bookable; });
-    if (rooms.length < 2) return '<span class="t-small t-muted per-room">' + esc(t(D.room(p.room))) + "</span>";
-    return '<select class="t-select per-room" data-room-i="' + i + '" data-k="' + k + '" aria-label="' + esc(tx("الفرع والغرفة", "Branch and room")) + '">' +
-      rooms.map(function (r) { return '<option value="' + r.id + '"' + (r.id === p.room ? " selected" : "") + ">" + esc(brShort(r.branch) + " · " + t(r)) + "</option>"; }).join("") + "</select>";
+    var brs = D.branchesOf(C.org), label = '<span class="t-small t-muted per-room"><svg class="t-icon sm"><use href="#i-door"/></svg> ' + esc(roomName(p.branch)) + "</span>";
+    if (brs.length < 2) return label;
+    return '<select class="t-select" data-room-i="' + i + '" data-k="' + k + '" aria-label="' + esc(tx("الفرع", "Branch")) + '">' +
+      brs.map(function (b) { return '<option value="' + b.id + '"' + (b.id === p.branch ? " selected" : "") + ">" + esc(brShort(b.id)) + "</option>"; }).join("") + "</select>" + label;
   }
   function timeIn(i, k, f) {
     var w = M.week[i], v = w && w[k] ? w[k][f ? "to" : "from"] : "";
@@ -327,7 +324,7 @@
     if (inf.err) h += '<div class="t-alert danger mb-4"><svg class="t-icon"><use href="#i-alert"/></svg><span>' + esc(tx(inf.err[0] + " صلّحها قبل الحفظ.", inf.err[1] + " Fix it before saving.")) + "</span></div>";
     var total = 0;
     inf.slots.forEach(function (s) {
-      h += '<div class="pv-h">' + esc((s.k ? tx("الفترة التانية ", "Period 2 ") : tx("الفترة الأولى ", "Period 1 ")) + F.range(s.a % 24, s.b % 24, C.lang) + (multi ? " · " + brShort(s.p.branch) + " · " + t(D.room(s.p.room)) : "")) + '</div><div class="pv-slots">';
+      h += '<div class="pv-h">' + esc((s.k ? tx("الفترة التانية ", "Period 2 ") : tx("الفترة الأولى ", "Period 1 ")) + F.range(s.a % 24, s.b % 24, C.lang) + (multi ? " · " + brShort(s.p.branch) + " · " + roomName(s.p.branch) : "")) + '</div><div class="pv-slots">';
       s.list.forEach(function (m) { total++; h += '<span class="pv-slot' + (m >= 24 ? " night" : "") + '"><span class="t-ltr">' + F.hour(m % 24, "en").replace(/ (am|pm)$/, "") + "</span><i>×" + M.per + "</i></span>"; });
       h += "</div>";
     });
@@ -467,7 +464,7 @@
       var i = +tg.dataset.on, r = D.shiftsOf(doc).filter(function (s) { return C.branches.indexOf(s.branch) > -1; })[0] || D.shiftsOf(doc)[0];
       M.week[i] = tg.checked ? [{ from: "17:00", to: "21:00", room: r.room, branch: r.branch, sp: r.sp }, null] : null; refreshAll(); return;
     }
-    if (tg.matches("[data-room-i]")) { var p = M.week[+tg.dataset.roomI][+tg.dataset.k]; p.room = tg.value; p.branch = D.room(tg.value).branch; refreshAll(); return; }
+    if (tg.matches("[data-room-i]")) { var p = M.week[+tg.dataset.roomI][+tg.dataset.k], rr = D.roomOf(doc, tg.value); p.branch = tg.value; p.room = rr ? rr.id : null; refreshAll(); return; }
     if (tg.id === "ds-doc") { setDoc(tg.value); renderLeaves(); refreshAll(); return; }
     if (tg.id === "slot-len") { M.slot = +tg.value; refreshAll(); return; }
     if (tg.id === "per-slot") { M.per = Math.max(1, +tg.value || 1); refreshAll(); return; }

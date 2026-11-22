@@ -21,7 +21,7 @@
     "لا تزيد عن ٥ أيام": "Max 5 days", "في نص كوب ماء": "In ½ glass of water", "عند المغص": "For colic", "بعد كل مرة إسهال": "After each loose stool",
     "طبقة رفيعة": "Thin layer", "بالليل على الوش كله": "At night, whole face", "قبل الخروج بنص ساعة": "30 min before going out", "مضمضة ثم تفل": "Rinse, then spit" };
   K.FAM = { penicillin: ["بنسلين", "Penicillin"], nsaid: ["مسكنات NSAID", "NSAID"], macrolide: ["ماكروليد", "Macrolide"], ceph: ["سيفالوسبورين", "Cephalosporin"], sulfa: ["سلفا", "Sulfa"], tetra: ["تتراسيكلين", "Tetracycline"] };
-  K.FORM_EN = { "أقراص": "Tablets", "كبسول": "Capsules", "شراب": "Syrup", "معلق": "Suspension", "بخاخ أنف": "Nasal spray", "أكياس": "Sachets", "كريم / مرهم": "Cream / ointment", "جل": "Gel", "حقن": "Injection", "نقط": "Drops", "أقراص فوار": "Effervescent", "غسول فم": "Mouthwash", "استحلاب": "Lozenges" };
+  K.FORM_EN = { "أقراص": "Tablets", "كبسول": "Capsules", "شراب": "Syrup", "معلق": "Suspension", "بخاخ أنف": "Nasal spray", "أكياس": "Sachets", "كريم / مرهم": "Cream / ointment", "جل": "Gel", "حقن": "Injection", "نقط": "Drops", "أقراص فوار": "Effervescent", "غسول فم": "Mouthwash", "استحلاب": "Lozenges", "قطرة عين": "Eye drops", "قلم إنسولين": "Insulin pen" };
   K.MONTHS = { ar: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"], en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] };
   K.PEN = /amox|augmentin|penicil|ampicil|cloxacil|unasyn|megamox|hibiotic|curam|e-?mox|fluclox/i;
 
@@ -79,12 +79,33 @@
     folic:      R("Folic acid 5 mg", "folic acid", "أقراص", "قرص", "1 tab", "مرة يوميًا", "مستمر", ""),
     feroglobin: R("Feroglobin capsules", "iron + vitamins", "كبسول", "كبسولة", "1 cap", "مرة يوميًا", "شهر", "بعد الأكل"),
     calmag:     R("Cal-Mag tablets", "calcium + magnesium", "أقراص", "قرص", "1 tab", "مرتين يوميًا", "شهر", "بعد الأكل"),
-    gynodakt:   R("Gyno-Daktarin vaginal cream", "miconazole", "كريم / مرهم", "أبلكيتور", "1 applicator", "قبل النوم", "٧ أيام", "")
+    gynodakt:   R("Gyno-Daktarin vaginal cream", "miconazole", "كريم / مرهم", "أبلكيتور", "1 applicator", "قبل النوم", "٧ أيام", ""),
+    /* cardiology */
+    amlodipine: R("Norvasc 5 mg", "amlodipine", "أقراص", "قرص", "1 tab", "مرة يوميًا", "مستمر", ""),
+    atorva:     R("Lipitor 20 mg", "atorvastatin", "أقراص", "قرص", "1 tab", "قبل النوم", "مستمر", ""),
+    aspocid:    R("Aspocid 75 mg", "aspirin", "أقراص", "قرص", "1 tab", "مرة يوميًا", "مستمر", "بعد الأكل", { fam: "nsaid" }),
+    apixaban:   R("Eliquis 5 mg", "apixaban", "أقراص", "قرص", "1 tab", "كل ١٢ ساعة", "مستمر", ""),
+    lasix:      R("Lasix 40 mg", "furosemide", "أقراص", "قرص", "1 tab", "مرة يوميًا", "٧ أيام", "الصبح", { fam: "sulfa" }),
+    /* diabetes and endocrine */
+    gliclazide: R("Diamicron MR 60 mg", "gliclazide", "أقراص", "قرص", "1 tab", "مرة يوميًا", "مستمر", "مع الفطار", { fam: "sulfa" }),
+    empagli:    R("Jardiance 10 mg", "empagliflozin", "أقراص", "قرص", "1 tab", "مرة يوميًا", "مستمر", "الصبح"),
+    glargine:   R("Lantus SoloStar", "insulin glargine", "قلم إنسولين", "١٦ وحدة", "16 units", "مرة يوميًا", "مستمر", "قبل النوم"),
+    eltroxin:   R("Eltroxin 50 mcg", "levothyroxine", "أقراص", "قرص", "1 tab", "مرة يوميًا", "مستمر", "على الريق"),
+    /* ophthalmology */
+    xalatan:    R("Xalatan 0.005% eye drops", "latanoprost", "قطرة عين", "نقطة في كل عين", "1 drop each eye", "قبل النوم", "مستمر", ""),
+    timolol:    R("Timolol 0.5% eye drops", "timolol", "قطرة عين", "نقطة في كل عين", "1 drop each eye", "مرتين يوميًا", "مستمر", ""),
+    tobradex:   R("Tobradex eye drops", "tobramycin + dexamethasone", "قطرة عين", "نقطة", "1 drop", "كل ٦ ساعات", "٧ أيام", ""),
+    tears:      R("Tears Guard eye drops", "artificial tears", "قطرة عين", "نقطة", "1 drop", "٤ مرات يوميًا", "شهر", ""),
+    /* orthopaedics */
+    celebrex:   R("Celebrex 200 mg", "celecoxib", "كبسول", "كبسولة", "1 cap", "مرة يوميًا", "١٠ أيام", "بعد الأكل", { fam: "nsaid", preg: true }),
+    voltarenGel: R("Voltaren Emulgel", "diclofenac gel", "جل", "دهان", "apply", "٣ مرات يوميًا", "١٤ يوم", "مساج خفيف", { fam: "nsaid" }),
+    jointFlex:  R("Jointace", "glucosamine + chondroitin", "أقراص", "قرص", "1 tab", "مرة يوميًا", "٣ شهور", "بعد الأكل"),
+    myolgin:    R("Myolgin", "paracetamol + chlorzoxazone", "أقراص", "قرص", "1 tab", "كل ٨ ساعات", "٥ أيام", "بعد الأكل")
   };
   K.drug = function (id) { return K.drugs[id] || null; };
 
   /* ---------- Specialty -> which content pack (laser shares the derma pack) ---------- */
-  K.packOf = function (sp) { return sp === "laser" ? "derma" : sp; };
+  K.packOf = function (sp) { var x = D.specialties && D.specialties[sp]; return x && x.pack ? x.pack : sp === "laser" ? "derma" : sp; };
 
   /* ---------- Rx favourites per specialty pack: [drugId, uses, lastAr, lastEn] (order = builder order) ---------- */
   K.favs = {
@@ -100,7 +121,13 @@
             ["brufen", 61, "أمس", "Yesterday"], ["telfast", 44, "١٠ نوفمبر", "10 Nov"], ["xithrone", 39, "٨ نوفمبر", "8 Nov"]],
     dent:  [["brufen", 150, "اليوم", "Today"], ["augmentin", 98, "اليوم", "Today"], ["flagyl", 74, "أمس", "Yesterday"], ["panadolX", 66, "١٣ نوفمبر", "13 Nov"], ["hexitol", 59, "أمس", "Yesterday"]],
     gyn:   [["folic", 133, "اليوم", "Today"], ["feroglobin", 109, "اليوم", "Today"], ["calmag", 92, "أمس", "Yesterday"], ["gynodakt", 57, "١٢ نوفمبر", "12 Nov"],
-            ["flagyl", 41, "١٠ نوفمبر", "10 Nov"], ["panadol", 37, "أمس", "Yesterday"]]
+            ["flagyl", 41, "١٠ نوفمبر", "10 Nov"], ["panadol", 37, "أمس", "Yesterday"]],
+    cardio: [["amlodipine", 142, "اليوم", "Today"], ["concor", 128, "اليوم", "Today"], ["atorva", 117, "أمس", "Yesterday"], ["aspocid", 96, "١٢ نوفمبر", "12 Nov"],
+             ["apixaban", 51, "اليوم", "Today"], ["lasix", 33, "١٠ نوفمبر", "10 Nov"]],
+    endo:  [["glucophage", 160, "اليوم", "Today"], ["gliclazide", 88, "أمس", "Yesterday"], ["empagli", 74, "اليوم", "Today"], ["glargine", 52, "١٢ نوفمبر", "12 Nov"],
+            ["eltroxin", 47, "١٣ نوفمبر", "13 Nov"], ["atorva", 30, "٩ نوفمبر", "9 Nov"]],
+    ophtha: [["xalatan", 66, "اليوم", "Today"], ["tears", 61, "اليوم", "Today"], ["tobradex", 49, "أمس", "Yesterday"], ["timolol", 35, "١١ نوفمبر", "11 Nov"]],
+    ortho: [["celebrex", 98, "اليوم", "Today"], ["voltarenGel", 90, "اليوم", "Today"], ["myolgin", 72, "أمس", "Yesterday"], ["jointFlex", 41, "١٢ نوفمبر", "12 Nov"], ["panadol", 30, "١٠ نوفمبر", "10 Nov"]]
   };
   /* Rx sets per pack */
   K.sets = {
@@ -122,7 +149,15 @@
     dent:  [{ ar: "خراج سن", en: "Dental abscess", dx: "K04.7", items: ["augmentin", "flagyl", "brufen"], uses: 38 },
             { ar: "بعد الخلع", en: "After extraction", dx: "K08.1", items: ["brufen", "hexitol"], uses: 26 }],
     gyn:   [{ ar: "مكملات الحمل", en: "Pregnancy supplements", dx: "Z34.9", items: ["folic", "feroglobin", "calmag"], uses: 61 },
-            { ar: "التهاب مهبلي فطري", en: "Vaginal candidiasis", dx: "B37.3", items: ["gynodakt"], uses: 23 }]
+            { ar: "التهاب مهبلي فطري", en: "Vaginal candidiasis", dx: "B37.3", items: ["gynodakt"], uses: 23 }],
+    cardio: [{ ar: "ضغط + دهون", en: "Hypertension + lipids", dx: "I10", items: ["amlodipine", "atorva"], uses: 39 },
+             { ar: "رجفان أذيني", en: "Atrial fibrillation", dx: "I48.91", items: ["concor", "apixaban"], uses: 17 }],
+    endo:  [{ ar: "سكر نوع ٢ - بداية", en: "Type 2 diabetes - start", dx: "E11.9", items: ["glucophage"], uses: 44 },
+            { ar: "سكر نوع ٢ - تكثيف", en: "Type 2 diabetes - intensify", dx: "E11.65", items: ["glucophage", "empagli", "gliclazide"], uses: 28 }],
+    ophtha: [{ ar: "جلوكوما", en: "Glaucoma", dx: "H40.11", items: ["xalatan", "timolol"], uses: 21 },
+             { ar: "جفاف عين", en: "Dry eye", dx: "H04.12", items: ["tears"], uses: 35 }],
+    ortho: [{ ar: "خشونة ركبة", en: "Knee osteoarthritis", dx: "M17.11", items: ["celebrex", "voltarenGel", "jointFlex"], uses: 46 },
+            { ar: "التواء كاحل", en: "Ankle sprain", dx: "S93.4", items: ["myolgin", "voltarenGel"], uses: 31 }]
   };
 
   /* ---------- ICD-10 labels used by the demo ---------- */
@@ -134,7 +169,11 @@
     "A09": ["نزلة معوية", "Infectious gastroenteritis"], "R51": ["صداع", "Headache"], "D50.9": ["أنيميا نقص الحديد", "Iron deficiency anaemia"], "N39.0": ["التهاب مسالك بولية", "Urinary tract infection"],
     "L70.0": ["حب الشباب", "Acne vulgaris"], "B35.4": ["فطريات الجلد", "Tinea corporis"], "L01.0": ["قوباء", "Impetigo"], "L30.9": ["إكزيما", "Dermatitis, unspecified"],
     "H60.9": ["التهاب الأذن الخارجية", "Otitis externa"], "H66.9": ["التهاب الأذن الوسطى", "Otitis media"], "K04.7": ["خراج حول الجذر", "Periapical abscess"], "K02.9": ["تسوس الأسنان", "Dental caries"],
-    "K08.1": ["فقد سن بالخلع", "Tooth loss after extraction"], "Z34.9": ["متابعة حمل طبيعي", "Normal pregnancy supervision"], "B37.3": ["فطريات مهبلية", "Vaginal candidiasis"], "N76.0": ["التهاب مهبلي", "Acute vaginitis"]
+    "K08.1": ["فقد سن بالخلع", "Tooth loss after extraction"], "Z34.9": ["متابعة حمل طبيعي", "Normal pregnancy supervision"], "B37.3": ["فطريات مهبلية", "Vaginal candidiasis"], "N76.0": ["التهاب مهبلي", "Acute vaginitis"],
+    "I48.91": ["رجفان أذيني", "Atrial fibrillation"], "E78.5": ["دهون عالية", "Hyperlipidaemia"], "I50.9": ["هبوط في القلب", "Heart failure"], "R00.2": ["خفقان", "Palpitations"],
+    "E11.65": ["سكر نوع ٢ غير منضبط", "Type 2 diabetes with hyperglycaemia"], "E10.9": ["سكر نوع أول", "Type 1 diabetes mellitus"], "R73.03": ["مقدمات السكر", "Prediabetes"], "E66.9": ["سمنة", "Obesity"],
+    "H40.11": ["جلوكوما زاوية مفتوحة", "Primary open-angle glaucoma"], "H04.12": ["جفاف العين", "Dry eye syndrome"], "H10.9": ["التهاب ملتحمة", "Conjunctivitis"], "E11.3": ["اعتلال شبكية سكري", "Diabetic retinopathy"],
+    "M17.11": ["خشونة الركبة", "Knee osteoarthritis"], "S93.4": ["التواء الكاحل", "Ankle sprain"], "M54.5": ["ألم أسفل الظهر", "Low back pain"], "N18.32": ["قصور كلى مزمن مرحلة ٣ب", "CKD stage 3b"]
   };
   /* chronic condition (patients[].chronic[].en) -> ICD + continuing drug */
   K.chronic = { "Diabetes": { icd: "E11.9", drug: "glucophage" }, "Hypertension": { icd: "I10", drug: "concor" } };
@@ -232,6 +271,46 @@
         [{ ar: "إفرازات وهرش من ___ أيام.", en: "Discharge and itching for ___ days." },
          { ar: "إفرازات بيضا متجبنة.", en: "White curd-like discharge." },
          { ar: "ملابس قطن، تجنب الغسولات المعطرة.", en: "Cotton underwear, avoid scented washes." }])
+    ],
+    cardio: [
+      T("htn-c", "متابعة ضغط ودهون", "Hypertension + lipids follow-up", 58, ["I10", "E78.5"], ["amlodipine", "atorva"], ["ecg"],
+        [{ ar: "متابعة ضغط ودهون، مفيش ألم صدر أو نهجان.", en: "BP and lipid follow-up, no chest pain or breathlessness." },
+         { ar: "الضغط ___/___، النبض ___ منتظم، القلب طبيعي.", en: "BP ___/___, pulse ___ regular, heart normal." },
+         { ar: "ملح قليل، مشي، تحليل دهون بعد ٦ أسابيع.", en: "Low salt, walking, lipids in 6 weeks." }]),
+      T("af", "رجفان أذيني", "Atrial fibrillation", 24, ["I48.91"], ["concor", "apixaban"], ["ecg"],
+        [{ ar: "خفقان ___، مفيش إغماء.", en: "Palpitations ___, no syncope." },
+         { ar: "النبض ___ مش منتظم، الضغط ___/___.", en: "Pulse ___ irregular, BP ___/___." },
+         { ar: "مضاد التجلط في ميعاده، رسم قلب كل زيارة.", en: "Anticoagulant on time, ECG every visit." }])
+    ],
+    endo: [
+      T("dm-e", "متابعة سكر نوع ٢", "Type 2 diabetes review", 71, ["E11.65"], ["glucophage", "empagli"], [],
+        [{ ar: "متابعة سكر، بيقيس في البيت ___ مرات في الأسبوع.", en: "Diabetes review, home checks ___ times a week." },
+         { ar: "سكر صايم ___، فاطر ___، التراكمي ___٪، القدم سليمة.", en: "FBS ___, PPBS ___, HbA1c ___%, feet intact." },
+         { ar: "نظام أكل، تراكمي كل ٣ شهور، فحص قاع عين سنوي.", en: "Diet plan, HbA1c every 3 months, yearly eye check." }]),
+      T("dm1", "سكر نوع أول", "Type 1 diabetes", 22, ["E10.9"], ["glargine"], [],
+        [{ ar: "قراءات السكر في البيت: ___، نوبات هبوط ___.", en: "Home readings: ___, hypos ___." },
+         { ar: "الوزن ___، أماكن الحقن سليمة.", en: "Weight ___, injection sites fine." },
+         { ar: "تعديل جرعة الإنسولين، قياس ٤ مرات يوميًا.", en: "Adjust insulin dose, check 4 times daily." }])
+    ],
+    ophtha: [
+      T("poag", "متابعة جلوكوما", "Glaucoma follow-up", 30, ["H40.11"], ["xalatan"], [],
+        [{ ar: "ملتزم بالقطرة ___، مفيش ألم.", en: "Using drops ___, no pain." },
+         { ar: "ضغط العين يمين ___ شمال ___، نسبة التجويف ___.", en: "IOP R ___ L ___, cup-to-disc ___." },
+         { ar: "نفس القطرة، مجال إبصار كل ٦ شهور.", en: "Same drops, visual fields every 6 months." }]),
+      T("dry", "جفاف عين", "Dry eye", 41, ["H04.12"], ["tears"], [],
+        [{ ar: "حرقان ورمل في العين.", en: "Burning, gritty eyes." },
+         { ar: "اختبار الدموع ___.", en: "Tear test ___." },
+         { ar: "تقليل الشاشات، رمش كتير.", en: "Less screen time, blink often." }])
+    ],
+    ortho: [
+      T("koa", "خشونة ركبة", "Knee osteoarthritis", 52, ["M17.11"], ["celebrex", "voltarenGel"], [],
+        [{ ar: "ألم في الركبة ___ مع السلم، درجة الألم ___ من ١٠.", en: "Knee pain ___ on stairs, pain ___/10." },
+         { ar: "مدى الحركة ___ درجة، طقطقة، مفيش ارتشاح.", en: "Range of motion ___°, crepitus, no effusion." },
+         { ar: "علاج طبيعي، تخسيس، تمارين تقوية.", en: "Physiotherapy, weight loss, strengthening." }]),
+      T("sprain", "التواء كاحل", "Ankle sprain", 37, ["S93.4"], ["myolgin", "voltarenGel"], [],
+        [{ ar: "التواء في الكاحل ___ من ___ ساعات.", en: "Twisted ___ ankle ___ hours ago." },
+         { ar: "تورم وألم عند الضغط، قواعد أوتاوا ___.", en: "Swelling and tenderness, Ottawa rules ___." },
+         { ar: "راحة وتلج ورباط ضاغط ورفع الرجل.", en: "Rest, ice, compression, elevation." }])
     ]
   };
   /* Specialty exam rows (only the doctor's own specialty tab is shown in the visit) */
@@ -241,7 +320,11 @@
     peds:  { ar: "فحص الأطفال", en: "Paediatric exam", rows: [["hyd", "الحالة والجفاف", "General & hydration"], ["throat", "الزور واللوز", "Throat & tonsils"], ["ears", "الأذن", "Ears"], ["chest", "الصدر", "Chest"], ["growth", "الوزن للسن", "Weight for age"]] },
     ent:   { ar: "فحص الأنف والأذن", en: "ENT exam", rows: [["ear", "الأذن (منظار)", "Ears (otoscopy)"], ["nose", "الأنف", "Nose"], ["throat", "الحلق", "Throat"], ["neck", "غدد الرقبة", "Neck nodes"]] },
     dent:  { ar: "فحص الأسنان", en: "Dental exam", rows: [["perc", "الطرق على السن", "Percussion"], ["gum", "اللثة", "Gums"], ["swell", "التورم", "Swelling"], ["occl", "الإطباق", "Occlusion"]] },
-    gyn:   { ar: "فحص النسا", en: "OB/GYN exam", rows: [["bp", "الضغط", "Blood pressure"], ["fundus", "ارتفاع الرحم", "Fundal height"], ["fhr", "نبض الجنين", "Fetal heart"], ["oed", "التورم", "Oedema"]] }
+    gyn:   { ar: "فحص النسا", en: "OB/GYN exam", rows: [["bp", "الضغط", "Blood pressure"], ["fundus", "ارتفاع الرحم", "Fundal height"], ["fhr", "نبض الجنين", "Fetal heart"], ["oed", "التورم", "Oedema"]] },
+    cardio: { ar: "فحص القلب", en: "Cardiac exam", rows: [["pulse", "النبض وانتظامه", "Pulse & rhythm"], ["heart", "أصوات القلب", "Heart sounds"], ["jvp", "أوردة الرقبة", "Neck veins (JVP)"], ["chest", "قاعدة الرئة", "Lung bases"], ["ll", "تورم الرجلين", "Leg oedema"]] },
+    endo:  { ar: "فحص السكر والغدد", en: "Diabetes & endocrine exam", rows: [["feet", "القدم (إحساس ونبض)", "Feet (sensation, pulses)"], ["inj", "أماكن الحقن", "Injection sites"], ["thy", "الغدة الدرقية", "Thyroid"], ["skin", "الجلد", "Skin"]] },
+    ophtha: { ar: "فحص العين", en: "Eye exam", rows: [["va", "حدة الإبصار", "Visual acuity"], ["ant", "الجزء الأمامي", "Anterior segment"], ["iop", "ضغط العين", "Eye pressure"], ["fundus", "قاع العين", "Fundus"]] },
+    ortho: { ar: "فحص العظام", en: "Orthopaedic exam", rows: [["look", "الشكل والتورم", "Look & swelling"], ["feel", "الألم عند الضغط", "Tenderness"], ["move", "مدى الحركة", "Range of motion"], ["neuro", "الأعصاب والدورة الدموية", "Neurovascular"]] }
   };
   /* Text shortcuts: owner "org" = whole organization, otherwise a specialty pack (doctor-level) */
   K.shortcuts = [
@@ -255,7 +338,11 @@
     { k: "/wt",   owner: "peds",  ar: "الوزن ___ كجم، الجرعة محسوبة على الوزن", uses: 61 },
     { k: "/oto",  owner: "ent",   ar: "الطبلة سليمة، القناة نظيفة", uses: 33 },
     { k: "/perc", owner: "dent",  ar: "ألم عند الطرق على سن ___", uses: 29 },
-    { k: "/anc",  owner: "gyn",   ar: "الضغط ___، ارتفاع الرحم ___، نبض الجنين ___", uses: 47 }
+    { k: "/anc",  owner: "gyn",   ar: "الضغط ___، ارتفاع الرحم ___، نبض الجنين ___", uses: 47 },
+    { k: "/ecg",  owner: "cardio", ar: "رسم القلب: إيقاع جيبي منتظم، مفيش تغيرات", uses: 39 },
+    { k: "/foot", owner: "endo",  ar: "القدم سليمة، الإحساس والنبض طبيعي", uses: 44 },
+    { k: "/iop",  owner: "ophtha", ar: "ضغط العين يمين ___ شمال ___ مم زئبق", uses: 28 },
+    { k: "/rom",  owner: "ortho", ar: "مدى حركة الركبة ___ درجة، الألم ___ من ١٠", uses: 31 }
   ];
   /* Specialty pack catalogue (counts shown on settings-templates and rx-favourites import) */
   K.packs = [
@@ -264,7 +351,11 @@
     { sp: "gyn",   templates: 16, favs: 30, shortcuts: 11, services: 11, ver: "2026.09" },
     { sp: "derma", templates: 10, favs: 34, shortcuts: 12, services: 12, ver: "2026.10" },
     { sp: "ent",   templates: 9,  favs: 26, shortcuts: 6,  services: 6,  ver: "2026.08" },
-    { sp: "dent",  templates: 0,  favs: 18, shortcuts: 5,  services: 14, ver: "—", later: true }
+    { sp: "dent",  templates: 0,  favs: 18, shortcuts: 5,  services: 14, ver: "—", later: true },
+    { sp: "cardio", templates: 8, favs: 22, shortcuts: 7,  services: 5,  ver: "2026.11" },
+    { sp: "endo",  templates: 7,  favs: 20, shortcuts: 6,  services: 4,  ver: "2026.11" },
+    { sp: "ophtha", templates: 6, favs: 16, shortcuts: 5,  services: 6,  ver: "2026.11" },
+    { sp: "ortho", templates: 6,  favs: 18, shortcuts: 5,  services: 7,  ver: "2026.11" }
   ];
   /* Pack import candidates per pack (rx-favourites "Import specialty pack"): drug ids not always in the favourites */
   K.packDrugs = {
@@ -273,12 +364,17 @@
     peds: ["cetal", "brufenSyr", "augSusp", "zithroSusp", "otrivinPed", "rehydran"],
     ent: ["ciprodex", "avamys", "otrivin", "augmentin", "brufen"],
     dent: ["brufen", "augmentin", "flagyl", "hexitol", "panadolX"],
-    gyn: ["folic", "feroglobin", "calmag", "gynodakt", "flagyl"]
+    gyn: ["folic", "feroglobin", "calmag", "gynodakt", "flagyl"],
+    cardio: ["amlodipine", "concor", "atorva", "aspocid", "apixaban", "lasix"],
+    endo: ["glucophage", "gliclazide", "empagli", "glargine", "eltroxin"],
+    ophtha: ["xalatan", "timolol", "tobradex", "tears"],
+    ortho: ["celebrex", "voltarenGel", "myolgin", "jointFlex"]
   };
 
   /* ---------- Services by short code -> the org's own service id ---------- */
-  var SVC = { ecg: { selim: "s-ecg", nile: "n-ecg" }, inj: { selim: "s-inj", nile: "n-inj" }, neb: { selim: "s-neb" }, us: { nile: "n-gy-us" },
-              scope: { nile: "n-en-sc" }, fill: { nile: "n-dt-fl" }, ext: { nile: "n-dt-ex" } };
+  var SVC = { ecg: { selim: "s-ecg", nile: "n-ecg" }, inj: { selim: "s-inj", nile: "n-inj", mona: "m-inj" }, neb: { selim: "s-neb", mona: "m-neb" }, us: { nile: "n-gy-us" },
+              scope: { nile: "n-en-sc" }, fill: { nile: "n-dt-fl" }, ext: { nile: "n-dt-ex" },
+              echo: { nile: "n-echo" }, a1c: { nile: "n-ed-a1c" }, iop: { nile: "n-op-iop" }, oct: { nile: "n-op-oct" }, kneeinj: { nile: "n-or-inj" }, cast: { nile: "n-or-cast" } };
   K.service = function (code, org) { var m = SVC[code]; return m && m[org] ? D.service(m[org]) : null; };
 
   /* ---------- Formatting helpers ---------- */
@@ -423,6 +519,47 @@
   K.branchFoot = function (v, withHours) {
     var b = v.branch;
     return "<span>" + (withHours ? "مواعيد " + esc(v.doctor.shortAr) + ": " + K.hoursText(v.doctor.id, b.id, "ar") + "<br>" : "") + esc(b.addressAr) + '<br><span class="t-ltr">' + esc(b.phone) + "</span></span>";
+  };
+
+  /* ---------- one visit draft per appointment (sessionStorage "tamargi.visit.<appt>") ----------
+     The visit note, the prescription builder and the printout read and write the same draft:
+     { rx: [line], dx: [icd codes], fu: follow-up days (0 = none), notes: advice text }.
+     A line = { id, drug, g, dose, doseEn, freq, dur, instr, cls, preg, cont, ovr } (id = drug key, or null if typed). */
+  var LINE_KEYS = ["id", "drug", "g", "dose", "doseEn", "freq", "dur", "instr", "cls"];
+  function cleanLine(l) {
+    if (!l || typeof l !== "object" || typeof l.drug !== "string" || !l.drug) return null;
+    var o = {};
+    LINE_KEYS.forEach(function (key) { o[key] = typeof l[key] === "string" ? l[key].slice(0, 160) : (key === "id" ? null : ""); });
+    if (o.id && !K.drugs[o.id]) o.id = null;
+    o.preg = !!l.preg; o.cont = !!l.cont; o.ovr = !!l.ovr;
+    return o;
+  }
+  K.rxLine = function (id, extra) {
+    var d = K.drug(id); if (!d) return null;
+    var l = cleanLine({ id: id, drug: d.drug, g: d.g, dose: d.dose, doseEn: d.doseEn || d.dose, freq: d.freq, dur: d.dur, instr: d.instr, cls: d.fam, preg: d.preg });
+    if (extra) { l.cont = !!extra.cont; l.ovr = !!extra.ovr; }
+    return l;
+  };
+  K.draftKey = function (apptId) { return "tamargi.visit." + apptId; };
+  K.loadDraft = function (apptId) {
+    if (!apptId) return null;
+    try {
+      var d = JSON.parse(window.sessionStorage.getItem(K.draftKey(apptId)) || "null");
+      if (!d || typeof d !== "object") return null;
+      var out = {};
+      if (d.rx instanceof Array) out.rx = d.rx.map(cleanLine).filter(Boolean).slice(0, 30);
+      if (d.dx instanceof Array) out.dx = d.dx.filter(function (c) { return typeof c === "string" && K.icd[c]; }).slice(0, 10);
+      if (typeof d.fu === "number" && d.fu >= 0 && d.fu <= 365) out.fu = Math.round(d.fu);
+      if (typeof d.notes === "string") out.notes = d.notes.slice(0, 1000);
+      return out;
+    } catch (e) { return null; }
+  };
+  K.saveDraft = function (apptId, patch) {
+    if (!apptId) return null;
+    var cur = K.loadDraft(apptId) || {};
+    for (var key in patch) if (Object.prototype.hasOwnProperty.call(patch, key)) cur[key] = patch[key];
+    try { window.sessionStorage.setItem(K.draftKey(apptId), JSON.stringify(cur)); } catch (e) { /* private mode */ }
+    return cur;
   };
 
   window.TamargiClinical = K;

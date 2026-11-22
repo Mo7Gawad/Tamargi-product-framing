@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Pay with InstaPay — Tamargi">الدفع بإنستاباي — تمرجي</title>
+  <link rel="stylesheet" href="../assets/tamargi.css">
+  <style>
+    /* page-specific CSS: tokens only */
+    .ip-card { max-width: 720px; }
+    .ip-card h1 { font-size: var(--fs-2xl); margin-block-end: var(--s-1); }
+    .ip-amount { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); padding: var(--s-4); margin-block: var(--s-5); border-radius: var(--r-md); background: var(--surface-sunk); border: 1px solid var(--line); }
+    .ip-amount b { font: var(--fw-b) var(--fs-3xl)/1 var(--font-en); font-variant-numeric: tabular-nums; }
+    .ip-grid { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: var(--s-5); align-items: start; }
+    @media (max-width: 600px) { .ip-grid { grid-template-columns: 1fr; } .ip-qr { order: -1; } }
+    .ip-copy { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); }
+    [dir="ltr"] .ip-copy { padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3); }
+    .ip-copy code { flex: 1; min-width: 0; font: var(--fw-sb) var(--fs-lg)/1.2 var(--font-en); direction: ltr; unicode-bidi: isolate; text-align: start; overflow-wrap: anywhere; }
+    .ip-ref code { color: var(--accent); letter-spacing: .04em; }
+    .ip-qr { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+    .ip-qr-box { position: relative; width: 168px; height: 168px; padding: 8px; background: var(--n-0); border-radius: var(--r-sm); }
+    .ip-qr-box svg { width: 100%; height: 100%; display: block; }
+    .ip-qr-tag { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; transform: translate(-50%, -50%); padding: 3px 10px; border-radius: var(--r-pill); background: var(--warning-bg); color: var(--warning-fg); border: 1px solid var(--warning-line); font-size: var(--fs-xs); font-weight: var(--fw-sb); }
+    [dir="rtl"] .ip-qr-tag { transform: translate(50%, -50%); }
+    .ip-qr small { color: var(--text-3); font-size: var(--fs-xs); text-align: center; }
+    .ip-how { margin: var(--s-5) 0 0; padding-inline-start: var(--s-5); display: flex; flex-direction: column; gap: var(--s-2); font-size: var(--fs-sm); color: var(--text-2); }
+    .ip-how b { color: var(--text); }
+    .ip-form { margin-block-start: var(--s-6); padding-block-start: var(--s-5); border-block-start: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--s-4); }
+    .ip-form h2 { font-size: var(--fs-lg); }
+    .ip-done { text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--s-3); }
+    .ip-done .ico { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--info-bg); color: var(--info-fg); }
+    .ip-done .ico .t-icon { width: 30px; height: 30px; }
+    .ip-done p { margin: 0; color: var(--text-2); max-width: 48ch; }
+    .ip-done .t-dl { text-align: start; margin-block: var(--s-2); }
+  </style>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body data-screen="checkout-instapay" data-shell="public">
+<main id="screen">
+  <div class="t-pay-banner" role="note"><svg class="t-icon sm"><use href="#i-alert"/></svg><span data-en="Prototype: no real money is paid">نموذج تجريبي - مفيش فلوس حقيقية بتتدفع</span></div>
+  <div class="t-container">
+    <div class="t-public-card ip-card">
+
+      <!-- pay -->
+      <div data-state="pay">
+        <h1 data-en="Pay with InstaPay">ادفع بإنستاباي</h1>
+        <p class="t-muted mb-0" data-en="Transfer from your InstaPay app straight to Tamargi. We confirm it by hand during working hours.">حوّل من تطبيق إنستاباي لحساب تمرجي مباشرة، وإحنا بنأكد التحويل يدوي في مواعيد العمل.</p>
+        <div class="ip-amount"><span data-en="Amount to transfer">المبلغ المطلوب تحويله</span><b id="ip-amount"></b></div>
+        <div class="ip-grid">
+          <div class="t-stack lg">
+            <div class="t-field"
+                 data-note="Tamargi's InstaPay address with a copy button. The transfer goes to Tamargi's bank account directly, not through the card gateway."
+                 data-note-ar="عنوان إنستاباي بتاع تمرجي وجنبه زرار نسخ. التحويل بيروح لحساب تمرجي في البنك مباشرة، مش عن طريق بوابة الكروت.">
+              <span class="t-label" data-en="Send to (InstaPay address)">حوّل على عنوان إنستاباي</span>
+              <div class="ip-copy"><code id="ip-ipa"></code><button class="t-btn sm" type="button" data-copy="ip-ipa"><svg class="t-icon sm"><use href="#i-copy"/></svg><span data-en="Copy">نسخ</span></button></div>
+            </div>
+            <div class="t-field ip-ref"
+                 data-note="A unique reference for this order: written in the transfer note, it lets finance match the transfer to the account."
+                 data-note-ar="رقم مرجعي خاص بالطلب ده: بيتكتب في ملاحظة التحويل، وبيخلي الحسابات تطابق التحويل بالحساب.">
+              <span class="t-label" data-en="Write this in the transfer note">اكتب ده في ملاحظة التحويل</span>
+              <div class="ip-copy"><code id="ip-ref"></code><button class="t-btn sm" type="button" data-copy="ip-ref"><svg class="t-icon sm"><use href="#i-copy"/></svg><span data-en="Copy">نسخ</span></button></div>
+            </div>
+            <a class="t-btn lg block" href="#" id="ip-link"><svg class="t-icon sm"><use href="#i-send"/></svg><span data-en="Open InstaPay with the amount">افتح إنستاباي بالمبلغ</span></a>
+          </div>
+          <div class="ip-qr">
+            <div class="ip-qr-box" id="ip-qr"><span class="ip-qr-tag" data-en="Sample">مثال</span></div>
+            <small data-en="Or scan from the InstaPay app">أو امسح الكود من تطبيق إنستاباي</small>
+          </div>
+        </div>
+        <ol class="ip-how">
+          <li data-en="Open InstaPay and choose <b>Send money</b> to an InstaPay address.">افتح إنستاباي واختار <b>تحويل</b> لعنوان إنستاباي.</li>
+          <li data-en="Send the exact amount above to the address.">حوّل المبلغ اللي فوق بالظبط على العنوان.</li>
+          <li data-en="Put the reference in the note, then come back and enter the transaction number.">اكتب الرقم المرجعي في الملاحظة، وارجع هنا اكتب رقم العملية.</li>
+        </ol>
+
+        <form class="ip-form" id="ip-form" novalidate
+              data-note="After transferring, the payer types the transaction number from InstaPay. A screenshot is never treated as proof: finance checks the bank statement."
+              data-note-ar="بعد التحويل، اكتب رقم العملية من إنستاباي. الصورة عمرها ما بتتحسب إثبات: الحسابات بتراجع كشف البنك.">
+          <h2 data-en="I've transferred">حوّلت خلاص</h2>
+          <div class="t-form-grid">
+            <div class="t-field">
+              <label class="t-label" for="ip-txn"><span data-en="InstaPay transaction number">رقم العملية من إنستاباي</span><span class="req">*</span></label>
+              <input id="ip-txn" class="t-input ltr" maxlength="24" autocomplete="off" placeholder="IPN-2611-5528-0174" aria-describedby="ip-txn-h ip-txn-e">
+              <span class="t-hint" id="ip-txn-h" data-en="On the success screen in the app.">في شاشة نجاح العملية في التطبيق.</span>
+              <span class="t-error" id="ip-txn-e"></span>
+            </div>
+            <div class="t-field">
+              <label class="t-label" for="ip-sender"><span data-en="Sender name">اسم اللي حوّل</span><span class="opt" data-en="(optional)">(اختياري)</span></label>
+              <input id="ip-sender" class="t-input" maxlength="60" autocomplete="name">
+            </div>
+          </div>
+          <button class="t-btn primary lg block" type="submit"><span data-en="Send for confirmation">ابعت للتأكيد</span><span class="t-kbd">Enter</span></button>
+          <a class="t-btn ghost block" href="checkout-paymob.html#state=card" data-en="Choose another way to pay">اختار طريقة دفع تانية</a>
+        </form>
+      </div>
+
+      <!-- submitted -->
+      <div data-state="submitted">
+        <div class="ip-done" role="status">
+          <span class="ico"><svg class="t-icon"><use href="#i-clock"/></svg></span>
+          <h1 data-en="We got your transfer details">استلمنا بيانات التحويل</h1>
+          <p data-en="We'll confirm the transfer within two hours during working hours, and your account is running on the trial right now.">هنأكد التحويل خلال ساعتين في مواعيد العمل، والحساب شغّال على التجربة دلوقتي.</p>
+          <dl class="t-dl" id="ip-done-dl"></dl>
+          <p class="t-small" data-en="We email you as soon as it's confirmed. If something doesn't match, we tell you what and how to fix it.">هنبعتلك إيميل أول ما يتأكد. ولو حاجة مش مطابقة، هنقولك إيه وتعمل إيه.</p>
+          <a class="t-btn primary lg" id="ip-next-setup" href="onboarding-wizard.html"><span data-en="Set up your clinic">جهّز عيادتك</span><span class="t-kbd">Enter</span></a>
+          <a class="t-btn primary lg" id="ip-next-account" href="subscription-plan.html#state=trial" hidden><span data-en="Back to your subscription">ارجع للاشتراك</span></a>
+          <a class="t-btn ghost" href="payment-result.html?via=instapay#state=pending" data-en="Payment status">حالة الدفع</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="../assets/demo-data.js"></script>
+<script src="../assets/signup.js"></script>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = Tamargi.data, S = window.TamargiSignup, h = S.h, fill = S.fill;
+  var $ = function (s) { return document.querySelector(s); };
+  function en() { return Tamargi.lang() === "en"; }
+  function tx(a, e) { return en() ? e : a; }
+  var data = S.load(), docs = Math.min(D.launchPlan.maxDoctors, data.plan.doctors || 1);
+  var amount = S.planTotal(docs, data.plan.period || "monthly") || S.planTotal(1, "monthly");
+  var txn = "";
+
+  /* decorative QR-like pattern (not a real code) */
+  function qr() {
+    var NS = "http://www.w3.org/2000/svg", n = 25, svg = document.createElementNS(NS, "svg"), seed = 48213;
+    svg.setAttribute("viewBox", "0 0 " + n + " " + n); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("shape-rendering", "crispEdges");
+    function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+    function finder(x, y) { return (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7); }
+    function rect(x, y, w, hh) { var r = document.createElementNS(NS, "rect"); r.setAttribute("x", x); r.setAttribute("y", y); r.setAttribute("width", w); r.setAttribute("height", hh); r.setAttribute("fill", "var(--brand-950)"); svg.appendChild(r); }
+    [[0, 0], [n - 7, 0], [0, n - 7]].forEach(function (p) {
+      rect(p[0], p[1], 7, 1); rect(p[0], p[1] + 6, 7, 1); rect(p[0], p[1], 1, 7); rect(p[0] + 6, p[1], 1, 7); rect(p[0] + 2, p[1] + 2, 3, 3);
+    });
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
+      if (finder(x, y) || (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9)) continue;
+      if (rnd() > .52) rect(x, y, 1, 1);
+    }
+    return svg;
+  }
+  var qrBox = $("#ip-qr"); qrBox.insertBefore(qr(), qrBox.firstChild);
+
+  function render() {
+    var acct = S.payFrom() === "account";
+    $("#ip-next-setup").hidden = acct; $("#ip-next-account").hidden = !acct;
+    $("#ip-amount").textContent = S.money2(amount) + " " + tx("ج.م", "EGP");
+    $("#ip-ipa").textContent = S.IPA;
+    $("#ip-ref").textContent = S.REF;
+    $("#ip-qr").setAttribute("aria-label", tx("مثال لكود QR", "Sample QR code"));
+    var dl = $("#ip-done-dl"); fill(dl, null);
+    [[tx("المبلغ", "Amount"), S.money2(amount) + " " + tx("ج.م", "EGP")], [tx("الرقم المرجعي", "Reference"), S.REF], [tx("رقم العملية", "Transaction no."), txn || "IPN-2611-5528-0174"]].forEach(function (r) {
+      S.append(dl, [h("dt", { text: r[0] }), h("dd", null, h("bdi", { "class": "t-ltr", text: r[1] }))]);
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-copy]");
+    if (b) { var v = $("#" + b.getAttribute("data-copy")).textContent; try { navigator.clipboard.writeText(v); } catch (err) { /* ignore */ } Tamargi.toast(tx("اتنسخ: ", "Copied: ") + v); }
+  });
+  $("#ip-link").addEventListener("click", function (e) { e.preventDefault(); Tamargi.toast(tx("على الموبايل، اللينك بيفتح تطبيق إنستاباي والمبلغ متكتب", "On a phone, the link opens the InstaPay app with the amount filled in")); });
+  $("#ip-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = $("#ip-txn").value.trim(), ok = /^[A-Za-z0-9\-]{6,24}$/.test(S.normDigits(v));
+    $("#ip-txn-e").textContent = ok ? "" : tx("اكتب رقم العملية زي ما هو في التطبيق (٦ حروف أو أرقام على الأقل)", "Enter the transaction number as shown in the app (at least 6 letters or digits)");
+    $("#ip-txn").setAttribute("aria-invalid", ok ? "false" : "true"); $("#ip-txn").classList.toggle("is-invalid", !ok);
+    if (!ok) { $("#ip-txn").focus(); return; }
+    txn = S.normDigits(v).toUpperCase();
+    S.save({ payment: { method: "instapay", status: "pending", ref: S.REF } });
+    Tamargi.setState("submitted"); try { history.replaceState(null, "", "#state=submitted"); } catch (err) { /* file:// */ }
+    render();
+    var c = document.querySelector('[data-state="submitted"] .t-btn.primary:not([hidden])'); if (c) c.focus();
+  });
+  Tamargi.onCtx(render);
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Bank check (3-D Secure) — Tamargi">تأكيد من البنك — تمرجي</title>
+  <link rel="stylesheet" href="../assets/tamargi.css">
+  <style>
+    /* page-specific CSS: tokens only. Plain, bank-like page: no app styling. */
+    .ds { max-width: 460px; margin: var(--s-8) auto; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); overflow: hidden; }
+    @media (max-width: 500px) { .ds { margin: var(--s-4) var(--s-3); } }
+    .ds-head { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-3) var(--s-4); background: var(--surface-sunk); border-block-end: 1px solid var(--line); font-weight: var(--fw-sb); }
+    .ds-head .t-icon { color: var(--success-fg); }
+    .ds-head small { margin-inline-start: auto; font: var(--fw-m) var(--fs-xs)/1 var(--font-en); color: var(--text-3); }
+    .ds-body { padding: var(--s-5) var(--s-4); display: flex; flex-direction: column; gap: var(--s-4); }
+    .ds-body h1 { font-size: var(--fs-lg); }
+    .ds-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px var(--s-4); margin: 0; font-size: var(--fs-sm); padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-xs); }
+    .ds-facts dt { color: var(--text-3); }
+    .ds-facts dd { margin: 0; font-weight: var(--fw-m); }
+    .ds-otp { font: var(--fw-b) var(--fs-2xl)/1 var(--font-en); letter-spacing: .4em; text-align: center; direction: ltr; height: 52px; }
+    .ds-timer { font-size: var(--fs-xs); color: var(--text-2); display: flex; justify-content: space-between; gap: var(--s-2); }
+    .ds-timer b { font-family: var(--font-en); color: var(--text); }
+    .ds-timer button { border: 0; background: none; color: var(--primary); font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
+    .ds-timer button[disabled] { color: var(--text-3); text-decoration: none; cursor: default; }
+    .ds-btns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+    .ds-app { border-block-start: 1px solid var(--line); padding-block-start: var(--s-3); font-size: var(--fs-sm); color: var(--text-2); display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; justify-content: space-between; }
+    .ds-test { text-align: center; font-size: var(--fs-xs); color: var(--text-3); margin: 0; }
+  </style>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body data-screen="payment-3ds" data-shell="public">
+<main id="screen">
+  <div class="t-pay-banner" role="note"><svg class="t-icon sm"><use href="#i-alert"/></svg><span data-en="Prototype: no real money is paid">نموذج تجريبي - مفيش فلوس حقيقية بتتدفع</span></div>
+  <span data-state="otp" hidden></span><span data-state="wrong" hidden></span>
+  <section class="ds" aria-labelledby="ds-h1">
+    <div class="ds-head"><svg class="t-icon"><use href="#i-lock"/></svg><span data-en="Your card's bank">البنك المصدر للكارت</span><small><bdi dir="ltr">3-D Secure</bdi></small></div>
+    <form class="ds-body" id="ds-form" novalidate
+          data-note="The bank's own check (3-D Secure): the bank sends a code by SMS and the payment goes through only after it is entered. Wrong 3 times or cancel ends the payment with nothing charged."
+          data-note-ar="تأكيد البنك نفسه: البنك بيبعت كود SMS والدفع مابيتمش غير بعد ما يتكتب. ٣ مرات غلط أو إلغاء بينهي الدفع من غير ما يتخصم حاجة.">
+      <h1 id="ds-h1" data-en="Confirm with your bank (3-D Secure)">تأكيد من البنك (<bdi dir="ltr">3-D Secure</bdi>)</h1>
+      <dl class="ds-facts" id="ds-facts"></dl>
+      <div class="t-alert danger" id="ds-err" role="alert" hidden></div>
+      <div class="t-field">
+        <label class="t-label" for="ds-otp" id="ds-otp-l"></label>
+        <input id="ds-otp" class="t-input ds-otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="ds-timer">
+      </div>
+      <div class="ds-timer" id="ds-timer"></div>
+      <div class="ds-btns">
+        <button class="t-btn primary lg" type="submit" data-en="Submit">تأكيد</button>
+        <button class="t-btn lg" type="button" id="ds-cancel" data-en="Cancel">إلغاء</button>
+      </div>
+      <div class="ds-app"><span data-en="Use your bank's app?">بتستخدم تطبيق البنك؟</span><button class="t-btn sm ghost" type="button" id="ds-app" data-en="I approved in the app">وافقت من التطبيق</button></div>
+      <p class="ds-test" data-en="Prototype: the bank code is 123456.">نموذج تجريبي: كود البنك 123456.</p>
+    </form>
+  </section>
+</main>
+<script src="../assets/demo-data.js"></script>
+<script src="../assets/signup.js"></script>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = Tamargi.data, S = window.TamargiSignup, h = S.h, fill = S.fill;
+  var $ = function (s) { return document.querySelector(s); };
+  function en() { return Tamargi.lang() === "en"; }
+  function tx(a, e) { return en() ? e : a; }
+  function num(x) { return en() ? String(x) : S.toArDigits(x); }
+  var q = new URLSearchParams(location.search), data = S.load(), v;
+  var brand = /^(visa|mastercard|meeza)$/.test(q.get("b") || "") ? q.get("b") : "visa";
+  var l4 = /^\d{4}$/.test(q.get("l4") || "") ? q.get("l4") : "1111";
+  var docs = Math.min(D.launchPlan.maxDoctors, data.plan.doctors || 1);
+  var amount = S.planTotal(docs, data.plan.period || "monthly") || S.planTotal(1, "monthly");
+  var tries = 0, sentAt = Date.now(), timerEls = null;
+  var back = "&b=" + brand + "&l4=" + l4 + (q.get("renew") === "1" ? "&renew=1" : "");
+
+  function render() {
+    v = S.view(Tamargi.lang());
+    var dl = $("#ds-facts"); fill(dl, null);
+    [[tx("التاجر", "Merchant"), "Tamargi / تمرجي"], [tx("المبلغ", "Amount"), S.money2(amount) + " " + tx("ج.م", "EGP")],
+     [tx("الكارت", "Card"), S.BRAND_LABEL[brand] + " •••• " + l4], [tx("التاريخ", "Date"), S.fmtDate(D.today, Tamargi.lang())]].forEach(function (r) {
+      S.append(dl, [h("dt", { text: r[0] }), h("dd", null, h("bdi", { text: r[1] }))]);
+    });
+    fill($("#ds-otp-l"), [tx("اكتب كود التحقق اللي وصلك SMS على ", "Enter the code we sent by SMS to "), h("bdi", { "class": "t-ltr", text: S.maskMobile(v.mobile) })]);
+    var err = $("#ds-err");
+    if (tries > 0) { err.hidden = false; fill(err, [S.icon("alert"), h("span", { text: tx("الكود غلط. باقي " + (3 - tries === 2 ? "محاولتين" : "محاولة واحدة") + " قبل ما الدفع يتلغي.", "Wrong code. " + (3 - tries) + " tr" + (3 - tries === 1 ? "y" : "ies") + " left before the payment is cancelled.") })]); }
+    else err.hidden = true;
+    $("#ds-otp").setAttribute("aria-invalid", tries > 0 ? "true" : "false");
+    $("#ds-otp").classList.toggle("is-invalid", tries > 0);
+    tick();
+  }
+  function tick() {
+    var left = Math.max(0, 300 - Math.floor((Date.now() - sentAt) / 1000)), rs = Math.max(0, 60 - Math.floor((Date.now() - sentAt) / 1000));
+    if (!timerEls) {
+      timerEls = { lab: h("span"), clock: h("b"), btn: h("button", { type: "button", onclick: function () { sentAt = Date.now(); tick(); Tamargi.toast(tx("البنك بعت كود جديد", "The bank sent a new code")); } }) };
+      fill($("#ds-timer"), [h("span", null, [timerEls.lab, timerEls.clock]), timerEls.btn]);
+    }
+    timerEls.lab.textContent = tx("الكود صالح ", "Code valid for ");
+    timerEls.clock.textContent = S.clock(left);
+    timerEls.btn.disabled = rs > 0;
+    timerEls.btn.textContent = rs > 0 ? tx("ابعت تاني بعد " + S.clock(rs), "Resend in " + S.clock(rs)) : tx("ابعت الكود تاني", "Resend the code");
+    if (!left) location.href = "payment-result.html?via=card&reason=3ds" + back + "#state=failed";
+  }
+  function fail(reason) { S.save({ payment: { method: "card", status: "failed", ref: data.payment.ref || S.ORDER } }); location.href = "payment-result.html?via=card&reason=" + reason + back + "#state=failed"; }
+  function success() { S.save({ payment: { method: "card", status: "paid", ref: data.payment.ref || S.ORDER } }); location.href = "payment-result.html?via=card" + back + "#state=success"; }
+
+  $("#ds-otp").addEventListener("input", function () { this.value = S.digits(this.value).slice(0, 6); });
+  $("#ds-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var c = S.digits($("#ds-otp").value);
+    if (c === "123456") { success(); return; }
+    tries++;
+    if (tries >= 3) { fail("3ds"); return; }
+    Tamargi.setState("wrong"); try { history.replaceState(null, "", location.search + "#state=wrong"); } catch (err) { /* file:// */ }
+    $("#ds-otp").value = ""; render(); $("#ds-otp").focus();
+  });
+  $("#ds-cancel").addEventListener("click", function () { fail("cancelled"); });
+  $("#ds-app").addEventListener("click", success);
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-set-state]");
+    if (b) { tries = b.getAttribute("data-set-state") === "wrong" ? 1 : 0; render(); }
+  });
+  Tamargi.onCtx(render);
+  if (/state=wrong/.test(location.hash)) tries = 1;
+  render();
+  $("#ds-otp").focus();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

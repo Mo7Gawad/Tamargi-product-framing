@@ -34,6 +34,11 @@
     .od-reason { font-size: var(--fs-xs); color: var(--text-2); display: block; }
     .od-over { color: var(--success-fg); } .od-short { color: var(--danger-fg); }
     .od-docs { display: flex; flex-wrap: wrap; gap: 4px; }
+    .od-doc-t .od-who { display: flex; flex-direction: column; gap: 3px; padding-block: var(--s-2); }
+    .od-doc-t .od-who .t-row { gap: 4px; }
+    .od-doc-t tr.is-idle td { color: var(--text-3); }
+    .od-share { display: block; height: 4px; margin-block-start: 4px; margin-inline-start: auto; width: 72px; border-radius: var(--r-pill); background: var(--surface-sunk); overflow: hidden; }
+    .od-share > i { display: block; height: 100%; background: var(--accent); }
     @media (max-width: 640px) {
       .od-bar-row { grid-template-columns: 90px minmax(0,1fr) auto; }
       .od-hide-sm { display: none; }
@@ -96,6 +101,28 @@
         <div class="t-card od-kpi" id="od-k-debt"
              data-note="Debt and deposits are two separate ledgers: debt = remainder the patient still owes, deposit = money the clinic holds for the patient (wallet). Both are liabilities the owner must see daily. One patient file per organization, so both are org-wide."
              data-note-ar="المديونية والرصيد المقدّم دفترين منفصلين: المديونية = الباقي على المريض، والرصيد = فلوس محفوظة للمريض عند العيادة. الاتنين لازم المالك يشوفهم كل يوم. ملف المريض واحد للمنشأة، فالاتنين على مستوى المنشأة كلها."></div>
+      </section>
+
+      <!-- Per doctor / per specialty -->
+      <section class="t-card flush mb-4" aria-labelledby="od-doc-h"
+               data-note="Every doctor's day in one table: who is waiting or in the room, visits done, no-shows and cancellations, money collected and free follow-ups. Switch to By specialty to compare departments. A doctor's name opens the live queue."
+               data-note-ar="يوم كل دكتور في جدول واحد: مين منتظر ومين جوه، الكشوفات اللي خلصت، اللي مجاش واللي اتلغى، المحصّل والاستشارات المجانية. بدّل لـ«حسب التخصص» عشان تقارن الأقسام. اسم الدكتور بيفتح الدور.">
+        <div class="t-card-head">
+          <h2 id="od-doc-h" data-en="Doctors today">الدكاترة النهارده</h2>
+          <div class="t-actions">
+            <div class="t-seg" role="group" aria-label="Group by" data-en-aria-label="Group by" id="od-by">
+              <button type="button" aria-pressed="true" data-by="doctor" data-en="By doctor">حسب الدكتور</button>
+              <button type="button" aria-pressed="false" data-by="sp" data-en="By specialty">حسب التخصص</button>
+            </div>
+          </div>
+        </div>
+        <div class="t-table-wrap" style="border:0;border-radius:0">
+          <table class="t-table od-doc-t">
+            <thead id="od-doc-head"></thead>
+            <tbody id="od-doc-body"></tbody>
+            <tfoot id="od-doc-foot"></tfoot>
+          </table>
+        </div>
       </section>
 
       <div class="t-split aside-end mb-4">
@@ -216,7 +243,6 @@
   function multi() { return D.branchesOf(C.org).length > 1; }
   function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function dShort(s) { var p = s.split("-"); return n(+p[2]) + " " + MON[C.lang][+p[1] - 1]; }
-  function rnd(seed) { var h = 7; for (var i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0; return ((h >>> 0) % 1000) / 1000; }
   function owner() { return D.staff.filter(function (m) { return m.org === C.org && m.grants.some(function (g) { return g.role === "owner"; }); })[0]; }
   function freeValue(i) { return sum(i.lines.filter(function (l) { return !l.price && D.service(l.service).kind === "followup"; }), function (l) { var s = D.service(l.service); return D.price(s.id, i.doctor, i.branch) || s.base; }); }
 
@@ -365,12 +391,16 @@
     $("od-shifts").innerHTML = out.join('<hr class="t-divider" style="margin:0">') || '<p class="t-small t-muted mb-0">' + tx("مفيش ورديات مفتوحة.", "No open shifts.") + "</p>";
   }
 
+  /* cash collected in a branch on a past day, from that day's invoices */
+  function collectedOn(bid, day) {
+    return sum(D.invoices.filter(function (i) { return i.branch === bid && i.date === day && i.status !== "void"; }), function (i) { return i.paid; });
+  }
   function series(bid, len, todayVal) {
-    var b = D.branch(bid), out = [], base = Math.max(900, todayVal || 0);
+    var b = D.branch(bid), out = [];
     for (var i = len - 1; i >= 0; i--) {
       var d = new Date(2026, 10, 14 - i), di = (d.getDay() + 1) % 7;
       if (b.closedDays.indexOf(di) > -1) { out.push({ d: d, v: null }); continue; }
-      out.push({ d: d, v: i === 0 ? todayVal : Math.round(base * (0.7 + 0.5 * rnd(bid + iso(d))) / 10) * 10 });
+      out.push({ d: d, v: i === 0 ? todayVal : collectedOn(bid, iso(d)) });
     }
     return out;
   }
@@ -393,8 +423,8 @@
     $("od-trend").innerHTML = html;
     $("od-table-head").innerHTML = "<tr><th>" + tx("اليوم", "Day") + "</th>" + (showParts ? brs.map(function (b) { return '<th class="num">' + shortB(b) + "</th>"; }).join("") : "") + '<th class="num">' + tx("المحصّل (ج.م)", "Collected (EGP)") + "</th></tr>";
     $("od-table").innerHTML = rows;
-    $("od-axis").innerHTML = "<span>" + tx("من " + n(range) + " يوم", range + " days ago") + "</span><span>" + tx("النهارده", "Today") + "</span>";
-    $("od-avg").textContent = tx("المتوسط في أيام الشغل: ", "Average on open days: ") + F.money(Math.round(s / (c || 1))) + tx(" ج.م · الإجمالي ", " EGP · total ") + F.money(s) + tx(" ج.م", " EGP") + tx(" (الأيام اللي فاتت أرقام تجريبية)", " (past days are sample figures)");
+    $("od-axis").innerHTML = "<span>" + tx("من " + F.count(range, "day", "ar"), range + " days ago") + "</span><span>" + tx("النهارده", "Today") + "</span>";
+    $("od-avg").textContent = tx("المتوسط في أيام الشغل: ", "Average on open days: ") + F.money(Math.round(s / (c || 1))) + tx(" ج.م · الإجمالي ", " EGP · total ") + F.money(s) + tx(" ج.م", " EGP");
   }
 
   function renderLeaks(leaks) {
@@ -418,9 +448,65 @@
     }).join("") || '<tr class="is-muted"><td colspan="4">' + tx("مفيش مديونيات.", "No debts.") + "</td></tr>";
   }
 
+  /* ---------- per doctor / per specialty (DOM built) ---------- */
+  var groupBy = "doctor", NS = "http://www.w3.org/2000/svg";
+  function el(tag, cls, kids, attrs) {
+    var e = document.createElement(tag); if (cls) e.className = cls;
+    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    (kids == null ? [] : [].concat(kids)).forEach(function (k) { if (k != null && k !== false) e.appendChild(typeof k === "object" ? k : document.createTextNode(String(k))); });
+    return e;
+  }
+  function ico(name) { var s = document.createElementNS(NS, "svg"), u = document.createElementNS(NS, "use"); s.setAttribute("class", "t-icon"); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", "#i-" + name); s.appendChild(u); return s; }
+  function tagEl(sp) { var s = D.specialties[sp]; return s ? el("span", "t-spec-tag " + s.cls, t(s)) : null; }
+  function moneyEl(v) { return el("span", "t-money", [F.money(v), el("span", "cur", tx("ج.م", "EGP"))]); }
+  function docRows(f) {
+    var rows = {}, order = [];
+    function row(key, base) { if (!rows[key]) { rows[key] = base; base.live = 0; base.done = 0; base.miss = 0; base.cash = 0; base.free = 0; base.total = 0; order.push(key); } return rows[key]; }
+    function keyOf(d) { return groupBy === "doctor" ? d.id : d.sp[0]; }
+    function baseOf(d) { return groupBy === "doctor" ? { doctor: d.id, sp: d.sp[0], branches: D.doctorBranches(d.id) } : { sp: d.sp[0], docs: [] }; }
+    D.doctorsIn(C).forEach(function (d) { var r = row(keyOf(d), baseOf(d)); if (r.docs && r.docs.indexOf(d.id) < 0) r.docs.push(d.id); });
+    f.ap.forEach(function (a) {
+      var d = D.doctor(a.doctor); if (!d) return;
+      var r = row(keyOf(d), baseOf(d));
+      r.total++;
+      if (D.isLive(a)) r.live++; else if (a.status === "done") r.done++; else if (a.status === "noshow" || a.status === "cancelled" || a.status === "left") r.miss++;
+      if (r.docs && r.docs.indexOf(a.doctor) < 0) r.docs.push(a.doctor);
+    });
+    f.inv.forEach(function (i) { var d = D.doctor(i.doctor); if (!d) return; var r = rows[keyOf(d)]; if (!r) return; r.cash += i.paid; if (freeValue(i) > 0) r.free++; });
+    return order.map(function (k) { return rows[k]; }).sort(function (a, b) { return b.cash - a.cash || b.total - a.total; });
+  }
+  function renderDoctors(f) {
+    var rows = docRows(f), max = Math.max.apply(null, rows.map(function (r) { return r.cash; }).concat([1]));
+    var head = $("od-doc-head"), body = $("od-doc-body"), foot = $("od-doc-foot");
+    head.textContent = ""; body.textContent = ""; foot.textContent = "";
+    head.appendChild(el("tr", null, [el("th", null, groupBy === "doctor" ? tx("الدكتور", "Doctor") : tx("التخصص", "Specialty")),
+      el("th", "num", tx("منتظر أو جوه", "Waiting or in")), el("th", "num", tx("خلص", "Done")), el("th", "num od-hide-sm", tx("مجاش أو اتلغى", "No-show / cancelled")),
+      el("th", "num", tx("المحصّل", "Collected")), el("th", "num od-hide-sm", tx("استشارة مجانية", "Free follow-ups"))]));
+    var tot = { live: 0, done: 0, miss: 0, cash: 0, free: 0 };
+    rows.forEach(function (r) {
+      ["live", "done", "miss", "cash", "free"].forEach(function (k) { tot[k] += r[k]; });
+      var who = groupBy === "doctor"
+        ? el("div", "od-who", [el("a", "t-name", docShort(r.doctor), { href: "reception-queue.html" }), el("span", "t-row", [tagEl(r.sp)].concat(multi() && C.all ? r.branches.map(function (b) { return el("span", "t-branch-tag", [ico("pin"), shortB(b)]); }) : []))])
+        : el("div", "od-who", [tagEl(r.sp), el("span", "t-small t-muted", r.docs.map(docShort).join(tx("، ", ", ")))]);
+      body.appendChild(el("tr", r.total ? null : "is-idle", [el("td", null, who),
+        el("td", "num", el("b", null, n(r.live))), el("td", "num", n(r.done)), el("td", "num od-hide-sm", r.miss ? el("span", "t-chip noshow", n(r.miss)) : n(0)),
+        el("td", "num", [moneyEl(r.cash), el("span", "od-share", el("i", null, null, { style: "width:" + Math.round(r.cash / max * 100) + "%" }))]),
+        el("td", "num od-hide-sm", n(r.free))]));
+    });
+    if (!rows.length) body.appendChild(el("tr", "is-muted", el("td", null, tx("مفيش دكاترة شغالين في الفرع ده.", "No doctors working in this branch."), { colspan: "6" })));
+    foot.appendChild(el("tr", null, [el("td", null, tx("الإجمالي (" + n(rows.length) + ")", "Total (" + rows.length + ")")), el("td", "num", n(tot.live)), el("td", "num", n(tot.done)),
+      el("td", "num od-hide-sm", n(tot.miss)), el("td", "num", moneyEl(tot.cash)), el("td", "num od-hide-sm", n(tot.free))]));
+  }
+  $("od-by").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-by]"); if (!b) return;
+    groupBy = b.getAttribute("data-by");
+    Array.prototype.forEach.call(this.querySelectorAll("button"), function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+    renderDoctors(figures(C));
+  });
+
   function render() {
     var f = figures(C), leaks = leakRows();
-    renderHead(); renderAttention(f, leaks); renderCompare(); renderKpis(f); renderRevenue(f); renderShifts(); renderTrend(); renderLeaks(leaks); renderDebts();
+    renderHead(); renderAttention(f, leaks); renderCompare(); renderKpis(f); renderDoctors(f); renderRevenue(f); renderShifts(); renderTrend(); renderLeaks(leaks); renderDebts();
   }
 
   document.addEventListener("click", function (e) {

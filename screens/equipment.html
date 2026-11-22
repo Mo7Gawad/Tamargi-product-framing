@@ -155,7 +155,7 @@
   function inScope(x) { return D.inScope(x, C); }
   function dueHtml(x) {
     var n = daysTo(x.next.date), cls = n < 0 ? "over" : n <= 30 ? "soon" : "";
-    var lbl = n < 0 ? tx("متأخر " + num(-n) + " يوم", num(-n) + " days overdue") : n === 0 ? tx("النهارده", "today") : tx("بعد " + num(n) + " يوم", "in " + num(n) + " days");
+    var lbl = n < 0 ? tx("متأخر " + D.fmt.count(-n, "day", "ar"), num(-n) + " days overdue") : n === 0 ? tx("النهارده", "today") : tx("بعد " + D.fmt.count(n, "day", "ar"), "in " + num(n) + " days");
     return t(KIND[x.next.kind]) + " · " + dshow(x.next.date) + '<span class="eq-due ' + cls + '">' + lbl + "</span>";
   }
   function warHtml(x) {

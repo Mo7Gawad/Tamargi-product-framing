@@ -27,7 +27,7 @@
     .cert-body b { font-weight: 700; }
     .cert-en { direction: ltr; text-align: left; font-family: var(--font-en); line-height: 1.9; }
     .rep-sec { margin-block-end: 3mm; font-size: 12.5px; line-height: 1.8; }
-    .rep-sec h4 { font-size: 12px; color: #2944A8; margin-block-end: 1mm; font-family: inherit; }
+    .rep-sec h4 { font-size: 12px; color: #2A2F6E; margin-block-end: 1mm; font-family: inherit; }
     .rxp-history { font-size: var(--fs-sm); }
     @media print {
       .t-banner, .rxp-tabs { display: none !important; }
@@ -288,7 +288,7 @@
   var esc = K.esc;
   function L(ar, en) { return C.lang === "en" ? en : ar; }
 
-  var V = null, curId = null, want = K.wanted(), sigLang = "ar", clang = "ar", DX = null, RX = [];
+  var V = null, curId = null, want = K.wanted(), sigLang = "ar", clang = "ar", DX = null, RX = [], DRAFT = null;
   /* demo per-branch document counters (certificate / report numbering per branch) */
   var SEQ = { C: { main: 186, tor: 412, gam: 97 }, R: { main: 33, tor: 58, gam: 21 } };
 
@@ -304,9 +304,14 @@
   function loadVisit(v) {
     V = v;
     var t = (K.templates[v.pack] || [])[0];
-    DX = t ? t.dx[0] : null;
-    RX = (t ? t.rx : []).filter(function (id) { return !(v.flags.pen && K.drug(id).fam === "penicillin"); }).map(K.drug);
-    if (!RX.length) RX = (K.favs[v.pack] || []).slice(0, 2).map(function (x) { return K.drug(x[0]); });
+    DRAFT = K.loadDraft(v.appt.id);
+    /* print exactly what the visit note / builder saved; the sample prescription only when there is no draft */
+    DX = DRAFT && DRAFT.dx ? DRAFT.dx[0] || null : t ? t.dx[0] : null;
+    if (DRAFT && DRAFT.rx) RX = DRAFT.rx;
+    else {
+      RX = (t ? t.rx : []).filter(function (id) { return !(v.flags.pen && K.drug(id).fam === "penicillin"); }).map(K.drug);
+      if (!RX.length) RX = (K.favs[v.pack] || []).slice(0, 2).map(function (x) { return K.drug(x[0]); });
+    }
     $("#c-start").value = v.appt.date;
     $("#c-dxtext").value = DX ? K.icd[DX][0] : "";
     $("#r-to").value = "من يهمه الأمر";
@@ -335,8 +340,8 @@
     $("#rx-items").innerHTML = RX.map(function (d, i) {
       return '<li><div class="rx-drug">' + (i + 1) + ". " + esc(d.drug) + '</div><div class="rx-sig" data-sig-ar="' + esc(K.sigAr(d)) + '" data-sig-en="' + esc(K.sigEn(d)) + '">' + esc(K.sigAr(d)) + "</div></li>";
     }).join("");
-    $("#rx-note").textContent = t ? t.p.ar : "";
-    var n = K.nextShift(V.doctor.id, V.branch.id, 7);
+    $("#rx-note").textContent = DRAFT && DRAFT.notes != null ? DRAFT.notes : t ? t.p.ar : "";
+    var fuDays = DRAFT && DRAFT.fu != null ? DRAFT.fu : 7, n = fuDays ? K.nextShift(V.doctor.id, V.branch.id, fuDays) : null;
     $("#rx-fu").innerHTML = (n ? "<b>الاستشارة: " + K.dateText(n.iso, "ar") + "</b><br>" : "") + "مواعيد " + esc(V.doctor.shortAr) + " هنا: " + K.hoursText(V.doctor.id, V.branch.id, "ar");
     setSig(sigLang);
   }

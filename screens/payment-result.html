@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Payment result — Tamargi">نتيجة الدفع — تمرجي</title>
+  <link rel="stylesheet" href="../assets/tamargi.css">
+  <style>
+    /* page-specific CSS: tokens only */
+    .pr-card { max-width: 600px; }
+    .pr-steps li { min-width: 0; font-size: var(--fs-xs); }
+    @media (max-width: 520px) { .pr-steps li:not(.current) span { display: none; } .pr-steps li { flex: 0 0 auto; } .pr-steps li.current { flex: 1; } }
+    .pr-head { text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--s-2); }
+    .pr-ico { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; }
+    .pr-ico .t-icon { width: 34px; height: 34px; }
+    .pr-ico.success { background: var(--success-bg); color: var(--success-fg); }
+    .pr-ico.trial { background: var(--accent-soft); color: var(--accent); }
+    .pr-ico.pending { background: var(--info-bg); color: var(--info-fg); }
+    .pr-ico.failed { background: var(--danger-bg); color: var(--danger-fg); }
+    .pr-ico.expired { background: var(--warning-bg); color: var(--warning-fg); }
+    @media (prefers-reduced-motion: no-preference) { .pr-ico { animation: pr-pop 420ms var(--ease) both; } @keyframes pr-pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } } }
+    .pr-head h1 { font-size: var(--fs-2xl); }
+    .pr-head p { margin: 0; color: var(--text-2); max-width: 46ch; }
+    .pr-receipt { margin-block-start: var(--s-5); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-sunk); }
+    .pr-receipt h2 { font-size: var(--fs-sm); color: var(--text-2); font-weight: var(--fw-m); margin-block-end: var(--s-3); }
+    .pr-receipt .t-dl { grid-template-columns: max-content minmax(0, 1fr); }
+    .pr-receipt .t-dl dd { text-align: end; }
+    .pr-receipt .big { font: var(--fw-b) var(--fs-xl)/1 var(--font-en); }
+    .pr-code { font: var(--fw-b) var(--fs-2xl)/1 var(--font-en); letter-spacing: .12em; direction: ltr; text-align: center; padding: var(--s-3); border: 2px dashed var(--line-strong); border-radius: var(--r-md); background: var(--surface); margin-block-end: var(--s-3); }
+    .pr-actions { display: flex; flex-direction: column; gap: var(--s-2); margin-block-start: var(--s-5); }
+    .pr-actions .t-row { justify-content: center; }
+    .pr-note { margin: var(--s-5) 0 0; display: flex; gap: var(--s-2); align-items: flex-start; font-size: var(--fs-xs); color: var(--text-3); }
+    .pr-note .t-icon { width: 14px; height: 14px; flex: none; margin-block-start: 2px; }
+  </style>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body data-screen="payment-result" data-shell="public">
+<main id="screen">
+  <div class="t-pay-banner" role="note"><svg class="t-icon sm"><use href="#i-alert"/></svg><span data-en="Prototype: no real money is paid">نموذج تجريبي - مفيش فلوس حقيقية بتتدفع</span></div>
+  <div class="t-container">
+    <span data-state="success" hidden></span><span data-state="trial" hidden></span><span data-state="pending" hidden></span><span data-state="failed" hidden></span><span data-state="expired" hidden></span>
+    <div class="t-public-card pr-card">
+      <ol class="t-steps pr-steps" id="pr-steps"></ol>
+      <div class="pr-head" role="status" aria-live="polite">
+        <span class="pr-ico" id="pr-ico"></span>
+        <h1 id="pr-h1"></h1>
+        <p id="pr-sub"></p>
+      </div>
+      <div class="pr-receipt" id="pr-receipt"
+           data-note="Result summary: what was paid or what we are waiting for, with the receipt or reference number. Pending payments keep the account usable on the trial."
+           data-note-ar="ملخص النتيجة: اتدفع إيه أو مستنيين إيه، ومعاه رقم الإيصال أو الرقم المرجعي. الدفع المعلّق بيخلي الحساب شغال على التجربة."></div>
+      <div class="pr-actions" id="pr-actions"
+           data-note="One clear next step for each result: set up the clinic after success, trial or pending; try again or choose another way after a failure."
+           data-note-ar="خطوة جاية واضحة لكل نتيجة: جهّز العيادة بعد النجاح أو التجربة أو التعليق؛ وجرّب تاني أو اختار طريقة تانية بعد الفشل."></div>
+      <p class="pr-note" id="pr-note"></p>
+    </div>
+  </div>
+</main>
+<script src="../assets/demo-data.js"></script>
+<script src="../assets/signup.js"></script>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = Tamargi.data, S = window.TamargiSignup, h = S.h, fill = S.fill, icon = S.icon;
+  var $ = function (s) { return document.querySelector(s); };
+  function en() { return Tamargi.lang() === "en"; }
+  function tx(a, e) { return en() ? e : a; }
+  function t(r) { return r ? (en() ? r.en : r.ar) : ""; }
+  function L() { return Tamargi.lang(); }
+  var P = D.launchPlan, TODAY = D.today, q = new URLSearchParams(location.search);
+  var VIAS = ["card", "wallet", "kiosk", "instapay", "rep", "centers"];
+  var via = VIAS.indexOf(q.get("via")) > -1 ? q.get("via") : "";
+  var brand = /^(visa|mastercard|meeza)$/.test(q.get("b") || "") ? q.get("b") : "visa";
+  var l4 = /^\d{4}$/.test(q.get("l4") || "") ? q.get("l4") : "1111";
+  var renew = q.get("renew") === "1";
+  var WAL = { vodafone: ["فودافون كاش", "Vodafone Cash"], etisalat: ["e& money", "e& money"], orange: ["أورنج كاش", "Orange Cash"], we: ["WE Pay", "WE Pay"] };
+  var wal = WAL[q.get("w")] ? q.get("w") : "vodafone";
+  var l2 = /^\d{2}$/.test(q.get("l2") || "") ? q.get("l2") : "89";
+  var REASONS = {
+    cancelled: ["لغيت الدفع من صفحة البنك.", "You cancelled the payment on the bank page."],
+    "3ds": ["البنك رفض التحقق: الكود اتكتب غلط ٣ مرات أو وقته خلص.", "The bank declined the check: the code was wrong 3 times or timed out."],
+    mpin: ["الرقم السري للمحفظة اتكتب غلط ٣ مرات.", "The wallet PIN was wrong 3 times."],
+    funds: ["الرصيد مش كفاية.", "Not enough balance."],
+    declined: ["البنك رفض العملية. كلّم البنك أو جرّب كارت تاني.", "The bank declined the payment. Call your bank or try another card."]
+  };
+  var reason = REASONS[q.get("reason")] ? q.get("reason") : "declined";
+
+  function state() { return (location.hash.match(/state=([\w-]+)/) || [])[1] || "success"; }
+  function amountNow() { var d = S.load(); return S.planTotal(Math.min(P.maxDoctors, d.plan.doctors || 1), d.plan.period || "monthly") || S.planTotal(1, "monthly"); }
+  function egp2(x) { return S.money2(x) + " " + tx("ج.م", "EGP"); }
+  function rows(list) {
+    var dl = h("dl", { "class": "t-dl" });
+    list.forEach(function (r) { if (r) S.append(dl, [h("dt", { text: r[0] }), h("dd", { "class": r[2] || "" }, h("bdi", { text: r[1] }))]); });
+    return dl;
+  }
+  function btn(cls, href, ar, enT, ico) { return h("a", { "class": "t-btn " + cls, href: href }, [ico ? icon(ico, "sm") : null, h("span", { text: tx(ar, enT) })]); }
+  function setupBtn() {
+    return S.payFrom() === "account" ? btn("primary lg block", "subscription-plan.html#state=subscribed", "ارجع للاشتراك", "Back to your subscription")
+      : btn("primary lg block", "onboarding-wizard.html", "جهّز عيادتك", "Set up your clinic");
+  }
+
+  function render() {
+    var st = state(), v = S.view(L()), d = S.load(), amount = amountNow(), period = d.plan.period || "monthly", months = S.periodMonths(period);
+    var acct = S.payFrom() === "account", kept = acct ? (D.trialLeft || 0) : 0;
+    /* a renewal from the account starts after the trial days that are left (they are kept, not lost) */
+    var start = S.addDaysIso(TODAY, kept), end = S.addMonths(start, months), trialEnd = S.addDaysIso(TODAY, P.trialDays);
+    $("#pr-steps").hidden = acct;
+    if (!acct) S.renderSteps($("#pr-steps"), st === "failed" || st === "expired" ? 4 : 5, L());
+    var ICO = { success: "check", trial: "star", pending: "clock", failed: "alert", expired: "clock" };
+    $("#pr-ico").className = "pr-ico " + st; fill($("#pr-ico"), icon(ICO[st] || "check"));
+    var H, sub, rec = [], acts = [];
+    var methodTxt = via === "wallet" ? (en() ? WAL[wal][1] : WAL[wal][0]) + " 01•••••••" + l2 : S.BRAND_LABEL[brand] + " •••• " + l4;
+    var planLine = t(P) + " · " + (en() ? d.plan.doctors + " doctor" + (d.plan.doctors > 1 ? "s" : "") : S.toArDigits(d.plan.doctors || 1) + (d.plan.doctors > 1 ? " دكاترة" : " دكتور")) + " · " + t(P.periods[period]);
+
+    if (st === "success") {
+      H = acct ? tx("اشتراكك اتجدد", "Your subscription is renewed") : tx("تم الدفع بنجاح", "Payment successful");
+      sub = acct ? tx("الفاتورة موجودة في صفحة الاشتراك، ووصلت على إيميل المنشأة. أيام التجربة الباقية محفوظة والاشتراك بيبدأ بعدها.", "The invoice is on your subscription page and was emailed to the organization. Your remaining trial days are kept; the plan starts after them.")
+        : tx("أهلًا بيك في " + t(P) + ". هتوصلك فاتورة على الإيميل " , "Welcome to " + t(P) + ". An invoice is on its way to ") + S.maskEmail(v.email) + tx(".", ".");
+      rec = [h("h2", { text: tx("الإيصال", "Receipt") }), rows([
+        [tx("رقم الإيصال", "Receipt no."), S.ORDER],
+        [tx("الطريقة", "Method"), methodTxt],
+        [tx("الباقة", "Plan"), planLine],
+        [tx("الفترة", "Period"), S.fmtDate(start, L()) + " – " + S.fmtDate(S.addDaysIso(end, -1), L())],
+        kept ? [tx("أيام التجربة الباقية (محفوظة)", "Trial days left (kept)"), tx("+" + D.fmt.count(kept, "day", "ar"), "+" + kept + " days")] : null,
+        [tx("التاريخ", "Date"), S.fmtDate(TODAY, L()) + tx("، ٥:٣٠ م", ", 5:30 pm")],
+        [tx("رقم العملية في Paymob", "Paymob transaction"), "418552907"],
+        [tx("المبلغ (شامل الضريبة)", "Amount (VAT incl.)"), egp2(amount), "big"],
+        [tx("التجديد", "Renewal"), via === "card" && renew ? tx("تلقائي يوم " + S.fmtDate(end, "ar") + " من نفس الكارت", "Automatic on " + S.fmtDate(end, "en") + " from the same card") : tx("هنفكّرك قبل " + S.fmtDate(end, "ar") + " بـ ٧ أيام", "We remind you 7 days before " + S.fmtDate(end, "en"))]
+      ])];
+      acts = [setupBtn(), h("div", { "class": "t-row tight" }, [
+        h("button", { "class": "t-btn", type: "button", "data-toast": "اتنزل الإيصال PDF", "data-toast-en": "Receipt PDF downloaded" }, [icon("download", "sm"), h("span", { text: tx("نزّل الإيصال", "Download receipt") })]),
+        h("button", { "class": "t-btn", type: "button", "data-toast": "بعتنا الإيصال على الإيميل", "data-toast-en": "Receipt sent by email" }, [icon("mail", "sm"), h("span", { text: tx("ابعته على الإيميل", "Email it") })])
+      ])];
+    } else if (st === "trial") {
+      H = tx("التجربة بدأت - " + S.toArDigits(P.trialDays) + " يوم", "Your trial has started: " + P.trialDays + " days");
+      sub = via === "centers" ? tx("هنكلمك خلال يوم عمل نتفق على باقة المراكز. لحد كده، كل حاجة شغالة.", "We'll call you within a working day about the centers plan. Meanwhile, everything works.")
+        : tx("كل حاجة شغالة من غير كارت. هنفكّرك يوم ٢٥ تختار طريقة الدفع.", "Everything works, no card needed. We remind you on day 25 to choose how to pay.");
+      rec = [h("h2", { text: tx("تجربتك", "Your trial") }), rows([
+        [tx("المكان", "Clinic"), v.business || v.name],
+        [tx("الباقة", "Plan"), via === "centers" ? t(P.centers) : planLine],
+        [tx("التجربة شغالة لحد", "Trial runs until"), S.fmtDate(trialEnd, L())],
+        via === "centers" ? null : [tx("بعدها", "After that"), egp2(amount) + " " + tx("كل ", "every ") + (period === "monthly" ? tx("شهر", "month") : period === "quarterly" ? tx("٣ شهور", "3 months") : tx("سنة", "year"))],
+        [tx("المدفوع النهارده", "Charged today"), egp2(0), "big"]
+      ])];
+      acts = [setupBtn()];
+    } else if (st === "pending") {
+      var pv = via === "instapay" || via === "rep" ? via : "kiosk";
+      var PT = {
+        kiosk: [tx("مستنيين الدفع من المنفذ", "Waiting for the kiosk payment"), tx("ادفع بالكود ده في أي منفذ أمان أو مصاري. أول ما الدفع يتأكد هنبعتلك إيميل.", "Pay with this code at any Aman or Masary outlet. We email you once it's confirmed."), "7612 3344"],
+        instapay: [tx("مستنيين نأكد تحويل إنستاباي", "Confirming your InstaPay transfer"), tx("هنأكد التحويل خلال ساعتين في مواعيد العمل، وهنبعتلك إيميل.", "We confirm the transfer within two hours during working hours and email you."), S.REF],
+        rep: [tx("الدفع كاش للمندوب", "Paying cash to the representative"), tx("المندوب هيكلمك يحدد ميعاد يعدّي عليك، ويستلم المبلغ ويديك إيصال.", "The representative calls to arrange a visit, takes the payment and gives you a receipt."), S.REF]
+      }[pv];
+      H = PT[0]; sub = PT[1];
+      rec = [h("div", { "class": "pr-code", "aria-label": tx("الرقم المرجعي", "Reference") + " " + PT[2], text: PT[2] }), rows([
+        [tx("المبلغ", "Amount"), egp2(amount), "big"],
+        [tx("الباقة", "Plan"), planLine],
+        pv === "kiosk" ? [tx("الكود صالح لحد", "Code valid until"), S.fmtDate(S.addDaysIso(TODAY, 2), L()) + tx("، ٩ م", ", 9 pm")] : null,
+        pv === "rep" ? [tx("الموبايل", "Mobile"), S.formatMobile(v.mobile)] : null,
+        [tx("الحساب", "Account"), tx("شغّال على التجربة لحد " + S.fmtDate(S.addDaysIso(TODAY, P.trialDays), "ar"), "On the trial until " + S.fmtDate(S.addDaysIso(TODAY, P.trialDays), "en"))]
+      ])];
+      acts = [setupBtn(), btn("ghost block", "checkout-paymob.html#state=card", "غيّر طريقة الدفع", "Change the payment method")];
+    } else if (st === "failed") {
+      H = tx("الدفع ماتمّش", "Payment not completed");
+      sub = REASONS[reason][en() ? 1 : 0] + " " + tx("مفيش فلوس اتخصمت.", "No money was taken.");
+      rec = [rows([
+        [tx("الطريقة", "Method"), via === "wallet" ? (en() ? "Mobile wallet" : "محفظة موبايل") : methodTxt],
+        [tx("المبلغ", "Amount"), egp2(amount)],
+        [tx("رقم الطلب", "Order ref"), S.ORDER]
+      ])];
+      acts = [btn("primary lg block", "checkout-paymob.html#state=" + (via === "wallet" ? "wallet" : "card"), "جرّب تاني", "Try again", "swap"),
+        btn("block", "checkout-paymob.html#state=kiosk", "اختار طريقة تانية", "Choose another way"),
+        h("div", { "class": "t-row tight" }, [btn("ghost", "payment-result.html#state=trial", "ابدأ التجربة بدل كده", "Start the trial instead"), btn("ghost", "site-home.html#faq", "كلّمنا", "Contact us", "chat")])];
+    } else {
+      var wal2 = via === "wallet";
+      H = wal2 ? tx("طلب المحفظة خلص وقته", "The wallet request expired") : tx("صفحة الدفع خلصت مدتها", "The payment page expired");
+      sub = wal2 ? tx("ماوصلناش موافقتك في الوقت، فالطلب اتلغى ومفيش فلوس اتخصمت.", "We didn't get your approval in time, so the request was cancelled. No money was taken.")
+        : tx("صفحة الدفع صالحة لمدة ساعة بس. ارجع للباقة وابدأ من تاني، اختيارك محفوظ.", "A payment page is valid for one hour. Go back to the plan and start again; your choices are saved.");
+      rec = [rows([[tx("المبلغ", "Amount"), egp2(amount)], [tx("الباقة", "Plan"), planLine]])];
+      acts = [btn("primary lg block", wal2 ? "checkout-paymob.html#state=wallet" : "signup-plan.html#state=summary", wal2 ? "جرّب تاني" : "ارجع للباقة", wal2 ? "Try again" : "Back to the plan"),
+        btn("ghost block", "checkout-paymob.html#state=card", "اختار طريقة تانية", "Choose another way")];
+    }
+    $("#pr-h1").textContent = H; $("#pr-sub").textContent = sub;
+    fill($("#pr-receipt"), rec);
+    fill($("#pr-actions"), acts);
+    fill($("#pr-note"), st === "trial" ? null : [icon("info"), h("span", { text: tx("الحالة دي جاية من تأكيد بوابة الدفع لسيرفر تمرجي، مش من المتصفح، فلو قفلت الصفحة النتيجة مابتتغيرش.", "This status comes from the payment gateway's confirmation to Tamargi's server, not from your browser, so closing the page doesn't change it.") })]);
+  }
+  document.addEventListener("click", function (e) { if (e.target.closest("[data-set-state]")) setTimeout(render, 0); });
+  window.addEventListener("hashchange", function () { var s = state(); Tamargi.setState(s); render(); });
+  Tamargi.onCtx(render);
+  render();
+})();
+</script>
+</body>
+</html>

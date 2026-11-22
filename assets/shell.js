@@ -17,8 +17,14 @@
    - Helpers: [data-open="#id"] shows a hidden modal/drawer, [data-close]
      hides the nearest .t-scrim/.t-drawer, [data-toast="text"] shows a toast,
      [data-href="file.html"] navigates. window.Tamargi.toast(msg).
-   - Body options: data-shell="bare" (sign-in, public page: no side nav),
+   - Body options: data-shell="bare" (setup wizard, clinic public page: top bar
+     without side nav), data-shell="public" (marketing site, sign-up, checkout: slim
+     public header + footer, no app chrome, no switchers),
      data-screen="file-name" (auto-detected from the URL otherwise).
+   - Brand: Care Cradle mark (assets/brand/*.svg) in the top bar, lockup in
+     bare/public pages; favicon, apple-touch-icon and theme-color are injected.
+   - Deep link: ?org=<id>[&branch=<id>] picks the organization (and branch) on load
+     (ignored when unknown) and remembers it like a manual switch.
    - Screen meta: { tier: 2 } marks a polyclinic-plan screen (nav + spec strip badge).
      { phase: "later" } marks a later-release module (badge "مرحلة لاحقة").
    - Tenancy: ORG switcher (Organization = tenant) + BRANCH switcher in the
@@ -59,7 +65,8 @@
     { id: "billing",    ar: "الحسابات والخزنة",        en: "Billing & cash" },
     { id: "owner",      ar: "لوحة المالك والتقارير",   en: "Owner dashboard & reports" },
     { id: "setup",      ar: "الإعداد والإعدادات",      en: "Setup & settings" },
-    { id: "multi",      ar: "تعدد الفروع والمخزون",    en: "Branches, stock & equipment" }
+    { id: "multi",      ar: "تعدد الفروع والمخزون",    en: "Branches, stock & equipment" },
+    { id: "site",       ar: "الموقع والاشتراك",        en: "Website & sign-up" }
   ];
   var SCREENS = [
     /* Reception & queue */
@@ -72,6 +79,7 @@
     { f: "nurse-vitals",           g: "clinical",   icon: "heart",    roles: ["nurse"], home: "nurse", ar: "التمريض والعلامات الحيوية", en: "Nurse station & vitals" },
     { f: "patient-file",           g: "clinical",   icon: "file",     roles: ["doctor", "nurse", "reception"], ar: "ملف المريض", en: "Patient file" },
     { f: "visit-note",             g: "clinical",   icon: "edit",     roles: ["doctor"], ar: "الكشف",                   en: "Visit workspace" },
+    { f: "specialty-tools",        g: "clinical",   icon: "stethoscope", roles: ["doctor", "nurse", "owner"], ar: "أدوات التخصص", en: "Specialty tools" },
     /* Prescriptions */
     { f: "prescription-builder",   g: "rx",         icon: "rx",       roles: ["doctor"], ar: "كتابة الروشتة",           en: "Write prescription" },
     { f: "prescription-print",     g: "rx",         icon: "print",    roles: ["doctor", "reception"], ar: "طباعة الروشتة والشهادات", en: "Rx & certificate print" },
@@ -104,7 +112,16 @@
     { f: "rooms",                  g: "multi",      icon: "door",     roles: ["owner", "reception"], tier: 2, ar: "الغرف والعيادات",   en: "Rooms & chairs" },
     { f: "doctors-branches",       g: "multi",      icon: "users",    roles: ["owner", "doctor"], tier: 2, ar: "الأطباء والفروع",     en: "Doctors & branches" },
     { f: "stock",                  g: "multi",      icon: "box",      roles: ["owner", "nurse", "reception"], phase: "later", ar: "مخزون العيادة", en: "Clinic stock" },
-    { f: "equipment",              g: "multi",      icon: "device",   roles: ["owner"], phase: "later", ar: "سجل الأجهزة",          en: "Equipment register" }
+    { f: "equipment",              g: "multi",      icon: "device",   roles: ["owner"], phase: "later", ar: "سجل الأجهزة",          en: "Equipment register" },
+    /* Website & sign-up (public: no sign-in) */
+    { f: "site-home",              g: "site",       icon: "globe",    roles: ["public"], ar: "موقع تمرجي",               en: "Tamargi website" },
+    { f: "signup",                 g: "site",       icon: "user",     roles: ["public"], ar: "إنشاء حساب",               en: "Sign up" },
+    { f: "signup-verify",          g: "site",       icon: "mail",     roles: ["public"], ar: "تأكيد الإيميل",            en: "Verify email" },
+    { f: "signup-plan",            g: "site",       icon: "tag",      roles: ["public"], ar: "اختيار الباقة",             en: "Choose a plan" },
+    { f: "checkout-paymob",        g: "site",       icon: "card",     roles: ["public"], ar: "صفحة الدفع",               en: "Checkout" },
+    { f: "checkout-instapay",      g: "site",       icon: "qr",       roles: ["public"], ar: "الدفع بإنستاباي",           en: "Pay with InstaPay" },
+    { f: "payment-3ds",            g: "site",       icon: "lock",     roles: ["public"], ar: "تأكيد البطاقة برمز البنك",   en: "Card check (bank code)" },
+    { f: "payment-result",         g: "site",       icon: "check",    roles: ["public"], ar: "نتيجة الدفع",               en: "Payment result" }
   ];
   /* Screen labels (AR/EN) by stable screen id = file name without .html. One map for the nav, the
      hub, the feedback widget and feedback-admin. Unknown ids fall back to the id itself. */
@@ -120,6 +137,19 @@
   }
   function screenLabel(id) { return SCREEN_LABELS[id] || { ar: id || "", en: id || "" }; }
   /* body data-shell="registry" (feedback-admin): expose the registry only, build no UI. */
+  /* ---------- Favicon, app icon, theme colour (every page) ---------- */
+  var scriptEl = document.currentScript || document.querySelector('script[src*="shell.js"]');
+  var assetsBase = scriptEl ? scriptEl.src.replace(/shell\.js(\?.*)?$/, "") : "../assets/";
+  var brandBase = assetsBase + "brand/";
+  (function () {
+    var head = document.head || document.getElementsByTagName("head")[0];
+    if (!head) return;
+    function add(tag, attrs) { var n = document.createElement(tag); for (var k in attrs) n.setAttribute(k, attrs[k]); head.appendChild(n); return n; }
+    if (!head.querySelector('link[rel="icon"]')) add("link", { rel: "icon", type: "image/svg+xml", href: brandBase + "favicon.svg" });
+    if (!head.querySelector('link[rel="apple-touch-icon"]')) add("link", { rel: "apple-touch-icon", href: brandBase + "app-icon.svg" });
+    if (!head.querySelector('meta[name="theme-color"]')) add("meta", { name: "theme-color", content: "#2A2F6E" });
+  })();
+  function setThemeColor(dark) { var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", dark ? "#141733" : "#2A2F6E"); }
   if (document.body && document.body.getAttribute("data-shell") === "registry") {
     window.Tamargi = { screens: SCREENS, groups: GROUPS, screenLabel: screenLabel, screenIdFrom: screenIdFrom };
     return;
@@ -146,7 +176,7 @@
            branches: [ { id: "main", ar: "الفرع الرئيسي", en: "Main branch", rooms: 1, doctors: 1 } ] } ];
   if (!DATA && window.console) console.warn("Tamargi: load assets/demo-data.js before shell.js");
   /* Branches each role may see in the demo (reception/nurse are assigned to one branch). */
-  var ROLE_BRANCHES = { reception: ["main", "tor"], nurse: ["main", "tor"] };
+  var ROLE_BRANCHES = { reception: ["main", "tor", "msh"], nurse: ["main", "tor", "msh"] };   /* orgs not listed fall back to their first branch */
 
   /* ---------- Icon sprite ---------- */
   var I = {
@@ -202,7 +232,13 @@
     box: '<path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/>',
     device: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 10h2l1.5-2.5 2 5L14 10h3"/>',
     swap: '<path d="M7 4L4 7l3 3M4 7h13M17 20l3-3-3-3M20 17H7"/>',
-    chevdown: '<path d="M6 9l6 6 6-6"/>'
+    chevdown: '<path d="M6 9l6 6 6-6"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
+    stethoscope: '<path d="M6 3v6a5 5 0 0 0 10 0V3"/><path d="M11 14v2a5 5 0 0 0 10 0v-1"/><circle cx="21" cy="13" r="1.5"/>',
+    baby: '<circle cx="12" cy="8" r="4.5"/><path d="M10.3 8h.01M13.7 8h.01M10.5 10.2a2 2 0 0 0 3 0"/><path d="M7 21c0-3 2.2-5 5-5s5 2 5 5"/>',
+    scale: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9a5 5 0 0 1 8 0M12 9l1.5-2"/>',
+    ruler: '<rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>'
   };
 
   /* ---------- Storage (never required) ---------- */
@@ -211,8 +247,6 @@
 
   var html = document.documentElement;
   var body = document.body;
-  var scriptEl = document.currentScript || document.querySelector('script[src*="shell.js"]');
-  var assetsBase = scriptEl ? scriptEl.src.replace(/shell\.js(\?.*)?$/, "") : "../assets/";
   var screensBase = assetsBase.replace(/assets\/$/, "screens/");
 
   var current = body.getAttribute("data-screen") || (location.pathname.split("/").pop() || "").replace(/\.html?$/, "");
@@ -229,6 +263,16 @@
   if (!state.org) state.org = body.getAttribute("data-org-default") || ORGS[0].id;   /* viewer never picked one */
   if (pageOrg) state.org = pageOrg;          /* static screen pins its sample org at load (not saved) */
   if (!ORGS.some(function (o) { return o.id === state.org; })) state.org = ORGS[0].id;
+  /* deep link: ?org=<id>[&branch=<id>] (validated; unknown ids are ignored) */
+  (function () {
+    var q = {}; String(location.search || "").replace(/^\?/, "").split("&").forEach(function (kv) {
+      var p = kv.split("="); if (p[0]) { try { q[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || ""); } catch (e) { /* bad escape */ } }
+    });
+    var o = q.org && ORGS.filter(function (x) { return x.id === q.org; })[0];
+    if (!o) return;
+    state.org = o.id; save("org", o.id);
+    if (q.branch && (q.branch === "all" || o.branches.some(function (b) { return b.id === q.branch; }))) save("branch." + o.id, q.branch);
+  })();
 
   /* ---------- Tenancy scope helpers ---------- */
   function orgById(id) { return ORGS.filter(function (o) { return o.id === id; })[0] || ORGS[0]; }
@@ -269,32 +313,83 @@
 
   /* ---------- Build shell ---------- */
   var main = document.getElementById("screen") || document.querySelector("main");
-  var bare = body.getAttribute("data-shell") === "bare";
-  var app = el("div", { "class": "t-app" + (bare ? " is-bare" : "") });
+  var pub = body.getAttribute("data-shell") === "public";            /* marketing site, sign-up, checkout */
+  var bare = body.getAttribute("data-shell") === "bare" || pub;      /* no side nav, no tenancy scope */
+  var app = el("div", { "class": "t-app" + (bare ? " is-bare" : "") + (pub ? " is-public" : "") });
   if (bare) app.style.gridTemplateColumns = "1fr";
+  if (pub) body.classList.add("t-public");
 
-  var topbar = el("header", { "class": "t-topbar" });
+  var topbar = el("header", { "class": pub ? "t-public-head" : "t-topbar" });
   var sidenav = el("nav", { "class": "t-sidenav", "aria-label": "Screens" });
+  var footer = pub ? el("footer", { "class": "t-public-foot no-print" }) : null;
+
+  /* Brand artwork: light + dark versions, CSS shows the one that fits the theme */
+  function brandImgs(light, dark, alt) {
+    return '<img class="t-brand-img on-light" src="' + brandBase + light + '" alt="' + alt + '">' +
+           '<img class="t-brand-img on-dark" src="' + brandBase + dark + '" alt="' + alt + '">';
+  }
+  function brandMark() { return brandImgs("symbol.svg", "symbol-dark.svg", en() ? "Tamargi" : "تمرجي"); }
+  function brandLockup() { return en() ? brandImgs("lockup-la.svg", "lockup-la-dark.svg", "Tamargi") : brandImgs("lockup-ar.svg", "lockup-ar-dark.svg", "تمرجي"); }
+  function isDarkNow() { return html.getAttribute("data-theme") === "dark" || (state.theme === "auto" && !!window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches); }
+
+  function renderPublicHead() {
+    var isDark = isDarkNow();
+    topbar.innerHTML =
+      '<a class="t-brand-lockup" href="' + screensBase + 'site-home.html" title="' + (en() ? "Tamargi home" : "تمرجي — الرئيسية") + '">' + brandLockup() + "</a>" +
+      '<nav aria-label="' + (en() ? "Site" : "الموقع") + '">' +
+        '<a href="' + screensBase + 'site-home.html#features">' + (en() ? "Features" : "المميزات") + "</a>" +
+        '<a href="' + screensBase + 'site-home.html#pricing">' + (en() ? "Pricing" : "الأسعار") + "</a>" +
+        '<a href="' + screensBase + 'reception-queue.html">' + (en() ? "Sign in" : "ادخل") + "</a>" +
+      "</nav>" +
+      '<div class="t-public-tools">' +
+        '<a class="t-btn primary sm" href="' + screensBase + 'signup.html">' + (en() ? "Start free" : "ابدأ مجانًا") + "</a>" +
+        '<button class="t-btn sm" type="button" data-shell-lang title="' + (en() ? "التبديل للعربية" : "Switch to English") + '">' + icon("globe", "sm") + "<span>" + (en() ? "عربي" : "English") + "</span></button>" +
+        '<button class="t-btn icon ghost" type="button" data-shell-theme aria-label="' + (en() ? "Light / dark" : "فاتح / داكن") + '" title="' + (en() ? "Light / dark" : "فاتح / داكن") + '">' + icon(isDark ? "sun" : "moon") + "</button>" +
+      "</div>";
+    setThemeColor(isDark);
+  }
+  function renderPublicFoot() {
+    if (!footer) return;
+    var L = function (href, ar, enTxt) { return '<a href="' + screensBase + href + '">' + (en() ? enTxt : ar) + "</a>"; };
+    footer.innerHTML =
+      '<div class="cols">' +
+        '<div><a class="t-brand-lockup" href="' + screensBase + 'site-home.html">' + brandLockup() + "</a>" +
+          '<p class="mb-0">' + (en() ? "The doctor's assistant: queue, visit, prescription and cash for Egyptian clinics." : "مساعد الدكتور: الدور والكشف والروشتة والخزنة لعيادات مصر.") + "</p></div>" +
+        "<div><h4>" + (en() ? "Product" : "المنتج") + "</h4>" + L("site-home.html#features", "المميزات", "Features") + L("site-home.html#pricing", "الأسعار", "Pricing") + L("clinic-web-page.html", "صفحة العيادة للمرضى", "Clinic page for patients") + "</div>" +
+        "<div><h4>" + (en() ? "Get started" : "ابدأ") + "</h4>" + L("signup.html", "إنشاء حساب", "Sign up") + L("reception-queue.html", "تسجيل الدخول", "Sign in") + L("site-home.html#faq", "أسئلة متكررة", "FAQ") + "</div>" +
+      "</div>" +
+      '<p class="fine">' + (en() ? "© 2026 Tamargi. Prices include VAT. This is a prototype with fake data." : "© ٢٠٢٦ تمرجي. الأسعار شاملة الضريبة. ده نموذج تجريبي ببيانات وهمية.") + "</p>";
+  }
 
   function renderTopbar() {
+    if (pub) { renderPublicHead(); return; }
     var roleOpts = ROLES.map(function (r) { return '<option value="' + r.id + '"' + (r.id === state.role ? " selected" : "") + ">" + t(r) + "</option>"; }).join("");
-    var isDark = html.getAttribute("data-theme") === "dark" || (state.theme === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+    var isDark = isDarkNow();
+    setThemeColor(isDark);
     topbar.innerHTML =
       '<button class="t-btn icon ghost t-menu-btn" type="button" data-shell-menu aria-label="Menu" title="Menu"' + (bare ? ' style="display:inline-flex"' : "") + ">" + icon("menu") + "</button>" +
-      (bare ? '<a class="t-brand" href="' + screensBase + 'reception-queue.html"><span class="t-brand-mark">ت</span><span>' + (state.lang === "en" ? "Tamargi" : "تمرجي") + "</span></a>" :
-        '<div class="t-brand"><a class="t-brand-mark" href="' + screensBase + 'reception-queue.html" title="' + (state.lang === "en" ? "Tamargi home" : "تمرجي — الرئيسية") + '">ت</a>' + renderOrgSwitch() + "</div>" + renderBranchSwitch()) +
+      (bare ? '<a class="t-brand t-brand-lockup" href="' + screensBase + 'reception-queue.html" title="' + (en() ? "Tamargi home" : "تمرجي — الرئيسية") + '">' + brandLockup() + "</a>" :
+        '<div class="t-brand"><a class="t-brand-mark" href="' + screensBase + 'reception-queue.html" title="' + (en() ? "Tamargi home" : "تمرجي — الرئيسية") + '">' + brandMark() + "</a>" + renderOrgSwitch() + "</div>" + renderBranchSwitch()) +
       (bare ? "" :
       '<div class="t-topbar-search t-input-wrap">' + icon("search") +
         '<input class="t-input" type="search" data-shell-search placeholder="' + (state.lang === "en" ? "Patient name, phone or file no." : "اسم المريض أو الموبايل أو رقم الملف") + '">' +
         '<span class="t-kbd">Ctrl K</span></div>') +
       '<div class="t-topbar-tools">' +
-        (bare ? "" : '<a class="t-trial-pill t-hide-sm" href="' + screensBase + 'subscription-plan.html">' + (state.lang === "en" ? "Free trial: 12 days left" : "تجربة مجانية: باقي ١٢ يوم") + "</a>") +
+        (bare ? "" : paidPlan() ? '<a class="t-trial-pill t-hide-sm" href="' + screensBase + 'subscription-plan.html#state=subscribed">' + (state.lang === "en" ? "Plan active" : "الاشتراك مفعّل") + "</a>"
+          : '<a class="t-trial-pill t-hide-sm" href="' + screensBase + 'subscription-plan.html">' + (state.lang === "en" ? "Free trial: " + trialLeft() + " days left" : "تجربة مجانية: باقي " + (DATA && DATA.fmt.count ? DATA.fmt.count(trialLeft(), "day", "ar") : "١٢ يوم")) + "</a>") +
         '<label class="t-sr" for="t-role">' + (state.lang === "en" ? "View as role" : "عرض كـ") + "</label>" +
         '<select id="t-role" class="t-select" style="height:34px;width:auto;font-size:13px" title="' + (state.lang === "en" ? "View as role (prototype)" : "عرض كدور (للنموذج)") + '">' + roleOpts + "</select>" +
         '<button class="t-btn sm" type="button" data-shell-lang title="' + (state.lang === "en" ? "التبديل للعربية" : "Switch to English") + '">' + icon("globe", "sm") + "<span>" + (state.lang === "en" ? "عربي" : "English") + "</span></button>" +
         '<button class="t-btn icon ghost" type="button" data-shell-theme aria-label="Theme" title="' + (state.lang === "en" ? "Light / dark" : "فاتح / داكن") + '">' + icon(isDark ? "sun" : "moon") + "</button>" +
         (bare ? "" : '<span class="t-avatar sm t-hide-sm" title="' + (state.lang === "en" ? "Signed in" : "مسجل الدخول") + '">' + (state.lang === "en" ? "SR" : "سر") + "</span>") +
       "</div>";
+  }
+
+  /* the sign-up hand-off (sessionStorage "tamargi.signup"): a paid checkout means the account is subscribed, not on trial */
+  function trialLeft() { return (DATA && DATA.trialLeft) || 12; }
+  function paidPlan() {
+    try { var d = JSON.parse(window.sessionStorage.getItem("tamargi.signup") || "null"); return d && d.payment && d.payment.status === "paid" ? d : null; }
+    catch (e) { return null; }
   }
 
   /* ---------- Org + branch switchers (top bar) ---------- */
@@ -487,8 +582,10 @@
     body.insertBefore(app, main);
     app.appendChild(topbar);
     if (!bare) app.appendChild(sidenav);
+    else if (pub) { /* public pages: no product nav at all */ }
     else { sidenav.classList.add("is-drawer"); body.appendChild(sidenav); sidenav.style.position = "fixed"; sidenav.style.top = "var(--topbar-h)"; sidenav.style.insetInlineStart = "0"; sidenav.style.width = "min(300px,86vw)"; sidenav.style.zIndex = "45"; sidenav.style.boxShadow = "var(--e-3)"; sidenav.style.transform = "none"; sidenav.hidden = true; }
     app.appendChild(main);
+    if (footer) app.appendChild(footer);
   }
 
   /* ---------- Spec strip (screen meta + state switcher), shown with annotations ---------- */
@@ -498,11 +595,11 @@
   Array.prototype.forEach.call(document.querySelectorAll("[data-state]"), function (n) {
     var s = n.getAttribute("data-state"); if (stateNames.indexOf(s) === -1) stateNames.push(s);
   });
-  var activeState = (location.hash.match(/state=([\w-]+)/) || [])[1] || stateNames[0];
+  var activeState = (location.hash.match(/state=([\w-]+)/) || [])[1] || (current === "subscription-plan" && paidPlan() && stateNames.indexOf("subscribed") > -1 ? "subscribed" : stateNames[0]);
 
   function renderSpec() {
     if (!main) return;
-    var roleTxt = meta ? meta.roles.map(function (r) { var R = ROLES.filter(function (x) { return x.id === r; })[0]; return R ? t(R) : (state.lang === "en" ? "Patient (public)" : "المريض (عام)"); }).join("، ") : "";
+    var roleTxt = meta ? meta.roles.map(function (r) { var R = ROLES.filter(function (x) { return x.id === r; })[0]; return R ? t(R) : meta.g === "site" ? (state.lang === "en" ? "Website visitor (no sign-in)" : "زاير الموقع (من غير دخول)") : (state.lang === "en" ? "Patient (public)" : "المريض (عام)"); }).join("، ") : "";
     var h = "<b>" + (state.lang === "en" ? "Spec" : "مواصفات") + ":</b> " + (meta ? current + ".html — " + t(meta) + (roleTxt ? " — " + (state.lang === "en" ? "for " : "لـ ") + roleTxt : "") + (meta.tier === 2 ? ' <span class="t-tier">' + (state.lang === "en" ? "Tier 2 — polyclinic plan" : "المرحلة ٢ — باقة المجمعات") + "</span>" : "") + (meta.phase === "later" ? ' <span class="t-tier t-phase">' + (state.lang === "en" ? "Later phase — post-v1 module" : "مرحلة لاحقة — بعد النسخة الأولى") + "</span>" : "") : current);
     if (stateNames.length > 1) {
       h += '<span class="t-states t-seg" role="group" aria-label="States">' + stateNames.map(function (s) {
@@ -543,6 +640,7 @@
   function applyTheme() {
     if (state.theme === "auto") html.removeAttribute("data-theme");
     else html.setAttribute("data-theme", state.theme);
+    setThemeColor(isDarkNow());
   }
 
   /* ---------- Annotations ---------- */
@@ -587,8 +685,9 @@
   function renderAll() {
     applyLang();
     renderTopbar();
+    renderPublicFoot();
     if (!bare) applyScope(); else emitCtx();
-    if (!bare || sidenav) renderNav();
+    if (!pub) renderNav();
     renderSpec();
     applyState();
     renderNotes();
@@ -611,7 +710,7 @@
       state.theme = dark ? "light" : "dark"; save("theme", state.theme); applyTheme(); renderTopbar(); return;
     }
     if ((b = e.target.closest("[data-shell-menu]"))) {
-      if (bare) sidenav.hidden = !sidenav.hidden; else html.classList.toggle("nav-open"); return;
+      if (pub) return; if (bare) sidenav.hidden = !sidenav.hidden; else html.classList.toggle("nav-open"); return;
     }
     if (e.target === fab || fab.contains(e.target)) { state.notes = !state.notes; save("notes", state.notes ? "on" : "off"); renderNotes(); return; }
     if ((b = e.target.closest("[data-set-state],[data-show-state]"))) {

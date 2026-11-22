@@ -4,10 +4,18 @@
   Rules for designers (full spec: 01_Obsidian_Vault/07_UI_UX_Brand/design-system.md)
   1. Keep <html lang="ar" dir="rtl">. Arabic is the authored text; put English in data-en="…".
      Attributes: data-en-placeholder, data-en-title, data-en-aria-label.
-  2. Link ../assets/tamargi.css in <head> and ../assets/demo-data.js + ../assets/shell.js at the end of <body>.
+  2. Link ../assets/tamargi.css in <head> and the scripts at the end of <body>, in this order:
+       demo-data.js -> demo-clinical.js (clinical screens) -> clinical/growth-lms.js -> calculators.js
+       -> vitals-chart.js -> widgets.js -> shell.js -> the page's own script.
+     Only load the modules the screen uses (most screens: demo-data.js + shell.js).
      (This template sits one level up, so it uses assets/… instead of ../assets/…)
+     shell.js adds the favicon, app icon and theme colour and draws the Care Cradle brand mark
+     (assets/brand/*.svg); never draw your own logo.
   3. Everything goes inside <main id="screen"><div class="t-container">…</div></main>.
      shell.js wraps it with the top bar + side nav. Do NOT build your own top bar or nav.
+     Body modes: (default) app shell; data-shell="bare" = top bar without side nav (setup wizard,
+     clinic page); data-shell="public" = website / sign-up / checkout: slim public header (lockup,
+     links, "ابدأ مجانًا", AR/EN, theme) + footer, no switchers. Deep link: ?org=<id>&branch=<id>.
   4. Start with .t-screen-head (h1 + one-line .t-sub + .t-actions). Clinical screens put the
      .t-banner (patient banner) BEFORE .t-screen-head so it pins under the top bar.
   5. Explain features with data-note="English text" (+ optional data-note-ar). Pins are numbered
@@ -22,9 +30,8 @@
      Dakahlia places. Fake data only — no real patients.
   9. Primary action per screen: one .t-btn.primary, with its keyboard hint (.t-kbd).
  10. The prototype shows the final product only: screens, features and user journeys. Where a
-     feature came from (research, competitor videos, decisions) is recorded ONLY in the vault file
-     01_Obsidian_Vault/03_Healthcare_Domain/competitors/nitco/feature-traceability.md, never in
-     the prototype (no change history, rationale, review notes or TODO lists either).
+     feature came from (research, decisions) lives in the project vault only, never in the
+     prototype (no change history, rationale, review notes or TODO lists either).
  11. Polyclinic-only features: mark the section with data-tier="2" and a <span class="t-tier">Tier 2</span>.
      Money: <span class="t-money debt">40<span class="cur">ج.م</span></span>; invoice states: .t-chip.paid/partial/unpaid/void/credit;
      appointment states: .t-chip.booked/confirmed/arrived/noshow/cancelled.
@@ -40,7 +47,16 @@
      Clinical screens (visit, Rx, templates) also load ../assets/demo-clinical.js between
      demo-data.js and shell.js (drug lines, templates, Rx sets by specialty).
      Document numbers are per branch: D.invoiceNo / D.nextInvoiceNo / D.docNo("CN"|"RCV", branch, n).
-     Plan limits: D.plans. Leaves, vitals, past visits: D.leaves / D.vitals / D.visits.
+     Pricing: D.launchPlan / D.planPrice(doctors, period). Leaves, vitals, past visits, labs:
+     D.leaves / D.vitals (D.vitalSeries) / D.visits / D.labs (D.labsOf). Specialties: D.specialties
+     (vitals form, emphasis, widgets) + D.vitalDefs. Business: D.doctorsOf / D.isSoloDoctor /
+     D.doctorProfile; one room per doctor (D.roomOf); queue per doctor (D.queueOf, D.ticket).
+ 13. New code builds DOM from data with document.createElement + textContent (never innerHTML
+     with data). Do not mix that with the older innerHTML + esc() style inside one function.
+     Charts are inline SVG drawn by assets/vitals-chart.js / widgets.js; no external libraries.
+ 14. Colours: tokens only (--brand-*, --accent-*, --n-*, semantic --primary/--accent/--text…,
+     status --success/--warning/--danger/--info-*, queue --waiting/--called/--inroom/--done/--left-*,
+     specialty .t-spec-tag.<sp>, charts --chart-*). Both light and dark come from the tokens.
 -->
 <html lang="ar" dir="rtl">
 <head>
@@ -120,22 +136,22 @@
               </tr></thead>
               <tbody>
                 <tr>
-                  <td><span class="t-ticket inroom"><b>A-15</b></span></td>
+                  <td><span class="t-ticket inroom"><b>AS-15</b></span></td>
                   <td><span class="t-name">كريم محمود عبد العزيز</span><span class="t-meta t-ltr">0122 870 4411</span></td>
                   <td><span class="t-chip inroom" data-en="In room">في الكشف</span></td>
                   <td class="num">12 <span data-en="min">د</span></td>
                   <td class="actions"><button class="t-btn sm ghost" type="button" data-en="Open file">فتح الملف</button></td>
                 </tr>
                 <tr class="is-selected">
-                  <td><span class="t-ticket called"><b>A-16</b></span></td>
+                  <td><span class="t-ticket called"><b>AS-16</b></span></td>
                   <td><span class="t-name">منى عبد الرحمن الشناوي</span><span class="t-meta t-ltr">0100 234 5678</span></td>
                   <td><span class="t-chip called" data-en="Called"
-                            data-note="Queue states use one fixed colour each, everywhere: waiting (saffron), called (ink, pulsing dot), in room (green), done (slate), left (brick). Always colour + text, never colour alone.">نودي عليه</span></td>
+                            data-note="Queue states use one fixed colour each, everywhere: waiting (ochre), called (teal, pulsing dot), in room (green), done (slate), left (red). Always colour + text, never colour alone.">نودي عليه</span></td>
                   <td class="num">25 <span data-en="min">د</span></td>
                   <td class="actions"><button class="t-btn sm ghost" type="button" data-en="Open file">فتح الملف</button></td>
                 </tr>
                 <tr>
-                  <td><span class="t-ticket waiting"><b>A-17</b></span></td>
+                  <td><span class="t-ticket waiting"><b>AS-17</b></span></td>
                   <td><span class="t-name">يوسف إبراهيم حسن</span><span class="t-meta" data-en="Follow-up · booked 7:30">استشارة · حجز ٧:٣٠</span></td>
                   <td><span class="t-chip waiting" data-en="Waiting">منتظر</span></td>
                   <td class="num">8 <span data-en="min">د</span></td>

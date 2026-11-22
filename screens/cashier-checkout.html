@@ -234,9 +234,9 @@
           </div>
           <dl class="t-totals mb-4" id="co-done-tot"></dl>
           <div class="t-row">
-            <a class="t-btn primary" href="receipt-print.html"><svg class="t-icon sm"><use href="#i-print"/></svg><span data-en="Print receipt">طباعة الإيصال</span><span class="t-kbd">Ctrl P</span></a>
+            <a class="t-btn primary" id="co-rc-link" href="receipt-print.html"><svg class="t-icon sm"><use href="#i-print"/></svg><span data-en="Print receipt">طباعة الإيصال</span><span class="t-kbd">Ctrl P</span></a>
             <a class="t-btn" href="reception-queue.html"><span data-en="Next patient">المريض اللي بعده</span></a>
-            <a class="t-btn ghost" href="invoice-detail.html"><span data-en="View invoice">عرض الفاتورة</span></a>
+            <a class="t-btn ghost" id="co-iv-link" href="invoice-detail.html"><span data-en="View invoice">عرض الفاتورة</span></a>
             <button class="t-btn ghost" type="button" data-toast="الإيصال جاهز للإرسال في رسائل المريض" data-toast-en="Receipt ready to send in patient chat"><svg class="t-icon sm"><use href="#i-send"/></svg><span data-en="Send receipt in chat">إرسال الإيصال في الشات</span></button>
           </div>
         </section>
@@ -318,11 +318,16 @@
 
   var S = { approved: false, oldOn: false, dmode: "pct", cashTouched: false, charged: null };
 
+  /* ?appt=<id>: the visit the queue / doctor sent to the cashier */
+  var URL_APPT = (location.search.match(/[?&]appt=([\w-]+)/) || [])[1] || null;
+  function urlAppt() { var a = URL_APPT ? D.by("appointments", URL_APPT) : null; return a && a.org === C.org ? a : null; }
   function pickBranch() {
+    var ua = urlAppt(); if (ua && C.allowed.indexOf(ua.branch) > -1) return ua.branch;
     var brs = D.scopeBranches(C), ok = brs.filter(function (b) { return C.allowed.indexOf(b) > -1; });
     return C.all ? (ok[0] || brs[0]) : C.branch;
   }
   function pickVisit(br) {
+    var ua = urlAppt(); if (ua && ua.branch === br) return ua;
     var q = D.queue({ org: C.org, branch: br }, D.today);
     var live = q.filter(function (a) { return a.status === "inroom" || a.status === "called"; });
     var fu = live.filter(function (a) { return D.service(a.service).kind === "followup"; })[0];
@@ -384,7 +389,7 @@
       tx("اتحاسبت " + fmt(S.charged.price) + " — السبب: " + S.charged.ar + " (اتسجل باسم " + D.memberName(S.cashier, "ar") + ")",
          "Charged " + fmt(S.charged.price) + " — reason: " + S.charged.en + " (logged under " + D.memberName(S.cashier, "en") + ")") + "</span></span>";
     return '<span class="co-reason" id="co-free-reason"><span class="t-chip free">' + tx("متابعة مجانية", "Free follow-up") + "</span><span>" +
-      tx("خلال " + N(days) + " يوم من الكشف (حتى " + dm(p.followupUntil) + "). السعر الأصلي " + fmt(list) + ".",
+      tx("خلال " + F.count(days, "day", "ar") + " من الكشف (حتى " + dm(p.followupUntil) + "). السعر الأصلي " + fmt(list) + ".",
          "Within " + days + " days of the consult (until " + dm(p.followupUntil) + "). List price " + fmt(list) + ".") +
       '</span><button type="button" data-open="#co-override">' + tx("حاسبه برضه…", "Charge anyway…") + "</button></span>";
   }
@@ -442,7 +447,7 @@
     var days = fu ? (fu.freeWithinDays || D.org(C.org).followupDays) : 0;
     var mp = m ? D.price(m.id, d.id, S.branch) : 0;
     $("#co-doc-hint").textContent = tx("متعبّي من الزيارة. ", "Pre-filled from the visit. ") + (m ? T(m) + " " + fmt(mp) : "") +
-      (fu ? tx(" · المتابعة مجانية خلال " + N(days) + " يوم", " · follow-up free within " + days + " days") : "") +
+      (fu ? tx(" · المتابعة مجانية خلال " + F.count(days, "day", "ar"), " · follow-up free within " + days + " days") : "") +
       (D.branchesOf(C.org).length > 1 ? tx(" · أسعار فرع " + S.br.shortAr, " · " + S.br.shortEn + " prices") : "") + ".";
     $("#co-q-consult").textContent = (m ? T(m) : tx("كشف", "Consult")) + " · " + fmt(mp);
     $("#co-q-fu").textContent = isFree() ? tx("متابعة · مجانية الآن", "Follow-up · free now") : tx("متابعة", "Follow-up") + (fu ? " · " + fmt(D.price(fu.id, d.id, S.branch)) : "");
@@ -613,9 +618,27 @@
     if (e.target.closest("#co-collect")) { collect(); return; }
   });
 
+  /* the invoice just collected, as one record the receipt and invoice screens can open (?inv=) */
+  function saveInvoice() {
+    var s = S.sum, lines = $$("#co-lines tr[data-line]").map(function (tr) {
+      var nm = $(".t-name", tr), q = num(($('[data-k="qty"]', tr) || {}).value), pr = num(($('[data-k="price"]', tr) || {}).value), ds = num(($('[data-k="disc"]', tr) || {}).value);
+      var txt = nm ? nm.textContent : "";
+      return { service: tr.getAttribute("data-svc") || null, ar: txt, en: txt, qty: q || 1, price: pr, discount: ds };
+    });
+    var pays = (s.pays || []).filter(function (x) { return x.v > 0 && D.payMethods[x.m]; }).sort(function (a, b) { return b.v - a.v; });
+    var inv = { id: "ses-" + S.visit.id, no: S.inv, org: C.org, branch: S.branch, patient: S.pat.id, doctor: ($("#co-doc") && $("#co-doc").value) || S.doc.id,
+      appointment: S.visit.id, date: D.today, time: D.now, lines: lines, total: s.total, paid: s.paid, method: pays.length ? pays[0].m : "cash",
+      status: s.paid >= s.total ? "paid" : s.paid > 0 ? "partial" : "unpaid", cashier: S.cashier ? S.cashier.id : null, note: null };
+    return D.addSessionInvoice ? D.addSessionInvoice(inv) : null;
+  }
   function collect() {
     var c = $("#co-collect"); if (c.disabled) return;
     if (C.all) { Tamargi.toast(tx("اختار فرع الأول — الفاتورة لازم تبقى على خزنة فرع", "Pick a branch first — the invoice must go to one branch's cash")); return; }
+    var inv = saveInvoice();
+    if (inv) {
+      $("#co-rc-link").href = "receipt-print.html?inv=" + encodeURIComponent(inv.id);
+      $("#co-iv-link").href = "invoice-detail.html?inv=" + encodeURIComponent(inv.id);
+    }
     Tamargi.setState("collected"); Tamargi.toast(tx("تم التحصيل — صدرت الفاتورة " + S.inv, "Collected — invoice " + S.inv + " issued"));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }

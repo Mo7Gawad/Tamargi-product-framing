@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="../assets/tamargi.css">
   <style>
     /* doctor-home: tokens only */
+    table.t-sr { display: block; }   /* screen-reader data tables of the charts must not widen the page */
     .dh-stats .t-card { padding: var(--s-4); }
     .dh-stats .t-stat-value { font-size: var(--fs-2xl); }
     @media (max-width: 860px) { .dh-stats.t-grid.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -31,6 +32,16 @@
     .dh-fu { list-style: none; margin: 0; padding: 0; }
     .dh-private { padding: var(--s-2) var(--s-3); border: 1px dashed var(--line-strong); border-radius: var(--r-sm); color: var(--text-3); font-size: var(--fs-sm); }
     .dh-vital.none .v { color: var(--text-3); font-weight: var(--fw-r); }
+    .dh-trend { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--s-3); }
+    .dh-trend-k { display: flex; align-items: baseline; gap: var(--s-2); margin-block-end: var(--s-1); font-size: var(--fs-xs); color: var(--text-2); font-weight: var(--fw-m); }
+    .dh-trend-k .n { color: var(--text-3); font-weight: var(--fw-r); }
+    .dh-tools .t-widget-grid { grid-template-columns: 1fr; }
+    .dh-tools .t-widget { padding: var(--s-3); gap: var(--s-2); }
+    .dh-tools .t-widget-head h3 { font-size: var(--fs-sm); }
+    .dh-tools-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); margin-block-end: var(--s-3); }
+    .dh-tools-head h3 { font-size: var(--fs-md); font-weight: var(--fw-sb); margin: 0; }
+    .dh-tools-head a { margin-inline-start: auto; font-size: var(--fs-xs); }
+    .dh-tools-preview { display: flex; flex-wrap: wrap; gap: var(--s-1); margin-block-start: var(--s-2); }
     @media (max-width: 640px) {
       .dh-qside .t-btn { display: none; }
       .dh-next-actions .t-btn { flex: 1; }
@@ -93,6 +104,9 @@
 
     <!-- Aside -->
     <aside class="t-stack lg">
+      <section class="t-card dh-tools" id="dhTools" aria-labelledby="dhToolsT"
+               data-note="Your specialty tools: added automatically from the doctor's specialty when the clinic is set up. Paediatrics sees growth alerts for today's children, OB/GYN today's pregnancies with weeks and BP flags, internal medicine and cardiology the BP category, diabetes the glucose criteria. Each tool shows its source and stays a decision aid."
+               data-note-ar="أدوات تخصصك: بتتضاف لوحدها حسب تخصص الدكتور وقت تجهيز العيادة. الأطفال بيشوف تنبيهات النمو لأطفال النهارده، والنسا الحوامل بعمر الحمل وإنذار الضغط، والباطنة والقلب تصنيف الضغط، والسكر معايير التشخيص. كل أداة مكتوب مصدرها وهي مساعدة للقرار بس."></section>
       <section class="t-card" id="inRoom"></section>
 
       <section class="t-card" aria-labelledby="fuTitle"
@@ -130,6 +144,10 @@
 </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/clinical/growth-lms.js"></script>
+<script src="../assets/calculators.js"></script>
+<script src="../assets/vitals-chart.js"></script>
+<script src="../assets/widgets.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -146,9 +164,11 @@
   function docShort(id) { var d = D.doctor(id); return tx(d.shortAr, d.shortEn); }
   function brShort(id) { var b = D.branch(id); return tx(b.shortAr, b.shortEn); }
   function dl(s, o) { return F.dateLong(s, C.lang, o); }
-  function age(p) { return tx(n(p.age) + (p.age < 11 ? " سنين" : " سنة") + " · " + (p.sex === "F" ? "أنثى" : "ذكر"), p.age + " yrs · " + p.sex); }
+  function age(p) { var g = D.ageOf(p); return (g ? t(g.label) : n(p.age)) + " · " + tx(p.sex === "F" ? "أنثى" : "ذكر", p.sex === "F" ? "F" : "M"); }
 
-  var doc = null, called = {}, filter = "all", picked = false;
+  var doc = null, called = {}, filter = "all", picked = false, nextAppt = null;
+  /* ?d=<doctor> opens that doctor's day (e.g. straight after the set-up wizard) */
+  (function () { var qd = new URLSearchParams(location.search).get("d"); if (qd && D.doctor(qd)) doc = qd; })();
   var ORDER = { inroom: 0, called: 1, waiting: 2, arrived: 2, confirmed: 3, booked: 3, done: 4, left: 5, noshow: 6 };
 
   /* ---------- data ---------- */
@@ -169,14 +189,25 @@
   function isFree(a) { var p = D.patient(a.patient), s = D.service(a.service); return !!(s.kind === "followup" && p.followupUntil && p.followupUntil >= a.date); }
   function invoiceOf(a) { return D.invoices.filter(function (i) { return i.appointment === a.id; })[0] || null; }
   /* out-of-range readings, as words */
-  function flags(v) {
+  /* normal range of one vital for this patient: age-based for children (never the adult range for a baby) */
+  function rangeFor(key, p) {
+    var calc = window.TamargiCalc, g = p ? D.ageOf(p) : null, am = g ? g.totalMonths : 999, def = D.vitalDefs[key], r = null;
+    try { r = calc && calc.vitalRange ? calc.vitalRange(key, { ageMonths: am, sex: p && p.sex, pregnant: !!(p && p.pregnancy) }) : null; } catch (e) { r = null; }
+    if (am < 216 && def && def.byAge && (!r || r.source === "D.vitalDefs")) return null;
+    if (r && r.lo != null) return r;
+    return def && def.normal instanceof Array ? { lo: def.normal[0], hi: def.normal[1] } : null;
+  }
+  function flags(v, p) {
     var out = [];
     if (!v) return out;
-    if (v.bp && (v.bp[0] >= 140 || v.bp[1] >= 90)) out.push({ k: "bp", ar: "ضغط عالي", en: "BP high" });
-    if (v.bp && (v.bp[0] < 90 || v.bp[1] < 60)) out.push({ k: "bp", ar: "ضغط واطي", en: "BP low" });
-    if (v.temp != null && v.temp > 37.5) out.push({ k: "temp", ar: "حرارة " + F.num(v.temp, "ar"), en: "Temp " + v.temp });
-    if (v.pulse != null && (v.pulse > 100 || v.pulse < 60)) out.push({ k: "pulse", ar: "نبض " + F.num(v.pulse, "ar"), en: "Pulse " + v.pulse });
-    if (v.spo2 != null && v.spo2 < 95) out.push({ k: "spo2", ar: "أكسجين " + F.num(v.spo2, "ar"), en: "SpO₂ " + v.spo2 });
+    p = p || D.patient(v.patient);
+    var g = p ? D.ageOf(p) : null, adult = !g || g.years >= 18;
+    if (v.bp && adult && (v.bp[0] >= 140 || v.bp[1] >= 90)) out.push({ k: "bp", ar: "ضغط عالي", en: "BP high" });
+    if (v.bp && adult && (v.bp[0] < 90 || v.bp[1] < 60)) out.push({ k: "bp", ar: "ضغط واطي", en: "BP low" });
+    var rt = rangeFor("temp", p), rp = rangeFor("pulse", p), rs = rangeFor("spo2", p);
+    if (v.temp != null && rt && v.temp > rt.hi) out.push({ k: "temp", ar: "حرارة " + F.num(v.temp, "ar"), en: "Temp " + v.temp });
+    if (v.pulse != null && rp && (v.pulse > rp.hi || v.pulse < rp.lo)) out.push({ k: "pulse", ar: "نبض " + F.num(v.pulse, "ar"), en: "Pulse " + v.pulse });
+    if (v.spo2 != null && rs && v.spo2 < rs.lo) out.push({ k: "spo2", ar: "أكسجين " + F.num(v.spo2, "ar"), en: "SpO₂ " + v.spo2 });
     if (v.glucose != null && v.glucose >= (v.glType === "fasting" ? 126 : 200)) out.push({ k: "glucose", ar: "سكر عالي", en: "Glucose high" });
     return out;
   }
@@ -198,7 +229,12 @@
     $("dh-stats").innerHTML = card("#queue", tx("اتكشف", "Seen"), c.done) + card("#queue", tx("منتظر دلوقتي", "Waiting now"), c.wait, "--waiting-fg") +
       card("appointments-calendar.html", tx("حجوزات لسه جاية", "Booked, still to come"), c.come) + card("appointments-calendar.html", tx("مجاش", "No-shows"), c.ns, "--left-fg");
     var docs = pickDefault();
-    $("dh-doc").innerHTML = docs.map(function (id) { var x = D.doctor(id); return '<option value="' + id + '"' + (id === doc ? " selected" : "") + ">" + esc(docShort(id) + " · " + t(D.specialties[x.sp[0]])) + "</option>"; }).join("");
+    var sel = $("dh-doc"); while (sel.firstChild) sel.removeChild(sel.firstChild);
+    docs.forEach(function (id) {
+      var x = D.doctor(id), op = document.createElement("option");
+      op.value = id; op.textContent = docShort(id) + " · " + t(D.specialties[x.sp[0]]); op.selected = id === doc;
+      sel.appendChild(op);
+    });
   }
 
   /* ---------- next patient ---------- */
@@ -221,11 +257,12 @@
     var a = list.filter(function (x) { return x.status === "called" || x.status === "waiting" || x.status === "arrived"; })[0] ||
             list.filter(function (x) { return (x.status === "booked" || x.status === "confirmed") && x.from + 0.5 > D.now; })[0];
     var card = $("nextCard");
+    nextAppt = a || null;
     if (!a) {
       card.innerHTML = '<div class="t-card-head"><h2 id="nextTitle">' + tx("المريض التالي", "Next patient") + '</h2></div><p class="t-muted mb-0">' + tx("مفيش حد مستني دلوقتي.", "Nobody is waiting right now.") + "</p>";
       return;
     }
-    var p = D.patient(a.patient), v = D.vitalsFor(a.id), fl = flags(v), isCalled = a.status === "called" || called[a.id], arrived = D.isLive(a);
+    var p = D.patient(a.patient), v = D.vitalsFor(a.id), fl = flags(v, p), isCalled = a.status === "called" || called[a.id], arrived = D.isLive(a);
     var chip = !arrived ? '<span class="t-chip ' + a.status + '">' + esc(tx("لسه موصلش · حجز ", "Not here yet · booked ") + hr(a.from)) + "</span>" :
       isCalled ? '<span class="t-chip called">' + tx("اتنادى · ظاهر على الشاشة", "Called · on the screen") + "</span>" :
       v ? '<span class="t-chip info">' + tx("جاهز · العلامات الحيوية اتاخدت", "Ready · vitals done") + "</span>" : '<span class="t-chip waiting">' + tx("منتظر · لسه متقاسش", "Waiting · vitals not taken") + "</span>";
@@ -247,6 +284,7 @@
       h += '<div class="dh-vitals">' + box("bp", tx("الضغط", "BP"), v.bp ? v.bp.join("/") : null) + box("pulse", tx("النبض", "Pulse"), v.pulse) + box("temp", tx("الحرارة °م", "Temp °C"), v.temp) +
         box("spo2", "SpO₂ %", v.spo2) + box("weight", tx("الوزن كجم", "Weight kg"), v.weight) + box("glucose", tx("السكر", "Glucose"), v.glucose) + "</div>";
     } else h += '<div class="dh-vitals"><div class="dh-vital none"><span class="k">' + tx("لسه متقاسش", "Not measured yet") + '</span><span class="v"><a href="nurse-vitals.html">' + tx("محطة التمريض", "Nurse station") + "</a></span></div></div>";
+    h += '<div id="dhTrend" class="mt-4"></div>';
     h += '</div><div class="dh-last">' + (v && v.note ? "<b>" + tx("ملاحظة التمريض:", "Nurse note:") + "</b> " + esc(t(v.note)) + "<br>" : "") + lastVisitHtml(p) + "</div></div>";
     h += '<div class="t-row tight mt-4 dh-next-actions"><button class="t-btn primary lg" type="button" id="callNext" data-appt="' + a.id + '" aria-keyshortcuts="F4"' + (arrived ? "" : " disabled") + '><svg class="t-icon"><use href="#i-call"/></svg><span>' +
       (isCalled ? tx("ابدأ الكشف", "Start visit") : tx("نادي على التالي", "Call next")) + '</span><span class="t-kbd">' + (isCalled ? "Enter" : "F4") + "</span></button>" +
@@ -270,7 +308,7 @@
       else if (isFree(a)) tags += '<span class="t-chip free">' + tx("استشارة مجانية", "Free follow-up") + "</span>";
       else if (D.isLive(a)) tags += '<span class="t-chip unpaid">' + tx("لسه مدفعش", "Not paid yet") + "</span>";
       if (p.debt) tags += '<span class="t-chip debt">' + esc(tx("عليه " + F.money(p.debt), "Owes " + F.money(p.debt))) + "</span>";
-      flags(v).forEach(function (f) { tags += '<span class="t-chip danger plain">' + esc(t(f)) + "</span>"; });
+      flags(v, p).forEach(function (f) { tags += '<span class="t-chip danger plain">' + esc(t(f)) + "</span>"; });
       p.chronic.forEach(function (c) { tags += '<span class="t-chip plain">' + esc(t(c)) + "</span>"; });
       var side = '<span class="t-chip ' + (called[a.id] ? "called" : a.status) + '">' + t(D.apptStatus[called[a.id] ? "called" : a.status]) + "</span>" +
         (a.status === "inroom" ? '<span class="t-btn sm soft">' + tx("كمّل الكشف", "Resume visit") + "</span>" : closed ? "" : '<span class="t-btn sm ghost">' + tx("فتح الملف", "Open file") + "</span>");
@@ -308,6 +346,64 @@
     }).join("") || '<li class="t-small t-muted">' + tx("مفيش متابعات مستحقة.", "No follow-ups due.") + "</li>";
   }
 
+  /* ---------- key readings of the doctor's specialty for the next patient (DOM API) ---------- */
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  function emphasisOf(docId) {
+    var out = [];
+    D.doctor(docId).sp.forEach(function (s) { ((D.specialties[s] || {}).emphasis || []).forEach(function (k) { if (out.indexOf(k) === -1) out.push(k); }); });
+    return out.slice(0, 4);
+  }
+  function renderTrends(a) {
+    var host = $("dhTrend"), VCh = window.TamargiVitalsChart;
+    if (!host || !a) return;
+    var p = D.patient(a.patient), keys = emphasisOf(doc), withData = [], empty = [];
+    keys.forEach(function (k) { (D.vitalSeries(p, k).length ? withData : empty).push(k); });
+    host.appendChild(el("h3", "t-small mb-2", tx("القياسات المهمة لتخصصك", "Key readings for your specialty")));
+    if (!withData.length) {
+      var e = el("div", "t-empty-inline", tx("مفيش قياسات سابقة لـ", "No earlier readings of") + " " + keys.map(function (k) { return t(D.vitalDefs[k]); }).join(tx("، ", ", ")));
+      var go = el("a", "t-btn sm soft", tx("سجّل أول قياس", "Record the first one")); go.href = "nurse-vitals.html"; e.appendChild(go);
+      host.appendChild(e); return;
+    }
+    var grid = el("div", "dh-trend");
+    withData.forEach(function (k) {
+      var series = D.vitalSeries(p, k), cell = el("div"), hd = el("div", "dh-trend-k");
+      hd.appendChild(el("span", null, t(D.vitalDefs[k])));
+      hd.appendChild(el("span", "n", series.length === 1 ? tx("قياس واحد", "1 reading") : series.length === 2 ? tx("قبل وبعد", "before / after") : n(series.length) + tx(" قياسات", " readings")));
+      if (!VCh || VCh.stub) cell.appendChild(hd);
+      var body = el("div"); cell.appendChild(body);
+      if (VCh && VCh.render) {
+        var rg = VCh.rangeFor ? VCh.rangeFor(p, k, D.today) : rangeFor(k, p);
+        try { VCh.render(body, { key: k, def: D.vitalDefs[k], series: series, range: rg || undefined, lang: C.lang, compact: true, recordHref: "nurse-vitals.html" }); }
+        catch (err) { body.textContent = ""; }
+      }
+      grid.appendChild(cell);
+    });
+    host.appendChild(grid);
+    if (empty.length) host.appendChild(el("p", "t-hint mt-2 mb-0", tx("لسه متقاسش: ", "Not measured yet: ") + empty.map(function (k) { return t(D.vitalDefs[k]); }).join(tx("، ", ", "))));
+  }
+
+  /* ---------- "your specialty tools" rail (DOM API) ---------- */
+  function renderTools(list) {
+    var host = $("dhTools"), W = window.TamargiWidgets, d = D.doctor(doc);
+    while (host.firstChild) host.removeChild(host.firstChild);
+    var hd = el("div", "dh-tools-head");
+    var h3 = el("h3", null, tx("أدوات تخصصك", "Your specialty tools")); h3.id = "dhToolsT"; hd.appendChild(h3);
+    d.sp.forEach(function (s) { var sp = D.specialties[s]; if (sp) hd.appendChild(el("span", "t-spec-tag " + sp.cls, t(sp))); });
+    var all = el("a", null, tx("كل الأدوات", "All tools")); all.href = "specialty-tools.html?sp=" + encodeURIComponent(d.sp[0]); hd.appendChild(all);
+    host.appendChild(hd);
+    var body = el("div"); host.appendChild(body);
+    if (!W) return;
+    if (W.idsFor(doc, "home").length) {
+      W.mount(body, { placement: "home", doctor: doc, queue: list, next: nextAppt ? nextAppt.patient : null, lang: C.lang });
+      return;
+    }
+    var calc = window.TamargiCalc;
+    body.appendChild(el("p", "t-small t-muted mb-0", tx("أدوات " + d.sp.map(function (s) { return D.specialties[s].ar; }).join(" و") + " بتفتح جوه الكشف، متعبّية من قياسات المريض:", d.sp.map(function (s) { return D.specialties[s].en; }).join(" & ") + " tools open inside the visit, pre-filled from the patient's readings:")));
+    var pv = el("div", "dh-tools-preview");
+    W.idsFor(doc, "visit").forEach(function (id) { var c = calc && calc.catalog ? calc.catalog[id] : null; pv.appendChild(el("span", "t-chip plain", c ? t(c) : id)); });
+    body.appendChild(pv);
+  }
+
   function renderEmpty() {
     var d = D.doctor(doc), other = D.shiftsOn(doc, D.today, null).filter(function (s) { return C.branches.indexOf(s.branch) === -1; })[0];
     var nextShift = null;
@@ -326,7 +422,7 @@
     pickDefault();
     if (!doc) return;
     var list = todays(doc);
-    renderHead(list); renderNext(list); renderQueue(list); renderAside(list);
+    renderHead(list); renderNext(list); renderTrends(nextAppt); renderQueue(list); renderAside(list); renderTools(list);
     var key = C.org + "|" + C.branch + "|" + doc;
     if (!list.length) renderEmpty();
     if (key !== lastKey) { lastKey = key; Tamargi.setState(list.length ? "default" : "empty"); }

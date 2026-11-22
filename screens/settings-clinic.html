@@ -24,6 +24,19 @@
     .sc-savebar { position: sticky; bottom: 0; z-index: 20; display: flex; align-items: center; gap: var(--s-3); margin-block-start: var(--s-5); padding: var(--s-3) var(--s-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--e-2); }
     .sc-dirty { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--warning-fg); }
     .sc-dirty::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .sc-tools-doc { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+    .sc-tools-doc + .sc-tools-doc { margin-block-start: var(--s-3); }
+    .sc-tools-doc > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; padding: var(--s-3) var(--s-4); }
+    .sc-tools-doc > summary::-webkit-details-marker { display: none; }
+    .sc-tools-doc[open] > summary { border-block-end: 1px solid var(--line); }
+    .sc-tools-doc .sc-tools-body { padding: var(--s-3) var(--s-4) var(--s-4); display: flex; flex-direction: column; gap: var(--s-4); }
+    .sc-tools-doc h4 { font-size: var(--fs-sm); color: var(--text-2); font-weight: var(--fw-sb); margin-block-end: var(--s-2); }
+    .sc-tool { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s-3); align-items: center; padding-block: var(--s-2); border-block-start: 1px dashed var(--line); }
+    .sc-tool:first-of-type { border-block-start: 0; }
+    .sc-tool .t-widget-src { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .sc-tool.is-off b { color: var(--text-3); text-decoration: line-through; }
+    .sc-vitals { font-size: var(--fs-sm); color: var(--text-2); }
+    .sc-type .t-seg { flex-wrap: wrap; }
     @media (max-width: 960px) { .sc-layout { grid-template-columns: 1fr; } .sc-toc { position: static; flex-direction: row; overflow-x: auto; } .sc-toc a { white-space: nowrap; } }
     @media (max-width: 720px) { .sc-rule { grid-template-columns: 1fr; } }
   </style>
@@ -53,6 +66,7 @@
         <a href="#sc-money"><svg class="t-icon sm"><use href="#i-cash"/></svg><span data-en="Payments">التحصيل</span></a>
         <a href="#sc-reg"><svg class="t-icon sm"><use href="#i-user"/></svg><span data-en="Patient registration">تسجيل المرضى</span></a>
         <a href="#sc-print"><svg class="t-icon sm"><use href="#i-print"/></svg><span data-en="Printing">الطباعة</span></a>
+        <a href="#sc-tools"><svg class="t-icon sm"><use href="#i-stethoscope"/></svg><span data-en="Smart tools">الأدوات الذكية</span></a>
         <a href="#sc-branch"><svg class="t-icon sm"><use href="#i-building"/></svg><span data-en="Organization & branches">المنشأة والفروع</span></a>
       </nav>
 
@@ -62,6 +76,17 @@
         <section class="t-card sc-sec" id="sc-profile" aria-labelledby="sc-profile-h">
           <div class="t-card-head"><div><h2 id="sc-profile-h" data-en="Clinic profile">بيانات العيادة</h2><p data-en="Shown on the letterhead, receipts and your public page.">بتظهر على الروشتة والإيصال وصفحة العيادة.</p></div></div>
           <div class="t-form-grid">
+            <div class="t-field span-2 sc-type"
+                 data-note="Business type: a clinic (one or a few doctors) or a medical center (departments and branches). A single-doctor clinic can say its name is the doctor's name: the public page then shows the doctor's own profile."
+                 data-note-ar="نوع المنشأة: عيادة (دكتور أو كام دكتور) أو مركز طبي (أقسام وفروع). العيادة اللي فيها دكتور واحد تقدر تقول إن اسمها هو اسم الدكتور، فصفحة العيادة تعرض بروفايل الدكتور نفسه.">
+              <span class="t-label" id="sc-type-l" data-en="Business type">نوع المنشأة</span>
+              <div class="t-seg" role="group" aria-labelledby="sc-type-l" id="sc-type">
+                <button type="button" aria-pressed="true" data-type="clinic" data-en="Clinic">عيادة</button>
+                <button type="button" aria-pressed="false" data-type="medical_center" data-en="Medical center">مركز طبي</button>
+              </div>
+              <span class="t-hint" id="sc-type-hint"></span>
+              <label class="t-switch mt-2" id="sc-same-f" hidden><input type="checkbox" id="sc-same"> <span data-en="The clinic name is the doctor's name">اسم العيادة هو اسم الدكتور</span></label>
+            </div>
             <div class="t-field">
               <label class="t-label" for="sc-name"><span data-en="Clinic name (Arabic)">اسم العيادة</span><span class="req">*</span></label>
               <input id="sc-name" class="t-input">
@@ -271,10 +296,21 @@
           </div>
         </section>
 
+        <!-- Smart tools per doctor (auto-added from the specialty) -->
+        <section class="t-card sc-sec" id="sc-tools" aria-labelledby="sc-tools-h"
+                 data-note="Smart tools are added by themselves from each doctor's specialty, on his home page, the visit note and the patient file. Each one can be switched off for that doctor; the change applies straight away, with no save needed. Every tool shows its source and stays a decision aid."
+                 data-note-ar="الأدوات الذكية بتتضاف لوحدها حسب تخصص كل دكتور، على صفحته الرئيسية وصفحة الكشف وملف المريض. أي أداة ممكن تتقفل للدكتور ده، والتغيير بيتطبق على طول من غير حفظ. كل أداة مكتوب مصدرها، وبتفضل أداة مساعدة.">
+          <div class="t-card-head"><div><h2 id="sc-tools-h" data-en="Smart tools">الأدوات الذكية</h2><p data-en="Added automatically by specialty. Turn off what a doctor does not use.">اتضافت لوحدها حسب التخصص. اقفل اللي الدكتور مش بيستخدمه.</p></div>
+            <div class="t-actions"><a class="t-btn sm" href="specialty-tools.html"><span data-en="Try the tools">جرّب الأدوات</span><svg class="t-icon sm flip"><use href="#i-chevron"/></svg></a></div>
+          </div>
+          <div id="sc-tools-list"></div>
+          <p class="t-aid mt-4 mb-0" id="sc-tools-aid"></p>
+        </section>
+
         <!-- Organization & branches (tenancy: Organization -> Branch -> Room) -->
         <section class="t-card sunk sc-sec" id="sc-branch" aria-labelledby="sc-branch-h" data-tier="2"
-                 data-note="A solo clinic is 1 organization with 1 branch and 1 room, so branch and room settings stay hidden (a polyclinic sees its branch list here; the address above is the selected branch's). Every visit, invoice, cash shift and stock movement already carries a branch, so moving to the polyclinic plan is a switch, not a migration. Branches, rooms and doctors per branch live in their own screens, not in this form."
-                 data-note-ar="العيادة الفردية منشأة واحدة بفرع واحد وغرفة واحدة، فإعدادات الفروع والغرف مخفية (المجمع بيشوف فروعه هنا، والعنوان اللي فوق بتاع الفرع المختار). كل زيارة وفاتورة ووردية وحركة مخزون عليها الفرع من الأول، فالنقل لباقة المجمعات تفعيل مش نقل بيانات. الفروع والغرف والأطباء لكل فرع ليهم شاشاتهم، مش في الفورم ده.">
+                 data-note="A one-branch clinic is one business with one branch, and every doctor has his own room, so branch and room settings stay hidden (a medical center sees its branch list here; the address above is the selected branch's). Every visit, invoice, cash shift and stock movement already carries a branch, so opening a branch later is a switch, not a migration."
+                 data-note-ar="العيادة اللي ليها فرع واحد منشأة واحدة بفرع واحد، وكل دكتور ليه أوضته، فإعدادات الفروع والأوض مخفية (المركز الطبي بيشوف فروعه هنا، والعنوان اللي فوق بتاع الفرع المختار). كل زيارة وفاتورة ووردية وحركة مخزون عليها الفرع من الأول، فإضافة فرع بعدين تفعيل مش نقل بيانات.">
           <div class="t-row between">
             <div>
               <h2 id="sc-branch-h" style="font-size:var(--fs-md)"><span data-en="Organization & branches">المنشأة والفروع</span> <span class="t-tier">Tier 2</span></h2>
@@ -282,7 +318,7 @@
             </div>
             <div class="t-row tight">
               <a class="t-btn sm" href="org-branches.html"><svg class="t-icon sm"><use href="#i-building"/></svg><span data-en="Organization & branches">المنشأة والفروع</span></a>
-              <a class="t-btn sm" href="rooms.html"><svg class="t-icon sm"><use href="#i-door"/></svg><span data-en="Rooms">الغرف</span></a>
+              <a class="t-btn sm" href="rooms.html"><svg class="t-icon sm"><use href="#i-door"/></svg><span data-en="Rooms">الأوض</span></a>
               <a class="t-btn sm ghost" href="subscription-plan.html" data-en="Compare plans">قارن الباقات</a>
             </div>
           </div>
@@ -303,6 +339,7 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/calculators.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -405,6 +442,97 @@
   }
   profile();
   Tamargi.onCtx(function (ctx, why) { if (why !== "role") profile(); });
+
+  /* ---------- business type + "name is the doctor's name" (DOM, no data in markup) ---------- */
+  function soloDoc() { return D.isSoloDoctor(C.org) ? D.doctorsOf(C.org)[0] : null; }
+  function bareName(d, lang) { return (lang === "en" ? d.shortEn : d.shortAr).replace(/^(أ\.د\.|د\.|Prof\.|Dr\.)\s*/, ""); }
+  function renderType() {
+    var o = D.org(C.org), d = soloDoc(), type = o.type || "clinic";
+    $$("#sc-type button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-type") === type)); });
+    typeHint();
+    $("#sc-same-f").hidden = !d;
+    $("#sc-same").checked = !!d && (o.ar.indexOf(bareName(d, "ar")) > -1);
+  }
+  function typeHint() {
+    var b = $$("#sc-type button").filter(function (x) { return x.getAttribute("aria-pressed") === "true"; })[0], center = b && b.getAttribute("data-type") === "medical_center";
+    var nd = D.doctorsOf(C.org).length;
+    $("#sc-type-hint").textContent = center ? tx("مركز طبي: أقسام وتخصصات، وممكن فروع. صفحة المركز بتعرض الدكاترة بفلتر التخصص.", "Medical center: departments and specialties, branches possible. Its public page lists doctors with a specialty filter.")
+      : nd === 1 ? tx("عيادة فيها دكتور واحد: صفحة العيادة بتعرض بيانات الدكتور نفسه.", "Single-doctor clinic: the public page shows the doctor's own profile.")
+      : tx("عيادة فيها " + F.num(nd, "ar") + " دكاترة: صفحة العيادة بتعرض قايمة الدكاترة وتخصصاتهم.", "Clinic with " + nd + " doctors: the public page lists the doctors and their specialties.");
+  }
+  $("#sc-type").addEventListener("click", function () { setTimeout(typeHint, 0); });
+  $("#sc-same").addEventListener("change", function () {
+    var d = soloDoc(); if (!d || !this.checked) return;
+    var nm = $("#sc-name"), ne = $("#sc-name-en");
+    if (nm.value.indexOf(bareName(d, "ar")) < 0) nm.value = "عيادة " + d.shortAr;
+    if (ne.value.indexOf(bareName(d, "en")) < 0) ne.value = d.shortEn + " Clinic";
+  });
+  renderType();
+  Tamargi.onCtx(function (ctx, why) { if (why !== "role") renderType(); });
+
+  /* ---------- smart tools per doctor: tamargi.widgets.off.<doctorId> ---------- */
+  var CALC = window.TamargiCalc || null, NS = "http://www.w3.org/2000/svg";
+  var PLACES = [["home", "الصفحة الرئيسية للدكتور", "Doctor's home page"], ["visit", "الكشف", "Visit note"], ["file", "ملف المريض", "Patient file"]];
+  function el(tag, cls, kids, attrs) {
+    var e = document.createElement(tag); if (cls) e.className = cls;
+    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    (kids == null ? [] : [].concat(kids)).forEach(function (k) { if (k != null && k !== false) e.appendChild(typeof k === "object" ? k : document.createTextNode(String(k))); });
+    return e;
+  }
+  function offKey(id) { return "tamargi.widgets.off." + id; }
+  function readOff(id) { try { var v = JSON.parse(localStorage.getItem(offKey(id)) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function writeOff(id, list) { try { localStorage.setItem(offKey(id), JSON.stringify(list)); return true; } catch (e) { return false; } }
+  function placeIds(d, place) { var out = []; d.sp.forEach(function (s) { (((D.specialties[s] || {}).widgets || {})[place] || []).forEach(function (w) { if (out.indexOf(w) < 0) out.push(w); }); }); return out; }
+  function esc(v) { return String(v).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var openDoc = null;
+  function renderTools() {
+    var host = $("#sc-tools-list"), docs = D.doctorsOf(C.org); host.textContent = "";
+    if (!openDoc || !docs.some(function (d) { return d.id === openDoc; })) openDoc = docs[0] ? docs[0].id : null;
+    docs.forEach(function (d) {
+      var off = readOff(d.id), all = [];
+      PLACES.forEach(function (p) { placeIds(d, p[0]).forEach(function (w) { if (all.indexOf(w) < 0) all.push(w); }); });
+      var on = all.filter(function (w) { return off.indexOf(w) < 0; }).length;
+      var body = el("div", "sc-tools-body");
+      PLACES.forEach(function (p) {
+        var ids = placeIds(d, p[0]); if (!ids.length) return;
+        var grp = el("div", null, el("h4", null, tx(p[1], p[2])));
+        ids.forEach(function (w) {
+          var c = CALC && CALC.catalog ? CALC.catalog[w] : null, src = c && c.sources && c.sources[0], isOff = off.indexOf(w) > -1;
+          var inp = el("input", null, null, { type: "checkbox", "data-tool": w, "data-doc": d.id, "aria-label": c ? tx(c.ar, c.en) : w });
+          inp.checked = !isOff;
+          grp.appendChild(el("div", "sc-tool" + (isOff ? " is-off" : ""), [
+            el("div", null, [el("b", null, c ? tx(c.ar, c.en) : w),
+              src ? el("div", "t-widget-src", [tx("المصدر: ", "Source: "), el("a", null, src.short, { href: src.url, target: "_blank", rel: "noopener" })]) : null]),
+            el("label", "t-switch", inp)]));
+        });
+        body.appendChild(grp);
+      });
+      if (!all.length) body.appendChild(el("p", "t-small t-muted mb-0", tx("التخصص ده لسه مفيهوش أدوات ذكية. القياسات بتترسم في ملف المريض عادي.", "No smart tools for this specialty yet. Vitals are still charted in the patient file.")));
+      var vit = D.vitalsSetFor(d.id).filter(function (k) { return !(D.vitalDefs[k] && D.vitalDefs[k].modifierOf); }).map(function (k) { return D.vitalDefs[k] ? tx(D.vitalDefs[k].ar, D.vitalDefs[k].en) : k; });
+      body.appendChild(el("p", "sc-vitals mb-0", [el("b", null, tx("الممرضة هتسجّل: ", "The nurse records: ")), vit.join(tx("، ", ", "))]));
+      var det = el("details", "sc-tools-doc", [el("summary", null, [el("span", "t-avatar sm", d.ini, { "aria-hidden": "true" }),
+        el("span", null, [el("b", null, tx(d.shortAr, d.shortEn)), " ", el("span", "t-row tight", d.sp.map(function (s) { var x = D.specialties[s]; return x ? el("span", "t-spec-tag " + x.cls, tx(x.ar, x.en)) : null; }))]),
+        el("span", "t-chip " + (on ? "paid" : "plain"), all.length ? tx(F.num(on, "ar") + " من " + F.num(all.length, "ar") + " شغالة", on + " of " + all.length + " on") : tx("مفيش", "None"))]), body], { "data-doc-tools": d.id });
+      det.open = d.id === openDoc;
+      host.appendChild(det);
+    });
+    $("#sc-tools-aid").textContent = (CALC && CALC.AID ? tx(CALC.AID.ar, CALC.AID.en) : tx("أداة مساعدة للقرار، والقرار للدكتور", "Decision aid, the doctor decides")) + tx(" · اتضافت لوحدها حسب التخصص.", " · Added automatically by specialty.");
+  }
+  var tools = $("#sc-tools");
+  ["input", "change"].forEach(function (ev) { tools.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+  tools.addEventListener("toggle", function (e) { if (e.target.matches && e.target.matches("[data-doc-tools]") && e.target.open) openDoc = e.target.getAttribute("data-doc-tools"); }, true);
+  tools.addEventListener("change", function (e) {
+    var inp = e.target.closest("[data-tool]"); if (!inp) return;
+    var doc = inp.getAttribute("data-doc"), w = inp.getAttribute("data-tool"), off = readOff(doc), i = off.indexOf(w), d = D.doctor(doc);
+    if (inp.checked && i > -1) off.splice(i, 1); else if (!inp.checked && i < 0) off.push(w);
+    var ok = writeOff(doc, off), c = CALC && CALC.catalog ? CALC.catalog[w] : null, name = c ? tx(c.ar, c.en) : w;
+    openDoc = doc; renderTools();
+    Tamargi.toast(esc(ok ? (inp.checked ? tx("اتفتحت «" + name + "» لـ" + d.shortAr, "'" + name + "' turned on for " + d.shortEn) : tx("اتقفلت «" + name + "» لـ" + d.shortAr, "'" + name + "' turned off for " + d.shortEn))
+      : tx("المتصفح مش بيحفظ: التغيير للجلسة دي بس", "This browser does not save: the change lasts for this visit only")));
+    var back = document.querySelector('[data-tool="' + w + '"][data-doc="' + doc + '"]'); if (back) back.focus();
+  });
+  renderTools();
+  Tamargi.onCtx(function (ctx, why) { if (why !== "role") renderTools(); });
 
   /* mobile validation demo */
   function checkMob() {

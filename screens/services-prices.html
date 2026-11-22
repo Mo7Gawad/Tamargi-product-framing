@@ -297,7 +297,7 @@
     $("#sp-n-svc").textContent = N(list.length);
     $("#sp-body").innerHTML = list.map(function (s) {
       var ov = overrides(s), fu;
-      if (s.freeWithinDays) fu = '<span class="t-chip free">' + tx("مجانًا خلال " + N(s.freeWithinDays) + " يوم · مرة", "Free in " + s.freeWithinDays + " days · 1×") + "</span>";
+      if (s.freeWithinDays) fu = '<span class="t-chip free">' + tx("مجانًا خلال " + F.count(s.freeWithinDays, "day", "ar") + " · مرة", "Free in " + s.freeWithinDays + " days · 1×") + "</span>";
       else if (s.kind === "consult") fu = "<span>" + tx(N(o.followupDays) + " يوم (المنشأة)", o.followupDays + " days (org)") + "</span>";
       else fu = '<span class="t-faint">—</span>';
       return '<tr data-type="' + s.kind + '" data-svc="' + s.id + '"><td><span class="t-name">' + s.ar + "</span>" +
@@ -343,7 +343,7 @@
         var cp = main ? D.price(main.id, d.id, b) : 0, fp = fu ? D.price(fu.id, d.id, b) : 0, days = fu ? (fu.freeWithinDays || D.org(C.org).followupDays) : 0;
         return '<div class="sp-quick-row">' + (multi() ? '<span class="t-branch-tag">' + bshort(b) + "</span>" : "") +
           '<span class="t-btn sm soft">' + (main ? T(KIND[main.kind]) + " " + money(cp) : "") + (main && cp !== main.base ? ' <small class="t-faint">(' + tx("الأساسي ", "base ") + money(main.base) + ")</small>" : "") + "</span>" +
-          (fu ? '<span class="t-btn sm soft">' + tx("استشارة " + money(fp) + " · مجانًا خلال " + N(days) + " يوم", "Follow-up " + money(fp) + " · free in " + days + " days") + "</span>" : "") +
+          (fu ? '<span class="t-btn sm soft">' + tx("استشارة " + money(fp) + " · مجانًا خلال " + F.count(days, "day", "ar"), "Follow-up " + money(fp) + " · free in " + days + " days") + "</span>" : "") +
           '<span class="t-small t-muted sp-hours">' + hoursOf(d, b) + "</span></div>";
       }).join("");
       var member = D.memberOfDoctor(d.id), roles = member ? member.grants.map(function (g) { return T(D.roles[g.role]); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(" + ") : "";

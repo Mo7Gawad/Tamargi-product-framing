@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Create your account — Tamargi">إنشاء حساب — تمرجي</title>
+  <link rel="stylesheet" href="../assets/tamargi.css">
+  <style>
+    /* page-specific CSS: tokens only */
+    .su-card { max-width: 600px; }
+    .su-steps li { min-width: 0; font-size: var(--fs-xs); }
+    @media (max-width: 520px) { .su-steps li:not(.current) span { display: none; } .su-steps li { flex: 0 0 auto; } .su-steps li.current { flex: 1; } }
+    .su-card h1 { font-size: var(--fs-2xl); margin-block-end: var(--s-1); }
+    .su-sec { border: 0; padding: 0; margin: var(--s-6) 0 0; display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+    .su-sec > legend { font-size: var(--fs-lg); font-weight: var(--fw-sb); padding: 0; margin-block-end: var(--s-1); display: flex; align-items: center; gap: var(--s-2); }
+    .su-sec > legend .n { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--accent-soft); color: var(--accent); font: var(--fw-b) var(--fs-sm)/1 var(--font-en); }
+    .su-opts { display: grid; gap: var(--s-2); grid-template-columns: repeat(3, minmax(0, 1fr)); border: 0; padding: 0; margin: 0; min-width: 0; }
+    .su-opts legend { padding: 0; margin-block-end: 6px; }
+    .su-opt { position: relative; display: flex; flex-direction: column; gap: 2px; padding: var(--s-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); cursor: pointer; font-size: var(--fs-sm); min-width: 0; }
+    .su-opt input { position: absolute; opacity: 0; pointer-events: none; }
+    .su-opt b { font-weight: var(--fw-sb); color: var(--text); display: flex; align-items: center; gap: 6px; }
+    .su-opt small { color: var(--text-2); font-size: var(--fs-xs); }
+    .su-opt:hover { border-color: var(--primary); }
+    .su-opt:has(input:checked) { border: 2px solid var(--primary); background: var(--primary-soft); padding: calc(var(--s-3) - 1px); }
+    .su-opt:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .su-opts.is-invalid .su-opt { border-color: var(--danger); }
+    @media (max-width: 520px) { .su-opts:not(.short) { grid-template-columns: 1fr; } .su-opts.short .su-opt { padding-inline: var(--s-2); text-align: center; } .su-opts.short .su-opt b { justify-content: center; } }
+    .su-pw { position: relative; }
+    .su-pw .t-input { padding-inline-end: 72px; }
+    .su-pw .t-btn { position: absolute; inset-inline-end: 4px; inset-block-start: 50%; transform: translateY(-50%); }
+    .su-pw-row { display: flex; justify-content: space-between; gap: var(--s-2); font-size: var(--fs-xs); color: var(--text-2); margin-block-start: 4px; }
+    .su-suggest { align-self: flex-start; border: 0; background: none; padding: 0; color: var(--primary); font: inherit; font-size: var(--fs-xs); text-decoration: underline; cursor: pointer; }
+    .su-consent { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); border-radius: var(--r-sm); background: var(--surface-sunk); border: 1px solid var(--line); }
+    .su-consent .t-check { align-items: flex-start; line-height: 1.5; }
+    .su-consent .t-check input { margin-block-start: 3px; flex: none; }
+    .su-consent a { color: var(--primary); }
+    .su-consent .t-error { margin-inline-start: 24px; }
+    .su-summary { margin-block-start: var(--s-4); }
+    .su-summary ul { margin: var(--s-1) 0 0; padding-inline-start: var(--s-5); }
+    .su-summary a { color: inherit; }
+    .su-hp { position: absolute; inset-inline-start: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    .su-foot { margin-block-start: var(--s-6); display: flex; flex-direction: column; gap: var(--s-3); }
+    .su-foot p { margin: 0; text-align: center; font-size: var(--fs-sm); color: var(--text-2); }
+    .su-foot a { color: var(--primary); }
+  </style>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body data-screen="signup" data-shell="public">
+<main id="screen">
+  <div class="t-container">
+    <span data-state="form" hidden></span><span data-state="errors" hidden></span>
+    <div class="t-public-card su-card">
+      <ol class="t-steps su-steps" id="su-steps"></ol>
+      <h1 data-en="Create your clinic's account">أنشئ حساب عيادتك</h1>
+      <p class="t-muted mb-0" data-en="Two short parts. The 30-day trial needs no card.">جزئين صغيرين. تجربة ٣٠ يوم من غير كارت.</p>
+
+      <div class="t-alert danger su-summary" id="su-summary" role="alert" tabindex="-1" hidden
+           data-note="Error summary: after pressing create, every problem is listed here with a link to its field, and focus moves here."
+           data-note-ar="ملخص الأخطاء: بعد ما تدوس أنشئ الحساب، كل مشكلة بتظهر هنا ومعاها لينك للخانة، والتركيز بيروح عليها."></div>
+
+      <form id="su-form" novalidate autocomplete="on">
+        <!-- A. about you -->
+        <fieldset class="su-sec">
+          <legend><span class="n">1</span><span data-en="About you">بياناتك</span></legend>
+          <div class="t-field">
+            <label class="t-label" for="su-name"><span data-en="Full name">الاسم بالكامل</span><span class="req">*</span></label>
+            <input id="su-name" class="t-input" autocomplete="name" maxlength="80" aria-describedby="su-name-e">
+            <span class="t-error" id="su-name-e"></span>
+          </div>
+          <fieldset class="su-opts short" id="su-role" aria-describedby="su-role-h">
+            <legend class="t-label" data-en="You are">صفتك</legend>
+            <label class="su-opt"><input type="radio" name="role" value="owner"><b data-en="The clinic's doctor">دكتور صاحب العيادة</b></label>
+            <label class="su-opt"><input type="radio" name="role" value="manager"><b data-en="Manager">مدير</b></label>
+            <label class="su-opt"><input type="radio" name="role" value="other"><b data-en="Other">غيره</b></label>
+          </fieldset>
+          <span class="t-hint" id="su-role-h" style="margin-block-start:calc(var(--s-2) * -1)"></span>
+          <div class="t-field">
+            <label class="t-label" for="su-mobile"><span data-en="Mobile">الموبايل</span><span class="req">*</span></label>
+            <input id="su-mobile" class="t-input ltr" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="01xxxxxxxxx" maxlength="20" aria-describedby="su-mobile-h su-mobile-e"
+                   data-note="Mobile accepts +20, 0020 and Arabic digits, then is checked as an Egyptian number: 11 digits starting 010, 011, 012 or 015."
+                   data-note-ar="الموبايل بيقبل +20 و0020 والأرقام العربي، وبعدين بيتأكد إنه رقم مصري: ١١ رقم يبدأ بـ 010 أو 011 أو 012 أو 015.">
+            <span class="t-hint" id="su-mobile-h" data-en="We use it to call you about the account. Arabic digits are fine.">بنكلمك عليه بخصوص الحساب. ينفع تكتبه بالأرقام العربي.</span>
+            <span class="t-error" id="su-mobile-e"></span>
+          </div>
+          <div class="t-field">
+            <label class="t-label" for="su-email"><span data-en="Email">الإيميل</span><span class="req">*</span></label>
+            <input id="su-email" class="t-input ltr" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com" maxlength="254" aria-describedby="su-email-h su-email-e">
+            <span class="t-hint" id="su-email-h" data-en="We'll send a 6-digit code to check it.">هنبعتلك عليه كود من ٦ أرقام نتأكد بيه.</span>
+            <button type="button" class="su-suggest" id="su-email-s" hidden></button>
+            <span class="t-error" id="su-email-e"></span>
+          </div>
+          <div class="t-field">
+            <label class="t-label" for="su-pw"><span data-en="Password">كلمة السر</span><span class="req">*</span></label>
+            <div class="su-pw">
+              <input id="su-pw" class="t-input ltr" type="password" autocomplete="new-password" maxlength="128" aria-describedby="su-pw-h su-pw-e">
+              <button type="button" class="t-btn sm ghost" id="su-pw-t" aria-pressed="false"></button>
+            </div>
+            <div class="t-pw-meter" id="su-pw-m" data-score="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <div class="su-pw-row"><span id="su-pw-h" data-en="8 characters or more. A short sentence is easy to remember.">٨ حروف أو أكتر. جملة قصيرة سهل تفتكرها.</span><b id="su-pw-w" aria-live="polite"></b></div>
+            <span class="t-error" id="su-pw-e"></span>
+          </div>
+        </fieldset>
+
+        <!-- B. the clinic -->
+        <fieldset class="su-sec">
+          <legend><span class="n">2</span><span data-en="Your clinic">بيانات العيادة</span></legend>
+          <fieldset class="su-opts" id="su-type" aria-describedby="su-type-h"
+                    data-note="Business type: a one-doctor clinic, a clinic with several doctors, or a medical center. It sets the plan and the set-up steps that follow."
+                    data-note-ar="نوع المكان: عيادة دكتور واحد، أو عيادة فيها كذا دكتور، أو مركز طبي. بيحدد الباقة وخطوات الإعداد اللي بعد كده.">
+            <legend class="t-label" data-en="Type">نوع المكان</legend>
+            <label class="su-opt"><input type="radio" name="type" value="solo"><b><svg class="t-icon sm"><use href="#i-user"/></svg><span data-en="One-doctor clinic">عيادة لدكتور واحد</span></b><small data-en="The clinic is you">العيادة هي انت</small></label>
+            <label class="su-opt"><input type="radio" name="type" value="clinic"><b><svg class="t-icon sm"><use href="#i-users"/></svg><span data-en="Several doctors">عيادة فيها كذا دكتور</span></b><small data-en="Up to 3 doctors">لحد ٣ دكاترة</small></label>
+            <label class="su-opt"><input type="radio" name="type" value="medical_center"><b><svg class="t-icon sm"><use href="#i-building"/></svg><span data-en="Medical center">مركز طبي</span></b><small data-en="Polyclinic or branches">بولي كلينك أو فروع</small></label>
+          </fieldset>
+          <span class="t-hint" id="su-type-h" style="margin-block-start:calc(var(--s-2) * -1)"></span>
+          <div class="t-field">
+            <label class="t-label" for="su-biz"><span id="su-biz-l"></span><span class="req">*</span></label>
+            <input id="su-biz" class="t-input" autocomplete="organization" maxlength="80" aria-describedby="su-biz-e">
+            <label class="t-check" id="su-mine-w"><input type="checkbox" id="su-mine"><span data-en="The clinic name is my name">اسم العيادة هو اسمي</span></label>
+            <span class="t-error" id="su-biz-e"></span>
+          </div>
+          <div class="t-form-grid">
+            <div class="t-field">
+              <label class="t-label" for="su-sp"><span data-en="Main specialty">التخصص الأساسي</span><span class="req" id="su-sp-req">*</span><span class="opt" id="su-sp-opt"></span></label>
+              <select id="su-sp" class="t-select" aria-describedby="su-sp-h su-sp-e"></select>
+              <span class="t-hint" id="su-sp-h"></span>
+              <span class="t-error" id="su-sp-e"></span>
+            </div>
+            <div class="t-field">
+              <label class="t-label" for="su-gov"><span data-en="Governorate">المحافظة</span><span class="req">*</span></label>
+              <select id="su-gov" class="t-select" aria-describedby="su-gov-e"></select>
+              <span class="t-error" id="su-gov-e"></span>
+            </div>
+          </div>
+          <div class="t-field">
+            <label class="t-label" for="su-rep"><span data-en="Representative code">كود المندوب</span><span class="opt" data-en="(optional)">(اختياري)</span></label>
+            <input id="su-rep" class="t-input ltr" maxlength="20" autocomplete="off" placeholder="MR-1234" aria-describedby="su-rep-h">
+            <span class="t-hint" id="su-rep-h" data-en="If a representative visited you, write his code so he follows up with you.">لو مندوب زارك، اكتب الكود بتاعه عشان يتابع معاك.</span>
+          </div>
+          <div class="su-hp" aria-hidden="true"><label for="su-web">Website</label><input id="su-web" tabindex="-1" autocomplete="off"></div>
+
+          <div class="su-consent" id="su-consent"
+               data-note="Consents are separate and unticked. Terms, privacy and the data processing agreement are required; marketing messages are optional."
+               data-note-ar="الموافقات منفصلة ومش متعلّم عليها. الشروط والخصوصية واتفاقية معالجة البيانات مطلوبين، والرسايل التسويقية اختيارية.">
+            <label class="t-check"><input type="checkbox" id="su-c-terms" aria-describedby="su-c-terms-e"><span><span data-en="I agree to the">موافق على</span> <a href="site-home.html#faq" data-en="terms of use">الشروط والأحكام</a></span></label>
+            <span class="t-error" id="su-c-terms-e"></span>
+            <label class="t-check"><input type="checkbox" id="su-c-privacy" aria-describedby="su-c-privacy-e"><span><span data-en="I have read the">قريت</span> <a href="site-home.html#faq" data-en="privacy policy">سياسة الخصوصية</a></span></label>
+            <span class="t-error" id="su-c-privacy-e"></span>
+            <label class="t-check"><input type="checkbox" id="su-c-dpa" aria-describedby="su-c-dpa-e"><span><span data-en="I agree to the">موافق على</span> <a href="site-home.html#faq" data-en="data processing agreement">اتفاقية معالجة البيانات</a><span data-en=": the clinic owns its patients' data and Tamargi processes it on its behalf.">: العيادة صاحبة بيانات المرضى وتمرجي بيعالجها نيابة عنها.</span></span></label>
+            <span class="t-error" id="su-c-dpa-e"></span>
+            <label class="t-check"><input type="checkbox" id="su-c-mkt"><span data-en="Send me tips and offers by email or WhatsApp (optional)">ابعتولي نصايح وعروض على الإيميل أو واتساب (اختياري)</span></label>
+          </div>
+        </fieldset>
+
+        <div class="su-foot">
+          <button class="t-btn primary lg block" type="submit"><span data-en="Create the account">أنشئ الحساب</span><span class="t-kbd">Enter</span></button>
+          <p><span data-en="Already have an account?">عندك حساب؟</span> <a href="reception-queue.html" data-en="Sign in">ادخل</a></p>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+<script src="../assets/demo-data.js"></script>
+<script src="../assets/signup.js"></script>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = Tamargi.data, S = window.TamargiSignup, h = S.h, fill = S.fill;
+  var $ = function (s) { return document.querySelector(s); };
+  function en() { return Tamargi.lang() === "en"; }
+  function tx(a, e) { return en() ? e : a; }
+  function t(r) { return r ? (en() ? r.en : r.ar) : ""; }
+  function radio(name) { var r = document.querySelector('input[name="' + name + '"]:checked'); return r ? r.value : ""; }
+  function setRadio(name, v) { var r = document.querySelector('input[name="' + name + '"][value="' + v + '"]'); if (r) r.checked = true; }
+
+  var ORDER = ["su-name", "su-mobile", "su-email", "su-pw", "su-biz", "su-sp", "su-gov", "su-c-terms", "su-c-privacy", "su-c-dpa"];
+  var LABEL = { "su-name": ["الاسم", "Name"], "su-mobile": ["الموبايل", "Mobile"], "su-email": ["الإيميل", "Email"], "su-pw": ["كلمة السر", "Password"], "su-biz": ["اسم المكان", "Clinic name"],
+    "su-sp": ["التخصص", "Specialty"], "su-gov": ["المحافظة", "Governorate"], "su-c-terms": ["الشروط والأحكام", "Terms"], "su-c-privacy": ["سياسة الخصوصية", "Privacy policy"], "su-c-dpa": ["اتفاقية معالجة البيانات", "Data processing agreement"] };
+  var MSG = {
+    name: ["اكتب اسمك الكامل، اسمين على الأقل وبالحروف بس", "Enter your full name: at least two words, letters only"],
+    mobile: ["رقم الموبايل لازم ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015", "The mobile is 11 digits and starts 010, 011, 012 or 015"],
+    email: ["اكتب إيميل صحيح، زي name@gmail.com", "Enter a valid email, like name@gmail.com"],
+    short: ["كلمة السر لازم ٨ حروف أو أكتر", "Use 8 characters or more"],
+    long: ["كلمة السر أطول من ٦٤ حرف", "Use 64 characters or fewer"],
+    common: ["كلمة السر دي مشهورة وسهل حد يخمّنها، اختار غيرها", "This password is too common and easy to guess. Choose another"],
+    repeat: ["متكررش نفس الحرف، اكتب كلمة أو جملة", "Don't repeat one character. Use a word or a sentence"],
+    email_in_pw: ["متحطش اسم الإيميل في كلمة السر", "Don't use your email name in the password"],
+    biz: ["اكتب اسم العيادة أو المركز (حرفين على الأقل)", "Enter the clinic or center name (2 characters or more)"],
+    sp: ["اختار تخصصك عشان نجهّزلك أدواته", "Choose your specialty so we can add its tools"],
+    gov: ["اختار المحافظة", "Choose a governorate"],
+    consent: ["لازم توافق عشان نكمّل", "You need to agree to continue"]
+  };
+  var errors = {}, touched = {};
+
+  function check(id) {
+    var v = ($("#" + id) || {}).value, type = radio("type");
+    switch (id) {
+      case "su-name": return S.isFullName(v) ? "" : "name";
+      case "su-mobile": return S.isMobile(v) ? "" : "mobile";
+      case "su-email": return S.isEmail(v) ? "" : "email";
+      case "su-pw": var is = S.passwordIssues(v, $("#su-email").value); return is.length ? (is[0] === "email" ? "email_in_pw" : is[0]) : "";
+      case "su-biz": return String(v).trim().length >= 2 ? "" : "biz";
+      case "su-sp": return type === "solo" && !v ? "sp" : "";
+      case "su-gov": return v ? "" : "gov";
+      default: return $("#" + id).checked ? "" : "consent";
+    }
+  }
+  function show(id) {
+    var code = errors[id], inp = $("#" + id), er = $("#" + id + "-e");
+    if (!inp || !er) return;
+    er.textContent = code ? (en() ? MSG[code][1] : MSG[code][0]) : "";
+    inp.setAttribute("aria-invalid", code ? "true" : "false");
+    inp.classList.toggle("is-invalid", !!code);
+  }
+  function validate(id) { errors[id] = check(id); show(id); return !errors[id]; }
+
+  function renderSummary(focus) {
+    var bad = ORDER.filter(function (id) { return errors[id]; }), box = $("#su-summary");
+    if (!bad.length) { box.hidden = true; return; }
+    fill(box, [S.icon("alert"), h("div", null, [
+      h("b", { text: tx("فيه " + D.fmt.num(bad.length, "ar") + (bad.length > 2 && bad.length < 11 ? " حاجات" : " حاجة") + " محتاجة تتظبط:", bad.length + " thing" + (bad.length > 1 ? "s" : "") + " to fix:") }),
+      h("ul", null, bad.map(function (id) {
+        var a = h("a", { href: "#" + id, text: (en() ? LABEL[id][1] : LABEL[id][0]) + ": " + (en() ? MSG[errors[id]][1] : MSG[errors[id]][0]) });
+        a.addEventListener("click", function (e) { e.preventDefault(); $("#" + id).focus(); });
+        return h("li", null, a);
+      }))
+    ])]);
+    box.hidden = false;
+    if (focus) box.focus();
+  }
+
+  function renderSelects() {
+    var sp = $("#su-sp"), cur = sp.value;
+    fill(sp, [h("option", { value: "", text: tx("اختار التخصص", "Choose a specialty") })].concat(Object.keys(D.specialties).map(function (k) {
+      return h("option", { value: k, text: t(D.specialties[k]) });
+    })));
+    sp.value = cur;
+    var gv = $("#su-gov"), g = gv.value;
+    fill(gv, [h("option", { value: "", text: tx("اختار المحافظة", "Choose a governorate") })].concat(S.GOVS.map(function (x) { return h("option", { value: x.id, text: t(x) }); })));
+    gv.value = g;
+  }
+
+  function renderDynamic() {
+    var type = radio("type") || "solo", role = radio("role") || "owner";
+    $("#su-biz-l").textContent = type === "medical_center" ? tx("اسم المركز", "Center name") : tx("اسم العيادة", "Clinic name");
+    $("#su-mine-w").hidden = type !== "solo";
+    if (type !== "solo") $("#su-mine").checked = false;
+    $("#su-sp-req").hidden = type !== "solo";
+    $("#su-sp-opt").textContent = type === "solo" ? "" : tx("(اختياري)", "(optional)");
+    $("#su-sp-h").textContent = type === "solo" ? tx("بنضيف أدوات التخصص والعلامات الحيوية بتاعته لوحدها.", "We add its tools and vitals for you.") : tx("هتختار تخصص كل دكتور بعدين.", "You'll pick each doctor's specialty later.");
+    $("#su-type-h").textContent = type === "medical_center" ? tx("للمراكز: هنكلمك خلال يوم عمل بسعر على قد حجمك، والتجربة تبدأ النهارده.", "For centers we call you within a working day with a price for your size; the trial starts today.")
+      : type === "clinic" ? tx("تمرجي الأساسية لحد ٣ دكاترة. هتضيفهم في الإعداد.", "Tamargi Basic covers up to 3 doctors. You add them during set-up.") : tx("صفحة العيادة هتعرض بياناتك كدكتور.", "The clinic page shows your details as the doctor.");
+    $("#su-role-h").textContent = role === "owner" ? "" : tx("تمام، هتقدر تضيف الدكتور بعد كده.", "Fine: you can add the doctor afterwards.");
+    $("#su-pw-t").textContent = $("#su-pw").type === "password" ? tx("إظهار", "Show") : tx("إخفاء", "Hide");
+    $("#su-pw-t").setAttribute("aria-label", $("#su-pw").type === "password" ? tx("إظهار كلمة السر", "Show password") : tx("إخفاء كلمة السر", "Hide password"));
+    if ($("#su-mine").checked) $("#su-biz").value = S.clinicNameFor($("#su-name").value, en() ? "en" : "ar");
+    meter(); suggest();
+  }
+  function meter() {
+    var sc = S.passwordScore($("#su-pw").value, $("#su-email").value);
+    $("#su-pw-m").setAttribute("data-score", String(sc));
+    $("#su-pw-w").textContent = ["", tx("ضعيفة", "Weak"), tx("مقبولة", "Fair"), tx("كويسة", "Good"), tx("قوية", "Strong")][sc];
+  }
+  function suggest() {
+    var s = S.emailSuggest($("#su-email").value), b = $("#su-email-s");
+    b.hidden = !s; b.textContent = s ? tx("قصدك " + s + "؟", "Did you mean " + s + "?") : ""; b.setAttribute("data-v", s);
+  }
+
+  function render() {
+    S.renderSteps($("#su-steps"), 1, Tamargi.lang());
+    renderSelects(); renderDynamic();
+    Object.keys(errors).forEach(show);
+    if (!$("#su-summary").hidden) renderSummary(false);
+  }
+
+  function prefill() {
+    var d = S.load(), q = new URLSearchParams(location.search);
+    $("#su-name").value = d.owner.name; $("#su-mobile").value = d.owner.mobile; $("#su-email").value = d.owner.email;
+    setRadio("role", d.owner.role || "owner"); setRadio("type", d.business.type || "solo");
+    $("#su-biz").value = d.business.name; $("#su-mine").checked = !!d.business.nameIsMine;
+    renderSelects();
+    $("#su-sp").value = d.business.specialty || ""; $("#su-gov").value = d.business.gov || "";
+    $("#su-rep").value = q.get("ref") ? String(q.get("ref")).slice(0, 20) : d.business.repCode;
+    ["su-pw", "su-c-terms", "su-c-privacy", "su-c-dpa", "su-c-mkt"].forEach(function (id) { var n = $("#" + id); if (n.type === "checkbox") n.checked = false; else n.value = ""; });
+    errors = {}; touched = {}; ORDER.forEach(show); $("#su-summary").hidden = true;
+  }
+  function exampleErrors() {
+    $("#su-name").value = "سارة"; $("#su-mobile").value = "0131 234 5678"; $("#su-email").value = "sara.elgendy@gmial.com"; $("#su-pw").value = "12345678";
+    setRadio("role", "owner"); setRadio("type", "solo"); $("#su-biz").value = ""; $("#su-mine").checked = false;
+    $("#su-sp").value = ""; $("#su-gov").value = "";
+    ["su-c-terms", "su-c-privacy", "su-c-dpa", "su-c-mkt"].forEach(function (id) { $("#" + id).checked = false; });
+    renderDynamic();
+    ORDER.forEach(function (id) { validate(id); touched[id] = true; });
+    renderSummary(false);
+  }
+  function applyMode(s) { if (s === "errors") exampleErrors(); else { prefill(); renderDynamic(); } }
+
+  /* inline validation: on blur, then live once a field has shown an error */
+  ORDER.forEach(function (id) {
+    var n = $("#" + id);
+    n.addEventListener(n.type === "checkbox" || n.tagName === "SELECT" ? "change" : "blur", function () {
+      if (id === "su-mobile" && S.isMobile(n.value)) n.value = S.normMobile(n.value);
+      if (n.value || n.type === "checkbox" || touched[id]) { touched[id] = true; validate(id); if (!$("#su-summary").hidden) renderSummary(false); }
+    });
+    n.addEventListener("input", function () { if (errors[id]) { validate(id); if (!$("#su-summary").hidden) renderSummary(false); } });
+  });
+  $("#su-pw").addEventListener("input", meter);
+  $("#su-email").addEventListener("input", function () { suggest(); meter(); });
+  $("#su-email-s").addEventListener("click", function () { $("#su-email").value = this.getAttribute("data-v"); suggest(); validate("su-email"); $("#su-email").focus(); });
+  $("#su-name").addEventListener("input", function () { if ($("#su-mine").checked) $("#su-biz").value = S.clinicNameFor(this.value, en() ? "en" : "ar"); });
+  $("#su-mine").addEventListener("change", function () { if (this.checked) { $("#su-biz").value = S.clinicNameFor($("#su-name").value, en() ? "en" : "ar"); if (errors["su-biz"]) validate("su-biz"); } });
+  $("#su-pw-t").addEventListener("click", function () {
+    var p = $("#su-pw"); p.type = p.type === "password" ? "text" : "password"; this.setAttribute("aria-pressed", String(p.type === "text")); renderDynamic();
+  });
+  document.addEventListener("change", function (e) { if (e.target.name === "type" || e.target.name === "role") { renderDynamic(); if (e.target.name === "type" && errors["su-sp"] !== undefined) validate("su-sp"); } });
+
+  $("#su-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if ($("#su-web").value) return;   /* honeypot */
+    ORDER.forEach(function (id) { validate(id); touched[id] = true; });
+    if (ORDER.some(function (id) { return errors[id]; })) { renderSummary(true); return; }
+    $("#su-summary").hidden = true;
+    var type = radio("type") || "solo";
+    var cur = S.load();
+    S.save({
+      owner: { name: $("#su-name").value.trim().replace(/\s+/g, " "), role: radio("role") || "owner", mobile: S.normMobile($("#su-mobile").value), email: $("#su-email").value.trim().toLowerCase() },
+      business: { type: type, name: $("#su-biz").value.trim(), nameIsMine: type === "solo" && $("#su-mine").checked, specialty: $("#su-sp").value, gov: $("#su-gov").value, repCode: $("#su-rep").value.trim() },
+      plan: { doctors: type === "clinic" ? Math.max(2, cur.plan.doctors || 2) : 1, period: cur.plan.period || "monthly", total: S.planTotal(type === "clinic" ? Math.max(2, cur.plan.doctors || 2) : 1, cur.plan.period || "monthly") },
+      payment: { method: "", status: "", ref: "" }
+    });
+    location.href = "signup-verify.html";
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-set-state]"); if (b) applyMode(b.getAttribute("data-set-state"));
+  });
+
+  Tamargi.onCtx(render);
+  render();
+  applyMode((location.hash.match(/state=([\w-]+)/) || [])[1] || "form");
+})();
+</script>
+</body>
+</html>

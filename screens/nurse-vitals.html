@@ -22,7 +22,35 @@
     .nv-flag.wait { color: var(--text-3); font-weight: var(--fw-r); }
     .nv-bmi { font-size: var(--fs-2xl); font-weight: var(--fw-sb); font-variant-numeric: tabular-nums; height: var(--ctl-h); display: flex; align-items: center; }
     .nv-summary { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-    @media (max-width: 640px) { .nv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .nv-sub { margin: calc(var(--s-2) * -1) 0 var(--s-3); font-size: var(--fs-sm); color: var(--text-2); }
+    .nv-sec-h { font-size: var(--fs-sm); font-weight: var(--fw-sb); color: var(--primary); margin: 0 0 var(--s-2); display: flex; align-items: center; gap: var(--s-2); }
+    .nv-box.is-emph { border-color: var(--primary-line); border-inline-start: 3px solid var(--primary); }
+    .nv-box.is-watch { border-color: var(--warning-line); background: var(--warning-bg); }
+    .nv-flag.watch { color: var(--warning-fg); }
+    .nv-box .t-seg { flex-wrap: wrap; align-self: flex-start; }
+    .nv-box .t-seg button { padding: 4px 9px; }
+    .nv-box .t-select { font-size: var(--fs-md); }
+    .nv-rl { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+    .nv-rl label { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-xs); color: var(--text-3); }
+    .t-screen-head .t-actions:has(#nv-doc-pick) { min-width: 0; max-width: 100%; }
+    #nv-doc-pick { max-width: 100%; }
+    #nv-doc-pick .t-seg { flex-wrap: wrap; max-width: 100%; }
+    #vitalsForm > .t-card-head { flex-wrap: wrap; gap: var(--s-2); }
+    #vitalsForm > .t-card-head h2 { min-width: 0; flex: 1 1 220px; }
+    #vitalsForm .t-card-foot { flex-wrap: wrap; }
+    #vitalsForm .t-card-foot .nv-summary { flex: 1 1 100%; }
+    @media (min-width: 641px) { #vitalsForm .t-card-foot .nv-summary { flex: 1 1 auto; } }
+    .nv-qspec { margin-block-start: 4px; height: 20px; }
+    .nv-last { font-size: 11px; color: var(--text-3); }
+    .nv-more { margin-block-start: var(--s-4); }
+    .nv-more > summary { cursor: pointer; font-size: var(--fs-sm); font-weight: var(--fw-sb); color: var(--text-2); margin-block-end: var(--s-2); }
+    .nv-more > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+    #nv-alerts .t-alert { margin-block-end: var(--s-3); }
+    #nv-alerts:empty { display: none; }
+    .nv-list .t-qcard:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    @media (max-width: 640px) { .nv-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+    @media (max-width: 640px) { .t-screen-head > div:first-child { min-width: 0; flex: 1 1 100%; } .t-screen-head .t-actions:has(#nv-doc-pick) { margin-inline-start: 0; flex: 1 1 100%; } }
+    @media (max-width: 380px) { .nv-grid { grid-template-columns: 1fr; } }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -61,10 +89,12 @@
         <form class="t-card" id="vitalsForm" autocomplete="off" onsubmit="return false">
           <div class="t-card-head">
             <h2 id="nv-form-title">العلامات الحيوية</h2>
+            <span id="nv-spec"></span>
             <div class="t-actions">
               <button class="t-btn sm ghost no-print" type="button" id="demoFill" title="Prototype only" data-en="Demo: fill sample readings">تجربة: املا قراءات</button>
             </div>
           </div>
+          <p class="nv-sub" id="nv-form-sub"></p>
 
           <div class="t-alert mb-4"
                data-note="Every field starts blank and stays blank until measured. Here, a blank value means 'not measured', never 'normal'."
@@ -73,58 +103,18 @@
             <span data-en="Leave a box empty if you did not measure it. Empty means not measured, never normal.">سيب الخانة فاضية لو مقستهاش. الفاضي معناه متقاسش، مش طبيعي.</span>
           </div>
 
-          <div class="nv-grid"
-               data-note="Out-of-range values are flagged in words next to the number (High / Low + the normal range), not by colour alone. The flag travels to the doctor's next-patient card."
-               data-note-ar="القيمة اللي برا المعدل بتتعلّم بكلمة (عالي/واطي + المعدل الطبيعي) مش بلون بس، والتنبيه بيوصل لكارت الدكتور.">
-            <div class="nv-box" data-v="bp">
-              <label class="t-label" for="bpS"><span data-en="Blood pressure">ضغط الدم</span> <span class="opt">mmHg</span></label>
-              <div class="nv-pair">
-                <input id="bpS" class="t-input ltr" inputmode="numeric" placeholder="—" aria-label="الانقباضي" data-en-aria-label="Systolic">
-                <span class="t-faint">/</span>
-                <input id="bpD" class="t-input ltr" inputmode="numeric" placeholder="—" aria-label="الانبساطي" data-en-aria-label="Diastolic">
-              </div>
-              <span class="nv-flag wait" data-flag data-en="Last: 140/90 (12 Oct)">آخر قياس: ١٤٠/٩٠ (١٢ أكتوبر)</span>
-            </div>
-            <div class="nv-box" data-v="pulse">
-              <label class="t-label" for="pulse"><span data-en="Pulse">النبض</span> <span class="opt">/min</span></label>
-              <input id="pulse" class="t-input ltr" inputmode="numeric" placeholder="—">
-              <span class="nv-flag wait" data-flag data-en="Normal 60–100">الطبيعي ٦٠–١٠٠</span>
-            </div>
-            <div class="nv-box" data-v="temp">
-              <label class="t-label" for="temp"><span data-en="Temperature">الحرارة</span> <span class="opt">°C</span></label>
-              <input id="temp" class="t-input ltr" inputmode="decimal" placeholder="—">
-              <span class="nv-flag wait" data-flag data-en="Normal 36.1–37.5">الطبيعي ٣٦٫١–٣٧٫٥</span>
-            </div>
-            <div class="nv-box" data-v="spo2">
-              <label class="t-label" for="spo2">SpO₂ <span class="opt">%</span></label>
-              <input id="spo2" class="t-input ltr" inputmode="numeric" placeholder="—">
-              <span class="nv-flag wait" data-flag data-en="Normal 95–100">الطبيعي ٩٥–١٠٠</span>
-            </div>
-            <div class="nv-box" data-v="weight">
-              <label class="t-label" for="weight"><span data-en="Weight">الوزن</span> <span class="opt" data-en="kg">كجم</span></label>
-              <input id="weight" class="t-input ltr" inputmode="decimal" placeholder="—">
-              <span class="nv-flag wait" data-flag data-en="Last: 81 kg">آخر وزن: ٨١ كجم</span>
-            </div>
-            <div class="nv-box" data-v="height">
-              <label class="t-label" for="height"><span data-en="Height">الطول</span> <span class="opt" data-en="cm">سم</span></label>
-              <input id="height" class="t-input ltr" inputmode="numeric" placeholder="—" value="">
-              <span class="nv-flag wait" data-flag data-en="On file: 160 cm (adults: once a year)">في الملف: ١٦٠ سم (للكبار مرة في السنة)</span>
-            </div>
-            <div class="nv-box" data-v="bmi">
-              <span class="t-label" data-en="BMI (auto)">مؤشر كتلة الجسم (تلقائي)</span>
-              <output class="nv-bmi t-ltr" id="bmi">—</output>
-              <span class="nv-flag wait" data-flag data-en="Needs weight + height">محتاج وزن وطول</span>
-            </div>
-            <div class="nv-box" data-v="glucose">
-              <label class="t-label" for="glucose"><span data-en="Blood glucose">السكر</span> <span class="opt">mg/dL</span></label>
-              <input id="glucose" class="t-input ltr" inputmode="numeric" placeholder="—">
-              <div class="t-seg" role="group" aria-label="نوع قياس السكر" data-en-aria-label="Glucose type">
-                <button type="button" aria-pressed="true" data-gl="random" data-en="Random">عشوائي</button>
-                <button type="button" aria-pressed="false" data-gl="fasting" data-en="Fasting">صايم</button>
-              </div>
-              <span class="nv-flag wait" data-flag data-en="Random: under 200">العشوائي: أقل من ٢٠٠</span>
-            </div>
-          </div>
+          <div id="nv-alerts"></div>
+          <h3 class="nv-sec-h" data-en="Important for this doctor">مهم للدكتور ده</h3>
+          <div class="nv-grid" id="nv-emph"
+               data-note="The form follows the doctor's specialty: a paediatrician gets weight, length (lying or standing) and head circumference first; an obstetrician gets BP, fundal height and the baby's heart rate; an eye doctor gets visual acuity and eye pressure for each eye; a dentist gets BP and pulse before the anaesthetic. The measures that matter most to this doctor come first, highlighted."
+               data-note-ar="الفورم بيتغير حسب تخصص الدكتور: دكتور الأطفال ياخد الوزن والطول (نايم أو واقف) ومحيط الراس الأول، والنسا ياخد الضغط وارتفاع الرحم ونبض الجنين، والرمد ياخد حدة الإبصار وضغط كل عين، والأسنان ياخد الضغط والنبض قبل البنج. القياسات الأهم للدكتور ده بتيجي الأول ومعلّمة."></div>
+          <details class="nv-more" id="nv-more-wrap" open>
+            <summary><span id="nv-more-t">قياسات تانية</span></summary>
+            <div class="nv-grid" id="nv-other"
+                 data-note="Out-of-range values are flagged in words next to the number (High / Low + the normal range), not by colour alone. Children are judged against ranges for their age; the flag travels to the doctor's next-patient card."
+                 data-note-ar="القيمة اللي برا المعدل بتتعلّم بكلمة (عالي/واطي + المعدل الطبيعي) مش بلون بس، والأطفال بيتقاسوا على معدلات سنهم، والتنبيه بيوصل لكارت الدكتور."></div>
+          </details>
+          <p class="t-hint mt-2" id="nv-skipped" hidden></p>
 
           <hr>
           <div class="t-field">
@@ -141,8 +131,8 @@
           </div>
 
           <div class="t-card-foot" style="margin: var(--s-5) calc(var(--pad-card) * -1) calc(var(--pad-card) * -1); border-end-start-radius: var(--r-md); border-end-end-radius: var(--r-md)">
-            <div class="nv-summary t-grow" id="summary"><span class="t-faint t-small" data-en="Nothing measured yet">لسه مفيش قياسات</span></div>
-            <button class="t-btn" type="button" data-toast="اتحفظ — لسه عند التمريض" data-toast-en="Saved — still with nurse"><span data-en="Save">حفظ</span></button>
+            <div class="nv-summary t-grow" id="summary"></div>
+            <button class="t-btn" type="button" id="nvSave"><span data-en="Save">حفظ</span></button>
             <button class="t-btn primary" type="button" id="sendDoc"
                     data-note="Send to doctor saves the vitals and moves the patient to Ready in the doctor's queue (one step). If something is out of range, the doctor's card shows it in red with the word."
                     data-note-ar="«ابعت للدكتور» بيحفظ وبيخلي حالة المريض «جاهز» عند الدكتور في خطوة واحدة.">
@@ -151,14 +141,11 @@
           </div>
         </form>
 
-        <section class="t-card sunk">
-          <div class="t-card-head"><h3 data-en="Previous readings">القياسات السابقة</h3><a class="t-end t-small" href="patient-file.html" data-en="Open patient file (org-wide)">فتح ملف المريض (لكل الفروع)</a></div>
-          <div class="t-table-wrap">
-            <table class="t-table">
-              <thead><tr><th data-en="Date">التاريخ</th><th data-en="BP">الضغط</th><th class="num" data-en="Pulse">النبض</th><th class="num" data-en="Weight">الوزن</th><th class="num" data-en="Glucose">السكر</th><th data-en="By">بواسطة</th></tr></thead>
-              <tbody id="nv-hist"></tbody>
-            </table>
-          </div>
+        <section class="t-card sunk" aria-labelledby="nvHistT">
+          <div class="t-card-head"><h3 id="nvHistT" data-en="Previous readings">القياسات السابقة</h3><a class="t-end t-small" href="patient-file.html" id="nv-file-link" data-en="Open patient file (org-wide)">فتح ملف المريض (لكل الفروع)</a></div>
+          <div id="nv-hist"
+               data-note="Previous readings adapt to how many there are: nothing yet is one short line, one reading shows the number, two show before and after with the change, three or more draw a small trend you can expand, with the normal range shaded."
+               data-note-ar="القياسات السابقة بتتعرض حسب عددها: مفيش = سطر صغير، قراءة واحدة = الرقم، قراءتين = قبل وبعد والفرق، تلاتة أو أكتر = منحنى صغير تقدر تكبّره والمعدل الطبيعي متظلل."></div>
         </section>
       </section>
     </div>
@@ -168,7 +155,7 @@
       <section class="t-card">
         <div class="t-empty">
           <div class="t-empty-art"><svg class="t-icon"><use href="#i-heart"/></svg></div>
-          <h3 data-en="Everyone is measured">كل المرضى اتقاسوا</h3>
+          <h3 id="nv-empty-h">كل المرضى اتقاسوا</h3>
           <p id="nv-empty-text">المرضى الجداد هيظهروا هنا أول ما الاستقبال يضيفهم للدور.</p>
           <a class="t-btn primary" href="reception-queue.html"><span data-en="See the live queue">شوف الدور</span></a>
         </div>
@@ -178,30 +165,34 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/clinical/growth-lms.js"></script>
+<script src="../assets/calculators.js"></script>
+<script src="../assets/vitals-chart.js"></script>
+<script src="../assets/widgets.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
   "use strict";
-  /* All data from assets/demo-data.js; scope from Tamargi.ctx. */
-  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt;
+  /* All data from assets/demo-data.js; scope from Tamargi.ctx. The form is built from the doctor's
+     specialties (D.vitalsSetFor + D.specialties[sp].emphasis) and the vital catalogue (D.vitalDefs). */
+  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, V = window.TamargiVitalsChart, K = window.TamargiCalc || null;
   var $ = function (id) { return document.getElementById(id); };
   function L() { return C.lang === "en"; }
   function en() { return L(); }
   function tx(a, e) { return L() ? e : a; }
   function t(rec) { return F.t(rec, C.lang); }
-  function hr(h) { return F.hour(h, C.lang); }
   function n(x) { return F.num(x, C.lang); }
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
   function docShort(id) { var d = D.doctor(id); return tx(d.shortAr, d.shortEn); }
   function brShort(id) { var b = D.branch(id); return tx(b.shortAr, b.shortEn); }
   function dShort(s) { return F.dateLong(s, C.lang, { noDay: true }); }
+  function h(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+  function fmtV(v, def) { return V ? V.fmtNum(v, def, C.lang) : String(v); }
+  function unit(def) { if (!def.unit) return ""; return L() ? def.unit : ({ kg: "كجم", cm: "سم", bpm: "/د", "/min": "/د" }[def.unit] || def.unit); }
 
-  var glType = "random", docFilter = "all", sel = null, lastKey = "";
-  var R = {
-    pulse:  { lo: 60, hi: 100, min: 20, max: 250, nAr: "الطبيعي ٦٠–١٠٠", nEn: "normal 60–100" },
-    temp:   { lo: 36.1, hi: 37.5, min: 30, max: 45, nAr: "الطبيعي ٣٦٫١–٣٧٫٥", nEn: "normal 36.1–37.5" },
-    spo2:   { lo: 95, hi: 101, min: 50, max: 100, nAr: "الطبيعي ٩٥–١٠٠", nEn: "normal 95–100" }
-  };
+  var docFilter = "all", sel = null, lastKey = "", urlAppt = (location.search.match(/[?&]appt=([\w-]+)/) || [])[1] || null;
+  var saved = {};   /* appointment id -> vitals row saved (not yet sent) in this session */
 
   /* ---------- lists ---------- */
   function live() {
@@ -211,11 +202,14 @@
   function needs() { return live().filter(function (a) { return !D.vitalsFor(a.id) && (a.status === "arrived" || a.status === "waiting"); }); }
   function sent() { return live().filter(function (a) { return !!D.vitalsFor(a.id); }); }
   function waited(a) { var m = Math.round((D.now - a.from) * 60); return m > 0 ? m : 0; }
+  function ageLabel(p) { var a = D.ageOf(p); return a ? t(a.label) : tx(n(p.age) + " سنة", p.age + " yrs"); }
   function vflags(v) {
     var out = [];
     if (v.bp && (v.bp[0] >= 140 || v.bp[1] >= 90)) out.push(tx("ضغط " + F.num(v.bp.join("/"), "ar") + " متعلّم", "BP " + v.bp.join("/") + " flagged"));
     if (v.temp != null && v.temp > 37.5) out.push(tx("حرارة " + F.num(String(v.temp).replace(".", "٫"), "ar") + " متعلّمة", "Temp " + v.temp + " flagged"));
     if (v.glucose != null && v.glucose >= (v.glType === "fasting" ? 126 : 200)) out.push(tx("سكر " + F.num(v.glucose, "ar") + " متعلّم", "Glucose " + v.glucose + " flagged"));
+    if (v.iopR > 21 || v.iopL > 21) out.push(tx("ضغط العين عالي", "Eye pressure high"));
+    if (v.urineProt && v.urineProt !== "neg" && v.urineProt !== "trace") out.push(tx("زلال " + v.urineProt, "Protein " + v.urineProt));
     return out;
   }
 
@@ -230,148 +224,410 @@
         docs.map(function (id) { return '<option value="' + id + '"' + (id === docFilter ? " selected" : "") + ">" + esc(docShort(id)) + "</option>"; }).join("") + "</select>";
   }
 
+  /* one queue card, built with createElement / textContent (patient data never goes through innerHTML) */
+  function qcard(a, o) {
+    var p = D.patient(a.patient), sp = spOf(a), b = h("button", "t-qcard" + (a.id === sel ? " is-on" : ""));
+    b.type = "button"; b.setAttribute("data-pick", a.id); if (o.title) b.title = o.title;
+    var tk = h("span", "t-ticket" + (o.ticket ? " " + o.ticket : "")); tk.appendChild(h("b", null, D.ticket(a))); b.appendChild(tk);
+    var g = h("span", "t-grow"), nm = h("span", "t-qname", t(p)); nm.style.display = "block"; g.appendChild(nm);
+    g.appendChild(h("span", "t-qmeta", o.meta));
+    if (sp) g.appendChild(h("span", "t-spec-tag nv-qspec " + sp.cls, t(sp)));
+    b.appendChild(g); b.appendChild(h("span", "t-chip " + o.chipCls, o.chip));
+    return b;
+  }
+  function fillList(host, cards, emptyText) {
+    while (host.firstChild) host.removeChild(host.firstChild);
+    if (!cards.length) { host.appendChild(h("p", "t-small t-muted mb-0", emptyText)); return; }
+    cards.forEach(function (c) { host.appendChild(c); });
+  }
+  var missing = null;   /* ?appt= for a patient who has not checked in yet: never fall back to someone else */
   function renderLists() {
     var nd = needs(), sd = sent(), multi = C.branches.length > 1;
-    if (!sel || !nd.some(function (a) { return a.id === sel; })) sel = nd[0] ? nd[0].id : null;
+    var known = nd.concat(sd).some(function (a) { return a.id === sel; });
+    missing = null;
+    if (urlAppt) {
+      if (nd.concat(sd).some(function (a) { return a.id === urlAppt; })) { sel = urlAppt; urlAppt = null; known = true; }
+      else { var ua = D.by("appointments", urlAppt); if (ua && ua.org === C.org) { missing = ua; sel = null; } else urlAppt = null; }
+    }
+    if (!missing && (!sel || !known)) sel = nd[0] ? nd[0].id : null;
     $("nv-needs-n").textContent = n(nd.length); $("nv-sent-n").textContent = n(sd.length);
-    $("nv-needs").innerHTML = nd.map(function (a, i) {
-      var p = D.patient(a.patient), meta = docShort(a.doctor) + (multi ? " · " + brShort(a.branch) : "") + (p.child ? tx(" · " + n(p.age) + " سنين · محتاج وزن", " · " + p.age + " yrs · weight needed") : waited(a) ? tx(" · مستني " + n(waited(a)) + " د", " · waited " + waited(a) + " min") : "");
-      return '<button class="t-qcard' + (a.id === sel ? " is-on" : "") + '" type="button" data-pick="' + a.id + '"><span class="t-ticket waiting"><b>' + D.ticket(a) + '</b></span><span class="t-grow"><span class="t-qname" style="display:block">' + esc(t(p)) + '</span><span class="t-qmeta">' + esc(meta) + '</span></span><span class="t-chip waiting">' + (a.id === sel ? tx("دلوقتي", "Now") : tx("منتظر", "Waiting")) + "</span></button>";
-    }).join("") || '<p class="t-small t-muted mb-0">' + tx("مفيش حد مستني قياسات.", "Nobody is waiting for vitals.") + "</p>";
-    $("nv-sent").innerHTML = sd.map(function (a) {
-      var p = D.patient(a.patient), fl = vflags(D.vitalsFor(a.id));
-      return '<div class="t-qcard"><span class="t-ticket"><b>' + D.ticket(a) + '</b></span><span class="t-grow"><span class="t-qname" style="display:block">' + esc(t(p)) + '</span><span class="t-qmeta">' +
-        esc((fl.length ? fl.join(" · ") : tx("كله في المعدل", "All in range")) + " · " + docShort(a.doctor) + (multi ? " · " + brShort(a.branch) : "")) + '</span></span><span class="t-chip ' + (a.status === "inroom" ? "inroom" : "info") + '">' +
-        (a.status === "inroom" ? t(D.apptStatus.inroom) : tx("جاهز", "Ready")) + "</span></div>";
-    }).join("") || '<p class="t-small t-muted mb-0">' + tx("لسه محدش اتبعت.", "Nobody sent yet.") + "</p>";
+    fillList($("nv-needs"), nd.map(function (a) {
+      var p = D.patient(a.patient), meta = docShort(a.doctor) + (multi ? " · " + brShort(a.branch) : "") + (p.child ? " · " + ageLabel(p) + tx(" · محتاج وزن", " · weight needed") : waited(a) ? tx(" · مستني " + n(waited(a)) + " د", " · waited " + waited(a) + " min") : "");
+      return qcard(a, { ticket: "waiting", meta: meta, chipCls: "waiting", chip: a.id === sel ? tx("دلوقتي", "Now") : tx("منتظر", "Waiting") });
+    }), tx("مفيش حد مستني قياسات.", "Nobody is waiting for vitals."));
+    fillList($("nv-sent"), sd.map(function (a) {
+      var fl = vflags(D.vitalsFor(a.id));
+      return qcard(a, { title: tx("افتح القياسات للتعديل", "Open the readings to edit"), meta: (fl.length ? fl.join(" · ") : tx("كله في المعدل", "All in range")) + " · " + docShort(a.doctor) + (multi ? " · " + brShort(a.branch) : ""),
+        chipCls: a.status === "inroom" ? "inroom" : "info", chip: a.status === "inroom" ? t(D.apptStatus.inroom) : tx("جاهز", "Ready") });
+    }), tx("لسه محدش اتبعت.", "Nobody sent yet."));
     return nd;
   }
 
-  /* ---------- selected patient ---------- */
-  var DEF = {};
-  function history(p) { return D.vitalsOf(p.id).filter(function (v) { return v.date < D.today; }); }
-  function lastOf(p, k) { var v = history(p).filter(function (x) { return x[k] != null; })[0]; return v || null; }
-  function computeDefaults(p) {
-    var bp = lastOf(p, "bp"), w = lastOf(p, "weight"), h = lastOf(p, "height");
-    DEF = {
-      bp: bp ? ["آخر قياس: " + F.num(bp.bp.join("/"), "ar") + " (" + F.dateLong(bp.date, "ar", { noDay: true }) + ")", "Last: " + bp.bp.join("/") + " (" + F.dateLong(bp.date, "en", { noDay: true }) + ")"] : ["الطبيعي أقل من ١٤٠/٩٠", "Normal under 140/90"],
-      pulse: ["الطبيعي ٦٠–١٠٠", "Normal 60–100"], temp: ["الطبيعي ٣٦٫١–٣٧٫٥", "Normal 36.1–37.5"], spo2: ["الطبيعي ٩٥–١٠٠", "Normal 95–100"],
-      weight: w ? ["آخر وزن: " + F.num(w.weight, "ar") + " كجم", "Last: " + w.weight + " kg"] : p.child ? ["مطلوب للأطفال (الجرعة بالوزن)", "Needed for children (weight-based doses)"] : ["أول قياس", "First reading"],
-      height: h ? ["في الملف: " + F.num(h.height, "ar") + " سم" + (p.child ? "" : " (للكبار مرة في السنة)"), "On file: " + h.height + " cm" + (p.child ? "" : " (adults: once a year)")] : ["مش في الملف", "Not on file"],
-      bmi: ["محتاج وزن وطول", "Needs weight + height"], glucose: ["العشوائي: أقل من ٢٠٠", "Random: under 200"]
-    };
+  /* ---------- the selected appointment ---------- */
+  function spOf(a) {
+    var sv = D.service(a.service), id = (sv && sv.sp) || D.doctor(a.doctor).sp[0], s = D.specialties[id];
+    return s ? { id: id, ar: s.ar, en: s.en, cls: s.cls } : null;
   }
-  function renderPatient(nd) {
-    var a = sel ? D.by("appointments", sel) : null;
+  function appt() { return sel ? D.by("appointments", sel) : null; }
+  function gaOf(p) {
+    if (!p.pregnancy || !p.pregnancy.lmp) return null;
+    if (K && K.preg && K.preg.fromLmp) return K.preg.fromLmp(p.pregnancy.lmp, D.today, p.pregnancy.cycle);
+    var d = Math.round((Date.parse(D.today) - Date.parse(p.pregnancy.lmp)) / 864e5); return { gaWeeks: Math.floor(d / 7), gaDays: d % 7, edd: null };
+  }
+  function renderPatient() {
+    var a = appt();
     if (!a) { $("nv-banner").hidden = true; return; }
     $("nv-banner").hidden = false;
-    var p = D.patient(a.patient), last = history(p)[0];
+    var p = D.patient(a.patient), last = D.vitalsOf(p.id).filter(function (v) { return v.date < D.today; })[0];
     $("nv-banner").innerHTML = '<div class="t-banner-id"><span class="t-avatar">' + esc(D.initials(p, C.lang)) + '</span><div><div class="t-banner-name">' + esc(t(p)) + '</div><div class="t-banner-facts">' +
-      "<span>" + esc(tx(n(p.age) + (p.age < 11 ? " سنين" : " سنة") + " · " + (p.sex === "F" ? "أنثى" : "ذكر"), p.age + " yrs · " + p.sex)) + "</span><span>" + tx("ملف", "File") + ' <b class="t-ltr">' + p.fileNo + '</b></span><span class="t-ltr">' + p.phone + "</span>" +
+      "<span>" + esc(ageLabel(p) + " · " + tx(p.sex === "F" ? "أنثى" : "ذكر", p.sex === "F" ? "F" : "M")) + "</span><span>" + tx("ملف", "File") + ' <b class="t-ltr">' + p.fileNo + '</b></span><span class="t-ltr">' + p.phone + "</span>" +
       "<span>" + esc(tx("تذكرة ", "Ticket ") + D.ticket(a) + " · " + docShort(a.doctor) + " · " + t(D.room(a.room)) + (C.branches.length > 1 ? " · " + brShort(a.branch) : "")) + "</span></div></div></div>" +
       '<div class="t-banner-alerts">' + (p.allergies.length ? '<span class="t-allergy"><svg class="t-icon sm"><use href="#i-alert"/></svg>' + esc(tx("حساسية: ", "Allergy: ") + p.allergies.map(t).join("، ")) + "</span>" : '<span class="t-allergy none">' + tx("لا توجد حساسية معروفة", "No known allergies") + "</span>") +
       (p.chronic.length ? '<span class="t-flag">' + esc(p.chronic.map(t).join(" · ")) + "</span>" : "") +
       '<span class="t-balance">' + esc(last ? tx("آخر قياس ", "Last vitals ") + dShort(last.date) : tx("أول قياس في الملف", "First vitals on file")) + "</span></div>";
-    $("nv-form-title").textContent = tx("العلامات الحيوية — زيارة ", "Vitals — visit of ") + dShort(D.today) + (C.orgRec.kind !== "solo" ? " · " + brShort(a.branch) : "");
-    var hist = history(p);
-    $("nv-hist").innerHTML = hist.map(function (v) {
-      var hi = function (c) { return c ? ' <span class="t-chip danger plain">' + tx("عالي", "High") + "</span>" : ""; };
-      return '<tr><td class="t-ltr">' + F.date(v.date) + "</td><td>" + (v.bp ? '<span class="t-ltr">' + v.bp.join("/") + "</span>" + hi(v.bp[0] >= 140 || v.bp[1] >= 90) : "—") + '</td><td class="num">' + (v.pulse != null ? v.pulse : "—") + '</td><td class="num">' + (v.weight != null ? v.weight : "—") +
-        '</td><td class="num">' + (v.glucose != null ? v.glucose + hi(v.glucose >= 200) : "—") + "</td><td>" + esc(D.byName(v.by, C.lang)) + "</td></tr>";
-    }).join("") || '<tr><td colspan="6" class="t-faint">' + tx("مفيش قياسات سابقة في ملف المنشأة.", "No earlier readings in the organization file.") + "</td></tr>";
   }
 
-  /* ---------- flags (unchanged rules) ---------- */
+  /* ---------- form model ---------- */
+  var SNELLEN = [["6/6", 0], ["6/9", 0.2], ["6/12", 0.3], ["6/18", 0.5], ["6/24", 0.6], ["6/36", 0.8], ["6/60", 1.0], ["CF", 1.9], ["HM", 2.3]];
+  var SNELLEN_AR = { CF: "عدّ صوابع (CF)", HM: "حركة إيد (HM)" };
+  var FIELDS = [], PAT = null, SP = null, AGE = null, GA = null, DOC = null;
+  function emphasisOf(doctorId) {
+    var out = []; (D.doctor(doctorId).sp || []).forEach(function (s) { ((D.specialties[s] || {}).emphasis || []).forEach(function (k) { if (out.indexOf(k) === -1) out.push(k); }); });
+    return out;
+  }
+  function buildModel(a) {
+    var p = D.patient(a.patient), keys = D.vitalsSetFor(a.doctor), emph = emphasisOf(a.doctor), out = [], skipped = [], done = {};
+    var months = AGE ? AGE.totalMonths : p.age * 12, ga = GA ? GA.gaWeeks : null;
+    keys.forEach(function (k) {
+      var def = D.vitalDefs[k]; if (!def || def.modifierOf || done[k]) return;
+      done[k] = true;
+      var f = { key: k, def: def, emph: emph.indexOf(k) > -1, kind: def.derived ? "bmi" : def.pair === "sys/dia" ? "bp" : def.input === "select" ? "select" : "num" };
+      if (def.pair === "R/L") {
+        done[def.other] = true; f.emph = f.emph || emph.indexOf(def.other) > -1;
+        f.r = /R$/.test(k) ? k : def.other; f.l = f.r === k ? def.other : k; f.kind = /^va/.test(k) ? "va" : "rl";
+      }
+      var why = null;
+      if (k === "bp" && months < 36) why = tx("الضغط بيتقاس من ٣ سنين", "BP is measured from 3 years");
+      if (k === "hc" && months > 60) why = tx("محيط الراس لحد ٥ سنين", "Head circumference up to 5 years");
+      if (k === "muac" && (months < 6 || months > 59)) why = tx("محيط الدراع من ٦ شهور لـ٥ سنين", "MUAC from 6 to 59 months");
+      if (k === "sfh" && (ga == null || ga < 24)) why = ga == null ? tx("ارتفاع الرحم للحوامل بس", "Fundal height: pregnancy only") : tx("ارتفاع الرحم من أسبوع ٢٤", "Fundal height from week 24");
+      if (k === "fhr" && (ga == null || ga < 12)) why = ga == null ? tx("نبض الجنين للحوامل بس", "Fetal heart: pregnancy only") : tx("نبض الجنين بالدوبلر من أسبوع ١٢", "Fetal heart by Doppler from week 12");
+      if ((k === "urineProt" || k === "urineGlu") && ga == null && p.sex !== "F") why = "";
+      if (why != null) { if (why) skipped.push(why); return; }
+      out.push(f);
+    });
+    out.sort(function (x, y) { return (y.emph ? 1 : 0) - (x.emph ? 1 : 0); });
+    return { fields: out, skipped: skipped, emph: emph };
+  }
+  function lastOf(key) {
+    var s = D.vitalSeries(PAT, key).filter(function (x) { return x.date < D.today; });
+    return s.length ? s[s.length - 1] : null;
+  }
+  function rangeFor(key) { return V ? V.rangeFor(PAT, key, D.today) : null; }
+  function rangeTxt(r, def) {
+    if (!r) return "";
+    if (def.lowerBetter && r.lo <= 0) return tx("الطبيعي لحد ", "normal up to ") + fmtV(r.hi, def);
+    return tx("الطبيعي ", "normal ") + fmtV(r.lo, def) + "–" + fmtV(r.hi, def) + (r.diaLo != null ? " / " + fmtV(r.diaLo, def) + "–" + fmtV(r.diaHi, def) : "");
+  }
+  function inputFor(id, def, aria) {
+    var i = h("input", "t-input ltr"); i.id = id; i.setAttribute("inputmode", def.digits ? "decimal" : "numeric"); i.placeholder = "—";
+    if (aria) i.setAttribute("aria-label", aria);
+    return i;
+  }
+  function seg(name, options, val, label) {
+    var g = h("div", "t-seg"); g.setAttribute("role", "group"); g.setAttribute("aria-label", label); g.setAttribute("data-seg", name);
+    options.forEach(function (o) {
+      var b = h("button", null, L() ? o.en : o.ar); b.type = "button"; b.setAttribute("data-v", String(o.v)); b.setAttribute("aria-pressed", String(String(o.v) === String(val)));
+      g.appendChild(b);
+    });
+    return g;
+  }
+  function segVal(box, name) {
+    var b = box.querySelector('[data-seg="' + name + '"] [aria-pressed="true"]'); if (!b) return null;
+    var v = b.getAttribute("data-v"); return /^-?\d+(\.\d+)?$/.test(v) ? +v : v;
+  }
+  function boxOf(f) {
+    var def = f.def, box = h("div", "nv-box" + (f.emph ? " is-emph" : "")); box.setAttribute("data-v", f.key);
+    var lab = h("label", "t-label"), nm = f.r ? (L() ? def.en.replace(/\s+R$/, "") : def.ar.replace(/\s*-\s*(اليمين|الودن اليمين)$/, "")) : t(def);
+    if (f.kind === "num" || f.kind === "bp") lab.htmlFor = f.kind === "bp" ? "f-bpS" : "f-" + f.key;
+    lab.appendChild(h("span", null, nm + " "));
+    if (unit(def) && f.kind !== "va") lab.appendChild(h("span", "opt", unit(def)));
+    box.appendChild(lab);
+    if (f.kind === "num") {
+      var inp = inputFor("f-" + f.key, def);
+      if (f.key === "weight" && AGE && AGE.totalMonths < 24) inp.setAttribute("step", "0.01");
+      box.appendChild(inp);
+      if (f.key === "height") {
+        var lying = AGE && AGE.totalMonths < 24;
+        if (AGE && AGE.years < 6) box.appendChild(seg("lenMethod", D.vitalDefs.lenMethod.options, lying ? "length" : "height", t(D.vitalDefs.lenMethod)));
+      }
+      if (f.key === "temp" && SP && SP.id === "peds") box.appendChild(seg("tempSite", D.vitalDefs.tempSite.options, AGE && AGE.totalMonths < 60 ? "axillary" : "oral", t(D.vitalDefs.tempSite)));
+      if (f.key === "glucose") box.appendChild(seg("glType", D.vitalDefs.glType.options, "random", t(D.vitalDefs.glType)));
+    } else if (f.kind === "bp") {
+      var pr = h("div", "nv-pair");
+      pr.appendChild(inputFor("f-bpS", def, tx("الانقباضي", "Systolic"))); pr.appendChild(h("span", "t-faint", "/")); pr.appendChild(inputFor("f-bpD", def, tx("الانبساطي", "Diastolic")));
+      box.appendChild(pr);
+    } else if (f.kind === "rl" || f.kind === "va") {
+      var rl = h("div", "nv-rl");
+      [[f.r, tx("يمين", "Right")], [f.l, tx("شمال", "Left")]].forEach(function (x) {
+        var wrap = h("label"); wrap.appendChild(h("span", null, x[1]));
+        var ctl;
+        if (f.kind === "va") {
+          ctl = h("select", "t-select ltr"); ctl.id = "f-" + x[0];
+          var o0 = h("option", null, "—"); o0.value = ""; ctl.appendChild(o0);
+          SNELLEN.forEach(function (sn) { var o = h("option", null, L() ? sn[0] : (SNELLEN_AR[sn[0]] || sn[0])); o.value = String(sn[1]); ctl.appendChild(o); });
+        } else ctl = inputFor("f-" + x[0], D.vitalDefs[x[0]]);
+        wrap.appendChild(ctl); rl.appendChild(wrap);
+      });
+      box.appendChild(rl);
+    } else if (f.kind === "select") {
+      box.appendChild(seg(f.key, def.options, null, t(def)));
+    } else if (f.kind === "bmi") {
+      var out = h("output", "nv-bmi t-ltr", "—"); out.id = "f-bmi"; box.appendChild(out);
+    }
+    var fl = h("span", "nv-flag wait"); fl.setAttribute("data-flag", ""); fl.setAttribute("aria-live", "polite"); box.appendChild(fl);
+    var lst = lastOf(f.r || f.key), lst2 = f.l ? lastOf(f.l) : null;
+    if (lst || lst2) {
+      var lt = tx("آخر مرة: ", "Last: ") + (lst ? fmtV(lst.value, def) : "—") + (f.l ? " / " + (lst2 ? fmtV(lst2.value, def) : "—") : "") + " (" + dShort((lst || lst2).date) + ")";
+      if (f.kind === "va") lt = tx("آخر مرة (logMAR): ", "Last (logMAR): ") + lt.replace(/^[^:]+: /, "");
+      box.appendChild(h("span", "nv-last", lt));
+    }
+    f.box = box;
+    return box;
+  }
+  function defaultHint(f) {
+    var def = f.def;
+    if (f.kind === "bmi") return AGE && AGE.years < 18 ? tx("للأطفال بيتقيّم على منحنى السن", "Children: judged on the age chart") : tx("محتاج وزن وطول", "Needs weight + height");
+    if (f.key === "weight") return AGE && AGE.totalMonths < 24 ? tx("لأقرب ١٠ جرام (ميزان أطفال)", "To the nearest 10 g (baby scale)") : PAT.child ? tx("مطلوب للأطفال (الجرعة بالوزن)", "Needed for children (weight-based doses)") : tx("بالكيلو", "In kg");
+    if (f.key === "height") return AGE && AGE.totalMonths < 24 ? tx("تحت سنتين: نايم على لوح القياس", "Under 2 years: lying on the length board") : tx("بالسنتي", "In cm");
+    if (f.key === "sfh" && GA) return tx("المتوقع ", "Expected ") + fmtV(GA.gaWeeks - 2, def) + "–" + fmtV(GA.gaWeeks + 2, def) + tx(" سم لأسبوع ", " cm at week ") + n(GA.gaWeeks);
+    if (f.kind === "va") return tx("الطبيعي ٦/٩ أو أحسن", "Normal 6/9 or better");
+    if (f.kind === "select") return def.normal != null && typeof def.normal === "string" ? tx("اختار القراءة", "Pick the reading") : tx("اختار الدرجة", "Pick the grade");
+    var r = rangeFor(f.r || f.key);
+    if (f.key === "bp" && SP && SP.id === "dent") return tx("قبل البنج: لو ١٤٠/٩٠ أو أكتر بلّغ الدكتور", "Before the anaesthetic: tell the doctor at 140/90 or more");
+    if (f.key === "bp" && !(AGE && AGE.years < 18)) return tx("الطبيعي أقل من ١٢٠/٨٠", "Normal under 120/80");
+    return rangeTxt(r, def) || tx("اكتب القراءة", "Type the reading");
+  }
+
+  function renderForm() {
+    var a = appt(), emphBox = $("nv-emph"), other = $("nv-other");
+    clear(emphBox); clear(other); clear($("nv-spec")); clear($("nv-alerts"));
+    FIELDS = [];
+    if (!a) return;
+    PAT = D.patient(a.patient); AGE = D.ageOf(PAT); GA = gaOf(PAT); SP = spOf(a); DOC = D.doctor(a.doctor);
+    var m = buildModel(a);
+    FIELDS = m.fields;
+    $("nv-form-title").textContent = tx("قياسات ", "") + (SP ? t(SP) : "") + tx("", " vitals") + " — " + docShort(a.doctor);
+    if (SP) { var tag = h("span", "t-spec-tag " + SP.cls, t(SP)); $("nv-spec").appendChild(tag); }
+    var sub = [tx("زيارة ", "Visit of ") + dShort(D.today) + (C.orgRec.kind !== "solo" ? " · " + brShort(a.branch) : "")];
+    if (AGE && AGE.years < 18) sub.push(tx("السن: ", "Age: ") + t(AGE.label));
+    if (GA) sub.push(tx("حامل في الأسبوع ", "Pregnant, week ") + n(GA.gaWeeks) + (GA.gaDays ? tx(" و" + n(GA.gaDays) + " أيام", " + " + GA.gaDays + " d") : "") + (GA.edd ? tx(" · الولادة المتوقعة ", " · due ") + dShort(GA.edd) : ""));
+    if (PAT.birth && PAT.birth.gaWeeks && PAT.birth.gaWeeks < 37) sub.push(tx("مولود بدري (", "Born preterm (") + n(PAT.birth.gaWeeks) + "+" + n(PAT.birth.gaDays || 0) + tx(" أسبوع)", " weeks)"));
+    $("nv-form-sub").textContent = sub.join(" · ");
+    var nOther = 0;
+    FIELDS.forEach(function (f) { var b = boxOf(f); if (f.emph) emphBox.appendChild(b); else { other.appendChild(b); nOther++; } });
+    $("nv-more-wrap").hidden = !nOther;
+    $("nv-more-t").textContent = tx("قياسات تانية", "Other measures") + " (" + n(nOther) + ")";
+    var sk = $("nv-skipped"); sk.hidden = !m.skipped.length; sk.textContent = m.skipped.length ? tx("مش مطلوب دلوقتي: ", "Not needed now: ") + m.skipped.join(tx("، ", "; ")) : "";
+    /* prefill from a reading already taken today (sent or saved) */
+    var row = D.vitalsFor(a.id) || saved[a.id] || null;
+    $("nnote").value = row && row.note ? t(row.note) : "";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-phrase]"), function (b) { b.classList.remove("is-on"); });
+    if (row) fillFrom(row);
+    else {
+      var hl = lastOf("height");
+      if (hl && AGE && AGE.years >= 18 && $("f-height")) $("f-height").value = hl.value;
+    }
+    check();
+  }
+  function setInput(id, v) { var e = $(id); if (e && v != null) e.value = String(v); }
+  function setSeg(name, v) {
+    var g = document.querySelector('[data-seg="' + name + '"]'); if (!g || v == null) return;
+    Array.prototype.forEach.call(g.querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === String(v))); });
+  }
+  function fillFrom(row) {
+    FIELDS.forEach(function (f) {
+      if (f.kind === "num") setInput("f-" + f.key, row[f.key]);
+      else if (f.kind === "bp" && row.bp) { setInput("f-bpS", row.bp[0]); setInput("f-bpD", row.bp[1]); }
+      else if (f.kind === "rl") { setInput("f-" + f.r, row[f.r]); setInput("f-" + f.l, row[f.l]); }
+      else if (f.kind === "va") { [f.r, f.l].forEach(function (k) { if (row[k] == null) return; var best = SNELLEN.reduce(function (m, s) { return Math.abs(s[1] - row[k]) < Math.abs(m[1] - row[k]) ? s : m; }); setInput("f-" + k, best[1]); }); }
+      else if (f.kind === "select") setSeg(f.key, row[f.key]);
+    });
+    setSeg("lenMethod", row.lenMethod); setSeg("tempSite", row.tempSite); setSeg("glType", row.glType);
+  }
+
+  /* ---------- flags ---------- */
   function num(id) {
-    var raw = ($(id).value || "").replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
+    var e = $(id); if (!e) return null;
+    var raw = (e.value || "").replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
       .replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); }).replace(/[٫,]/g, ".");
     var v = parseFloat(raw); return isNaN(v) ? null : v;
   }
-  function resetFlag(key) { setFlag(key, null, DEF[key][0], DEF[key][1]); }
-  function chip(cls, ar, enTxt) { return '<span class="t-chip ' + cls + '">' + (en() ? enTxt : ar) + "</span>"; }
-  function setFlag(key, state, ar, enTxt) {
-    var box = document.querySelector('[data-v="' + key + '"]'), f = box.querySelector("[data-flag]");
-    box.classList.remove("is-high", "is-low", "is-ok");
+  function setFlag(f, state, text) {
+    var box = f.box, fl = box.querySelector("[data-flag]");
+    box.classList.remove("is-high", "is-low", "is-ok", "is-watch");
     if (state) box.classList.add("is-" + state);
-    f.className = "nv-flag " + (state === "high" || state === "low" ? "bad" : state === "ok" ? "ok" : "wait");
-    f.setAttribute("data-ar", ar); f.setAttribute("data-en", enTxt);
-    f.textContent = en() ? enTxt : ar;
+    fl.className = "nv-flag " + (state === "high" || state === "low" ? "bad" : state === "ok" ? "ok" : state === "watch" ? "watch" : "wait");
+    fl.textContent = text;
   }
-  var flags = [];
+  function word(level) { return level === "high" ? tx("عالي", "High") : level === "low" ? tx("واطي", "Low") : tx("طبيعي", "Normal"); }
+  function implausible(v, def) { return def.min != null && (v < def.min || v > def.max); }
+  var flags = [], values = {};
   function check() {
-    flags = [];
+    flags = []; values = {};
     var measured = 0;
-    Object.keys(R).forEach(function (k) {
-      var v = num(k), r = R[k];
-      if (v === null) { resetFlag(k); return; }
-      measured++;
-      if (v < r.min || v > r.max) { setFlag(k, "high", "راجع الرقم — مش منطقي", "Check the number — not plausible"); flags.push(k); }
-      else if (v < r.lo) { setFlag(k, "low", "واطي — " + r.nAr, "Low — " + r.nEn); flags.push(k); }
-      else if (v > r.hi) { setFlag(k, "high", "عالي — " + r.nAr, "High — " + r.nEn); flags.push(k); }
-      else setFlag(k, "ok", "طبيعي", "Normal");
+    FIELDS.forEach(function (f) {
+      var def = f.def, v, r;
+      if (f.kind === "num") {
+        v = num("f-" + f.key);
+        if (v === null) { setFlag(f, null, defaultHint(f)); return; }
+        measured++; values[f.key] = v;
+        if (implausible(v, def)) { setFlag(f, "high", tx("راجع الرقم — مش منطقي", "Check the number — not plausible")); flags.push(f.key); return; }
+        if (f.key === "weight" || f.key === "height" || f.key === "hc" || f.key === "rom" || f.key === "dryWeight") {
+          var lw = lastOf(f.key), txt = tx("اتسجل", "Recorded");
+          if (lw && typeof lw.value === "number") { var d = Math.round((v - lw.value) * 100) / 100; txt += " · " + (d > 0 ? "+" : d < 0 ? "−" : "") + fmtV(Math.abs(d), def) + " " + unit(def) + tx(" من آخر مرة", " since last time"); }
+          if (f.key === "weight" && PAT.child && lw && v < lw.value) { setFlag(f, "watch", txt + tx(" — الوزن نازل", " — weight went down")); flags.push(f.key); return; }
+          setFlag(f, "ok", txt); return;
+        }
+        if (f.key === "sfh" && GA) {
+          var off = v - GA.gaWeeks;
+          if (Math.abs(off) > 2) { setFlag(f, off > 0 ? "high" : "low", (off > 0 ? tx("أكبر من المتوقع", "Larger than expected") : tx("أصغر من المتوقع", "Smaller than expected")) + " · " + defaultHint(f)); flags.push(f.key); }
+          else setFlag(f, "ok", tx("مناسب لأسابيع الحمل", "Fits the weeks of pregnancy"));
+          return;
+        }
+        if (f.key === "glucose") {
+          var gt = segVal(f.box, "glType") || "random", hi = gt === "fasting" ? 126 : 200; values.glType = gt;
+          if (v < 70) { setFlag(f, "low", tx("واطي — أقل من ٧٠", "Low — under 70")); flags.push(f.key); }
+          else if (v >= hi) { setFlag(f, "high", tx("عالي — الطبيعي أقل من " + F.num(hi, "ar"), "High — normal under " + hi)); flags.push(f.key); }
+          else setFlag(f, "ok", tx("طبيعي", "Normal"));
+          return;
+        }
+        r = rangeFor(f.key);
+        var lv = V && r ? V.bandLevel(v, def, r) : null;
+        if (!lv) { setFlag(f, "ok", tx("اتسجل", "Recorded")); return; }
+        if (lv !== "ok") flags.push(f.key);
+        setFlag(f, lv, word(lv) + (lv !== "ok" ? " — " + rangeTxt(r, def) : "") + (AGE && AGE.years < 18 && def.byAge ? tx(" (لسنه)", " (for age)") : ""));
+      } else if (f.kind === "bp") {
+        var s = num("f-bpS"), d2 = num("f-bpD");
+        if (s === null || d2 === null) { setFlag(f, null, defaultHint(f)); return; }
+        measured++; values.bp = [s, d2];
+        if (implausible(s, def) || d2 >= s) { setFlag(f, "high", tx("راجع الرقم — مش منطقي", "Check the number — not plausible")); flags.push("bp"); return; }
+        var child = AGE && AGE.years < 18;
+        if (child) {
+          r = rangeFor("bp"); var cl = V && r ? V.bandLevel([s, d2], def, r) : null;
+          if (!cl) { setFlag(f, "ok", tx("اتسجل — الدكتور يقيّمه على جدول السن", "Recorded — the doctor checks it against the age table")); return; }
+          if (cl !== "ok") flags.push("bp");
+          setFlag(f, cl, word(cl) + (cl !== "ok" ? " — " + rangeTxt(r, def) : "") + tx(" (لسنه)", " (for age)"));
+        } else if (s >= 140 || d2 >= 90) {
+          flags.push("bp");
+          setFlag(f, "high", SP && SP.id === "dent" ? tx("عالي — بلّغ الدكتور قبل البنج", "High — tell the doctor before the anaesthetic") : GA ? tx("عالي في الحمل — بلّغي الدكتورة دلوقتي", "High in pregnancy — tell the doctor now") : tx("عالي — ١٤٠/٩٠ أو أكتر", "High — 140/90 or more"));
+        } else if (s >= 120 || d2 >= 80) setFlag(f, "watch", tx("أعلى من الطبيعي شوية (١٢٠–١٣٩ / ٨٠–٨٩)", "Above normal (120–139 / 80–89)"));
+        else if (s < 90 || d2 < 60) { flags.push("bp"); setFlag(f, "low", tx("واطي — أقل من ٩٠/٦٠", "Low — under 90/60")); }
+        else setFlag(f, "ok", tx("طبيعي", "Normal"));
+      } else if (f.kind === "rl" || f.kind === "va") {
+        var out = [], any = false, bad = false;
+        [[f.r, tx("اليمين", "Right")], [f.l, tx("الشمال", "Left")]].forEach(function (x) {
+          var vv = num("f-" + x[0]); if (vv === null) return;
+          any = true; values[x[0]] = vv;
+          var lv2 = V ? V.bandLevel(vv, D.vitalDefs[x[0]], rangeFor(x[0])) : "ok";
+          if (lv2 && lv2 !== "ok") { bad = true; out.push(x[1] + " " + (f.kind === "va" ? tx("ضعيف", "reduced") : word(lv2))); }
+        });
+        if (!any) { setFlag(f, null, defaultHint(f)); return; }
+        measured++;
+        if (bad) { flags.push(f.key); setFlag(f, "high", out.join(" · ") + " — " + (f.kind === "va" ? tx("الطبيعي ٦/٩ أو أحسن", "normal 6/9 or better") : rangeTxt(rangeFor(f.r), def))); }
+        else setFlag(f, "ok", tx("طبيعي", "Normal"));
+      } else if (f.kind === "select") {
+        v = segVal(f.box, f.key);
+        if (v === null) { setFlag(f, null, defaultHint(f)); return; }
+        measured++; values[f.key] = v;
+        var lv3 = V ? V.bandLevel(v, def, V.rangeOf(def)) : null;
+        if (f.key === "urineProt" && v === "trace") lv3 = "watch";
+        if (lv3 && lv3 !== "ok" && lv3 !== "watch") { flags.push(f.key); setFlag(f, "high", tx("مش طبيعي — بلّغ الدكتور", "Not normal — tell the doctor")); }
+        else if (lv3 === "watch") setFlag(f, "watch", tx("أثر بسيط — الدكتور يشوفه", "Trace — doctor to review"));
+        else setFlag(f, "ok", lv3 ? tx("طبيعي", "Normal") : tx("اتسجل", "Recorded"));
+      }
     });
-    var s = num("bpS"), d = num("bpD");
-    if (s !== null && d !== null) {
-      measured++;
-      if (s >= 140 || d >= 90) { setFlag("bp", "high", "عالي — الطبيعي أقل من ١٤٠/٩٠", "High — normal under 140/90"); flags.push("bp"); }
-      else if (s < 90 || d < 60) { setFlag("bp", "low", "واطي — أقل من ٩٠/٦٠", "Low — under 90/60"); flags.push("bp"); }
-      else setFlag("bp", "ok", "طبيعي", "Normal");
-    } else resetFlag("bp");
-    var g = num("glucose");
-    if (g !== null) {
-      measured++;
-      var hi = glType === "fasting" ? 126 : 200;
-      if (g < 70) { setFlag("glucose", "low", "واطي — أقل من ٧٠", "Low — under 70"); flags.push("glucose"); }
-      else if (g >= hi) { setFlag("glucose", "high", "عالي — الطبيعي أقل من " + F.num(hi, "ar"), "High — normal under " + hi); flags.push("glucose"); }
-      else setFlag("glucose", "ok", "طبيعي", "Normal");
-    } else resetFlag("glucose");
-    var w = num("weight"), h = num("height");
-    if (w !== null) { measured++; setFlag("weight", "ok", "اتسجل", "Recorded"); } else resetFlag("weight");
-    if (h !== null) setFlag("height", "ok", "اتسجل", "Recorded"); else resetFlag("height");
-    if (w !== null && h !== null && h > 50) {
-      var bmi = w / Math.pow(h / 100, 2);
-      $("bmi").textContent = bmi.toFixed(1);
-      if (bmi >= 30) setFlag("bmi", "high", "سمنة (٣٠ أو أكتر)", "Obese (30 or more)");
-      else if (bmi >= 25) setFlag("bmi", "high", "وزن زايد (٢٥–٢٩٫٩)", "Overweight (25–29.9)");
-      else if (bmi < 18.5) setFlag("bmi", "low", "وزن ناقص (أقل من ١٨٫٥)", "Underweight (under 18.5)");
-      else setFlag("bmi", "ok", "طبيعي", "Normal");
-    } else { $("bmi").textContent = "—"; resetFlag("bmi"); }
-    var sum = $("summary");
-    if (!measured) { sum.innerHTML = chip("plain t-faint", "لسه مفيش قياسات", "Nothing measured yet"); return measured; }
-    sum.innerHTML = chip("plain", "اتقاس " + F.num(measured, "ar"), measured + " measured") +
-      (flags.length ? chip("danger", F.num(flags.length, "ar") + " برا المعدل", flags.length + " out of range") : chip("paid", "كله في المعدل", "All in range"));
+    /* modifiers */
+    var bx;
+    if ((bx = document.querySelector('[data-v="height"]')) && values.height != null) { var lm = segVal(bx, "lenMethod"); if (lm) values.lenMethod = lm; }
+    if ((bx = document.querySelector('[data-v="temp"]')) && values.temp != null) { var ts = segVal(bx, "tempSite"); if (ts) values.tempSite = ts; }
+    /* BMI (auto) */
+    var fb = FIELDS.filter(function (f) { return f.kind === "bmi"; })[0];
+    var wv = values.weight != null ? values.weight : null, hv = values.height != null ? values.height : (lastOf("height") || {}).value;
+    if (fb) {
+      if (wv != null && hv && hv > 40) {
+        var bmi = Math.round(wv / Math.pow(hv / 100, 2) * 10) / 10;
+        $("f-bmi").textContent = fmtV(bmi, { digits: 1 });
+        if (AGE && AGE.years < 18) setFlag(fb, "ok", tx("بيتقيّم على منحنى السن عند الدكتور", "Judged on the age chart by the doctor"));
+        else if (bmi >= 30) setFlag(fb, "high", tx("سمنة (٣٠ أو أكتر)", "Obese (30 or more)"));
+        else if (bmi >= 25) setFlag(fb, "watch", tx("وزن زايد (٢٥–٢٩٫٩)", "Overweight (25–29.9)"));
+        else if (bmi < 18.5) setFlag(fb, "low", tx("وزن ناقص (أقل من ١٨٫٥)", "Underweight (under 18.5)"));
+        else setFlag(fb, "ok", tx("طبيعي", "Normal"));
+      } else { $("f-bmi").textContent = "—"; setFlag(fb, null, defaultHint(fb)); }
+    }
+    renderAlerts();
+    renderSummary(measured);
     return measured;
   }
-  function clearForm() {
-    ["bpS", "bpD", "pulse", "temp", "spo2", "weight", "height", "glucose", "nnote"].forEach(function (id) { $(id).value = ""; });
-    var p = sel ? D.patient(D.by("appointments", sel).patient) : null, h = p ? lastOf(p, "height") : null;
-    if (h && !p.child) $("height").value = h.height;
-    Array.prototype.forEach.call(document.querySelectorAll("[data-phrase]"), function (b) { b.classList.remove("is-on"); });
-    check();
+  function renderAlerts() {
+    var box = $("nv-alerts"); clear(box);
+    function alert(kind, text) { var al = h("div", "t-alert " + kind); al.setAttribute("role", "alert"); al.appendChild(h("span", null, text)); box.appendChild(al); }
+    if (GA && values.bp && (values.bp[0] >= 140 || values.bp[1] >= 90)) {
+      var prot = values.urineProt && values.urineProt !== "neg" && values.urineProt !== "trace";
+      alert("danger", prot ? tx("ضغط عالي + زلال في البول في الحمل: بلّغي الدكتورة فورًا وخلّيها تدخل الأول.", "High BP with urine protein in pregnancy: tell the doctor now and send her in first.")
+                           : tx("ضغط عالي في الحمل: اقيسيه تاني بعد ٥ دقايق وبلّغي الدكتورة.", "High BP in pregnancy: re-measure after 5 minutes and tell the doctor."));
+    }
+    if (SP && SP.id === "dent" && values.bp && (values.bp[0] >= 160 || values.bp[1] >= 100)) alert("danger", tx("الضغط عالي قوي قبل البنج: الدكتور لازم يقرر قبل أي خلع أو حشو.", "BP very high before the anaesthetic: the doctor decides before any extraction or filling."));
+    if (values.rhythm === "irregular") alert("warning", tx("النبض مش منتظم: عدّيه دقيقة كاملة وبلّغ الدكتور.", "Irregular pulse: count a full minute and tell the doctor."));
+  }
+  function chip(cls, text) { var c = h("span", "t-chip " + cls, text); return c; }
+  function renderSummary(measured) {
+    var sum = $("summary"); clear(sum);
+    if (!measured) { sum.appendChild(chip("plain t-faint", tx("لسه مفيش قياسات", "Nothing measured yet"))); return; }
+    sum.appendChild(chip("plain", tx("اتقاس " + F.num(measured, "ar"), measured + " measured")));
+    sum.appendChild(flags.length ? chip("danger", tx(F.num(flags.length, "ar") + " برا المعدل", flags.length + " out of range")) : chip("paid", tx("كله في المعدل", "All in range")));
+  }
+
+  /* ---------- previous readings (adaptive charts) ---------- */
+  function renderHistory() {
+    var a = appt(), el = $("nv-hist");
+    if (!a || !V) { clear(el); return; }
+    $("nv-file-link").href = "patient-file.html?p=" + a.patient;
+    V.panel(el, { patient: a.patient, keys: emphasisOf(a.doctor), lang: C.lang, compact: true, recordHref: "#vitalsForm" });
   }
 
   function render() {
     renderPicker();
-    var prev = sel, nd = renderLists();
-    if (sel) computeDefaults(D.patient(D.by("appointments", sel).patient));
-    renderPatient(nd);
-    if (sel !== prev) clearForm(); else check();
+    var prev = sel, prevLang = render.lang, nd = renderLists();
+    renderPatient();
+    if (sel !== prev || !FIELDS.length) renderForm();
+    else if (prevLang !== C.lang) { var keep = {}; Object.keys(values).forEach(function (k) { keep[k] = values[k]; }); var note = $("nnote").value; renderForm(); fillFrom(keep); $("nnote").value = note; check(); }
+    else check();
+    render.lang = C.lang;
+    renderHistory();
+    if (missing) {
+      var mp = D.patient(missing.patient), fem = mp.sex === "F", tk = D.ticket(missing), info = (tk && tk !== "—" ? tk + " · " : "") + docShort(missing.doctor) + " · " + F.hour(missing.from, C.lang);
+      $("nv-empty-h").textContent = tx(t(mp) + (fem ? " لسه موصلتش" : " لسه موصلش"), t(mp) + " has not arrived yet");
+      $("nv-empty-text").textContent = tx("سجّل " + (fem ? "حضورها" : "حضوره") + " من الدور الأول (" + info + ")، وبعدين القياسات تتسجل على " + (fem ? "ملفها" : "ملفه") + ".",
+        "Check the patient in from the queue first (" + info + "), then record the readings on the right file.");
+      lastKey = ""; Tamargi.setState("empty"); return;
+    }
+    $("nv-empty-h").textContent = tx("كل المرضى اتقاسوا", "Everyone is measured");
     $("nv-empty-text").textContent = tx("المرضى الجداد هيظهروا هنا أول ما الاستقبال يضيفهم لدور " + C.branchName + ".", "New patients appear here as soon as reception adds them to the " + C.branchName + " queue.");
     var key = C.org + "|" + C.branch + "|" + docFilter;
-    if (key !== lastKey || (!nd.length && !sel)) { lastKey = key; Tamargi.setState(nd.length ? "default" : "empty"); }
+    if (key !== lastKey || (!nd.length && !sel)) { lastKey = key; Tamargi.setState(sel ? "default" : "empty"); }
   }
   Tamargi.onCtx(function () { render(); });
   render();
 
   /* ---------- events ---------- */
   $("vitalsForm").addEventListener("input", check);
-  Array.prototype.forEach.call(document.querySelectorAll("[data-gl]"), function (b) {
-    b.addEventListener("click", function () {
-      glType = b.getAttribute("data-gl");
-      DEF.glucose = glType === "fasting" ? ["الصايم: أقل من ١٢٦", "Fasting: under 126"] : ["العشوائي: أقل من ٢٠٠", "Random: under 200"];
-      Array.prototype.forEach.call(document.querySelectorAll("[data-gl]"), function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-      check();
-    });
+  $("vitalsForm").addEventListener("change", check);
+  $("vitalsForm").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-seg] button"); if (!b) return;
+    var g = b.parentNode, on = b.getAttribute("aria-pressed") === "true", modifier = /^(lenMethod|tempSite|glType)$/.test(g.getAttribute("data-seg"));
+    Array.prototype.forEach.call(g.querySelectorAll("button"), function (x) { x.setAttribute("aria-pressed", String(x === b && (modifier || !on))); });
+    check();
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-phrase]"), function (b) {
     b.addEventListener("click", function () {
@@ -380,28 +636,53 @@
       b.classList.add("is-on"); ta.focus();
     });
   });
+  /* demo readings: continue each patient's own trend, with one value to flag */
+  var DEMO = { bp: [150, 95], pulse: 88, temp: 37.0, spo2: 97, rr: 16, glucose: 248, fbs: 142, ppbs: 212, waist: 101, weight: 80, height: 165, hc: 45,
+    sfh: null, fhr: 142, urineProt: "+", urineGlu: "neg", edema: 1, rhythm: "irregular", iopR: 24, iopL: 19, vaR: 0.3, vaL: 0.2, cdrR: 0.6, cdrL: 0.45,
+    ptaR: 35, ptaL: 20, tymp: "B", pasi: 2.4, bsaPct: 2, itch: 2, pain: 6, rom: 95, dmft: 5, muac: 13.5, neck: 41 };
   $("demoFill").addEventListener("click", function () {
-    var p = sel ? D.patient(D.by("appointments", sel).patient) : null;
-    if (p && p.child) { $("temp").value = "37.9"; $("spo2").value = 98; $("weight").value = 15; $("height").value = 98; }
-    else { $("bpS").value = 155; $("bpD").value = 92; $("pulse").value = 86; $("temp").value = "37.0"; $("spo2").value = 97; $("weight").value = 80; $("height").value = $("height").value || 165; $("glucose").value = 248; }
+    if (!sel) return;
+    var child = AGE && AGE.years < 18, row = {};
+    Object.keys(DEMO).forEach(function (k) { var l = lastOf(k); row[k] = l ? l.value : DEMO[k]; });
+    if (lastOf("weight")) row.weight = Math.round(lastOf("weight").value * (child ? 1.03 : 0.99) * 100) / 100;
+    if (child) { row.temp = 37.9; row.pulse = AGE.totalMonths < 12 ? 132 : 112; row.rr = AGE.totalMonths < 12 ? 38 : 26; row.spo2 = 98; if (!lastOf("weight")) { row.weight = 15; row.height = 98; } if (lastOf("height")) row.height = Math.round((lastOf("height").value + (AGE.totalMonths < 24 ? 1.2 : 0.6)) * 10) / 10; if (lastOf("hc")) row.hc = Math.round((lastOf("hc").value + 0.4) * 10) / 10; }
+    if (GA) { row.sfh = GA.gaWeeks; row.bp = SP && SP.id === "gyn" ? [146, 94] : row.bp; }
+    if (SP && (SP.id === "dent" || SP.id === "cardio")) row.bp = [152, 96];
+    if (!child && !GA && SP && SP.id === "im") row.bp = [150, 95];
+    if (row.bp && !(row.bp instanceof Array)) row.bp = DEMO.bp;
+    if (row.tempSite == null && child) row.tempSite = "axillary";
+    fillFrom(row);
     check();
   });
+  function staffNurse(a) { return D.staff.filter(function (m) { return m.org === a.org && D.rolesIn(m, a.branch).indexOf("nurse") > -1; })[0]; }
+  function rowFromForm(a, linkAppt) {
+    var nurse = staffNurse(a), row = D.vitalsFor(a.id) || saved[a.id];
+    if (!row) { row = { id: "v-new-" + a.id, org: a.org, patient: a.patient, date: D.today }; D.vitals.push(row); }
+    FIELDS.forEach(function (f) { [f.key, f.r, f.l].forEach(function (k) { if (k) delete row[k]; }); });
+    Object.keys(values).forEach(function (k) { row[k] = values[k]; });
+    row.at = D.now; row.by = nurse ? nurse.id : a.doctor;
+    row.note = $("nnote").value ? { ar: $("nnote").value, en: $("nnote").value } : undefined;
+    if (linkAppt) row.appointment = a.id;
+    return row;
+  }
+  $("nvSave").addEventListener("click", function () {
+    var a = appt(); if (!a) return;
+    if (!check()) { Tamargi.toast(tx("مفيش قياسات تتحفظ — اكتب قراءة واحدة على الأقل", "Nothing to save — enter at least one reading")); return; }
+    saved[a.id] = rowFromForm(a, !!D.vitalsFor(a.id));
+    Tamargi.toast(tx("اتحفظ — لسه عند التمريض", "Saved — still with nurse"));
+    renderHistory();
+  });
   function send() {
-    if (!sel) return;
-    if (!check()) { Tamargi.toast(tx("مفيش قياسات — اكتب قراءة واحدة على الأقل أو استخدم حفظ", "Nothing measured — enter at least one reading, or use Save")); $("bpS").focus(); return; }
-    var a = D.by("appointments", sel);
-    var nurse = D.staff.filter(function (m) { return m.org === a.org && D.rolesIn(m, a.branch).indexOf("nurse") > -1; })[0];
-    var s = num("bpS"), d = num("bpD");
-    D.vitals.push({ id: "v-new-" + a.id, org: a.org, patient: a.patient, appointment: a.id, date: D.today, at: D.now, by: nurse ? nurse.id : a.doctor,
-      bp: s !== null && d !== null ? [s, d] : undefined, pulse: num("pulse"), temp: num("temp"), spo2: num("spo2"), weight: num("weight"), height: num("height"), glucose: num("glucose"), glType: glType,
-      note: $("nnote").value ? { ar: $("nnote").value, en: $("nnote").value } : undefined });
+    var a = appt(); if (!a) return;
+    if (!check()) { Tamargi.toast(tx("مفيش قياسات — اكتب قراءة واحدة على الأقل أو استخدم حفظ", "Nothing measured — enter at least one reading, or use Save")); var first = $("vitalsForm").querySelector("#nv-emph input, #nv-emph select, #nv-emph button"); if (first) first.focus(); return; }
+    rowFromForm(a, true); delete saved[a.id];
     Tamargi.toast(tx("اتبعتت لـ" + D.doctor(a.doctor).shortAr + " — " + D.ticket(a) + " جاهز" + (flags.length ? " (" + F.num(flags.length, "ar") + " تنبيه)" : ""), "Sent to " + D.doctor(a.doctor).shortEn + " — " + D.ticket(a) + " is Ready" + (flags.length ? " (" + flags.length + " flagged)" : "")));
     sel = null; render();
   }
   $("sendDoc").addEventListener("click", send);
   document.addEventListener("click", function (e) {
     var b;
-    if ((b = e.target.closest("[data-pick]"))) { sel = b.getAttribute("data-pick"); render(); return; }
+    if ((b = e.target.closest("[data-pick]"))) { sel = b.getAttribute("data-pick"); urlAppt = null; missing = null; render(); return; }
     if ((b = e.target.closest("[data-df]"))) { docFilter = b.getAttribute("data-df"); sel = null; render(); }
   });
   document.addEventListener("change", function (e) { if (e.target.id === "nv-doc") { docFilter = e.target.value; sel = null; render(); } });

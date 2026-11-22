@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Verify your email — Tamargi">تأكيد الإيميل — تمرجي</title>
+  <link rel="stylesheet" href="../assets/tamargi.css">
+  <style>
+    /* page-specific CSS: tokens only */
+    .sv-steps li { min-width: 0; font-size: var(--fs-xs); }
+    @media (max-width: 520px) { .sv-steps li:not(.current) span { display: none; } .sv-steps li { flex: 0 0 auto; } .sv-steps li.current { flex: 1; } }
+    .sv-head { text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--s-2); }
+    .sv-ico { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+    .sv-ico .t-icon { width: 26px; height: 26px; }
+    .sv-ico.ok { background: var(--success-bg); color: var(--success-fg); }
+    .sv-ico.lock { background: var(--danger-bg); color: var(--danger-fg); }
+    .sv-head h1 { font-size: var(--fs-2xl); }
+    .sv-head p { margin: 0; color: var(--text-2); }
+    .sv-to { font-weight: var(--fw-sb); color: var(--text); }
+    .sv-change { color: var(--primary); font-size: var(--fs-sm); }
+    .sv-code { margin-block: var(--s-6) var(--s-3); }
+    .sv-code .t-otp input:disabled { background: var(--surface-sunk); color: var(--text-3); }
+    .t-otp.is-ok input { border-color: var(--success-fg); background: var(--success-bg); }
+    @media (prefers-reduced-motion: no-preference) {
+      .t-otp.is-shake { animation: sv-shake 380ms var(--ease); }
+      @keyframes sv-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+    }
+    .sv-msg { min-height: 1.6em; text-align: center; font-size: var(--fs-sm); }
+    .sv-msg.err { color: var(--danger-fg); font-weight: var(--fw-m); }
+    .sv-msg.ok { color: var(--success-fg); font-weight: var(--fw-sb); }
+    .sv-timer { text-align: center; font-size: var(--fs-sm); color: var(--text-2); }
+    .sv-timer b { font-family: var(--font-en); font-variant-numeric: tabular-nums; color: var(--text); }
+    .sv-actions { display: flex; flex-direction: column; gap: var(--s-2); margin-block-start: var(--s-4); }
+    .sv-help { margin-block-start: var(--s-6); padding-block-start: var(--s-4); border-block-start: 1px solid var(--line); font-size: var(--fs-sm); color: var(--text-2); display: flex; flex-direction: column; gap: var(--s-2); }
+    .sv-help a { color: var(--primary); }
+    .sv-test { font-size: var(--fs-xs); color: var(--text-3); text-align: center; margin-block-start: var(--s-3); }
+  </style>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body data-screen="signup-verify" data-shell="public">
+<main id="screen">
+  <div class="t-container">
+    <span data-state="enter" hidden></span><span data-state="wrong" hidden></span><span data-state="locked" hidden></span>
+    <div class="t-public-card">
+      <ol class="t-steps sv-steps" id="sv-steps"></ol>
+      <div class="sv-head">
+        <span class="sv-ico" id="sv-ico"></span>
+        <h1 id="sv-h1"></h1>
+        <p><span id="sv-sent"></span> <bdi class="sv-to t-ltr" id="sv-to"></bdi></p>
+        <a class="sv-change" href="signup.html" data-en="Change the email">غيّر الإيميل</a>
+      </div>
+
+      <form id="sv-form" novalidate>
+        <div class="sv-code"
+             data-note="Six boxes for the code: type or paste (Arabic digits work), the cursor moves on by itself and the code is checked on the sixth digit. Boxes stay left-to-right in Arabic."
+             data-note-ar="٦ خانات للكود: اكتب أو الصق (الأرقام العربي شغالة)، المؤشر بيتنقل لوحده والكود بيتراجع مع سادس رقم. الخانات من الشمال لليمين حتى في العربي.">
+          <div class="t-otp" id="sv-otp" role="group"></div>
+        </div>
+        <p class="sv-msg" id="sv-msg" role="alert" aria-live="assertive"></p>
+        <p class="sv-timer" id="sv-timer" aria-live="off"></p>
+        <div class="sv-actions">
+          <button class="t-btn primary lg block" type="submit" id="sv-go"><span data-en="Confirm">أكّد</span><span class="t-kbd">Enter</span></button>
+          <button class="t-btn block" type="button" id="sv-resend"
+                  data-note="Resend unlocks after 60 seconds. A new code replaces the old one but does not reset the 5 wrong tries; after 5 the code is locked for 15 minutes."
+                  data-note-ar="ابعت كود تاني بيفتح بعد ٦٠ ثانية. الكود الجديد بيلغي القديم بس مش بيصفّر الـ ٥ محاولات؛ بعد ٥ غلط الكود بيتقفل ١٥ دقيقة."></button>
+        </div>
+      </form>
+
+      <div class="sv-help">
+        <span data-en="Can't find it? Check the Spam or Promotions folder.">مش لاقي الإيميل؟ بص في الـ Spam أو Promotions.</span>
+        <span><span data-en="Still nothing?">لسه مفيش؟</span> <a href="site-home.html#faq" data-en="Message us on WhatsApp">كلّمنا واتساب</a></span>
+      </div>
+      <p class="sv-test" data-en="Prototype: the right code is 123456.">نموذج تجريبي: الكود الصح 123456.</p>
+    </div>
+  </div>
+</main>
+<script src="../assets/demo-data.js"></script>
+<script src="../assets/signup.js"></script>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  "use strict";
+  var S = window.TamargiSignup, h = S.h, fill = S.fill;
+  var $ = function (s) { return document.querySelector(s); };
+  function en() { return Tamargi.lang() === "en"; }
+  function tx(a, e) { return en() ? e : a; }
+  function num(x) { return en() ? String(x) : S.toArDigits(x); }
+
+  var otp, last = null, done = false, timer = null;
+  var boxes = [];
+  for (var i = 0; i < 6; i++) {
+    boxes.push(h("input", { "class": "t-ltr", type: "text", inputmode: "numeric", pattern: "[0-9]*", autocomplete: i === 0 ? "one-time-code" : "off", "data-i": i }));
+  }
+  fill($("#sv-otp"), boxes);
+
+  function code() { return boxes.map(function (b) { return b.value; }).join(""); }
+  function setCode(s) { s = S.digits(s).slice(0, 6); boxes.forEach(function (b, i) { b.value = s.charAt(i) || ""; }); }
+  function locked() { return otp.isLocked(); }
+
+  function render() {
+    S.renderSteps($("#sv-steps"), 2, Tamargi.lang());
+    var v = S.view(Tamargi.lang()), lk = locked();
+    fill($("#sv-ico"), S.icon(done ? "check" : lk ? "lock" : "mail"));
+    $("#sv-ico").className = "sv-ico" + (done ? " ok" : lk ? " lock" : "");
+    $("#sv-h1").textContent = done ? tx("الإيميل اتأكد", "Email confirmed") : lk ? tx("الكود اتقفل", "Code locked") : tx("أكّد إيميلك", "Confirm your email");
+    $("#sv-sent").textContent = tx("بعتنالك كود من ٦ أرقام على", "We sent a 6-digit code to");
+    $("#sv-to").textContent = S.maskEmail(v.email);
+    $("#sv-otp").setAttribute("aria-label", tx("كود التأكيد، ٦ أرقام", "Confirmation code, 6 digits"));
+    boxes.forEach(function (b, i) {
+      b.setAttribute("aria-label", tx("الرقم " + num(i + 1) + " من ٦", "Digit " + (i + 1) + " of 6"));
+      b.disabled = lk || done;
+      b.setAttribute("aria-invalid", last && !last.ok && last.reason !== "format" ? "true" : "false");
+    });
+    $("#sv-otp").classList.toggle("is-error", !!(last && !last.ok && last.reason !== "format") || lk);
+    $("#sv-otp").classList.toggle("is-ok", done);
+    $("#sv-go").disabled = lk || done;
+    var m = $("#sv-msg");
+    m.className = "sv-msg" + (done ? " ok" : last && !last.ok ? " err" : "");
+    if (done) m.textContent = tx("تمام! بنكمّل على اختيار الباقة…", "Done! Moving on to the plan…");
+    else if (lk) m.textContent = tx("دخلت الكود غلط ٥ مرات، فقفلناه للأمان. استنى ١٥ دقيقة وبعدين اطلب كود جديد.", "The code was entered wrong 5 times, so it is locked for safety. Wait 15 minutes, then ask for a new code.");
+    else if (!last) m.textContent = "";
+    else if (last.reason === "wrong") m.textContent = tx("الكود غلط أو انتهى. باقي " + (last.left > 2 ? num(last.left) + " محاولات" : last.left === 2 ? "محاولتين" : "محاولة واحدة"), "Wrong or expired code. " + last.left + " tr" + (last.left > 1 ? "ies" : "y") + " left");
+    else if (last.reason === "expired") m.textContent = tx("الكود انتهى. اطلب كود جديد.", "The code has expired. Ask for a new one.");
+    else if (last.reason === "format") m.textContent = tx("اكتب الـ ٦ أرقام كلهم", "Enter all 6 digits");
+    else m.textContent = "";
+    tick();
+  }
+  function tick() {
+    if (!otp) return;
+    var lk = locked(), exp = otp.expiresIn(), rs = otp.resendIn(), t = $("#sv-timer"), b = $("#sv-resend");
+    fill(t, done ? null : lk ? [tx("تقدر تطلب كود جديد بعد ", "You can ask for a new code in "), h("b", { text: S.clock(otp.lockLeft()) })]
+      : exp > 0 ? [tx("الكود صالح لمدة ", "Code valid for "), h("b", { text: S.clock(exp) })] : [tx("الكود انتهى", "The code has expired")]);
+    var wait = lk ? otp.lockLeft() : rs;
+    b.disabled = done || wait > 0;
+    b.textContent = wait > 0 ? tx("ابعت كود تاني بعد " + S.clock(wait), "Send a new code in " + S.clock(wait)) : tx("ابعت كود تاني", "Send a new code");
+  }
+
+  function submit() {
+    if (done || locked()) return;
+    last = otp.submit(code());
+    if (last.ok) {
+      done = true; render();
+      S.save({});   /* email confirmed; keep the hand-off as is */
+      setTimeout(function () { location.href = "signup-plan.html"; }, 900);
+      return;
+    }
+    if (last.reason !== "format") {
+      var g = $("#sv-otp"); g.classList.remove("is-shake"); void g.offsetWidth; g.classList.add("is-shake");
+      setCode("");
+    }
+    render();
+    if (!locked()) { var first = boxes.filter(function (b) { return !b.value; })[0] || boxes[0]; first.focus(); }
+    if (locked()) $("#sv-resend").focus();
+  }
+
+  boxes.forEach(function (b, i) {
+    b.addEventListener("input", function () {
+      var d = S.digits(b.value);
+      if (d.length > 1) { setCode(code().slice(0, i) + d); }
+      else b.value = d;
+      var next = boxes[Math.min(5, i + Math.max(1, d.length))];
+      if (d && next && i < 5) next.focus();
+      if (code().length === 6) submit();
+    });
+    b.addEventListener("keydown", function (e) {
+      if (e.key === "Backspace" && !b.value && i > 0) { boxes[i - 1].value = ""; boxes[i - 1].focus(); e.preventDefault(); }
+      else if (e.key === "ArrowLeft" && i > 0) { boxes[i - 1].focus(); e.preventDefault(); }
+      else if (e.key === "ArrowRight" && i < 5) { boxes[i + 1].focus(); e.preventDefault(); }
+    });
+    b.addEventListener("paste", function (e) {
+      var txt = (e.clipboardData || window.clipboardData).getData("text");
+      e.preventDefault(); setCode(txt);
+      var n = Math.min(5, code().length); boxes[n].focus();
+      if (code().length === 6) submit();
+    });
+    b.addEventListener("focus", function () { b.select(); });
+  });
+  $("#sv-form").addEventListener("submit", function (e) { e.preventDefault(); submit(); });
+  $("#sv-resend").addEventListener("click", function () {
+    var r = otp.resend();
+    if (r.ok) { last = null; setCode(""); render(); boxes[0].focus(); Tamargi.toast(tx("بعتنالك كود جديد. الكود القديم مبقاش شغال.", "A new code is on its way. The old one no longer works.")); }
+    else render();
+  });
+
+  function start(mode) {
+    var now = Date.now();
+    otp = S.createOtp({ now: mode === "enter" ? now : now - 75000 });
+    last = null; done = false; setCode("");
+    if (mode === "wrong") { otp.submit("482910"); last = otp.submit("482901"); setCode(""); }
+    if (mode === "locked") { for (var k = 0; k < 5; k++) last = otp.submit("00000" + k); }
+    render();
+  }
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-set-state]"); if (b) start(b.getAttribute("data-set-state")); });
+  Tamargi.onCtx(render);
+  start((location.hash.match(/state=([\w-]+)/) || [])[1] || "enter");
+  if (!locked()) boxes[0].focus();
+  timer = setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

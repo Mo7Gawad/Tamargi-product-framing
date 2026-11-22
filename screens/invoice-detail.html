@@ -216,7 +216,8 @@
   function multi() { return D.branchesOf(C.org).length > 1; }
   function mname(id) { var m = D.member(id); return m ? D.memberName(m, C.lang) : ""; }
   var CREDIT_LIMIT = 300;
-  var sel = null, sim = {};   /* sim[invoiceId] = credit note issued in this session (prototype only) */
+  var sel = null, sim = {};
+  (function () { var a = (location.search.match(/[?&]inv=([\w-]+)/) || [])[1]; if (a) sel = D.by("invoices", a) || null; })();   /* sim[invoiceId] = credit note issued in this session (prototype only) */
 
   function cnOf(inv) { return inv.creditNote || sim[inv.id] || null; }
   function curState() { return $('main > [data-state="credited"]').hidden ? "issued" : "credited"; }

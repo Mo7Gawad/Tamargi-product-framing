@@ -10,7 +10,7 @@
     /* page-specific CSS: tokens only (the sheet itself uses the shared .t-sheet print colours) */
     .rxb-grid { display: grid; gap: var(--s-4); grid-template-columns: 260px minmax(0, 1fr) 320px; align-items: start; }
     @media (max-width: 1280px) { .rxb-grid { grid-template-columns: 280px minmax(0, 1fr); } .rxb-grid > .rxb-preview-col { grid-column: 1 / -1; } }
-    @media (max-width: 860px) { .rxb-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 860px) { .rxb-grid { grid-template-columns: minmax(0, 1fr); } }
     .rxb-favs { display: grid; gap: var(--s-2); }
     .rxb-favs .t-fav { min-height: 48px; }
     .rxb-fav-drug { direction: ltr; unicode-bidi: isolate; font-weight: var(--fw-sb); }
@@ -302,7 +302,14 @@
   var lines = [], uid = 0, fuSel = 1;
   function fav(id) { for (var i = 0; i < FAVS.length; i++) if (FAVS[i].id === id) return FAVS[i]; return null; }
   function asFav(id, uses) { var d = K.drug(id); var f = {}; for (var k in d) f[k] = d[k]; f.id = id; f.cls = d.fam; f.uses = uses || 0; return f; }
-  function lineFrom(f) { return { k: ++uid, drug: f.drug, dose: f.dose, doseEn: f.doseEn || f.dose, freq: f.freq, dur: f.dur, instr: f.instr || "", preg: !!f.preg, cls: f.cls, fav: true }; }
+  function lineFrom(f) { return { k: ++uid, id: f.id || null, g: f.g || "", drug: f.drug, dose: f.dose, doseEn: f.doseEn || f.dose, freq: f.freq, dur: f.dur, instr: f.instr || "", preg: !!f.preg, cls: f.cls, fav: true, cont: !!f.cont, ovr: !!f.ovr }; }
+  /* the shared visit draft: what the visit note wrote is what this page shows and prints */
+  var DRAFT_DX = null;
+  function saveDraft() {
+    if (!V) return;
+    K.saveDraft(V.appt.id, { rx: lines.map(function (l) { return { id: l.id, drug: l.drug, g: l.g, dose: l.dose, doseEn: l.doseEn, freq: l.freq, dur: l.dur, instr: l.instr, cls: l.cls, preg: l.preg, cont: l.cont, ovr: l.ovr }; }),
+      fu: FU[fuSel] ? FU[fuSel][0] : 7, notes: $("#rx-notes").value });
+  }
   function loadVisit(v) {
     V = v;
     FAVS = (K.favs[v.pack] || []).map(function (x) { return asFav(x[0], x[1]); });
@@ -316,10 +323,13 @@
       if (ls) LAST = { date: v.last.date, doctor: ld, branch: D.branch(v.last.branch), items: ls.items.slice() };
     }
     lines = [];
-    var t = (K.templates[v.pack] || [])[0];
-    (t ? t.rx : []).filter(function (id) { return !(PATIENT.allergy && K.drug(id).fam === "penicillin"); }).slice(0, 2).forEach(function (id) { lines.push(lineFrom(asFav(id))); });
-    $("#rx-notes").value = t ? L(t.p.ar, t.p.en) : "";
-    fuSel = 1;
+    var t = (K.templates[v.pack] || [])[0], dr = K.loadDraft(v.appt.id);
+    if (dr && dr.rx) dr.rx.forEach(function (l) { lines.push(lineFrom(l)); });
+    else (t ? t.rx : []).filter(function (id) { return !(PATIENT.allergy && K.drug(id).fam === "penicillin"); }).slice(0, 2).forEach(function (id) { lines.push(lineFrom(asFav(id))); });
+    $("#rx-notes").value = dr && dr.notes != null ? dr.notes : t ? L(t.p.ar, t.p.en) : "";
+    DRAFT_DX = dr && dr.dx ? dr.dx : null;
+    fuSel = fuIndex(dr && dr.fu != null ? dr.fu : 7);
+    if (!dr) saveDraft();
   }
   function altId() {
     var m = FAVS.filter(function (f) { return f.cls === "macrolide"; })[0];
@@ -436,10 +446,13 @@
       return '<li><div class="rx-drug">' + (i + 1) + ". " + esc(l.drug) + '</div><div class="rx-sig">' + esc(K.sigAr(l)) + "</div></li>";
     }).join("");
     var setDx = SETS.filter(function (s) { return lines.length && s.items.every(function (id) { return lines.some(function (l) { return l.drug === K.drug(id).drug; }); }); })[0];
-    var t = (K.templates[V.pack] || [])[0], dx = setDx ? setDx.dx : t ? t.dx[0] : null;
+    var t = (K.templates[V.pack] || [])[0], dx = DRAFT_DX ? DRAFT_DX[0] || null : setDx ? setDx.dx : t ? t.dx[0] : null;
     $("#sheet-dx").textContent = dx && K.icd[dx] ? "التشخيص: " + K.icd[dx][0] + " (" + dx + ")" : "";
     $("#sheet-note").textContent = $("#rx-notes").value;
+    if (rendered) saveDraft();
+    rendered = true;
   }
+  var rendered = false;
 
   /* ---------- Pick chips for the free-text line ---------- */
   var draft = { freq: "مرتين يوميًا", dur: "٥ أيام", instr: "بعد الأكل" };
@@ -451,8 +464,19 @@
   function renderPicks() { picks("#pick-freq", FREQ, "freq"); picks("#pick-dur", DUR, "dur"); picks("#pick-instr", INSTR, "instr"); }
 
   /* ---------- Follow-up: the doctor's next shift in this branch ---------- */
-  var FU = [[3, "بعد ٣ أيام", "In 3 days"], [7, "بعد أسبوع", "In 1 week"], [14, "بعد أسبوعين", "In 2 weeks"], [30, "بعد شهر", "In 1 month"]];
+  var FU = [[3, "بعد ٣ أيام", "In 3 days"], [7, "بعد أسبوع", "In 1 week"], [14, "بعد أسبوعين", "In 2 weeks"], [30, "بعد شهر", "In 1 month"], [0, "بدون متابعة", "No follow-up"]];
+  /* the draft's follow-up days -> a chip (a day count the visit note offered, e.g. the org's free window, gets its own chip) */
+  function fuIndex(days) {
+    for (var i = 0; i < FU.length; i++) if (FU[i][0] === days) return i;
+    FU.splice(FU.length - 1, 0, [days, "بعد " + D.fmt.count(days, "day", "ar"), "In " + days + " days"]);
+    return FU.length - 2;
+  }
   function renderFU() {
+    if (FU[fuSel] && FU[fuSel][0] === 0) {
+      $("#pick-fu").innerHTML = FU.map(function (f, i) { return '<button type="button" class="t-pick' + (i === fuSel ? " is-on" : "") + '" data-fu="' + i + '">' + L(f[1], f[2]) + "</button>"; }).join("");
+      $("#fu-hint").textContent = L("مفيش متابعة: المريض يرجع لو احتاج.", "No follow-up: the patient returns if needed."); $("#sheet-fu").textContent = "";
+      return;
+    }
     $("#pick-fu").innerHTML = FU.map(function (f, i) { return '<button type="button" class="t-pick' + (i === fuSel ? " is-on" : "") + '" data-fu="' + i + '">' + L(f[1], f[2]) + "</button>"; }).join("");
     var n = K.nextShift(V.doctor.id, V.branch.id, FU[fuSel][0]), bn = L(V.branch.shortAr, V.branch.shortEn);
     if (!n) { $("#fu-hint").textContent = L("الدكتور ملوش شيفت في الفرع ده قريب.", "The doctor has no upcoming shift in this branch."); $("#sheet-fu").textContent = "الاستشارة: —"; return; }
@@ -478,7 +502,7 @@
       return;
     }
     if ((b = e.target.closest("[data-pick]"))) { draft[b.getAttribute("data-pick")] = b.getAttribute("data-v"); renderPicks(); return; }
-    if ((b = e.target.closest("[data-fu]"))) { fuSel = +b.getAttribute("data-fu"); renderFU(); return; }
+    if ((b = e.target.closest("[data-fu]"))) { fuSel = +b.getAttribute("data-fu"); renderFU(); saveDraft(); return; }
     if ((b = e.target.closest("[data-paper]"))) {
       Array.prototype.forEach.call(document.querySelectorAll("[data-paper]"), function (x) { x.setAttribute("aria-pressed", String(x === b)); });
       $("#rx-sheet").className = "t-sheet " + b.getAttribute("data-paper");
