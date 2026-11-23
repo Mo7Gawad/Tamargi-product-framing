@@ -104,10 +104,11 @@ for (const [mode, map] of MODES) {
   });
 }
 
-test("brand anchors keep the Care Cradle values", () => {
-  assert.equal(hex(LIGHT, "--primary").toUpperCase(), "#2A2F6E");
-  assert.equal(hex(LIGHT, "--accent").toUpperCase(), "#A55312");
-  assert.equal(hex(LIGHT, "--bg").toUpperCase(), "#F6F1E8");
-  assert.equal(hex(DARK_THEME, "--bg").toUpperCase(), "#141733");
-  assert.equal(hex(DARK_THEME, "--accent").toUpperCase(), "#F2A272");
+test("brand anchors keep the Care Cradle, simplified values (ink + saffron)", () => {
+  assert.equal(hex(LIGHT, "--primary").toUpperCase(), "#2944A8");
+  assert.equal(hex(LIGHT, "--accent-mark").toUpperCase(), "#B8720A");
+  assert.equal(hex(LIGHT, "--accent").toUpperCase(), "#8F5806");
+  assert.equal(hex(LIGHT, "--bg").toUpperCase(), "#F2F4F8");
+  assert.equal(hex(DARK_THEME, "--bg").toUpperCase(), "#0E1424");
+  assert.equal(hex(DARK_THEME, "--accent").toUpperCase(), "#F2A93B");
 });

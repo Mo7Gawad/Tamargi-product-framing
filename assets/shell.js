@@ -147,9 +147,9 @@
     function add(tag, attrs) { var n = document.createElement(tag); for (var k in attrs) n.setAttribute(k, attrs[k]); head.appendChild(n); return n; }
     if (!head.querySelector('link[rel="icon"]')) add("link", { rel: "icon", type: "image/svg+xml", href: brandBase + "favicon.svg" });
     if (!head.querySelector('link[rel="apple-touch-icon"]')) add("link", { rel: "apple-touch-icon", href: brandBase + "app-icon.svg" });
-    if (!head.querySelector('meta[name="theme-color"]')) add("meta", { name: "theme-color", content: "#2A2F6E" });
+    if (!head.querySelector('meta[name="theme-color"]')) add("meta", { name: "theme-color", content: "#2944A8" });
   })();
-  function setThemeColor(dark) { var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", dark ? "#141733" : "#2A2F6E"); }
+  function setThemeColor(dark) { var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", dark ? "#0E1424" : "#2944A8"); }
   if (document.body && document.body.getAttribute("data-shell") === "registry") {
     window.Tamargi = { screens: SCREENS, groups: GROUPS, screenLabel: screenLabel, screenIdFrom: screenIdFrom };
     return;
