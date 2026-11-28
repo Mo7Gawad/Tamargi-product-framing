@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Drug directory — Tamargi">دليل الأدوية — تمرجي</title>
+  <link rel="stylesheet" href="../assets/tamargi.css">
+  <style>
+    /* page-specific CSS: tokens only */
+    .dd-bar { display: grid; gap: var(--s-3); grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+    @media (max-width: 760px) { .dd-bar { grid-template-columns: minmax(0, 1fr); } }
+    .dd-bar .t-input { padding-inline-end: 72px; }
+    .dd-filters { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+    .dd-filters .t-select { height: 40px; width: auto; }
+    .dd-results { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+    .dd-item { display: flex; flex-direction: column; gap: 4px; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--text); text-align: start; font: inherit; cursor: pointer; min-height: 120px; min-width: 0; }
+    .dd-item:hover, .dd-item:focus-visible { border-color: var(--primary); background: var(--primary-soft); }
+    .dd-brand { direction: ltr; unicode-bidi: isolate; font-weight: var(--fw-sb); text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dd-ar { font-size: var(--fs-sm); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dd-ing { direction: ltr; unicode-bidi: isolate; font-size: var(--fs-xs); color: var(--text-3); text-align: start; }
+    .dd-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-block-start: auto; }
+    .dd-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-4); align-items: start; }
+    @media (max-width: 760px) { .dd-head { grid-template-columns: minmax(0, 1fr); } }
+    .dd-head h2 { direction: ltr; unicode-bidi: isolate; text-align: start; font-size: var(--fs-xl); margin: 0; }
+    .dd-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s-3); margin-block-start: var(--s-4); }
+    .dd-facts div { padding: var(--s-3); border-radius: var(--r-sm); background: var(--surface-sunk); font-size: var(--fs-sm); min-width: 0; }
+    .dd-facts span { display: block; font-size: var(--fs-xs); color: var(--text-3); }
+    .dd-facts b { overflow-wrap: anywhere; }
+    .dd-grid { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+    @media (max-width: 1100px) { .dd-grid { grid-template-columns: minmax(0, 1fr); } }
+    .dd-rule { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-3); padding: var(--s-3) 0; border-block-end: 1px solid var(--line); font-size: var(--fs-sm); }
+    .dd-rule:last-child { border-block-end: 0; }
+    .dd-lv { font-size: var(--fs-xs); font-weight: var(--fw-b); padding: 2px 8px; border-radius: var(--r-pill); align-self: start; white-space: nowrap; }
+    .dd-lv.stop { background: var(--danger-bg); color: var(--danger-fg); }
+    .dd-lv.warn { background: var(--warning-bg); color: var(--warning-fg); }
+    .dd-lv.info { background: var(--info-bg); color: var(--info-fg); }
+    .dd-rule small { display: block; color: var(--text-3); }
+    .dd-calc { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: end; }
+    .dd-calc .t-field { width: 130px; }
+    .dd-out { margin-block-start: var(--s-3); padding: var(--s-3); border-radius: var(--r-sm); background: var(--surface-sunk); font-size: var(--fs-sm); }
+    .dd-out b { font-size: var(--fs-md); }
+    [dir="ltr"] .dd-back { transform: scaleX(-1); }
+    .dd-table td .dd-brand { display: block; }
+  </style>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body data-screen="drug-directory" data-org-default="nile">
+<main id="screen">
+  <div class="t-container">
+
+    <header class="t-screen-head">
+      <div>
+        <h1 data-en="Drug directory">دليل الأدوية</h1>
+        <p class="t-sub mb-0" data-en="Find any medicine by brand or active ingredient, with strengths and alternatives.">دوّر على أي دوا بالاسم التجاري أو المادة الفعالة، وشوف التركيزات والبدائل.</p>
+      </div>
+      <div class="t-actions">
+        <a class="t-btn" href="rx-favourites.html"><svg class="t-icon sm"><use href="#i-star"/></svg><span data-en="Favourites">المفضلة</span></a>
+        <a class="t-btn primary" id="lnRx" href="prescription-builder.html"><svg class="t-icon sm"><use href="#i-rx"/></svg><span data-en="Write prescription">كتابة الروشتة</span></a>
+      </div>
+    </header>
+
+    <div class="t-alert warning mb-4" data-note="The directory is a labelled sample of medicines sold in Egypt (brand and Arabic name, active ingredient, strength, form, company). It drives search, alternatives and the safety checks; it is not an official formulary."
+         data-note-ar="الدليل عينة موضّحة من الأدوية الموجودة في مصر (الاسم التجاري والعربي، المادة الفعالة، التركيز، الشكل، الشركة). عليه بيشتغل البحث والبدائل وفحص الأمان، ومش مرجع رسمي.">
+      <svg class="t-icon"><use href="#i-info"/></svg><span id="ddLabel"></span>
+    </div>
+
+    <!-- ============ STATE: search ============ -->
+    <section data-state="search">
+      <div class="t-card mb-4">
+        <div class="dd-bar">
+          <div class="t-field"
+               data-note="One search box for brand or active ingredient, Arabic or English, with small typos forgiven ('اوجمنتين', 'augm', 'amoxi'). Ctrl K jumps here from anywhere on the page."
+               data-note-ar="خانة بحث واحدة للاسم التجاري أو المادة الفعالة، عربي أو إنجليزي، والغلط البسيط بيتسامح ('اوجمنتين'، 'augm'، 'amoxi'). Ctrl K يوصلك هنا من أي حتة في الصفحة.">
+            <label class="t-label" for="q" data-en="Search">بحث</label>
+            <div class="t-input-wrap">
+              <svg class="t-icon sm"><use href="#i-search"/></svg>
+              <input id="q" class="t-input" type="search" autocomplete="off" placeholder="اسم تجاري أو مادة فعالة — مثال: كونكور، amoxi" data-en-placeholder="Brand or active ingredient — e.g. Concor, amoxi">
+              <span class="t-kbd">Ctrl K</span>
+            </div>
+          </div>
+          <div class="dd-filters" role="group" aria-label="Filters" data-en-aria-label="Filters"
+               data-note="Filters: form (tablets, syrups, drops, injections…), sold without prescription (OTC) and regular (chronic) medicines."
+               data-note-ar="فلاتر: الشكل (أقراص، شراب، نقط، حقن…)، اللي بيتباع من غير روشتة، والأدوية المزمنة.">
+            <label class="t-sr" for="fForm" data-en="Form">الشكل</label>
+            <select id="fForm" class="t-select"></select>
+            <button type="button" class="t-pick" id="fOtc" aria-pressed="false" data-en="Without prescription">من غير روشتة</button>
+            <button type="button" class="t-pick" id="fChronic" aria-pressed="false" data-en="Regular medicines">أدوية مزمنة</button>
+          </div>
+        </div>
+      </div>
+      <p class="t-small t-muted" id="count" aria-live="polite"></p>
+      <div class="dd-results" id="results"></div>
+      <div class="t-card" id="noRes" hidden>
+        <div class="t-empty">
+          <div class="t-empty-art"><svg class="t-icon"><use href="#i-search"/></svg></div>
+          <h3 data-en="Nothing in the sample directory">مش موجود في الدليل التجريبي</h3>
+          <p data-en="Try the active ingredient, or type the drug as free text in the prescription.">جرّب المادة الفعالة، أو اكتب الدوا كتابة حرة في الروشتة.</p>
+          <button type="button" class="t-btn" id="clearQ" data-en="Clear search">امسح البحث</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ STATE: drug ============ -->
+    <section data-state="drug">
+      <button type="button" class="t-btn ghost mb-4" id="back"><svg class="t-icon sm dd-back"><use href="#i-arrow"/></svg><span data-en="Back to search">رجوع للبحث</span></button>
+      <div class="t-card mb-4" data-note="Drug page: brand, Arabic name, active ingredient, strength, form and company, with one-tap 'Add to prescription' (opens the Rx of the patient in the room with this line) and 'Add to favourites'."
+           data-note-ar="صفحة الدوا: الاسم التجاري والعربي، المادة الفعالة، التركيز، الشكل والشركة، و«ضيف للروشتة» (بيفتح روشتة المريض اللي في الكشف بالسطر ده) و«ضيف للمفضلة» بضغطة.">
+        <div class="dd-head">
+          <div>
+            <h2 id="dBrand"></h2>
+            <div class="t-muted" id="dAr"></div>
+            <div class="dd-chips mt-2" id="dChips"></div>
+          </div>
+          <div class="t-row tight">
+            <button type="button" class="t-btn" id="addFav"><svg class="t-icon sm"><use href="#i-star"/></svg><span data-en="Add to favourites">ضيف للمفضلة</span></button>
+            <a class="t-btn primary" id="addRx" href="prescription-builder.html"><svg class="t-icon sm"><use href="#i-plus"/></svg><span data-en="Add to prescription">ضيف للروشتة</span></a>
+          </div>
+        </div>
+        <div class="dd-facts" id="dFacts"></div>
+      </div>
+      <div class="dd-grid">
+        <div class="t-stack">
+          <section class="t-card flush" data-note="Alternatives with the same active ingredient and strength (other brands), plus the other strengths and forms of the same brand."
+                   data-note-ar="البدائل بنفس المادة الفعالة والتركيز (أسماء تجارية تانية)، والتركيزات والأشكال التانية من نفس الاسم.">
+            <div class="t-card-head"><h3 data-en="Alternatives (same ingredient and strength)">البدائل (نفس المادة والتركيز)</h3></div>
+            <div class="t-table-wrap" style="border:0;border-radius:0">
+              <table class="t-table dd-table">
+                <thead><tr><th data-en="Brand">الاسم التجاري</th><th data-en="Company">الشركة</th><th data-en="Form">الشكل</th><th></th></tr></thead>
+                <tbody id="dAlts"></tbody>
+              </table>
+            </div>
+            <div class="t-card-body">
+              <h4 class="mb-2" data-en="Other strengths and forms">تركيزات وأشكال تانية</h4>
+              <div class="dd-chips" id="dFamily"></div>
+            </div>
+          </section>
+          <section class="t-card" id="dDoseCard" hidden data-note="Children's dose by weight for syrups and drops: mg → ml → spoons with the maximum and the age floor, from BNF for Children / WHO."
+                   data-note-ar="جرعة الأطفال بالوزن للشراب والنقط: مجم ← مل ← معالق بالحد الأقصى وأقل سن، من BNF for Children ومنظمة الصحة العالمية.">
+            <div class="t-card-head"><h3 data-en="Children's dose by weight">جرعة الأطفال بالوزن</h3></div>
+            <div class="dd-calc">
+              <div class="t-field"><label class="t-label" for="cW" data-en="Weight (kg)">الوزن (كجم)</label><input id="cW" class="t-input ltr" type="number" step="0.1" min="1" value="12" inputmode="decimal"></div>
+              <div class="t-field"><label class="t-label" for="cA" data-en="Age (months)">السن (بالشهور)</label><input id="cA" class="t-input ltr" type="number" step="1" min="0" value="30" inputmode="numeric"></div>
+            </div>
+            <div class="dd-out" id="cOut" aria-live="polite"></div>
+          </section>
+        </div>
+        <section class="t-card" data-note="Interactions and cautions from the sample safety rules, each with its source. The same rules run live in the prescription builder against the patient's own medicines."
+                 data-note-ar="التداخلات والتحذيرات من قواعد الأمان التجريبية، وكل واحدة بمصدرها. نفس القواعد بتشتغل في شاشة الروشتة على أدوية المريض نفسه.">
+          <div class="t-card-head"><h3 data-en="Interactions and cautions">التداخلات والتحذيرات</h3></div>
+          <div id="dRules"></div>
+          <p class="t-small t-faint mb-0 mt-2" id="dAid"></p>
+        </section>
+      </div>
+    </section>
+
+  </div>
+</main>
+<script src="../assets/demo-data.js"></script>
+<script src="../assets/demo-clinical.js"></script>
+<script src="../assets/drug-directory.js"></script>
+<script src="../assets/rx-safety.js"></script>
+<script src="../assets/peds-dosing.js"></script>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, T = window.TamargiDrugs, S = window.TamargiRxSafety, PD = window.TamargiDosing;
+  var $ = function (s) { return document.querySelector(s); };
+  function L(ar, e) { return C.lang === "en" ? e : ar; }
+  function mk(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
+  function formName(p) { var f = T.FORMS[p.form]; return f ? L(f.ar, f.en) : p.form; }
+  var FILTER_FORMS = [["", "كل الأشكال", "All forms"], ["oral", "أقراص وكبسول", "Tablets & capsules"], ["liquid", "شراب ومعلق", "Syrups & suspensions"], ["drops", "نقط بالفم", "Oral drops"], ["inj", "حقن", "Injections"], ["inhaler", "بخاخ استنشاق", "Inhalers"], ["nasal", "بخاخ أنف", "Nasal"], ["eye", "قطرة عين", "Eye drops"], ["topical", "كريم وجل", "Creams & gels"]];
+  var otc = false, chronic = false, cur = null;
+  var urlId = (/[?&]id=([\w.-]+)/.exec(location.search) || [])[1] || null;
+
+  function chips(p, box) {
+    if (p.otc) box.appendChild(mk("span", "t-chip info plain", L("من غير روشتة", "OTC")));
+    if (p.chronic) box.appendChild(mk("span", "t-chip done plain", L("دوا مزمن", "Regular medicine")));
+    if (p.peds) box.appendChild(mk("span", "t-chip plain", L("جرعة أطفال بالوزن", "Child dose by weight")));
+  }
+  function renderSearch() {
+    var q = $("#q").value.trim(), list = T.search(q, { limit: 200, form: $("#fForm").value || undefined, otc: otc || undefined, chronic: chronic || undefined });
+    var box = clear($("#results"));
+    $("#noRes").hidden = list.length > 0; box.hidden = !list.length;
+    $("#count").textContent = q ? L(F.num(list.length, "ar") + " نتيجة لـ «" + q + "»", list.length + " results for “" + q + "”") : L(F.num(list.length, "ar") + " دوا في العينة، الأكتر استخدامًا الأول", list.length + " medicines in the sample, most used first");
+    list.slice(0, 60).forEach(function (p) {
+      var b = mk("button", "dd-item"); b.type = "button"; b.setAttribute("data-open-drug", p.id);
+      var br = mk("span", "dd-brand", p.brand); br.title = p.brand; b.appendChild(br);
+      b.appendChild(mk("span", "dd-ar", p.brandAr));
+      b.appendChild(mk("span", "dd-ing", T.ingredientText(p, "en") + " · " + p.strength));
+      b.appendChild(mk("span", "t-small t-muted", formName(p) + (p.company ? " · " + p.company : "")));
+      var c = mk("span", "dd-chips"); chips(p, c); var alts = T.alternatives(p.id).length; if (alts) c.appendChild(mk("span", "t-chip plain", L(F.num(alts, "ar") + " بدائل", alts + " alternatives"))); b.appendChild(c);
+      box.appendChild(b);
+    });
+    if (list.length > 60) box.appendChild(mk("p", "t-small t-muted", L("اكتب حروف أكتر عشان تضيّق النتايج.", "Type more letters to narrow the results.")));
+  }
+
+  function fact(box, label, val, ltr) { var d = mk("div"); d.appendChild(mk("span", null, label)); d.appendChild(mk("b", ltr ? "t-ltr" : null, val)); box.appendChild(d); }
+  function openDrug(id, push) {
+    var p = T.get(id) || T.get("augmentin-1g"); cur = p;
+    if (push !== false) { try { history.replaceState(null, "", "?id=" + encodeURIComponent(p.id) + "#state=drug"); } catch (e) {} }
+    Tamargi.setState("drug");
+    renderDrug();
+    window.scrollTo(0, 0);
+  }
+  function renderDrug() {
+    var p = cur || T.get(urlId) || T.get("augmentin-1g"); cur = p;
+    $("#dBrand").textContent = p.brand; $("#dAr").textContent = p.brandAr;
+    chips(p, clear($("#dChips")));
+    var f = clear($("#dFacts"));
+    fact(f, L("المادة الفعالة", "Active ingredient"), T.ingredientText(p, C.lang === "en" ? "en" : "ar"));
+    fact(f, L("بالإنجليزي", "INN"), T.ingredientText(p, "en"), true);
+    fact(f, L("التركيز", "Strength"), p.strength, true);
+    fact(f, L("الشكل", "Form"), formName(p));
+    fact(f, L("الشركة", "Company"), p.company || L("غير محددة في العينة", "Not set in the sample"));
+    var d = T.defaultLine(p.id); fact(f, L("السطر المعتاد", "Usual line"), L(d.dose + " " + d.freq + (d.instr ? " " + d.instr : ""), d.doseEn + " · " + K_en(d.freq)));
+    $("#addRx").href = "prescription-builder.html?add=" + encodeURIComponent(p.id);
+    var at = clear($("#dAlts")), alts = T.alternatives(p.id);
+    if (!alts.length) { var tr0 = mk("tr"), td0 = mk("td", "t-muted", L("مفيش بديل بنفس المادة والتركيز في العينة.", "No alternative with the same ingredient and strength in the sample.")); td0.colSpan = 4; tr0.appendChild(td0); at.appendChild(tr0); }
+    alts.forEach(function (a) {
+      var tr = mk("tr"), t1 = mk("td"); t1.appendChild(mk("span", "dd-brand", a.brand)); t1.appendChild(mk("span", "t-meta", a.brandAr)); tr.appendChild(t1);
+      tr.appendChild(mk("td", null, a.company || "—")); tr.appendChild(mk("td", null, formName(a)));
+      var t4 = mk("td", "actions"), b = mk("button", "t-btn sm ghost", L("افتح", "Open")); b.type = "button"; b.setAttribute("data-open-drug", a.id); t4.appendChild(b); tr.appendChild(t4);
+      at.appendChild(tr);
+    });
+    var fam = clear($("#dFamily")), others = T.family(p.id).concat(p.ingredient.length === 1 ? T.byIngredient(p.ingredient[0]) : []), seen = {};
+    others.forEach(function (o) { if (seen[o.id] || o.id === p.id) return; seen[o.id] = 1; var b = mk("button", "t-pick", o.brand); b.type = "button"; b.setAttribute("data-open-drug", o.id); fam.appendChild(b); });
+    if (!fam.firstChild) fam.appendChild(mk("span", "t-small t-muted", "—"));
+    /* interactions and cautions */
+    var rb = clear($("#dRules")), rules = [];
+    p.ingredient.forEach(function (g) { S.rulesFor(g).forEach(function (r) { rules.push(r); }); });
+    var ing = p.ingredient.map(function (g) { return T.ingredient(g); }).filter(Boolean);
+    function rule(level, ar, en, src) { rules.push({ level: level, ar: ar, en: en, source: src }); }
+    ing.forEach(function (x) {
+      if (x.preg === "avoid") rule("warn", "الحمل: يتجنّب إلا لو مفيش بديل.", "Pregnancy: avoid unless there is no alternative.", S.sources.preg);
+      if (x.cls.indexOf("nsaid") > -1) { rule("warn", "كبار السن (٦٥+): تجنّب الاستخدام الطويل، وممنوع مع مضادات التجلط.", "Older adults (65+): avoid long-term use, and with anticoagulants.", S.sources.beers); rule("warn", "قصور الكلى: تجنّب لو eGFR أقل من ٣٠، وبحذر أقل من ٦٠.", "CKD: avoid below eGFR 30, caution below 60.", S.sources.kdigoCkd); }
+      if (x.cls.indexOf("biguanide") > -1) rule("stop", "ممنوع لو eGFR أقل من ٣٠، وما يتبدأش بين ٣٠ و٤٥.", "Contraindicated below eGFR 30; do not start at 30–45.", S.sources.fdaMet);
+      if (x.cls.indexOf("su-long") > -1) rule("warn", "كبار السن: هبوط سكر طويل؛ يفضّل بديل.", "Older adults: prolonged hypoglycaemia; prefer an alternative.", S.sources.beers);
+      if (x.cls.indexOf("benzodiazepine") > -1) rule("warn", "كبار السن: وقوع وكسور ولخبطة؛ تجنّبه.", "Older adults: falls, fractures, confusion; avoid.", S.sources.beers);
+      if (x.cls.indexOf("antihistamine-1st") > -1) rule("warn", "كبار السن: نعاس واحتباس بول؛ استخدم الجيل الجديد.", "Older adults: sedation, urinary retention; use a newer antihistamine.", S.sources.beers);
+      if (x.cls.indexOf("ppi") > -1) rule("info", "كبار السن: راجع الاستمرار بعد ٨ أسابيع.", "Older adults: review use beyond 8 weeks.", S.sources.beers);
+      if (x.cls.indexOf("penicillin") > -1) rule("stop", "حساسية البنسلين: ممنوع.", "Penicillin allergy: do not use.", S.sources.bnfPen);
+      if (x.cls.indexOf("sulfa-antibiotic") > -1) rule("stop", "حساسية السلفا: ممنوع.", "Sulfa allergy: do not use.", S.sources.sulfa);
+    });
+    if (!rules.length) rb.appendChild(mk("p", "t-small t-muted mb-0", L("مفيش تداخلات مسجلة للدوا ده في القواعد التجريبية.", "No interactions recorded for this medicine in the sample rules.")));
+    var LV = { stop: ["وقف", "Stop"], warn: ["تنبيه", "Warning"], info: ["معلومة", "Info"] };
+    rules.forEach(function (r) {
+      var row = mk("div", "dd-rule"); row.appendChild(mk("span", "dd-lv " + r.level, L(LV[r.level][0], LV[r.level][1])));
+      var t = mk("div"); t.appendChild(mk("span", null, L(r.ar, r.en)));
+      if (r.source) { var sm = mk("small"); var a = mk("a", null, r.source.label); a.href = r.source.url; a.target = "_blank"; a.rel = "noopener"; sm.appendChild(a); t.appendChild(sm); }
+      row.appendChild(t); rb.appendChild(row);
+    });
+    $("#dAid").textContent = L("قواعد عينة · " + S.AID.ar, "Sample rules · " + S.AID.en);
+    /* children's dose */
+    $("#dDoseCard").hidden = !p.peds;
+    if (p.peds) renderCalc();
+  }
+  function K_en(freqAr) { var K = window.TamargiClinical; return K ? K.enOf(K.FREQ, freqAr) : freqAr; }
+  function renderCalc() {
+    var r = PD.calc(cur.peds, { weightKg: parseFloat($("#cW").value), ageMonths: parseFloat($("#cA").value) }), o = clear($("#cOut"));
+    if (!r.ok) o.appendChild(mk("span", null, r.blocked ? L(r.blocked.ar, r.blocked.en) : "—"));
+    else {
+      o.appendChild(mk("b", null, L(r.text.ar, r.text.en)));
+      o.appendChild(mk("div", "t-muted", L(PD.num(r.mg, "ar") + " مجم في الجرعة، " + PD.num(r.mgDay, "ar") + " مجم في اليوم", r.mg + " mg a dose, " + r.mgDay + " mg a day")));
+      r.warnings.concat(r.note ? [r.note] : []).forEach(function (w) { o.appendChild(mk("div", "t-muted", L(w.ar, w.en))); });
+    }
+    var src = mk("div", "t-small t-faint mt-2");
+    (r.source || PD.rule(cur.peds).sources).forEach(function (s, i) { if (i) src.appendChild(document.createTextNode(" · ")); var a = mk("a", null, s.label); a.href = s.url; a.target = "_blank"; a.rel = "noopener"; src.appendChild(a); });
+    src.appendChild(document.createTextNode(" · " + L(PD.AID.ar, PD.AID.en)));
+    o.appendChild(src);
+  }
+
+  function renderStatic() {
+    $("#ddLabel").textContent = T.LABEL[C.lang === "en" ? "en" : "ar"] + L("، " + F.num(T.count().products, "ar") + " دوا و" + F.num(T.count().ingredients, "ar") + " مادة فعالة", " · " + T.count().products + " medicines, " + T.count().ingredients + " active ingredients");
+    var sel = clear($("#fForm")), v = sel.getAttribute("data-v") || "";
+    FILTER_FORMS.forEach(function (x) { var o = mk("option", null, L(x[1], x[2])); o.value = x[0]; if (x[0] === v) o.selected = true; sel.appendChild(o); });
+  }
+  function renderAll() { renderStatic(); renderSearch(); if (cur || urlId) renderDrug(); }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-open-drug]"); if (b) { openDrug(b.getAttribute("data-open-drug")); return; }
+    if (e.target.closest("[data-set-state='drug']")) setTimeout(renderDrug, 0);
+  });
+  $("#q").addEventListener("input", renderSearch);
+  $("#q").addEventListener("keydown", function (e) { if (e.key === "Enter") { var f = document.querySelector("#results [data-open-drug]"); if (f) openDrug(f.getAttribute("data-open-drug")); } });
+  $("#fForm").addEventListener("change", function (e) { e.target.setAttribute("data-v", e.target.value); renderSearch(); });
+  $("#fOtc").addEventListener("click", function () { otc = !otc; this.classList.toggle("is-on", otc); this.setAttribute("aria-pressed", String(otc)); renderSearch(); });
+  $("#fChronic").addEventListener("click", function () { chronic = !chronic; this.classList.toggle("is-on", chronic); this.setAttribute("aria-pressed", String(chronic)); renderSearch(); });
+  $("#clearQ").addEventListener("click", function () { $("#q").value = ""; renderSearch(); $("#q").focus(); });
+  $("#back").addEventListener("click", function () { try { history.replaceState(null, "", location.pathname + "#state=search"); } catch (x) {} Tamargi.setState("search"); $("#q").focus(); });
+  ["#cW", "#cA"].forEach(function (s) { $(s).addEventListener("input", function () { if (cur && cur.peds) renderCalc(); }); });
+  $("#addFav").addEventListener("click", function () {
+    var q = []; try { q = JSON.parse(sessionStorage.getItem("tamargi.rxfav.add") || "[]"); if (!(q instanceof Array)) q = []; } catch (x) { q = []; }
+    if (q.indexOf(cur.id) === -1) q.push(cur.id);
+    try { sessionStorage.setItem("tamargi.rxfav.add", JSON.stringify(q)); } catch (x) {}
+    Tamargi.toast(L("اتضاف " + cur.brand + " للمفضلة — هيظهر في صفحة المفضلة", cur.brand + " added to favourites — shows on the favourites page"), L("افتح المفضلة", "Open favourites"));
+    var a = document.querySelector(".t-toast:last-child .t-toast-action"); if (a) a.onclick = function () { location.href = "rx-favourites.html"; };
+  });
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.code === "KeyK") { e.preventDefault(); if (location.hash.indexOf("state=drug") > -1) Tamargi.setState("search"); $("#q").focus(); }
+  });
+  Tamargi.onCtx(function () { renderAll(); });
+  renderAll();
+  if (urlId && location.hash.indexOf("state=search") === -1) openDrug(urlId, false);
+  else if (location.hash.indexOf("state=drug") > -1) renderDrug();
+})();
+</script>
+</body>
+</html>

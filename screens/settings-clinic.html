@@ -37,6 +37,22 @@
     .sc-tool.is-off b { color: var(--text-3); text-decoration: line-through; }
     .sc-vitals { font-size: var(--fs-sm); color: var(--text-2); }
     .sc-type .t-seg { flex-wrap: wrap; }
+    .sc-rule.wide { grid-template-columns: minmax(0, 1fr); }
+    .sc-fu-grid { max-width: 560px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
+    .sc-tl { display: flex; border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--line); margin-block: var(--s-3) var(--s-2); }
+    .sc-tl > div { padding: var(--s-2) var(--s-3); min-width: 0; font-size: var(--fs-xs); display: flex; flex-direction: column; gap: 2px; }
+    .sc-tl b { font-size: var(--fs-sm); }
+    .sc-tl .free { background: var(--success-bg); color: var(--success-fg); }
+    .sc-tl .reduced { background: var(--warning-bg); color: var(--warning-fg); }
+    .sc-tl .full { background: var(--surface-sunk); color: var(--text-2); }
+    .sc-real { display: grid; gap: var(--s-2); }
+    .sc-real > div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-2); align-items: start; font-size: var(--fs-sm); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); background: var(--surface-sunk); border: 1px solid var(--line); }
+    .sc-opt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px var(--s-2); align-items: start; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); cursor: pointer; }
+    .sc-opt:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+    .sc-opt input { margin-block-start: 4px; accent-color: var(--primary); }
+    .sc-opt small { grid-column: 2; color: var(--text-2); font-size: var(--fs-xs); }
+    .sc-lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
+    @media (max-width: 720px) { .sc-fu-grid, .sc-lists { grid-template-columns: 1fr; } .sc-tl { flex-direction: column; } }
     @media (max-width: 960px) { .sc-layout { grid-template-columns: 1fr; } .sc-toc { position: static; flex-direction: row; overflow-x: auto; } .sc-toc a { white-space: nowrap; } }
     @media (max-width: 720px) { .sc-rule { grid-template-columns: 1fr; } }
   </style>
@@ -53,7 +69,7 @@
         <p class="t-sub mb-0" data-en="The clinic's details and the 10 rules that decide prices, payments and registration. Each rule says what it does.">بيانات العيادة و١٠ قواعد بتحدد الأسعار والتحصيل والتسجيل. كل قاعدة مكتوب جنبها بتعمل إيه.</p>
       </div>
       <div class="t-actions">
-        <a class="t-btn" href="onboarding-wizard.html#state=checklist"><svg class="t-icon sm"><use href="#i-check"/></svg><span data-en="Setup 3/5">التجهيز ٣/٥</span></a>
+        <a class="t-btn" href="onboarding-wizard.html#state=checklist"><svg class="t-icon sm"><use href="#i-check"/></svg><span data-en="Setup checklist">قائمة التجهيز</span></a>
         <a class="t-btn" href="reports.html"><svg class="t-icon sm"><use href="#i-clock"/></svg><span data-en="Change history">سجل التغييرات</span></a>
       </div>
     </header>
@@ -64,6 +80,7 @@
         <a href="#sc-days"><svg class="t-icon sm"><use href="#i-calendar"/></svg><span data-en="Working days">أيام العمل</span></a>
         <a href="#sc-visits"><svg class="t-icon sm"><use href="#i-clock"/></svg><span data-en="Visits & follow-up">الكشف والاستشارة</span></a>
         <a href="#sc-money"><svg class="t-icon sm"><use href="#i-cash"/></svg><span data-en="Payments">التحصيل</span></a>
+        <a href="#sc-lists"><svg class="t-icon sm"><use href="#i-tag"/></svg><span data-en="Urgent & home prices">المستعجل والمنزلي</span></a>
         <a href="#sc-reg"><svg class="t-icon sm"><use href="#i-user"/></svg><span data-en="Patient registration">تسجيل المرضى</span></a>
         <a href="#sc-print"><svg class="t-icon sm"><use href="#i-print"/></svg><span data-en="Printing">الطباعة</span></a>
         <a href="#sc-tools"><svg class="t-icon sm"><use href="#i-stethoscope"/></svg><span data-en="Smart tools">الأدوات الذكية</span></a>
@@ -140,46 +157,27 @@
 
         <!-- Visits & follow-up -->
         <section class="t-card sc-sec" id="sc-visits" aria-labelledby="sc-visits-h"
-                 data-note="Free follow-up window: a follow-up inside the window blocks a new consult charge. It is one number with a live example, and services can override it."
-                 data-note-ar="مدة الاستشارة المجانية: الاستشارة جوه المدة مبتتحسبش كشف جديد. رقم واحد ومعاه مثال مباشر، وكل خدمة ممكن يبقى لها مدة مختلفة.">
-          <div class="t-card-head"><div><h2 id="sc-visits-h" data-en="Visits & free follow-up">الكشف والاستشارة المجانية</h2><p data-en="Applied automatically at check-in and at the cashier. Reception can override with a reason (logged).">بتتطبق لوحدها عند الدخول وفي الخزنة. الاستقبال يقدر يغيّر بسبب مكتوب (بيتسجل).</p></div></div>
+                 data-note="Follow-up policy in three numbers: free days, then reduced days at a percentage off, then the full fee. One free follow-up per paid consult. The timeline and the two real patients below are worked out by the same rule the cashier uses, so what you see here is what the cashier charges."
+                 data-note-ar="سياسة الاستشارة في ٣ أرقام: أيام مجانية، وبعدها أيام بسعر مخفّض بنسبة، وبعدها السعر كامل. استشارة مجانية واحدة لكل كشف مدفوع. الخط الزمني والمريضين الحقيقيين تحت بيتحسبوا بنفس القاعدة اللي الخزنة بتستخدمها، فاللي بتشوفه هنا هو اللي الخزنة هتحاسب بيه.">
+          <div class="t-card-head"><div><h2 id="sc-visits-h" data-en="Visits & follow-up">الكشف والاستشارة</h2><p data-en="Applied automatically at check-in and at the cashier. Reception can override with a reason (logged).">بتتطبق لوحدها عند الدخول وفي الخزنة. الاستقبال يقدر يغيّر بسبب مكتوب (بيتسجل).</p></div></div>
 
-          <div class="sc-rule">
+          <div class="sc-rule wide">
             <div>
-              <h4 data-en="1. Free follow-up window">١. مدة الاستشارة المجانية</h4>
-              <p data-en="How many days after a paid consult the patient can come back free.">كام يوم بعد الكشف المدفوع المريض يرجع ببلاش.</p>
-              <span class="sc-example" id="sc-ex-fu">مثال: كشف يوم ٤ نوفمبر ← استشارة مجانية لحد ١٨ نوفمبر.</span>
+              <h4 data-en="1. Follow-up price after a consult">١. سعر الاستشارة بعد الكشف</h4>
+              <p data-en="Free first, then reduced, then the full consult fee. One free follow-up per paid consult; a second visit inside the free days is charged the reduced fee.">مجانية الأول، بعدين مخفّضة، بعدين سعر الكشف كامل. استشارة مجانية واحدة لكل كشف مدفوع؛ الزيارة التانية جوه الأيام المجانية بتتحسب بالسعر المخفّض.</p>
             </div>
-            <div class="t-field">
-              <label class="t-label t-sr" for="sc-fu-days" data-en="Days">أيام</label>
-              <div class="t-input-affix"><input id="sc-fu-days" class="t-input ltr" type="number" min="0" max="60"><span class="t-affix" data-en="days">يوم</span></div>
-              <span class="t-hint" data-en="0 = no free follow-up. Per-service override in Services.">0 = مفيش استشارة مجانية. ممكن تختلف لكل خدمة في الخدمات.</span>
+            <div class="sc-fu-grid">
+              <div class="t-field"><label class="t-label" for="sc-fu-free" data-en="Free for">مجانية لمدة</label>
+                <div class="t-input-affix"><input id="sc-fu-free" class="t-input ltr" type="number" min="0" max="60" inputmode="numeric"><span class="t-affix" data-en="days">يوم</span></div></div>
+              <div class="t-field"><label class="t-label" for="sc-fu-red" data-en="Reduced until day">مخفّضة لحد يوم</label>
+                <div class="t-input-affix"><input id="sc-fu-red" class="t-input ltr" type="number" min="0" max="120" inputmode="numeric"><span class="t-affix" data-en="days">يوم</span></div></div>
+              <div class="t-field"><label class="t-label" for="sc-fu-pct" data-en="Reduced by">بخصم</label>
+                <div class="t-input-affix"><input id="sc-fu-pct" class="t-input ltr" type="number" min="0" max="100" step="5" inputmode="numeric"><span class="t-affix">%</span></div></div>
             </div>
           </div>
-
-          <div class="sc-rule">
-            <div>
-              <h4 data-en="2. Free follow-ups per consult">٢. عدد الاستشارات المجانية لكل كشف</h4>
-              <p data-en="After this many free follow-ups, the next one inside the window is charged.">بعد العدد ده، الاستشارة اللي بعدها جوه المدة بتتحسب.</p>
-            </div>
-            <div class="t-seg" role="group" aria-label="Free follow-ups" data-en-aria-label="Free follow-ups">
-              <button type="button" aria-pressed="true">1</button>
-              <button type="button" aria-pressed="false">2</button>
-              <button type="button" aria-pressed="false">3</button>
-              <button type="button" aria-pressed="false" data-en="No limit">بدون حد</button>
-            </div>
-          </div>
-
-          <div class="sc-rule">
-            <div>
-              <h4 data-en="3. After the window or free visits are used">٣. بعد ما المدة أو المرات تخلص</h4>
-              <p data-en="What the cashier charges a returning patient.">الخزنة تحاسب المريض الراجع بإيه.</p>
-            </div>
-            <div class="t-field">
-              <select class="t-select" id="sc-after" aria-label="After window" data-en-aria-label="After window"></select>
-              <span class="t-hint" id="sc-after-hint"></span>
-            </div>
-          </div>
+          <p class="t-error mb-0" id="sc-fu-err" role="alert" hidden></p>
+          <div id="sc-fu-tl"></div>
+          <div class="sc-real" id="sc-fu-real"></div>
         </section>
 
         <!-- Payments -->
@@ -199,12 +197,18 @@
             </div>
           </div>
 
-          <div class="sc-rule">
+          <div class="sc-rule" data-note="What happens when a doctor opens a visit that is not paid yet: a warning only, a lock until the cashier collects, or a lock that the owner or a manager can open with their PIN for a patient who cannot wait. Every unlock is logged with who and why."
+               data-note-ar="لما الدكتور يفتح زيارة لسه مدفوعتش: تنبيه بس، أو قفل لحد ما الخزنة تحصّل، أو قفل يقدر المالك أو المدير يفتحه بالـ PIN بتاعه لمريض مايقدرش يستنى. كل فتح بيتسجل مين وليه.">
             <div>
               <h4 data-en="5. Doctor opens an unpaid visit">٥. الدكتور يفتح زيارة مش مدفوعة</h4>
-              <p data-en="Always allowed. The doctor sees a yellow 'not paid yet' tag; reception sees it in the queue.">مسموح دايمًا. الدكتور يشوف علامة صفرا 'لسه مدفعش'، والاستقبال يشوفها في الدور.</p>
+              <p data-en="Pick how strict the clinic is. The queue shows 'not paid yet' in every option.">اختار العيادة هتبقى صارمة قد إيه. الدور بيكتب «لسه مدفعش» في كل الحالات.</p>
             </div>
-            <span class="t-chip info" data-en="Warning only, never blocks">تنبيه بس، مش بيمنع</span>
+            <div class="t-stack" role="radiogroup" aria-label="Unpaid visit rule" data-en-aria-label="Unpaid visit rule">
+              <label class="sc-opt"><input type="radio" name="sc-unpaid" value="warn"> <b data-en="Warning only">تنبيه بس</b><small data-en="The doctor sees a yellow 'not paid yet' tag and carries on.">الدكتور يشوف علامة صفرا «لسه مدفعش» ويكمّل عادي.</small></label>
+              <label class="sc-opt"><input type="radio" name="sc-unpaid" value="lock"> <b data-en="Lock">قفل</b><small data-en="The visit opens only after the cashier collects or records it as debt.">الكشف مايتفتحش غير بعد ما الخزنة تحصّل أو تسجّله دين.</small></label>
+              <label class="sc-opt"><input type="radio" name="sc-unpaid" value="lock-override"> <b data-en="Lock, the owner or a manager can open it with a PIN">قفل، والمالك أو المدير يفتحه بالـ PIN</b><small data-en="For an urgent patient: the owner or manager types their PIN with a reason, and the unlock is logged.">لمريض مستعجل: المالك أو المدير يكتب الـ PIN بتاعه وسبب، والفتح بيتسجل.</small></label>
+              <button class="t-btn sm" type="button" id="sc-unpaid-try"><svg class="t-icon sm"><use href="#i-lock"/></svg><span data-en="Try the unlock">جرّب الفتح</span></button>
+            </div>
           </div>
 
           <div class="sc-rule">
@@ -225,6 +229,16 @@
               <div class="t-input-affix"><input class="t-input ltr" type="number" value="500" aria-label="Max debt" data-en-aria-label="Max debt"><span class="t-affix" data-en="EGP per patient">ج.م للمريض</span></div>
             </div>
           </div>
+        </section>
+
+        <!-- Price lists -->
+        <section class="t-card sc-sec" id="sc-lists" aria-labelledby="sc-lists-h"
+                 data-note="Urgent, home-visit and late-night prices follow a rule on the normal fee (for example +50 %), so nobody types a price per doctor. A doctor's own exception is set in the price matrix in Services & prices, and the cashier picks the right list from the visit type and the time."
+                 data-note-ar="سعر الكشف المستعجل والزيارة المنزلية وبعد ١٠ بالليل ماشي بقاعدة على السعر العادي (مثلًا +٥٠٪)، فمحدش بيكتب سعر لكل دكتور. استثناء دكتور معيّن بيتعمل في جدول الأسعار في الخدمات والأسعار، والخزنة بتختار القائمة الصح من نوع الكشف والساعة.">
+          <div class="t-card-head"><div><h2 id="sc-lists-h" data-en="Urgent, home and late prices">سعر المستعجل والمنزلي وآخر الليل</h2><p data-en="A rule on the normal fee for every doctor. Exceptions per doctor are in the price matrix.">قاعدة على السعر العادي لكل الدكاترة. استثناءات كل دكتور في جدول الأسعار.</p></div>
+            <div class="t-actions"><a class="t-btn sm" href="services-prices.html#tab=matrix"><span data-en="Price matrix">جدول الأسعار</span><svg class="t-icon sm flip"><use href="#i-chevron"/></svg></a></div>
+          </div>
+          <div class="sc-lists" id="sc-lists-host"></div>
         </section>
 
         <!-- Registration -->
@@ -313,7 +327,7 @@
                  data-note-ar="العيادة اللي ليها فرع واحد منشأة واحدة بفرع واحد، وكل دكتور ليه أوضته، فإعدادات الفروع والأوض مخفية (المركز الطبي بيشوف فروعه هنا، والعنوان اللي فوق بتاع الفرع المختار). كل زيارة وفاتورة ووردية وحركة مخزون عليها الفرع من الأول، فإضافة فرع بعدين تفعيل مش نقل بيانات.">
           <div class="t-row between">
             <div>
-              <h2 id="sc-branch-h" style="font-size:var(--fs-md)"><span data-en="Organization & branches">المنشأة والفروع</span> <span class="t-tier">Tier 2</span></h2>
+              <h2 id="sc-branch-h" style="font-size:var(--fs-md)"><span data-en="Organization & branches">المنشأة والفروع</span> <span class="t-tier" data-en="Tier 2">باقة المجمعات</span></h2>
               <p class="t-small t-muted mb-0" id="sc-branch-line"></p>
             </div>
             <div class="t-row tight">
@@ -340,6 +354,7 @@
 </main>
 <script src="../assets/demo-data.js"></script>
 <script src="../assets/calculators.js"></script>
+<script src="../assets/owner-metrics.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -353,12 +368,18 @@
   $("#sc-form").addEventListener("input", function () { dirty(true); });
   $("#sc-form").addEventListener("change", function () { dirty(true); });
   function save() {
+    if (window.TamargiMetrics && MX.validPolicy(readPolicy()).length) { Tamargi.toast(tx("صلّح سياسة الاستشارة الأول", "Fix the follow-up policy first")); $("#sc-fu-free").focus(); return; }
+    SAVED.policy[C.org] = readPolicy();
+    D.priceLists.forEach(function (l) { if (l.rule) SAVED.lists[l.id] = l.rule.pct; });
     dirty(false);
     setT($("#sc-saved"), "كله متحفظ · دلوقتي بواسطة " + ownerShort("ar"), "All changes saved · just now by " + ownerShort("en"));
     Tamargi.toast(L() ? "Changes saved and logged" : "اتحفظت التغييرات واتسجلت");
   }
   $("#sc-save").addEventListener("click", save);
-  $("#sc-undo").addEventListener("click", function () { $("#sc-form").reset(); profile(); Tamargi.toast(L() ? "Changes discarded" : "اتلغت التغييرات"); });
+  $("#sc-undo").addEventListener("click", function () {
+    if (SAVED.policy[C.org]) D.followupPolicy[C.org] = SAVED.policy[C.org];
+    D.priceLists.forEach(function (l) { if (l.rule && SAVED.lists[l.id] != null) l.rule.pct = SAVED.lists[l.id]; });
+    $("#sc-form").reset(); profile(); Tamargi.toast(L() ? "Changes discarded" : "اتلغت التغييرات"); });
   document.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) { e.preventDefault(); save(); } });
 
   /* segmented + day picks */
@@ -371,18 +392,6 @@
   $$(".sc-days .t-pick").forEach(function (b) {
     b.addEventListener("click", function () { var on = !b.classList.contains("is-on"); b.classList.toggle("is-on", on); b.setAttribute("aria-pressed", String(on)); dirty(true); });
   });
-
-  /* live follow-up example */
-  var mAr = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
-  var mEn = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  function fu() {
-    var n = parseInt($("#sc-fu-days").value, 10) || 0, ex = $("#sc-ex-fu");
-    if (n <= 0) { setT(ex, "مثال: مفيش استشارة مجانية — أي زيارة بعد الكشف بتتحسب.", "Example: no free follow-up — every return visit is charged."); return; }
-    var d = new Date(2026, 10, 4); d.setDate(d.getDate() + n);
-    setT(ex, "مثال: كشف يوم ٤ نوفمبر ← استشارة مجانية لحد " + d.getDate() + " " + mAr[d.getMonth()] + ".",
-             "Example: consult on 4 Nov → free follow-up until " + d.getDate() + " " + mEn[d.getMonth()] + ".");
-  }
-  $("#sc-fu-days").addEventListener("input", fu);
 
   /* ---------- profile, days, prices and branch line from assets/demo-data.js (current org + branch) ---------- */
   var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt;
@@ -421,16 +430,6 @@
     };
     setT($("#sc-hours-hint"), "المواعيد الحالية من الجداول (" + b.shortAr + "): " + hint("ar") + ".", "Current hours from schedules (" + b.shortEn + "): " + hint("en") + ".");
 
-    /* free follow-up window + "after the window" prices from the org's first doctor */
-    val("#sc-fu-days", String(o.followupDays));
-    var d0 = docs[0], main = d0 && D.mainService(C.org, d0.sp[0]);
-    var fus = d0 && D.services.filter(function (s) { return s.org === C.org && s.sp === d0.sp[0] && s.kind === "followup"; })[0];
-    var pFu = fus ? D.price(fus.id, d0.id, b.id) : 0, pMain = main ? D.price(main.id, d0.id, b.id) : 0;
-    $("#sc-after").innerHTML = "<option selected>" + tx("سعر الاستشارة (" + F.money(pFu) + " ج.م)", "Follow-up fee (" + F.money(pFu) + " EGP)") + "</option>" +
-      "<option>" + tx("سعر الكشف كامل (" + F.money(pMain) + " ج.م)", "Full consult fee (" + F.money(pMain) + " EGP)") + "</option>";
-    setT($("#sc-after-hint"), "الأسعار من الخدمات الافتراضية لكل دكتور (المثال: " + (d0 ? d0.shortAr : "") + "، " + b.shortAr + ").",
-                              "Prices come from each doctor's default services (example: " + (d0 ? d0.shortEn : "") + ", " + b.shortEn + ").");
-
     /* organization & branches line */
     setT($("#sc-branch-line"),
       multi ? F.num(brs.length, "ar") + " فروع: " + brs.map(function (x) { return x.shortAr; }).join(" و") + ". العنوان والتليفون اللي فوق بتوع الفرع المختار؛ الاسم القانوني والبطاقة الضريبية والقواعد بتوع المنشأة كلها."
@@ -438,8 +437,103 @@
       multi ? brs.length + " branches: " + brs.map(function (x) { return x.shortEn; }).join(" and ") + ". The address and phone above belong to the selected branch; the legal name, tax ID and these rules belong to the whole organization."
             : "One branch: " + b.en + ". The details above are this branch's address and phone; the legal name and tax ID belong to the organization.");
     setT($("#sc-saved"), "كله متحفظ · آخر تعديل " + ownerShort("ar") + "، ١٢ نوفمبر", "All changes saved · last edit by " + ownerShort("en") + ", 12 Nov");
-    dirty(false); fu();
+    dirty(false); renderPolicy(true); renderLists(true); renderUnpaid();
   }
+  /* ---------- follow-up policy, unpaid-visit rule and price lists (DOM-built) ---------- */
+  var MX = window.TamargiMetrics, NS2 = "http://www.w3.org/2000/svg";
+  function mk(tag, cls, kids, attrs) {
+    var e = document.createElement(tag); if (cls) e.className = cls;
+    if (attrs) Object.keys(attrs).forEach(function (k) { if (attrs[k] != null) e.setAttribute(k, attrs[k]); });
+    (function add(list) { list.forEach(function (k) { if (Array.isArray(k)) add(k); else if (k != null && k !== false && k !== "") e.appendChild(typeof k === "object" ? k : document.createTextNode(String(k))); }); })(kids == null ? [] : [].concat(kids));
+    return e;
+  }
+  function put(host, nodes) { host.textContent = ""; [].concat(nodes).forEach(function (x) { if (x) host.appendChild(x); }); }
+  function icon2(name) { var s2 = document.createElementNS(NS2, "svg"), u = document.createElementNS(NS2, "use"); s2.setAttribute("class", "t-icon sm"); s2.setAttribute("aria-hidden", "true"); u.setAttribute("href", "#i-" + name); s2.appendChild(u); return s2; }
+  function dm(iso) { return F.dayMonth(iso, C.lang); }
+  function t(r) { return F.t(r, C.lang); }
+  var SAVED = { policy: {}, lists: {} };
+  D.priceLists.forEach(function (l) { if (l.rule) SAVED.lists[l.id] = l.rule.pct; });
+  Object.keys(D.followupPolicy).forEach(function (k) { var p = D.followupPolicy[k]; SAVED.policy[k] = { freeDays: p.freeDays, reducedDays: p.reducedDays, reducedPct: p.reducedPct }; });
+  /* real patients of this org: first one inside the free window and first one in the reduced window */
+  var realCache = {};
+  function realPairs() {
+    if (realCache[C.org]) return realCache[C.org];
+    var seen = {}, pairs = [];
+    D.appointments.forEach(function (a) { var s0 = D.service(a.service); if (a.org === C.org && a.status === "done" && s0 && s0.kind === "consult" && !seen[a.patient + "|" + a.doctor]) { seen[a.patient + "|" + a.doctor] = 1; pairs.push([a.patient, a.doctor]); } });
+    return (realCache[C.org] = pairs);
+  }
+  function readPolicy() { return { freeDays: Math.round(+$("#sc-fu-free").value), reducedDays: Math.round(+$("#sc-fu-red").value), reducedPct: Math.round(+$("#sc-fu-pct").value) }; }
+  function renderPolicy(load) {
+    var pol = D.followupPolicy[C.org];
+    if (load) { $("#sc-fu-free").value = pol.freeDays; $("#sc-fu-red").value = pol.reducedDays; $("#sc-fu-pct").value = pol.reducedPct; }
+    var p = readPolicy(), errs = MX.validPolicy(p), err = $("#sc-fu-err");
+    ["#sc-fu-free", "#sc-fu-red", "#sc-fu-pct"].forEach(function (id) { $(id).classList.remove("is-invalid"); });
+    if (errs.length) {
+      err.hidden = false;
+      err.textContent = errs[0] === "order" ? tx("أيام السعر المخفّض لازم تبقى أكتر من الأيام المجانية.", "The reduced days must be more than the free days.") : tx("راجع الأرقام: الأيام من ٠ لـ ١٢٠ والخصم من ٠ لـ ١٠٠٪.", "Check the numbers: days 0 to 120, discount 0 to 100%.");
+      $(errs[0] === "reducedPct" ? "#sc-fu-pct" : errs[0] === "freeDays" ? "#sc-fu-free" : "#sc-fu-red").classList.add("is-invalid");
+      return;
+    }
+    err.hidden = true;
+    D.followupPolicy[C.org] = p;   /* the cashier rule reads the same policy */
+    var d0 = D.doctorsOf(C.org)[0], cs = d0 && D.mainService(C.org, d0.sp[0]), full = cs ? D.price(cs.id, d0.id, D.doctorBranches(d0.id)[0]) : 300;
+    var consult = "2026-11-01", segs = MX.followupTimeline(p, consult, full);
+    put($("#sc-fu-tl"), [mk("p", "t-small t-muted mb-0", tx("مثال: كشف " + (d0 ? d0.shortAr : "") + " بـ" + F.money(full) + " ج.م يوم " + dm(consult), "Example: " + (d0 ? d0.shortEn : "") + "'s consult at " + F.money(full) + " EGP on " + dm(consult))),
+      mk("div", "sc-tl", segs.map(function (g) {
+        var span = 10; if (g.to) { var a1 = g.from.split("-"), b1 = g.to.split("-"); span = Math.round((new Date(+b1[0], +b1[1] - 1, +b1[2]) - new Date(+a1[0], +a1[1] - 1, +a1[2])) / 864e5) + 1; }
+        var lbl = g.kind === "free" ? tx("مجانية (مرة)", "Free (once)") : g.kind === "reduced" ? tx("مخفّضة", "Reduced") : tx("سعر كامل", "Full fee");
+        return mk("div", g.kind, [mk("b", null, g.kind === "free" ? tx("0 ج.م", "0 EGP") : F.money(g.fee) + tx(" ج.م", " EGP")), lbl,
+          mk("span", null, g.to ? dm(g.from) + " – " + dm(g.to) : tx("من ", "From ") + dm(g.from))], { style: "flex:" + Math.max(4, span) + " 1 0" });
+      }), { role: "img", "aria-label": tx("الخط الزمني للاستشارة", "Follow-up timeline") })]);
+    /* two real patients, priced by the cashier rule with this policy */
+    var found = {}, rows = [];
+    realPairs().some(function (pr) { var f = D.followupFee(pr[0], pr[1], D.today); if (f && f.kind !== "full" && !found[f.kind]) { found[f.kind] = { p: pr[0], d: pr[1], f: f }; } return found.free && found.reduced; });
+    ["free", "reduced"].forEach(function (k) {
+      var x = found[k]; if (!x) return;
+      var pat = D.patient(x.p), doc = D.doctor(x.d);
+      rows.push(mk("div", null, [icon2(k === "free" ? "check" : "tag"), mk("span", null, [mk("b", null, t(pat)), tx(" — كشف عند " + doc.shortAr + " يوم " + dm(x.f.consultOn) + ". لو رجع النهارده: ", " — consult with " + doc.shortEn + " on " + dm(x.f.consultOn) + ". If he comes back today: "),
+        mk("b", null, k === "free" ? tx("مجانية", "free") : F.money(x.f.fee) + tx(" ج.م بدل ", " EGP instead of ") + F.money(x.f.full)), tx(" (لحد " + dm(x.f.until) + ").", " (until " + dm(x.f.until) + ").")])]));
+    });
+    if (!rows.length) rows.push(mk("p", "t-small t-muted mb-0", tx("مفيش مريض النهارده جوه مدة الاستشارة بالسياسة دي.", "No patient is inside the follow-up window today with this policy.")));
+    put($("#sc-fu-real"), [mk("span", "t-small t-muted", tx("من مرضى العيادة، بنفس حساب الخزنة:", "From the clinic's patients, priced like the cashier:"))].concat(rows));
+  }
+  ["#sc-fu-free", "#sc-fu-red", "#sc-fu-pct"].forEach(function (id) { $(id).addEventListener("input", function () { renderPolicy(false); }); });
+
+  function renderUnpaid() {
+    var v = (D.settings[C.org] || {}).unpaidVisitRule || "warn";
+    $$('input[name="sc-unpaid"]').forEach(function (r) { r.checked = r.value === v; r.defaultChecked = r.value === v; });
+    $("#sc-unpaid-try").hidden = v !== "lock-override";
+  }
+  $$('input[name="sc-unpaid"]').forEach(function (r) { r.addEventListener("change", function () { if (!D.settings[C.org]) D.settings[C.org] = {}; D.settings[C.org].unpaidVisitRule = r.value; $("#sc-unpaid-try").hidden = r.value !== "lock-override"; }); });
+  $("#sc-unpaid-try").addEventListener("click", function () {
+    Tamargi.switchUser({ title: { ar: "افتح الكشف — PIN المالك أو المدير", en: "Open the visit — owner or manager PIN" }, onDone: function (m) {
+      var roles = D.rolesIn(m, C.all ? D.branchesOf(C.org)[0].id : C.branch);
+      var ok = m.grants.some(function (g) { return g.role === "owner" || g.role === "manager"; });
+      Tamargi.toast(esc(ok ? tx("الكشف اتفتح بواسطة " + D.memberName(m, "ar") + " — اتسجل في سجل النشاط", "Visit opened by " + D.memberName(m, "en") + " — logged in the activity log")
+        : tx(D.memberName(m, "ar") + " مش مالك ولا مدير، فالكشف فضل مقفول", D.memberName(m, "en") + " is not the owner or a manager, so the visit stays locked")));
+      void roles;
+    } });
+  });
+
+  function renderLists(load) {
+    var host = $("#sc-lists-host"), d0 = D.doctorsOf(C.org)[0], cs = d0 && D.mainService(C.org, d0.sp[0]), base = cs ? D.price(cs.id, d0.id, D.doctorBranches(d0.id)[0]) : 300;
+    if (!load && host.children.length) {
+      $$("[data-list]", host).forEach(function (inp) {
+        var v = Math.round(+inp.value), L = D.priceLists.filter(function (x) { return x.id === inp.getAttribute("data-list"); })[0];
+        var ok = inp.value !== "" && v >= 0 && v <= 300; inp.classList.toggle("is-invalid", !ok); if (!ok) return;
+        L.rule.pct = v; $('[data-list-ex="' + L.id + '"]').textContent = tx("كشف " + F.money(base) + " ← ", "Consult " + F.money(base) + " → ") + F.money(MX.listPrice(base, v)) + tx(" ج.م", " EGP");
+      });
+      return;
+    }
+    put(host, D.priceLists.filter(function (l) { return l.kind === "time" || l.kind === "place"; }).map(function (l) {
+      var inp = mk("input", "t-input ltr", null, { type: "number", min: "0", max: "300", step: "5", inputmode: "numeric", "data-list": l.id, "aria-label": t(l) }); inp.value = l.rule.pct;
+      return mk("div", "t-field", [mk("label", "t-label", t(l)), mk("div", "t-input-affix", [mk("span", "t-affix", "+"), inp, mk("span", "t-affix", "%")]),
+        mk("span", "t-hint", "", { "data-list-ex": l.id }), l.after ? mk("span", "t-hint", tx("بيبدأ من " + F.clock(l.after, "ar"), "Starts at " + F.clock(l.after, "en"))) : null]);
+    }));
+    renderLists(false);
+  }
+  $("#sc-lists-host").addEventListener("input", function () { renderLists(false); });
+
   profile();
   Tamargi.onCtx(function (ctx, why) { if (why !== "role") profile(); });
 

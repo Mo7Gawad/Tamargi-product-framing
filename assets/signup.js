@@ -243,7 +243,74 @@
     };
     return m;
   };
+  /* the code goes by WhatsApp (default) or SMS to the mobile; email is optional */
+  S.CHANNELS = ["whatsapp", "sms"];
+  S.channelOf = function (v) { return v === "sms" ? "sms" : "whatsapp"; };
   S.clock = function (sec) { sec = Math.max(0, sec | 0); var m = Math.floor(sec / 60), s = sec % 60; return m + ":" + (s < 10 ? "0" : "") + s; };
+
+  /* ---------- Centers price (more than 3 doctors) ----------
+     Same per-doctor rate as the basic plan for every period (base includes 1 doctor, + extraDoctor each),
+     VAT included, any number of branches. Up to CENTER_MAX doctors online; bigger = contact. */
+  S.CENTER_MAX = 40;
+  function periodRow(period) {
+    var d = D(); if (d && d.launchPlan && d.launchPlan.periods[period]) { var p = d.launchPlan.periods[period]; return [p.months, p.base, p.extraDoctor]; }
+    return FALLBACK[period] || null;
+  }
+  S.centerTotal = function (doctors, period) {
+    var p = periodRow(period || "monthly"), n = Math.max(1, Math.round(+doctors || 1));
+    if (!p || n > S.CENTER_MAX) return null;
+    return p[1] + (n - 1) * p[2];
+  };
+  S.isCenters = function (doctors) { return Math.round(+doctors || 1) > S.MAX_DOCTORS; };
+  /* the price for any size: the basic plan up to 3 doctors, the centers price above */
+  S.priceFor = function (doctors, period) {
+    var t = S.planTotal(doctors, period); return t != null ? t : S.centerTotal(doctors, period);
+  };
+  /* months the annual plan gives for free against 12 monthly payments (10 x monthly -> 2) */
+  S.annualGiftMonths = function () {
+    var m = periodRow("monthly"), a = periodRow("annual"); if (!m || !a) return 0;
+    return Math.round(12 - a[1] / m[1]);
+  };
+  /* amount of the saved order (sessionStorage hand-off), any size */
+  S.amountOf = function (d) {
+    d = d || S.load(); var n = (d.plan && d.plan.doctors) || 1, per = (d.plan && d.plan.period) || "monthly";
+    return S.priceFor(n, per) || S.planTotal(1, "monthly");
+  };
+
+  /* ---------- Online booking protection (clinic web page) ----------
+     A booking from the public page needs the mobile confirmed by a code, then:
+       blocked number            -> refused (reception keeps the list)
+       more than rateMax tries in rateWindow -> "wait" (rate limit)
+       maxPending open bookings for this mobile -> refused
+       noShowDeposit no-shows or more -> allowed, but a deposit is asked
+     ctx: { bookings: [{mobile, status}], blocked: [mobile], noShows: {mobile: n}, attempts: [ms], now: ms } */
+  S.BOOK_RULES = { maxPending: 2, noShowDeposit: 2, rateMax: 5, rateWindow: 600000 };
+  S.OPEN_STATUSES = ["pending", "confirmed", "booked"];
+  S.bookingGuard = function (mobile, ctx) {
+    ctx = ctx || {}; var R = S.BOOK_RULES, m = S.normMobile(mobile), now = ctx.now != null ? ctx.now : Date.now();
+    if (!S.MOBILE_RE.test(m)) return { ok: false, reason: "invalid", deposit: false, pending: 0 };
+    var blocked = (ctx.blocked || []).map(S.normMobile);
+    var pending = (ctx.bookings || []).filter(function (b) { return S.normMobile(b.mobile) === m && S.OPEN_STATUSES.indexOf(b.status) > -1; }).length;
+    var noShows = (ctx.noShows || {})[m] || 0;
+    if (blocked.indexOf(m) > -1) return { ok: false, reason: "blocked", deposit: false, pending: pending };
+    var recent = (ctx.attempts || []).filter(function (t) { return now - t < R.rateWindow; }).sort(function (a, b) { return a - b; });
+    if (recent.length >= R.rateMax) return { ok: false, reason: "rate", deposit: false, pending: pending, wait: Math.ceil((recent[0] + R.rateWindow - now) / 1000) };
+    if (pending >= R.maxPending) return { ok: false, reason: "pending-limit", deposit: false, pending: pending };
+    return { ok: true, reason: "ok", deposit: noShows >= R.noShowDeposit, noShows: noShows, pending: pending };
+  };
+  /* bookings made on the public page in this browser session (shown in the inbox as WhatsApp confirmations) */
+  S.BOOK_KEY = "tamargi.webbookings";
+  var bookMem = null;
+  S.loadBookings = function () {
+    try { var a = JSON.parse(root.sessionStorage.getItem(S.BOOK_KEY) || "null"); if (Array.isArray(a)) return a.filter(function (b) { return b && typeof b === "object" && typeof b.mobile === "string"; }); } catch (e) { /* blocked */ }
+    return bookMem || [];
+  };
+  S.saveBookings = function (list) {
+    list = (list || []).slice(-20); bookMem = list;
+    try { root.sessionStorage.setItem(S.BOOK_KEY, JSON.stringify(list)); } catch (e) { /* private mode: memory only */ }
+    return list;
+  };
+  S.addBooking = function (b) { var l = S.loadBookings(); l.push(b); return S.saveBookings(l); };
 
   /* ---------- Governorates (27) ---------- */
   S.GOVS = [
@@ -261,7 +328,7 @@
   S.KEY = "tamargi.signup";
   S.defaults = function () {
     return {
-      owner: { name: "", role: "owner", mobile: "", email: "" },
+      owner: { name: "", role: "owner", mobile: "", email: "", channel: "whatsapp" },
       business: { type: "solo", name: "", nameIsMine: false, specialty: "", gov: "", repCode: "" },
       plan: { doctors: 1, period: "monthly", total: S.planTotal(1, "monthly") },
       payment: { method: "", status: "", ref: "" }
@@ -277,7 +344,7 @@
   };
   /* demo values used for display when the visitor jumped straight to a later page */
   S.DEMO = {
-    owner: { name: "سارة محمود عبد الحميد الجندي", nameEn: "Sara Mahmoud Abdel-Hamid El-Gendy", role: "owner", mobile: "01012345689", email: "sara.elgendy@gmail.com" },
+    owner: { name: "سارة محمود عبد الحميد الجندي", nameEn: "Sara Mahmoud Abdel-Hamid El-Gendy", role: "owner", mobile: "01012345689", email: "sara.elgendy@gmail.com", channel: "whatsapp" },
     business: { type: "solo", name: "عيادة د. سارة محمود", nameEn: "Dr. Sara Mahmoud Clinic", nameIsMine: true, specialty: "derma", gov: "dakahlia", repCode: "" }
   };
   var memory = null;
@@ -305,11 +372,12 @@
   /* the saved data with demo fallbacks for anything still empty (display only) */
   S.view = function (lang) {
     var d = S.load(), o = d.owner, b = d.business, demoO = S.DEMO.owner, demoB = S.DEMO.business;
-    var empty = !o.name && !o.email;
+    var empty = !o.name && !o.email && !o.mobile;
     return {
       demo: empty,
       name: o.name || (lang === "en" ? demoO.nameEn : demoO.name),
-      email: o.email || demoO.email,
+      email: o.email || (empty ? demoO.email : ""),
+      channel: S.channelOf(o.channel),
       mobile: o.mobile || demoO.mobile,
       role: o.role || "owner",
       business: b.name || (empty ? (lang === "en" ? demoB.nameEn : demoB.name) : ""),
@@ -354,6 +422,67 @@
       return S.h("li", { "class": st, "aria-current": st === "current" ? "step" : null }, S.h("span", { text: lang === "en" ? s[1] : s[0] }));
     }));
     host.setAttribute("aria-label", lang === "en" ? "Sign-up steps" : "خطوات التسجيل");
+  };
+
+  /* the price facts every price block states (VAT, tax invoice, annual = 10 months) */
+  S.priceFacts = function (lang) {
+    var en = lang === "en", g = S.annualGiftMonths();
+    return [
+      en ? "Prices include 14% VAT" : "الأسعار شاملة ضريبة القيمة المضافة ١٤٪",
+      en ? "An electronic tax invoice in the clinic's name" : "فاتورة ضريبية إلكترونية باسم العيادة",
+      en ? "Annual = " + (12 - g) + " × monthly (" + g + " months free)" : "السنوي = " + S.toArDigits(12 - g) + " × الشهري (" + (g === 2 ? "شهرين" : S.toArDigits(g) + " شهور") + " هدية)"
+    ];
+  };
+
+  /* Centers price calculator (doctors x period). st = {doctors, period}; onChange(st) after every change.
+     Classes (page CSS): .t-cc, .t-cc-row, .t-cc-step, .t-cc-price, .t-cc-eff, .t-cc-facts */
+  S.centerCalc = function (st, lang, onChange, opts) {
+    opts = opts || {};
+    var en = lang === "en", min = opts.min || S.MAX_DOCTORS + 1, P = (D() || {}).launchPlan;
+    function tx(a, e) { return en ? e : a; }
+    function num(x) { return en ? String(x) : S.toArDigits(x); }
+    st.doctors = Math.max(min, Math.min(S.CENTER_MAX, Math.round(+st.doctors || min)));
+    if (S.PERIODS.indexOf(st.period) === -1) st.period = "monthly";
+    var idp = opts.id || "cc";
+    var input = S.h("input", { "class": "t-input ltr", id: idp + "-n", inputmode: "numeric", value: num(st.doctors), "aria-label": tx("عدد الدكاترة", "Number of doctors"), maxlength: 3 });
+    var minus = S.h("button", { "class": "t-btn icon", type: "button", "aria-label": tx("دكتور أقل", "One doctor fewer"), disabled: st.doctors <= min || null }, S.h("span", { "aria-hidden": "true", text: "−" }));
+    var plus = S.h("button", { "class": "t-btn icon", type: "button", "aria-label": tx("دكتور زيادة", "One more doctor"), disabled: st.doctors >= S.CENTER_MAX || null }, S.icon("plus"));
+    var PER = { monthly: ["/ شهر", "/ month"], quarterly: ["/ ٣ شهور", "/ 3 months"], annual: ["/ سنة", "/ year"] };
+    var seg = S.h("div", { "class": "t-seg t-cc-seg", role: "group", "aria-label": tx("مدة الاشتراك", "Billing period") }, S.PERIODS.map(function (k) {
+      var lbl = P && P.periods[k] ? (en ? P.periods[k].en : P.periods[k].ar) : k;
+      return S.h("button", { type: "button", "data-cc-period": k, "aria-pressed": String(k === st.period), text: lbl });
+    }));
+    var total = S.centerTotal(st.doctors, st.period), months = S.periodMonths(st.period);
+    var perDoc = Math.round(total / months / st.doctors);
+    var save = Math.max(0, S.centerTotal(st.doctors, "monthly") * months - total);
+    var node = S.h("div", { "class": "t-cc" }, [
+      S.h("div", { "class": "t-cc-row" }, [
+        S.h("label", { "for": idp + "-n", text: tx("عدد الدكاترة", "Doctors") }),
+        S.h("div", { "class": "t-cc-step" }, [minus, input, plus])
+      ]),
+      seg,
+      S.h("div", { "class": "t-cc-price", "aria-live": "polite" }, [S.h("b", { text: S.money(total) }), S.h("span", { text: tx(" ج.م ", " EGP ") + (en ? PER[st.period][1] : PER[st.period][0]) })]),
+      S.h("div", { "class": "t-cc-eff", text: tx("يعني حوالي " + S.money(perDoc) + " ج.م للدكتور في الشهر · فروع ومستخدمين من غير زيادة", "About " + S.money(perDoc) + " EGP per doctor a month · branches and staff users at no extra cost") }),
+      save ? S.h("div", { "class": "t-cc-save", text: tx("وفّرت " + S.money(save) + " ج.م عن الشهري", "Saves " + S.money(save) + " EGP against monthly") }) : null,
+      S.h("ul", { "class": "t-cc-facts" }, S.priceFacts(lang).map(function (f) { return S.h("li", null, [S.icon("check", "sm"), S.h("span", { text: f })]); }))
+    ]);
+    function set(n) { st.doctors = Math.max(min, Math.min(S.CENTER_MAX, n)); if (onChange) onChange(st); }
+    minus.addEventListener("click", function () { set(st.doctors - 1); });
+    plus.addEventListener("click", function () { set(st.doctors + 1); });
+    input.addEventListener("change", function () { var v = +S.digits(input.value); set(v || min); });
+    input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); var v = +S.digits(input.value); set(v || min); } });
+    seg.addEventListener("click", function (e) { var b = e.target.closest("[data-cc-period]"); if (b) { st.period = b.getAttribute("data-cc-period"); if (onChange) onChange(st); } });
+    return node;
+  };
+  /* page CSS for the calculator (tokens only), shared by the pages that show it */
+  S.CC_CSS = ".t-cc{display:flex;flex-direction:column;gap:var(--s-3)}.t-cc-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);flex-wrap:wrap}.t-cc-row label{font-weight:var(--fw-sb)}" +
+    ".t-cc-step{display:inline-flex;align-items:center;gap:var(--s-2)}.t-cc-step .t-input{width:64px;text-align:center;font:var(--fw-b) var(--fs-lg)/1 var(--font-en)}.t-cc-step .t-btn{min-width:44px;min-height:44px;font-size:20px}" +
+    ".t-cc-seg{flex-wrap:wrap}.t-cc-seg button{min-height:36px}.t-cc-price{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap}.t-cc-price b{font:var(--fw-b) var(--fs-3xl)/1 var(--font-en);font-variant-numeric:tabular-nums;color:var(--text)}" +
+    ".t-cc-price span{color:var(--text-2);font-size:var(--fs-sm)}.t-cc-eff{font-size:var(--fs-sm);color:var(--text-2)}.t-cc-save{font-size:var(--fs-sm);color:var(--success-fg);font-weight:var(--fw-sb)}" +
+    ".t-cc-facts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:var(--fs-xs);color:var(--text-2)}.t-cc-facts li{display:flex;gap:6px;align-items:flex-start}.t-cc-facts .t-icon{color:var(--success-fg);flex:none;margin-block-start:2px}";
+  S.injectCss = function () {
+    if (typeof document === "undefined" || document.getElementById("t-cc-css")) return;
+    var st = document.createElement("style"); st.id = "t-cc-css"; st.textContent = S.CC_CSS; document.head.appendChild(st);
   };
 
   /* fixed demo references */

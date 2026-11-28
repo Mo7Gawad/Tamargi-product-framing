@@ -10,40 +10,58 @@
     .bk-sec { padding: var(--s-5); border-block-end: 1px solid var(--line); }
     .bk-sec:last-child { border-block-end: 0; }
     .bk-sec > h2 { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-md); margin-block-end: var(--s-4); }
-    .bk-n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); font-size: var(--fs-xs); font-family: var(--font-en); font-weight: var(--fw-sb); }
+    .bk-n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); font-size: var(--fs-xs); font-family: var(--font-en); font-weight: var(--fw-sb); flex: none; }
     .pt-card { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; padding: var(--s-3) var(--s-4); border: 1px solid var(--primary-line); background: var(--primary-soft); border-radius: var(--r-md); }
-    .doc-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s-2); }
-    .doc-opt { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface); text-align: start; font: inherit; color: var(--text); cursor: pointer; }
+    .pt-card .t-grow { min-width: 0; }
+    .pt-find { position: relative; }
+    .pt-find .t-menu { position: absolute; inset-inline: 0; top: calc(100% + 4px); z-index: 20; max-height: 300px; overflow: auto; }
+    .doc-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--s-2); }
+    .doc-opt { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface); text-align: start; font: inherit; color: var(--text); cursor: pointer; min-height: 48px; }
+    .doc-opt > span:last-child { min-width: 0; }
     .doc-opt:hover { border-color: var(--primary); }
     .doc-opt[aria-pressed="true"] { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); background: var(--primary-soft); }
     .doc-opt small { display: block; color: var(--text-3); font-size: var(--fs-xs); }
+    .vts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: var(--s-2); }
+    .vt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: var(--s-2) var(--s-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); font: inherit; color: var(--text); cursor: pointer; text-align: start; min-height: 48px; }
+    .vt small { color: var(--text-3); font-size: var(--fs-xs); }
+    .vt[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 1px var(--primary); }
     .days { display: flex; gap: var(--s-2); overflow-x: auto; padding-block-end: var(--s-1); }
     .day { flex: none; min-width: 84px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--s-2); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); font: inherit; color: var(--text); cursor: pointer; }
     .day b { font-size: var(--fs-lg); font-variant-numeric: tabular-nums; line-height: 1.1; }
     .day small { font-size: 11px; color: var(--text-3); }
-    .day:hover { border-color: var(--primary); }
     .day[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: var(--text-on-primary); }
     .day[aria-pressed="true"] small { color: inherit; opacity: .85; }
     .day.is-closed { background: var(--surface-sunk); color: var(--text-3); border-style: dashed; }
-    .day.is-leave small { color: var(--left-fg); font-weight: var(--fw-m); }
-    .day[aria-pressed="true"].is-leave small { color: inherit; }
-    .shift-h { font-size: var(--fs-xs); color: var(--text-2); margin: var(--s-4) 0 var(--s-2); font-weight: var(--fw-m); }
-    .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--s-2); }
-    .slot { display: flex; flex-direction: column; align-items: center; padding: 6px var(--s-2); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); font: inherit; color: var(--text); cursor: pointer; }
+    .ses-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); margin-block: var(--s-4) var(--s-3); }
+    .ses { display: flex; flex-direction: column; gap: 2px; padding: var(--s-2) var(--s-3); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface); font: inherit; color: var(--text); cursor: pointer; text-align: start; min-height: 52px; }
+    .ses b { font-size: var(--fs-md); }
+    .ses small { color: var(--text-3); font-size: var(--fs-xs); }
+    .ses[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 1px var(--primary); }
+    .ses:disabled { cursor: not-allowed; opacity: .6; border-style: dashed; }
+    .ses .full { color: var(--danger-fg); font-weight: var(--fw-sb); }
+    .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--s-2); }
+    .slot { display: flex; flex-direction: column; align-items: center; padding: 6px var(--s-2); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); font: inherit; color: var(--text); cursor: pointer; min-height: 44px; justify-content: center; }
     .slot b { font-size: var(--fs-sm); font-weight: var(--fw-sb); font-variant-numeric: tabular-nums; }
     .slot small { font-size: 11px; color: var(--success-fg); }
-    .slot:hover { border-color: var(--primary); }
-    .slot.part small { color: var(--waiting-fg); }
-    .slot.full { background: var(--surface-sunk); border-style: dashed; }
-    .slot.full small { color: var(--danger-fg); }
-    .slot.past { opacity: .45; cursor: not-allowed; }
+    .slot:disabled { background: var(--surface-sunk); border-style: dashed; cursor: not-allowed; }
+    .slot:disabled small { color: var(--text-3); }
     .slot[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 1px var(--primary); }
+    .bk-number { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; padding: var(--s-4); border: 1px solid var(--primary-line); background: var(--primary-soft); border-radius: var(--r-md); }
+    .bk-number .t-ticket b { font-size: 34px; }
+    .bk-box { padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-sunk); }
+    .bk-box.danger { border-color: var(--danger-line); background: var(--danger-bg); }
+    .bk-grid { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
     .sum { position: sticky; top: calc(var(--topbar-h) + var(--s-4)); }
-    .sum .t-dl { grid-template-columns: 90px 1fr; }
-    /* icon was painted under the input; kbd flipped sides in RTL */
+    .sum .t-dl { grid-template-columns: 90px minmax(0, 1fr); }
+    .sum .t-dl dd { min-width: 0; overflow-wrap: anywhere; }
     .t-search-xl > .t-icon { z-index: 1; pointer-events: none; }
     .t-search-xl > .t-kbd { direction: inherit; unicode-bidi: isolate; }
     .t-search-xl .t-input { padding-inline-end: 84px; }
+    .dep-receipt { border: 1px dashed var(--line-strong); border-radius: var(--r-md); padding: var(--s-4); font-size: var(--fs-sm); }
+    .bk-main.t-card.flush { overflow: visible; }
+    .bk-bar { display: none; margin: 0; border-radius: 0 0 var(--r-md) var(--r-md); }
+    @media (max-width: 1024px) { .bk-bar { display: flex; } .sum { position: static; } }
+    @media (max-width: 560px) { .bk-sec { padding: var(--s-4); } .ses-tabs { grid-template-columns: 1fr; } }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -55,7 +73,7 @@
     <header class="t-screen-head">
       <div>
         <h1 data-en="Book appointment">حجز موعد</h1>
-        <p class="t-sub mb-0" data-en="Patient, doctor, free slot, confirm. Under 30 seconds, with or without a patient file.">المريض، الدكتور، ميعاد فاضي، تأكيد. أقل من ٣٠ ثانية، بملف أو من غير ملف.</p>
+        <p class="t-sub mb-0" data-en="Patient, doctor, visit type, a free time or a number in the session, confirm.">المريض، الدكتور، نوع الزيارة، ميعاد فاضي أو رقم في الفترة، تأكيد.</p>
       </div>
       <div class="t-actions">
         <a class="t-btn" href="appointments-calendar.html"><svg class="t-icon sm"><use href="#i-calendar"/></svg><span data-en="Calendar">جدول المواعيد</span></a>
@@ -64,412 +82,575 @@
 
     <div class="t-alert info mb-4" id="move-alert" hidden>
       <svg class="t-icon"><use href="#i-info"/></svg>
-      <span data-en="You are moving an existing appointment. The old slot is released when you confirm, and the change is written to the appointment's audit trail.">إنت بتغير ميعاد موجود. الميعاد القديم هيتفضى أول ما تأكد، والتغيير هيتسجل في سجل الموعد.</span>
+      <span id="move-txt"></span>
     </div>
 
     <div class="t-split aside-end">
-      <section class="t-card flush">
+      <section class="t-card flush bk-main">
 
         <!-- 1. Patient -->
         <div class="bk-sec"
-             data-note="One omnibox (name, mobile or file no.). No file? Book on mobile + name only: a provisional patient that becomes a full file at check-in."
-             data-note-ar="خانة بحث واحدة (اسم أو موبايل أو رقم ملف). مفيش ملف؟ احجز بالموبايل والاسم بس: مريض مؤقت يتحول لملف كامل عند الحضور.">
+             data-note="One search box (name, mobile or file no.). No file? Book on mobile + name only: a provisional patient that becomes a full file at check-in. A company or insurance patient shows the payer and the split."
+             data-note-ar="خانة بحث واحدة (اسم أو موبايل أو رقم ملف). مفيش ملف؟ احجز بالموبايل والاسم بس: مريض مؤقت يتحول لملف كامل عند الحضور. مريض الشركة أو التأمين بتظهر جهته والتقسيم.">
           <h2><span class="bk-n">1</span><span data-en="Patient">المريض</span></h2>
-
-          <div data-state="existing-patient">
-            <div class="t-search-xl mb-4">
-              <svg class="t-icon"><use href="#i-search"/></svg>
-              <input class="t-input" id="pt-q" value="" placeholder="اسم المريض أو الموبايل أو رقم الملف" data-en-placeholder="Patient name, mobile or file no." aria-label="Find patient" data-en-aria-label="Find patient">
-              <span class="t-kbd">Ctrl K</span>
+          <div id="pt-existing">
+            <div class="pt-find mb-4">
+              <div class="t-search-xl">
+                <svg class="t-icon"><use href="#i-search"/></svg>
+                <input class="t-input" id="pt-q" autocomplete="off" maxlength="60" placeholder="اسم المريض أو الموبايل أو رقم الملف" data-en-placeholder="Patient name, mobile or file no." aria-label="دوّر على المريض" data-en-aria-label="Find patient">
+                <span class="t-kbd">Ctrl K</span>
+              </div>
+              <ul class="t-menu" id="pt-sugg" hidden></ul>
             </div>
             <div class="pt-card" id="pt-card"></div>
-            <p class="t-small t-muted mt-2 mb-0"><span data-en="Not the right person?">مش هو ده المريض؟</span>
-              <button class="t-btn sm ghost" type="button" data-show-state="provisional" data-en="New patient — book on mobile only">مريض جديد — احجز بالموبايل بس</button></p>
+            <p class="t-small t-muted mt-2 mb-0"><span data-en="Not on file?">مش متسجل؟</span>
+              <button class="t-btn sm ghost" type="button" id="to-prov" data-en="New patient — book on mobile only">مريض جديد — احجز بالموبايل بس</button></p>
           </div>
-
-          <div data-state="provisional">
+          <div id="pt-prov" hidden>
             <div class="t-form-grid">
               <div class="t-field">
                 <label class="t-label" for="pv-mob"><span data-en="Mobile">الموبايل</span><span class="req">*</span></label>
-                <input id="pv-mob" class="t-input ltr" inputmode="tel" value="01000000399" placeholder="01xxxxxxxxx">
-                <span class="t-hint" data-en="11 digits starting 01. Used to find the patient later and to message them.">١١ رقم يبدأ بـ 01. بنستخدمه نلاقي المريض بعدين ونراسله.</span>
+                <input id="pv-mob" class="t-input ltr" inputmode="tel" maxlength="16" placeholder="01xxxxxxxxx">
+                <span class="t-hint" id="pv-mob-msg"></span>
               </div>
               <div class="t-field">
                 <label class="t-label" for="pv-name"><span data-en="Name">الاسم</span><span class="req">*</span></label>
-                <input id="pv-name" class="t-input" value="رحاب عادل شلبي">
-                <span class="t-hint" data-en="Two names are enough now; the full file is completed at check-in.">اسمين كفاية دلوقتي؛ الملف الكامل بيتكمل عند الحضور.</span>
+                <input id="pv-name" class="t-input" maxlength="60">
+                <span class="t-hint" data-en="Two names are enough now; the file is completed at check-in.">اسمين كفاية دلوقتي؛ الملف بيتكمل عند الحضور.</span>
               </div>
               <div class="t-field">
                 <label class="t-label" for="pv-age"><span data-en="Age">السن</span><span class="opt" data-en="optional">اختياري</span></label>
-                <input id="pv-age" class="t-input ltr" inputmode="numeric" value="29">
+                <input id="pv-age" class="t-input ltr" inputmode="numeric" maxlength="3">
               </div>
               <div class="t-field">
                 <span class="t-label" data-en="Sex">النوع</span>
-                <div class="t-seg" role="group"><button type="button" aria-pressed="true" data-en="Female">أنثى</button><button type="button" aria-pressed="false" data-en="Male">ذكر</button></div>
+                <div class="t-seg" role="group" id="pv-sex"><button type="button" aria-pressed="true" data-sex="F" data-en="Female">أنثى</button><button type="button" aria-pressed="false" data-sex="M" data-en="Male">ذكر</button></div>
               </div>
             </div>
-            <div class="t-alert success mt-4">
-              <svg class="t-icon"><use href="#i-check"/></svg>
-              <span data-en="No file uses this mobile. A provisional patient will be created and shown as 'no file yet' on the calendar.">مفيش ملف بالموبايل ده. هيتعمل مريض مؤقت ويظهر في الجدول &quot;بدون ملف&quot;.</span>
-            </div>
-            <p class="t-small t-muted mt-2 mb-0"><button class="t-btn sm ghost" type="button" data-show-state="existing-patient" data-en="Back to patient search">رجوع للبحث عن مريض</button></p>
+            <div class="mt-4" id="pv-dup"></div>
+            <p class="t-small t-muted mt-2 mb-0"><button class="t-btn sm ghost" type="button" id="to-existing" data-en="Back to patient search">رجوع للبحث عن مريض</button></p>
+          </div>
+          <!-- state markers -->
+          <div data-state="existing-patient"></div>
+          <div data-state="provisional"></div>
+        </div>
+
+        <!-- 2. Doctor + visit type -->
+        <div class="bk-sec"
+             data-note="Visit types each have their own length (new visit 20 min, follow-up 10, urgent 15 …, per doctor): the free times follow the type, and the fee hint follows the patient's follow-up window (free, half price or full)."
+             data-note-ar="كل نوع زيارة ليه مدته (كشف جديد ٢٠ د، متابعة ١٠، مستعجل ١٥ … ولكل دكتور مدده): المواعيد الفاضية بتمشي على النوع، والسعر حسب مدة المتابعة (مجاني، نص السعر، كامل).">
+          <h2><span class="bk-n">2</span><span data-en="Doctor and visit type">الدكتور ونوع الزيارة</span></h2>
+          <div class="doc-opts mb-4" id="doc-opts" role="group" aria-label="الدكتور" data-en-aria-label="Doctor"></div>
+          <div class="vts" id="vts" role="group" aria-label="نوع الزيارة" data-en-aria-label="Visit type"></div>
+          <p class="t-hint mt-2 mb-0" id="vt-hint"></p>
+        </div>
+
+        <!-- 3. Day, session, time or number -->
+        <div class="bk-sec"
+             data-note="Book by session: morning or evening, each with its free places. Pick an exact time, or just a number in the session ('number 5 in the evening session', about 5:15 pm), which is how many patients prefer to book."
+             data-note-ar="الحجز بالفترة: الصبح أو بالليل وكل فترة فيها كام مكان فاضي. اختار ساعة بالظبط، أو رقم في الفترة («رقم ٥ في فترة بالليل»، حوالي ٥:١٥ م)، وده اللي ناس كتير بتفضله.">
+          <h2><span class="bk-n">3</span><span data-en="Day, session and time">اليوم والفترة والميعاد</span></h2>
+          <div class="days" id="days" role="group" aria-label="اليوم" data-en-aria-label="Day"></div>
+          <div class="ses-tabs" id="ses" role="group" aria-label="الفترة" data-en-aria-label="Session"></div>
+          <div class="t-seg mb-4" role="group" id="mode">
+            <button type="button" data-mode="time" aria-pressed="true" data-en="Exact time">بالساعة</button>
+            <button type="button" data-mode="number" aria-pressed="false" data-en="Number in the session">بالرقم في الفترة</button>
+          </div>
+          <div id="slot-area"></div>
+          <div id="urgent-area" class="mt-4"></div>
+          <div data-state="urgent">
+            <div data-note="Urgent booking over the limit: when the session is full, an urgent patient can still be added as '+1 over the limit', only with a written reason and the approval of a manager or the doctor (PIN)."
+                 data-note-ar="حجز مستعجل فوق العدد: لو الفترة كاملة، المستعجل ممكن يتضاف «+١ فوق الحد»، بس بسبب مكتوب وموافقة المدير أو الدكتور (بالـ PIN)."></div>
           </div>
         </div>
 
-        <!-- 2. Doctor, day, slot -->
-        <div class="bk-sec"
-             data-note="Free slots come straight from the doctor's shifts in each branch and room: split shifts, leaves and patients per slot. A doctor who works in two branches shows each period with its branch and room, and the booking takes that branch. Full or leave slots stay visible with a plain-Arabic reason and the nearest alternative, and overbooking is a soft choice, never a hard block."
-             data-note-ar="المواعيد الفاضية جاية من ورديات الدكتور في كل فرع وغرفة: فترتين، الإجازات، وعدد المرضى في الميعاد. الدكتور اللي شغال في فرعين بتظهر كل فترة بفرعها وغرفتها، والحجز بياخد الفرع ده. المواعيد الكاملة أو الإجازة بتبان بسبب واضح وأقرب بديل.">
-          <h2><span class="bk-n">2</span><span data-en="Doctor, day and time">الدكتور واليوم والميعاد</span></h2>
-          <div class="doc-opts mb-4" id="doc-opts" role="group" aria-label="الدكتور" data-en-aria-label="Doctor"></div>
-          <div class="days" id="days" role="group" aria-label="Day" data-en-aria-label="Day"></div>
-          <div id="slot-area"></div>
-          <div id="conflict" class="mt-4" aria-live="polite"></div>
-        </div>
-
-        <!-- 3. Visit details -->
+        <!-- 4. Details, deposit -->
         <div class="bk-sec">
-          <h2><span class="bk-n">3</span><span data-en="Visit details">تفاصيل الزيارة</span></h2>
+          <h2><span class="bk-n">4</span><span data-en="Note and deposit">الملاحظة والعربون</span></h2>
           <div class="t-form-grid">
             <div class="t-field span-2"
-                 data-note="Visit type is pre-selected from the patient's free follow-up window and drives the price: follow-up inside the window = 0, after it = follow-up fee, new = consult fee."
-                 data-note-ar="نوع الزيارة بيتحدد تلقائي من مدة المتابعة المجانية وبيحدد السعر: متابعة جوه المدة = صفر، بعدها = سعر الاستشارة، جديد = سعر الكشف.">
-              <span class="t-label" data-en="Visit type">نوع الزيارة</span>
-              <div class="t-row tight">
-                <div class="t-seg" role="group" id="vtype">
-                  <button type="button" data-vt="new" aria-pressed="false" data-en="New consultation">كشف جديد</button>
-                  <button type="button" data-vt="fu" aria-pressed="true" data-en="Follow-up">متابعة (استشارة)</button>
-                </div>
-                <span id="vt-price"></span>
-              </div>
-              <span class="t-hint" id="vt-hint"></span>
-            </div>
-            <div class="t-field">
-              <label class="t-label" for="dur" data-en="Duration">المدة</label>
-              <select id="dur" class="t-select">
-                <option value="15" data-en="15 min">١٥ دقيقة</option>
-                <option value="30" selected data-en="30 min (doctor's slot)">٣٠ دقيقة (ميعاد الدكتور)</option>
-                <option value="45" data-en="45 min">٤٥ دقيقة</option>
-                <option value="60" data-en="60 min (takes 2 slots)">٦٠ دقيقة (بتاخد ميعادين)</option>
-              </select>
-              <span class="t-hint" id="dur-hint" data-en="Override only for long procedures">غيّرها بس للإجراءات الطويلة.</span>
+                 data-note="Booking note: saved on the appointment and shown on the queue card and in the calendar (e.g. 'coming with lab results', 'hard of hearing')."
+                 data-note-ar="ملاحظة الحجز: بتتحفظ على الموعد وبتظهر على كارت الدور وفي الجدول (زي «جاي بنتيجة التحاليل»، «سمعه ضعيف»).">
+              <label class="t-label" for="note"><span data-en="Note for reception and the doctor">ملاحظة للاستقبال والدكتور</span><span class="opt" data-en="optional">اختياري</span></label>
+              <input id="note" class="t-input" maxlength="140" placeholder="مثلاً: جاية بنتيجة التحاليل" data-en-placeholder="e.g. bringing lab results">
             </div>
             <div class="t-field">
               <span class="t-label" data-en="Booked via">الحجز عن طريق</span>
               <div class="t-seg" role="group" id="via">
-                <button type="button" aria-pressed="true" data-en="Phone">تليفون</button>
-                <button type="button" aria-pressed="false" data-en="Web chat">شات</button>
-                <button type="button" aria-pressed="false" data-en="In person">حضوري</button>
+                <button type="button" aria-pressed="true" data-via="phone" data-en="Phone">تليفون</button>
+                <button type="button" aria-pressed="false" data-via="whatsapp" data-en="WhatsApp">واتساب</button>
+                <button type="button" aria-pressed="false" data-via="walkin" data-en="In person">حضوري</button>
               </div>
             </div>
-            <div class="t-field span-2">
-              <span class="t-label"><span data-en="Planned services">خدمات مخططة</span><span class="opt" data-en="optional — become bill lines at check-in">اختياري — بتتحول لبنود الفاتورة عند الحضور</span></span>
-              <div class="t-row tight" id="svc"></div>
-            </div>
-            <div class="t-field span-2">
-              <label class="t-label" for="note"><span data-en="Note for reception">ملاحظة للاستقبال</span><span class="opt" data-en="optional">اختياري</span></label>
-              <input id="note" class="t-input" placeholder="مثلًا: هتيجي بنتائج التحاليل" data-en-placeholder="e.g. bringing lab results">
+          </div>
+          <div class="bk-box mt-4" id="dep-box"
+               data-note="Deposit against no-shows (amount from the clinic settings): cash, or InstaPay with its reference. It shows on the appointment and at the cashier as credit that comes off the fee; refundable if cancelled 24 hours before."
+               data-note-ar="عربون ضد عدم الحضور (المبلغ من إعدادات العيادة): كاش أو إنستاباي برقم العملية. بيظهر على الموعد وفي الخزنة كرصيد بيتخصم من الكشف، وبيرجع لو اتلغى قبلها بـ ٢٤ ساعة.">
+            <label class="t-switch"><input type="checkbox" id="dep-on"><span id="dep-l"></span></label>
+            <div id="dep-fields" class="mt-4" hidden>
+              <div class="bk-grid">
+                <div class="t-field">
+                  <label class="t-label" for="dep-amt" data-en="Amount (EGP)">المبلغ (ج.م)</label>
+                  <input class="t-input ltr" id="dep-amt" inputmode="numeric" maxlength="5">
+                </div>
+                <div class="t-field">
+                  <span class="t-label" data-en="Paid by">اتدفع</span>
+                  <div class="t-seg" role="group" id="dep-m">
+                    <button type="button" aria-pressed="false" data-dm="cash" data-en="Cash">كاش</button>
+                    <button type="button" aria-pressed="true" data-dm="instapay" data-en="InstaPay">إنستاباي</button>
+                  </div>
+                </div>
+                <div class="t-field" id="dep-ref-f">
+                  <label class="t-label" for="dep-ref"><span data-en="InstaPay reference">رقم عملية إنستاباي</span><span class="req">*</span></label>
+                  <input class="t-input ltr" id="dep-ref" maxlength="20" placeholder="IPN000000000">
+                </div>
+              </div>
+              <ul class="t-small t-muted mt-2 mb-0" style="padding-inline-start:var(--s-4);line-height:1.8" id="dep-rules"></ul>
             </div>
           </div>
+          <div data-state="deposit"></div>
+        </div>
+        <div class="t-actionbar bk-bar" id="bk-bar">
+          <span class="t-grow t-small" id="bk-bar-txt"></span>
+          <button class="t-btn primary" type="button" data-confirm><svg class="t-icon sm"><use href="#i-check"/></svg><span data-en="Confirm booking">تأكيد الحجز</span></button>
         </div>
       </section>
 
-      <!-- Summary -->
       <aside class="t-stack">
         <div class="t-card sum" id="sum">
           <div class="t-card-head"><h3 data-en="Booking summary">ملخص الحجز</h3></div>
           <div id="sum-body"></div>
-          <hr>
-          <label class="t-check mb-2"><input type="checkbox" checked> <span data-en="Send confirmation in the patient's chat">ابعت تأكيد في شات المريض</span></label>
-          <p class="t-hint mb-4" data-en="Automatic WhatsApp reminders come later.">تذكير واتساب التلقائي: قريبًا.</p>
           <div id="sum-err" class="t-error mb-2" hidden></div>
           <button class="t-btn primary block lg" type="button" id="confirm"
-                  data-note="One primary action, Enter from anywhere on the page. Confirming adds the booking to the calendar (status Booked) with who booked it and how, then offers 'book another' so the phone queue keeps moving."
-                  data-note-ar="أمر رئيسي واحد، Enter من أي مكان. التأكيد بيضيف الحجز للجدول (محجوز) مع مين حجز وإزاي، وبعدها &quot;حجز تاني&quot; على طول.">
+                  data-note="One primary action, Enter from anywhere. The booking goes on the calendar with who booked it and how; without internet it is saved on this device and sent later."
+                  data-note-ar="أمر رئيسي واحد، Enter من أي مكان. الحجز بيتسجل في الجدول باسم اللي حجز وإزاي؛ من غير نت بيتحفظ على الجهاز ويتبعت بعدين.">
             <svg class="t-icon sm"><use href="#i-check"/></svg><span data-en="Confirm booking">تأكيد الحجز</span><span class="t-kbd">Enter</span>
           </button>
         </div>
-        <div class="t-card" id="done" hidden>
-          <div class="t-alert success mb-4"><svg class="t-icon"><use href="#i-check"/></svg><span id="done-msg"></span></div>
-          <div class="t-stack">
-            <a class="t-btn primary block" href="appointments-calendar.html"><span data-en="See it on the calendar">عرضه في الجدول</span></a>
-            <button class="t-btn block" type="button" id="again"><span data-en="Book another">حجز تاني</span><span class="t-kbd">N</span></button>
-          </div>
-        </div>
+        <div class="t-card" id="done" hidden aria-live="polite"></div>
       </aside>
     </div>
   </div>
 </main>
 
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/queue-logic.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
   "use strict";
-  /* All data from assets/demo-data.js; scope from Tamargi.ctx. */
-  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt;
+  /* All data from assets/demo-data.js (+ this tab's reception changes); scope from Tamargi.ctx. */
+  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, Q = window.TamargiQueue, S = Q.store, NET = T.net;
   var $ = function (id) { return document.getElementById(id); };
   function L() { return C.lang === "en"; }
   function tx(a, e) { return L() ? e : a; }
   function t(rec) { return F.t(rec, C.lang); }
   function hr(h) { return F.hour(h, C.lang); }
   function n(x) { return F.num(x, C.lang); }
-  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
-  function money(v) { return '<span class="t-money">' + F.money(v) + '<span class="cur">' + t(D.currency) + "</span></span>"; }
-  function docShort(id) { var d = D.doctor(id); return tx(d.shortAr, d.shortEn); }
-  function brShort(id) { var b = D.branch(id); return tx(b.shortAr, b.shortEn); }
+  function money(v) { return F.money(v) + " " + t(D.currency); }
+  function docShort(id) { var d = D.doctor(id); return d ? tx(d.shortAr, d.shortEn) : ""; }
+  function brShort(id) { var b = D.branch(id); return b ? tx(b.shortAr, b.shortEn) : ""; }
   function dl(s, o) { return F.dateLong(s, C.lang, o); }
-  var STEP = D.slotLen / 60;
+  function pById(id) { return D.patients.filter(function (p) { return p.id === id; })[0] || null; }
+  function apptById(id) { return D.appointments.filter(function (x) { return x.id === id; })[0] || null; }
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, cls, kids, attrs) {
+    var e = document.createElement(tag); if (cls) e.className = cls;
+    if (attrs) Object.keys(attrs).forEach(function (k) { if (attrs[k] != null && attrs[k] !== false) e.setAttribute(k, attrs[k] === true ? "" : attrs[k]); });
+    (kids == null ? [] : [].concat(kids)).forEach(function (k) { if (k != null && k !== false && k !== "") e.appendChild(typeof k === "object" ? k : document.createTextNode(String(k))); });
+    return e;
+  }
+  function ic(name, sm) { var s = document.createElementNS(NS, "svg"), u = document.createElementNS(NS, "use"); s.setAttribute("class", "t-icon" + (sm ? " sm" : "")); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", "#i-" + name); s.appendChild(u); return s; }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
+  function put(id, kids) { var h = clear($(id)); [].concat(kids).forEach(function (k) { if (k != null && k !== false && k !== "") h.appendChild(typeof k === "object" ? k : document.createTextNode(String(k))); }); return h; }
+  function press(sel, el0) { Array.prototype.forEach.call(document.querySelectorAll(sel), function (b) { b.setAttribute("aria-pressed", String(b === el0)); }); }
 
-  var q = {}; location.search.replace(/[?&]([^=&]+)=([^&]*)/g, function (_, k, v) { q[k] = decodeURIComponent(v); });
-  var moving = q.move ? D.by("appointments", q.move) : null;
-  if (moving) { q.p = moving.patient; q.d = q.d || moving.doctor; q.b = q.b || moving.branch; q.type = q.type || (D.service(moving.service).kind === "followup" ? "fu" : "new"); }
-  if (q.move) $("move-alert").hidden = false;
-  var st = { p: null, doc: null, branch: null, room: null, sp: null, date: q.date || D.today, slot: q.t ? F.fromHHMM(q.t) : null, vt: q.type === "new" ? "new" : "fu", svc: [], over: false, provisional: /state=provisional/.test(location.hash) };
+  var q = {}; location.search.replace(/[?&]([^=&]+)=([^&]*)/g, function (_, k, v) { try { q[k] = decodeURIComponent(v); } catch (e) { /* bad link */ } });
+  var hash = (location.hash.match(/state=([\w-]+)/) || [])[1] || "existing-patient";
+  var moving = q.move ? apptById(q.move) : null;
+  if (moving) { q.p = moving.patient; q.d = q.d || moving.doctor; q.b = q.b || moving.branch; }
   var DATES = []; for (var i = 0; i < 8; i++) DATES.push(D.addDays(D.today, i));
-  if (DATES.indexOf(st.date) === -1) st.date = D.today;
+  var st = { p: null, prov: hash === "provisional", doc: null, vt: null, date: DATES.indexOf(q.date) > -1 ? q.date : D.today, ses: null, mode: "time", slot: q.t ? F.fromHHMM(q.t) : null,
+    via: "phone", urgent: hash === "urgent", reason: "", approver: null, dep: hash === "deposit", depM: "instapay", sex: "F" };
+  if (q.type === "fu") st.vt = "followup";
 
-  /* ---------- scope-dependent picks ---------- */
+  /* ---------- picks ---------- */
+  function patients() { return D.scoped("patients", C); }
   function defaultPatient() {
-    var list = D.patients.filter(function (p) { return p.org === C.org; });
+    if (hash === "urgent") return patients().filter(function (p) { return p.child && p.age >= 2; })[0] || patients()[0];
+    var list = patients();
     return list.filter(function (p) { return p.followupUntil && p.followupUntil >= D.today && D.lastDoctor(p.id); })[0] || list[0];
   }
   function doctors() { return D.doctorsIn(C); }
   function pickContext(first) {
-    var asked = q.p ? D.patient(q.p) : null;
-    if (asked && asked.org !== C.org) {
-      Tamargi.scopeNotice({ org: asked.org, what: { ar: "ملف " + asked.ar, en: asked.en + "'s file" }, key: "book-patient" });
-    } else Tamargi.clearNotice("book-patient");
-    var P = asked && asked.org === C.org ? asked : (st.p && st.p.org === C.org ? st.p : defaultPatient());
-    if (P !== st.p) { st.p = P; if (!first) { st.slot = null; st.over = false; } }
+    var asked = q.p ? pById(q.p) : null;
+    if (asked && asked.org !== C.org) T.scopeNotice({ org: asked.org, what: { ar: "ملف " + asked.ar, en: asked.en + "'s file" }, key: "book-patient" });
+    else T.clearNotice("book-patient");
+    var P = asked && asked.org === C.org && first ? asked : (st.p && st.p.org === C.org ? st.p : asked && asked.org === C.org ? asked : defaultPatient());
+    st.p = P;
     var docs = doctors().map(function (d) { return d.id; });
     var want = first && q.d ? q.d : st.doc;
+    if (first && hash === "urgent" && !q.d) want = (doctors().filter(function (d) { return d.sp.indexOf("peds") > -1; })[0] || {}).id;
     if (!want || docs.indexOf(want) === -1) want = (docs.indexOf(D.lastDoctor(P.id)) > -1 ? D.lastDoctor(P.id) : docs[0]) || null;
-    if (want !== st.doc) { st.doc = want; if (!first) { st.slot = null; st.over = false; st.svc = []; } }
-    if (first && q.b && C.branches.indexOf(q.b) > -1) st.branch = q.b;
+    if (want !== st.doc) { st.doc = want; st.slot = first ? st.slot : null; }
+    if (!st.vt || !vtOf(st.vt)) st.vt = defaultVt();
   }
+  function vtList() { return st.doc ? D.visitTypesFor(st.doc).filter(function (v) { return v.id !== "home"; }) : []; }
+  function vtOf(id) { return vtList().filter(function (v) { return v.id === id; })[0] || null; }
+  function defaultVt() {
+    if (st.urgent) return "urgent";
+    if (st.prov || !st.p) return "new";
+    var ff = D.followupFee(st.p.id, st.doc, st.date);
+    return ff && ff.kind !== "full" ? "followup" : "new";
+  }
+  function branchFor(date) {
+    var sh = D.shiftsOn(st.doc, date, C.branches);
+    if (q.b && sh.some(function (s) { return s.branch === q.b; })) return q.b;
+    return sh[0] ? sh[0].branch : (D.doctorBranches(st.doc).filter(function (b) { return C.branches.indexOf(b) > -1; })[0] || C.branches[0]);
+  }
+  function sessions(date) { var br = branchFor(date); return D.sessionsOf(st.doc, br, date).map(function (s) { var x = {}; for (var k in s) x[k] = s[k]; if (moving && moving.date === date && moving.doctor === st.doc && moving.from >= s.from && moving.from < s.to) { x.booked--; x.free++; } return x; }); }
+  function curSession() { var ss = sessions(st.date); return ss.filter(function (s) { return s.session === st.ses; })[0] || null; }
 
-  /* ---------- schedule ---------- */
-  function periods(docId, date) { return D.shiftsOn(docId, date, C.branches); }
-  function slotsFor(docId, date) {
-    var per = D.slotPer(docId);
-    return periods(docId, date).map(function (s) {
-      var list = [];
-      for (var h = s.from; h + STEP <= s.to + 1e-9; h += STEP) {
-        list.push({ h: h, n: D.slotLoad(docId, date, h), leave: !!D.leaveAt(docId, date, h), past: date === D.today && h < D.now });
-      }
-      return { shift: s, per: per, list: list };
-    });
+  /* ---------- times ---------- */
+  var VMIN = {};
+  function vmin(a) { if (!VMIN[a.doctor]) { VMIN[a.doctor] = {}; D.visitTypesFor(a.doctor).forEach(function (v) { VMIN[a.doctor][v.id] = v.min; }); } return VMIN[a.doctor][a.visitType] || a.dur || 15; }
+  function slotsFor(s) {
+    var dur = vtOf(st.vt) ? vtOf(st.vt).min : 15;
+    var booked = D.appointments.filter(function (a) { return a.doctor === st.doc && a.date === st.date && a.status !== "cancelled" && a !== moving; }).map(function (a) { return { id: a.id, from: a.from, min: vmin(a) }; });
+    var list = Q.slots([{ from: s.from, to: s.to }], booked, dur, { now: st.date === D.today ? D.now : null });
+    list.forEach(function (x) { if (D.leaveAt(st.doc, st.date, x.h)) { x.free = false; x.leave = true; } });
+    return list;
   }
-  function freeCount(docId, date) {
-    var c = 0; slotsFor(docId, date).forEach(function (p) { p.list.forEach(function (x) { if (!x.leave && !x.past) c += Math.max(0, p.per - x.n); }); }); return c;
+  /* a session is full when its booking limit is reached or no start time is left for this visit length */
+  function fullness(s) {
+    if (!s) return { full: false };
+    var open = slotsFor(s).filter(function (x) { return x.free; }).length;
+    if (s.free <= 0) return { full: true, by: "limit", session: { limit: s.limit, booked: s.booked } };
+    if (!open) return { full: true, by: "time", session: { limit: s.booked, booked: s.booked } };
+    return { full: false, open: open };
   }
-  function closedFor(docId, date) {
-    var brs = D.doctorBranches(docId).filter(function (b) { return C.branches.indexOf(b) > -1; }), di = D.dayIndex(date);
-    return brs.length && brs.every(function (b) { return D.branch(b).closedDays.indexOf(di) > -1; });
-  }
-  function fullLeave(docId, date) { var l = D.leaveAt(docId, date, null); return l && !l.hours ? l : null; }
 
   /* ---------- prices ---------- */
-  function fuDoc() { return D.lastDoctor(st.p.id); }
-  function curBranch() {
-    if (st.branch && C.branches.indexOf(st.branch) > -1) return st.branch;
-    var p = periods(st.doc, st.date)[0] || D.shiftsOf(st.doc).filter(function (s) { return C.branches.indexOf(s.branch) > -1; })[0];
-    return p ? p.branch : C.branches[0];
-  }
-  function curSp() { var d = D.doctor(st.doc); return st.sp || d.sp[0]; }
   function price() {
-    var br = curBranch(), main = D.mainService(C.org, curSp()) || D.mainService(C.org, D.doctor(st.doc).sp[0]);
-    var fuSvc = D.services.filter(function (s) { return s.org === C.org && s.sp === curSp() && s.kind === "followup"; })[0];
-    if (st.provisional || st.vt === "new") return { fee: D.price(main.id, st.doc, br), ar: main.ar, en: main.en, chip: "" };
-    var until = st.p.followupUntil;
-    if (st.doc === fuDoc() && until && st.date <= until) return { fee: 0, ar: "استشارة مجانية", en: "Free follow-up", chip: "free" };
-    return fuSvc ? { fee: D.price(fuSvc.id, st.doc, br), ar: "استشارة مدفوعة", en: "Paid follow-up", chip: "" } : { fee: D.price(main.id, st.doc, br), ar: "متابعة بسعر الكشف", en: "Follow-up at consult fee", chip: "" };
+    var br = branchFor(st.date), d = D.doctor(st.doc), sp = d.sp[0], main = D.mainService(C.org, sp) || D.servicesFor(st.doc, br)[0].service;
+    var fu = D.services.filter(function (s) { return s.org === C.org && s.sp === sp && s.kind === "followup"; })[0];
+    var pr = !st.prov && st.p && st.p.payer && st.p.payer.id ? D.payer(st.p.payer.id) : null, list = pr && pr.priceList ? pr.priceList : "normal";
+    var out;
+    if (st.vt === "followup" && !st.prov && st.p) {
+      var ff = D.followupFee(st.p.id, st.doc, st.date, br);
+      if (ff && ff.kind !== "full") out = { fee: ff.fee, svc: fu || main, kind: ff.kind, until: ff.until, consultOn: ff.consultOn };
+      else out = { fee: fu ? D.price(fu.id, st.doc, br, list) : D.price(main.id, st.doc, br, list), svc: fu || main, kind: "full" };
+    } else if (st.vt === "procedure") {
+      var proc = D.servicesFor(st.doc, br).filter(function (x) { return x.service.kind === "procedure" || x.service.kind === "session"; })[0];
+      out = proc ? { fee: proc.price, svc: proc.service, kind: "proc" } : { fee: D.price(main.id, st.doc, br), svc: main, kind: "proc" };
+    } else out = { fee: D.price(main.id, st.doc, br, st.vt === "urgent" ? "urgent" : list), svc: main, kind: st.vt };
+    if (pr && pr.coverPct && out.fee) { var sp2 = D.splitPayer(out.fee, pr.id); out.payer = sp2.payer; out.patient = sp2.patient; out.pr = pr; }
+    else if (pr && pr.discountPct && out.fee) { out.off = Math.round(out.fee * pr.discountPct / 100); out.patient = out.fee - out.off; out.pr = pr; }
+    return out;
   }
 
-  /* ---------- render ---------- */
+  /* ---------- render: patient ---------- */
+  function ageText(p) { var a = D.ageOf(p); return a ? t(a.label) : n(p.age); }
   function renderPatient() {
-    var P = st.p, last = D.visitsOf(P.id)[0], la = D.patientAppointments(P.id).filter(function (a) { return a.status === "done" && a.date <= D.today; })[0];
-    var lastTxt = la ? tx("آخر زيارة ", "Last visit ") + dl(la.date, { noDay: true }) + tx("، ", ", ") + docShort(la.doctor) : last ? tx("آخر زيارة ", "Last visit ") + dl(last.date, { noDay: true }) + tx("، ", ", ") + docShort(last.doctor) : tx("أول زيارة", "First visit");
-    $("pt-q").value = t(P);
-    var reg = (C.all || C.branches.indexOf(P.regBranch) === -1) && C.orgRec.kind !== "solo" ? '<span class="t-balance">' + esc(tx("متسجل في " + D.branch(P.regBranch).shortAr + " · ملف واحد لكل الفروع", "Registered in " + D.branch(P.regBranch).shortEn + " · one file for all branches")) + "</span>" : "";
-    $("pt-card").innerHTML = '<span class="t-avatar">' + esc(D.initials(P, C.lang)) + '</span><div class="t-grow"><div class="t-name" style="font-weight:600">' + esc(t(P)) + '</div><div class="t-small t-muted">' +
-      esc(tx(n(P.age) + (P.age < 11 ? " سنين" : " سنة") + " · " + (P.sex === "F" ? "أنثى" : "ذكر"), P.age + " yrs · " + P.sex)) + " · " + tx("ملف", "File") + ' <span class="t-ltr">' + P.fileNo + '</span> · <span class="t-ltr">' + P.phone + "</span> · " + esc(lastTxt) + "</div></div>" +
-      (P.followupUntil && P.followupUntil >= D.today ? '<span class="t-balance followup">' + esc(tx("استشارة مجانية حتى ", "Free follow-up until ") + dl(P.followupUntil, { noDay: true })) + "</span>" : "") +
-      (P.debt ? '<span class="t-balance debt">' + esc(tx("مديونية " + F.money(P.debt) + " ج.م", "Owes " + F.money(P.debt) + " EGP")) + "</span>" : "") +
-      (P.deposit ? '<span class="t-balance">' + esc(tx("رصيد " + F.money(P.deposit) + " ج.م", "Credit " + F.money(P.deposit) + " EGP")) + "</span>" : "") + reg;
+    $("pt-existing").hidden = st.prov; $("pt-prov").hidden = !st.prov;
+    if (st.prov) { checkProv(); return; }
+    var P = st.p, la = D.patientAppointments(P.id).filter(function (a) { return a.status === "done" && a.date <= D.today; })[0];
+    var kids = [el("span", "t-avatar", D.initials(P, C.lang)), el("div", "t-grow", [el("div", "t-name t-trunc", t(P), { style: "font-weight:600", title: t(P) }),
+      el("div", "t-small t-muted", [ageText(P) + " · " + tx(P.sex === "F" ? "أنثى" : "ذكر", P.sex) + " · " + tx("ملف ", "File ") + P.fileNo + " · ", el("span", "t-ltr", P.noMobile ? tx("من غير موبايل", "no mobile") : P.phone), " · " + (la ? tx("آخر زيارة ", "Last visit ") + dl(la.date, { noDay: true }) + tx("، ", ", ") + docShort(la.doctor) : tx("أول زيارة", "First visit"))])])];
+    if (P.payer && P.payer.id && D.payer(P.payer.id)) kids.push(el("span", "t-balance", t(D.payerKinds[D.payer(P.payer.id).kind]) + ": " + t(D.payer(P.payer.id)).split("—")[0] + (P.payer.memberNo ? " · " + P.payer.memberNo : "")));
+    if (P.debt) kids.push(el("span", "t-balance debt", tx("عليه " + money(P.debt), "Owes " + money(P.debt))));
+    if (P.deposit) kids.push(el("span", "t-balance", tx("رصيد " + money(P.deposit), "Credit " + money(P.deposit))));
+    put("pt-card", kids);
+  }
+  function checkProv() {
+    var m = Q.mobile($("pv-mob").value), raw = Q.digits($("pv-mob").value), msg = $("pv-mob-msg"), dup = clear($("pv-dup"));
+    msg.className = raw.length >= 11 && !m ? "t-error" : m ? "t-hint" : "t-hint";
+    msg.textContent = raw.length >= 11 && !m ? tx("الرقم لازم يبقى ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.", "11 digits starting 010, 011, 012 or 015.") : tx("بنستخدمه نلاقي المريض بعدين ونبعتله التأكيد.", "Used to find the patient and send the confirmation.");
+    if (!m) return;
+    var hits = Q.byMobile(patients(), m);
+    if (hits.length) dup.appendChild(el("div", "t-alert warning", [ic("alert"), el("div", "t-grow", [el("b", null, tx("الرقم ده متسجل عليه: ", "This number is on file for: ") + hits.map(function (p) { return t(p).split(" ")[0] + " (" + ageText(p) + ")"; }).join(tx("، ", ", "))),
+      el("div", "t-row tight mt-2", hits.map(function (p) { return el("button", "t-btn sm", tx("احجز لـ" + t(p).split(" ")[0], "Book for " + t(p).split(" ")[0]), { type: "button", "data-usep": p.id }); }))])]));
+    else dup.appendChild(el("div", "t-alert success", [ic("check"), el("span", null, tx("مفيش ملف بالموبايل ده. هيتحجز كمريض مبدئي ويظهر في الجدول «من غير ملف».", "No file uses this mobile. A provisional patient is booked and shows on the calendar as 'no file yet'."))]));
   }
 
+  /* ---------- render: doctor + visit types ---------- */
   function renderDoctors() {
-    $("doc-opts").innerHTML = doctors().map(function (d) {
-      var brs = D.doctorBranches(d.id).filter(function (b) { return C.branches.indexOf(b) > -1; });
-      var main = D.mainService(C.org, d.sp[0]);
-      var fee = main ? D.price(main.id, d.id, brs[0]) : null;
-      var sub = d.sp.map(function (s) { return t(D.specialties[s]); }).join(" + ") + (brs.length && C.orgRec.kind !== "solo" ? " · " + brs.map(brShort).join(tx(" و ", " & ")) : "") +
-        (fee != null ? " · " + tx("الكشف ", "consult ") + F.money(fee) + " " + t(D.currency) : "");
-      return '<button type="button" class="doc-opt" data-doc="' + d.id + '" aria-pressed="' + (d.id === st.doc) + '"><span class="t-avatar sm">' + esc(L() ? D.initials(d, "en") : d.ini) + "</span><span><span>" + esc(docShort(d.id)) + "</span><small>" + esc(sub) + "</small></span></button>";
-    }).join("") || '<p class="t-muted t-small">' + tx("مفيش أطباء في الفرع ده.", "No doctors in this branch.") + "</p>";
+    put("doc-opts", doctors().length ? doctors().map(function (d) {
+      var brs = D.doctorBranches(d.id).filter(function (b) { return C.branches.indexOf(b) > -1; }), main = D.mainService(C.org, d.sp[0]), fee = main ? D.price(main.id, d.id, brs[0]) : null;
+      return el("button", "doc-opt", [el("span", "t-avatar sm", L() ? D.initials(d, "en") : d.ini), el("span", null, [el("span", "t-trunc", docShort(d.id)), el("small", null, d.sp.map(function (s) { return t(D.specialties[s]); }).join(" + ") + (brs.length > 1 || C.all ? " · " + brs.map(brShort).join(tx(" و ", " & ")) : "") + (fee != null ? " · " + tx("الكشف ", "visit ") + money(fee) : ""))])],
+        { type: "button", "data-doc": d.id, "aria-pressed": String(d.id === st.doc) });
+    }) : el("p", "t-muted t-small", tx("مفيش دكاترة في الفرع ده.", "No doctors in this branch.")));
+  }
+  function renderVts() {
+    put("vts", vtList().map(function (v) {
+      return el("button", "vt", [el("b", null, t(v)), el("small", null, tx(n(v.min) + " دقيقة", v.min + " min"))], { type: "button", "data-vt": v.id, "aria-pressed": String(v.id === st.vt), disabled: st.prov && v.id === "followup" ? true : null });
+    }));
+    var p = price(), msg;
+    if (p.kind === "free") msg = tx("متابعة مجانية: أول متابعة بعد كشف " + dl(p.consultOn, { noDay: true }) + "، لحد " + dl(p.until, { noDay: true }) + ".", "Free follow-up: the first one after the " + dl(p.consultOn, { noDay: true }) + " visit, until " + dl(p.until, { noDay: true }) + ".");
+    else if (p.kind === "reduced") msg = tx("متابعة بنص السعر (" + money(p.fee) + ") لحد " + dl(p.until, { noDay: true }) + ".", "Follow-up at half price (" + money(p.fee) + ") until " + dl(p.until, { noDay: true }) + ".");
+    else if (st.vt === "followup") msg = tx("مفيش مدة متابعة مفتوحة مع الدكتور ده، فالاستشارة بسعرها " + money(p.fee) + ".", "No follow-up window open with this doctor, so the follow-up is " + money(p.fee) + ".");
+    else if (st.vt === "urgent") msg = tx("الكشف المستعجل بسعر المستعجل " + money(p.fee) + " وبيدخل الأول في الدور.", "Urgent visits use the urgent price " + money(p.fee) + " and go first in the queue.");
+    else msg = tx(t(vtOf(st.vt) || D.visitType("new")) + " · " + money(p.fee) + " · المواعيد كل " + n(vtOf(st.vt).min) + " دقيقة.", t(vtOf(st.vt) || D.visitType("new")) + " · " + money(p.fee) + " · times every " + vtOf(st.vt).min + " min.");
+    $("vt-hint").textContent = msg;
   }
 
+  /* ---------- render: days, sessions, times ---------- */
   function renderDays() {
-    var h = "";
-    DATES.forEach(function (date) {
-      var closed = closedFor(st.doc, date), none = !periods(st.doc, date).length, lv = D.leaveAt(st.doc, date, null), full = lv && !lv.hours;
-      var sub = closed ? tx("العيادة مقفولة", "Clinic closed") : none ? tx("مش شغال", "Not working") : full ? tx("إجازة", "On leave") : tx(n(freeCount(st.doc, date)) + " مكان فاضي", freeCount(st.doc, date) + " free");
-      var dd = +date.slice(8), isT = date === D.today, mo = D.months[+date.slice(5, 7) - 1];
-      h += '<button type="button" class="day' + (closed || none ? " is-closed" : "") + (lv ? " is-leave" : "") + '" data-day="' + date + '" aria-pressed="' + (st.date === date) + '"' + (closed || none ? " disabled" : "") + ">" +
-        "<small>" + (isT ? tx("النهارده", "Today") : F.day(D.dayIndex(date), C.lang)) + "</small><b>" + n(dd) + "</b><small>" + (isT ? F.day(D.dayIndex(date), C.lang) : t(mo)) + "</small><small>" + sub + "</small></button>";
-    });
-    $("days").innerHTML = h;
+    put("days", DATES.map(function (date) {
+      var ss = sessions(date), lv = D.leaveAt(st.doc, date, null), off = !ss.length || (lv && !lv.hours), free = ss.reduce(function (s, x) { if (date !== st.date) return s + x.free; var fl = fullness(x); return s + (fl.full ? 0 : Math.min(x.free, fl.open)); }, 0), isT = date === D.today;   /* the chosen day counts what is still bookable, like its sessions */
+      return el("button", "day" + (off ? " is-closed" : ""), [el("small", null, isT ? tx("النهارده", "Today") : F.day(D.dayIndex(date), C.lang)), el("b", null, n(+date.slice(8))),
+        el("small", null, off ? (lv && !lv.hours ? tx("إجازة", "Leave") : tx("مش شغال", "Not working")) : tx(n(free) + " مكان", free + " free"))],
+        { type: "button", "data-day": date, "aria-pressed": String(st.date === date), disabled: off ? true : null });
+    }));
   }
-
+  function renderSessions() {
+    var ss = sessions(st.date);
+    if (!ss.some(function (s) { return s.session === st.ses; })) { var pref = ss.filter(function (s) { return !(st.date === D.today && s.to <= D.now); })[0] || ss[0]; st.ses = pref ? pref.session : null; }
+    put("ses", ["am", "pm"].map(function (k) {
+      var s = ss.filter(function (x) { return x.session === k; })[0], fl = s ? fullness(s) : null;
+      var sub = !s ? tx("مش شغال", "Not working") : (fl.full ? el("span", "full", fl.by === "limit" ? tx("كاملة " + n(s.booked) + " من " + n(s.limit), "Full " + s.booked + " of " + s.limit) : tx("مفيش ميعاد فاضي باقي", "No free time left")) : tx(n(s.free) + " مكان فاضي من " + n(s.limit), s.free + " free of " + s.limit));
+      return el("button", "ses", [el("b", null, t(D.SESSIONS[k])), el("small", null, s ? F.range(s.from, s.to, C.lang) + (C.all ? " · " + brShort(s.branch) : "") : ""), el("small", null, sub)], { type: "button", "data-ses": k, "aria-pressed": String(st.ses === k), disabled: s ? null : true });
+    }));
+    press("#mode [data-mode]", document.querySelector('#mode [data-mode="' + st.mode + '"]'));
+  }
   function renderSlots() {
-    var area = $("slot-area"), h = "", full = fullLeave(st.doc, st.date);
-    if (full) { area.innerHTML = ""; conflict("leave"); return; }
-    var ps = slotsFor(st.doc, st.date), multi = C.orgRec.kind !== "solo";
-    ps.forEach(function (p) {
-      var s = p.shift;
-      h += '<div class="shift-h">' + esc((s.from < 12 ? tx("الفترة الصباحية ", "Morning shift ") : tx("الفترة المسائية ", "Evening shift ")) + F.range(s.from, s.to, C.lang) +
-        (multi ? " · " + brShort(s.branch) + " · " + t(D.room(s.room)) : "") + " · " + t(D.specialties[s.sp]) + " · " + tx(n(p.per) + " لكل ميعاد", p.per + " per slot")) + '</div><div class="slots">';
-      p.list.forEach(function (x) {
-        var state = x.past ? "past" : x.leave ? "leave" : x.n >= p.per ? "full" : "free";
-        var cls = x.past ? "past" : x.leave ? "full" : x.n >= p.per ? "full" : x.n > 0 ? "part" : "";
-        var sub = x.past ? tx("فات", "passed") : x.leave ? tx("إجازة", "leave") : x.n >= p.per ? tx("كامل " + n(x.n) + "/" + n(p.per), "full " + x.n + "/" + p.per) : tx(n(p.per - x.n) + " فاضي", (p.per - x.n) + " free");
-        var on = st.slot === x.h && st.branch === s.branch;
-        h += '<button type="button" class="slot ' + cls + '" data-slot="' + x.h + '" data-br="' + s.branch + '" data-room="' + s.room + '" data-sp="' + s.sp + '" data-state-s="' + state + '" aria-pressed="' + on + '"' + (x.past ? " disabled" : "") + "><b>" + hr(x.h) + "</b><small>" + sub + "</small></button>";
-      });
-      h += "</div>";
-    });
-    area.innerHTML = h || '<p class="t-muted t-small">' + tx("الدكتور مش شغال اليوم ده في الفرع ده.", "The doctor does not work on this day in this branch.") + "</p>";
+    var s = curSession(), area = clear($("slot-area"));
+    if (!s) { area.appendChild(el("p", "t-muted t-small", tx("الدكتور مش شغال اليوم ده.", "The doctor does not work on this day."))); return; }
     var lv = D.leaveAt(st.doc, st.date, null);
-    if (lv) conflict("partial-leave"); else $("conflict").innerHTML = "";
+    if (lv && lv.hours) area.appendChild(el("div", "t-alert warning mb-4", [ic("info"), el("span", null, tx(docShort(st.doc) + " في إجازة من " + hr(lv.hours.from) + " لـ " + hr(lv.hours.to) + " (" + lv.ar + ").", docShort(st.doc) + " is on leave " + hr(lv.hours.from) + "–" + hr(lv.hours.to) + " (" + lv.en + ")."))]));
+    var fl = fullness(s);
+    if (st.mode === "number") {
+      var tk = Q.sessionTicket(s, vtOf(st.vt) ? vtOf(st.vt).min : 15);
+      area.appendChild(el("div", "bk-number", [el("span", "t-ticket waiting", el("b", null, n(tk.n))), el("div", null, [el("b", null, tx("رقم " + n(tk.n) + " في فترة " + t(D.SESSIONS[s.session]), "Number " + tk.n + " in the " + t(D.SESSIONS[s.session]).toLowerCase() + " session")),
+        el("div", "t-small t-muted", tx("الوقت المتوقع حوالي " + hr(tk.eta) + " · بييجي بالدور حسب الرقم", "Expected around " + hr(tk.eta) + " · seen in number order"))])]));
+      if (fl.full && fl.by === "limit") area.appendChild(el("p", "t-error mt-2 mb-0", tx("الفترة دي كاملة. الحجز الزيادة بيبقى مستعجل بس، تحت.", "This session is full. Extra bookings are urgent only, below.")));
+    } else {
+      var list = slotsFor(s);
+      area.appendChild(el("div", "slots", list.map(function (x) {
+        var why = x.past ? tx("فات", "passed") : x.leave ? tx("إجازة", "leave") : x.conflict ? tx("محجوز", "booked") : tx("فاضي", "free");
+        return el("button", "slot", [el("b", null, hr(x.h)), el("small", null, why)], { type: "button", "data-slot": String(x.h), disabled: x.free ? null : true, "aria-pressed": String(st.slot != null && Math.abs(st.slot - x.h) < 1e-6), title: x.conflict ? tx("فيه حجز في الوقت ده", "Another booking overlaps") : null });
+      })));
+      if (!list.some(function (x) { return x.free; })) area.appendChild(el("p", "t-small t-muted mt-2 mb-0", tx("مفيش ميعاد فاضي في الفترة دي لنوع الزيارة ده.", "No free time in this session for this visit type.")));
+    }
+    renderUrgent(s, fl);
+  }
+  /* urgent over the limit: reason + manager / doctor approval */
+  function renderUrgent(s, fl) {
+    var area = clear($("urgent-area"));
+    if (!s || !fl.full) { st.urgent = st.urgent && false; return; }
+    var role = C.role, chk = Q.canOverbook(fl.session, { reason: st.reason, role: st.approver ? "manager" : role });
+    var box = el("div", "bk-box danger");
+    box.appendChild(el("label", "t-switch", [el("input", null, null, { type: "checkbox", id: "urg-on", checked: st.urgent ? true : null }), el("span", null, tx("حجز مستعجل فوق العدد (+" + n(chk.over) + " فوق الحد)", "Urgent booking over the limit (+" + chk.over + " over)"))]));
+    if (st.urgent) {
+      var rs = el("input", "t-input", null, { id: "urg-reason", maxlength: "120", placeholder: tx("السبب (مثلاً: سخونية عالية من امبارح)", "Reason (e.g. high fever since yesterday)"), value: st.reason });
+      box.appendChild(el("div", "t-field mt-2", [el("label", "t-label", [tx("السبب", "Reason"), el("span", "req", "*")], { "for": "urg-reason" }), rs]));
+      var who = st.approver ? el("p", "t-small mb-0", [ic("check", true), " " + tx("موافقة: ", "Approved by: ") + st.approver]) :
+        Q.OVERBOOK_ROLES[role] ? el("p", "t-small mb-0", tx("صلاحيتك تسمح بالحجز الزيادة.", "Your role can approve extra bookings.")) :
+        el("div", "t-row tight mt-2", [el("span", "t-small", tx("محتاج موافقة المدير أو الدكتور.", "Needs a manager's or the doctor's approval.")), el("button", "t-btn sm", [ic("lock", true), tx("موافقة بالـ PIN", "Approve with PIN")], { type: "button", id: "urg-approve" })]);
+      box.appendChild(who);
+      box.appendChild(el("p", "t-small mt-2 mb-0", chk.ok ? tx("✓ هيتحجز رقم زيادة ويتعلّم «فوق الحد» في الجدول.", "✓ Booked as an extra and marked 'over the limit' on the calendar.") : chk.code === "needs-reason" ? tx("اكتب السبب الأول.", "Write the reason first.") : tx("مستني الموافقة.", "Waiting for approval.")));
+    }
+    area.appendChild(box);
   }
 
-  function conflict(kind, h) {
-    var d = D.doctor(st.doc), lv = D.leaveAt(st.doc, st.date, null), c = $("conflict"), per = D.slotPer(st.doc);
-    if (kind === "leave") {
-      var alt = DATES.filter(function (x) { return x > st.date && !fullLeave(st.doc, x) && freeCount(st.doc, x) > 0; })[0];
-      c.innerHTML = '<div class="t-alert danger"><svg class="t-icon"><use href="#i-alert"/></svg><div class="t-grow">' +
-        esc(tx(d.shortAr + " في إجازة يوم كامل " + dl(st.date) + " (" + lv.ar + ")، فمفيش مواعيد." + (alt ? " أقرب يوم فيه مكان: " + dl(alt) + "." : ""),
-               d.shortEn + " is on full-day leave on " + dl(st.date) + " (" + lv.en + "), so there are no slots." + (alt ? " Nearest day with space: " + dl(alt) + "." : ""))) + "</div>" +
-        (alt ? '<div class="t-actions"><button class="t-btn sm" type="button" data-jump="' + alt + '">' + esc(tx("روح لـ", "Go to ") + dl(alt)) + "</button></div>" : "") + "</div>";
-    } else if (kind === "partial-leave") {
-      c.innerHTML = '<div class="t-alert warning"><svg class="t-icon"><use href="#i-info"/></svg><span>' + esc(tx(d.shortAr + " في إجازة (" + lv.ar + ") من " + hr(lv.hours.from) + " لـ " + hr(lv.hours.to) + "، المواعيد دي مقفولة.", d.shortEn + " is on leave (" + lv.en + ") from " + hr(lv.hours.from) + " to " + hr(lv.hours.to) + "; those slots are closed.")) + "</span></div>";
-    } else if (kind === "full") {
-      c.innerHTML = '<div class="t-alert warning"><svg class="t-icon"><use href="#i-alert"/></svg><div class="t-grow">' + esc(tx("ميعاد " + hr(h) + " مع " + d.shortAr + " كامل (" + n(per) + " من " + n(per) + "). اختار ميعاد تاني، أو احجز زيادة لو الدكتور موافق.", "The " + hr(h) + " slot with " + d.shortEn + " is full (" + per + " of " + per + "). Pick another time, or overbook if the doctor agrees.")) +
-        '</div><div class="t-actions"><button class="t-btn sm" type="button" data-overbook="' + h + '">' + tx("احجز زيادة", "Overbook anyway") + "</button></div></div>";
-    } else if (kind === "leave-slot") {
-      c.innerHTML = '<div class="t-alert danger"><svg class="t-icon"><use href="#i-alert"/></svg><span>' + esc(tx(d.shortAr + " في إجازة الساعة دي. اختار ميعاد بره الإجازة.", d.shortEn + " is on leave at that time. Pick a slot outside the leave.")) + "</span></div>";
-    } else c.innerHTML = "";
+  /* ---------- deposit ---------- */
+  function depAmount() { return (D.settings[C.org] || {}).depositAmount || 100; }
+  function renderDeposit() {
+    $("dep-on").checked = st.dep;
+    $("dep-l").textContent = tx("عربون ضد عدم الحضور (" + money(depAmount()) + ")", "Deposit against no-shows (" + money(depAmount()) + ")");
+    $("dep-fields").hidden = !st.dep;
+    if (!$("dep-amt").value) $("dep-amt").value = String(depAmount());
+    press("#dep-m [data-dm]", document.querySelector('#dep-m [data-dm="' + st.depM + '"]'));
+    $("dep-ref-f").hidden = st.depM !== "instapay";
+    var set = D.settings[C.org] || {};
+    put("dep-rules", [el("li", null, tx("بيتخصم من الكشف يوم الحضور ويظهر في الخزنة كرصيد.", "Comes off the fee on the day and shows at the cashier as credit.")),
+      el("li", null, tx("بيرجع كامل لو الحجز اتلغى قبلها بـ ٢٤ ساعة أو أكتر.", "Fully refunded if cancelled 24 hours or more before.")),
+      el("li", null, tx("لو مجاش من غير ما يلغي، العربون بيفضل للعيادة.", "If the patient does not come and did not cancel, the clinic keeps it.")),
+      st.depM === "instapay" ? el("li", null, [tx("إنستاباي على ", "InstaPay to "), el("span", "t-ltr", set.instapayAddress || ""), tx(" — رقم العملية مطلوب.", " — the reference is required.")]) : null]);
   }
 
-  function renderServices() {
-    var br = curBranch(), list = D.servicesFor(st.doc, br).filter(function (x) { return x.service.kind === "test" || x.service.kind === "procedure"; });
-    st.svc = st.svc.filter(function (id) { return list.some(function (x) { return x.service.id === id; }); });
-    $("svc").innerHTML = list.map(function (x) {
-      return '<button type="button" class="t-pick' + (st.svc.indexOf(x.service.id) > -1 ? " is-on" : "") + '" data-svc="' + x.service.id + '">' + esc(t(x.service) + " · " + F.money(x.price)) + "</button>";
-    }).join("") + '<a class="t-btn sm ghost" href="services-prices.html"><svg class="t-icon sm"><use href="#i-plus"/></svg>' + tx("خدمة تانية", "Other service") + "</a>";
-  }
-
-  function renderVisit() {
-    var p = price(), hint = $("vt-hint"), fd = fuDoc(), until = st.p.followupUntil, days = C.orgRec.followupDays;
-    Array.prototype.forEach.call(document.querySelectorAll("[data-vt]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-vt") === (st.provisional ? "new" : st.vt))); b.disabled = st.provisional && b.getAttribute("data-vt") === "fu"; });
-    $("vt-price").innerHTML = p.chip ? '<span class="t-chip free">' + tx("مجانية · ٠ ج.م", "Free · 0 EGP") + "</span>" : money(p.fee);
-    var msg;
-    if (st.provisional) msg = tx("مريض جديد بدون ملف، فالحجز كشف جديد.", "New patient without a file, so this is a new consultation.");
-    else if (st.vt === "fu" && fd && st.doc !== fd) msg = tx("المتابعة المجانية مع " + D.doctor(fd).shortAr + " بس (آخر كشف كان معاه). مع دكتور تاني هتتحسب استشارة مدفوعة.", "The free follow-up is with " + D.doctor(fd).shortEn + " only (last consult). With another doctor it is a paid follow-up.");
-    else if (st.vt === "fu" && (!until || st.date > until)) msg = until ? tx("الميعاد بعد آخر يوم في المتابعة المجانية (" + dl(until, { noDay: true }) + ")، فهتتحسب استشارة مدفوعة " + F.money(p.fee) + " ج.م.", "This date is after the free follow-up window (" + dl(until, { noDay: true }) + "), so it is a paid follow-up of " + F.money(p.fee) + " EGP.") : tx("مفيش مدة متابعة مجانية مفتوحة للمريض ده، فهتتحسب استشارة مدفوعة.", "No free follow-up window is open for this patient, so it is a paid follow-up.");
-    else if (st.vt === "fu") msg = tx("داخل مدة المتابعة المجانية (" + n(days) + " يوم، لحد " + dl(until, { noDay: true }) + ").", "Inside the free follow-up window (" + days + " days, until " + dl(until, { noDay: true }) + ").");
-    else msg = tx("سعر الكشف للدكتور ده في " + D.branch(curBranch()).shortAr + " (من قائمة الأسعار).", "This doctor's consult fee in " + D.branch(curBranch()).shortEn + " (from the price list).");
-    hint.textContent = msg;
-    renderSum();
-  }
-
+  /* ---------- summary ---------- */
+  function provName() { return $("pv-name").value.trim(); }
   function renderSum() {
-    var d = D.doctor(st.doc), p = price(), br = curBranch(), room = st.room ? D.room(st.room) : null;
-    var lines = st.svc.map(function (id) { return { s: D.service(id), price: D.price(id, st.doc, br) }; });
-    var total = p.fee + lines.reduce(function (s, x) { return s + x.price; }, 0);
-    var pt = st.provisional ? esc(tx("رحاب عادل شلبي (بدون ملف)", "Rehab Adel Shalaby (no file)")) : esc(t(st.p));
-    var h = '<dl class="t-dl">' +
-      "<dt>" + tx("المريض", "Patient") + "</dt><dd>" + pt + "</dd>" +
-      "<dt>" + tx("الدكتور", "Doctor") + "</dt><dd>" + esc(docShort(d.id) + " · " + t(D.specialties[curSp()])) + "</dd>" +
-      "<dt>" + tx("الفرع", "Branch") + "</dt><dd>" + esc(t(D.branch(br)) + (room ? " · " + t(room) : "")) + "</dd>" +
-      "<dt>" + tx("الميعاد", "When") + "</dt><dd>" + esc(dl(st.date)) + (st.slot != null ? " · " + hr(st.slot) : ' · <span class="t-faint">' + tx("اختار ميعاد", "pick a time") + "</span>") + (st.over ? ' <span class="t-chip danger plain">' + tx("زيادة", "overbooked") + "</span>" : "") + "</dd>" +
-      "<dt>" + tx("الزيارة", "Visit") + "</dt><dd>" + esc(t(p)) + " · " + money(p.fee) + "</dd>" +
-      (lines.length ? "<dt>" + tx("خدمات", "Services") + "</dt><dd>" + lines.map(function (x) { return esc(t(x.s)) + " " + money(x.price); }).join("<br>") + "</dd>" : "") +
-      '</dl><hr><dl class="t-totals"><dt class="grand">' + tx("المتوقع عند الحضور", "Expected at check-in") + '</dt><dd class="grand">' + money(total) + "</dd></dl>";
-    $("sum-body").innerHTML = h;
+    var d = D.doctor(st.doc); if (!d) { put("sum-body", []); return; }
+    var p = price(), s = curSession(), br = branchFor(st.date), room = D.roomOf(st.doc, br), fl = fullness(s);
+    var when = st.mode === "number" && s ? tx("رقم " + n(Q.sessionTicket(s, vtOf(st.vt).min).n) + " في فترة " + t(D.SESSIONS[s.session]), "No. " + Q.sessionTicket(s, vtOf(st.vt).min).n + " · " + t(D.SESSIONS[s.session]))
+      : st.slot != null ? hr(st.slot) : el("span", "t-faint", tx("اختار ميعاد", "pick a time"));
+    var rows = [el("dt", null, tx("المريض", "Patient")), el("dd", null, st.prov ? (provName() || "—") + tx(" (من غير ملف)", " (no file yet)") : t(st.p)),
+      el("dt", null, tx("الدكتور", "Doctor")), el("dd", null, docShort(st.doc) + " · " + t(D.specialties[d.sp[0]])),
+      el("dt", null, tx("المكان", "Where")), el("dd", null, t(D.branch(br)) + (room ? " · " + t(room) : "")),
+      el("dt", null, tx("اليوم", "Day")), el("dd", null, dl(st.date)),
+      el("dt", null, tx("الميعاد", "Time")), el("dd", null, [when, st.urgent && fl.full ? " " : null, st.urgent && fl.full ? el("span", "t-chip urgent", tx("+١ فوق الحد", "+1 over the limit")) : null]),
+      el("dt", null, tx("الزيارة", "Visit")), el("dd", null, t(vtOf(st.vt)) + " · " + tx(n(vtOf(st.vt).min) + " د", vtOf(st.vt).min + " min")),
+      el("dt", null, tx("السعر", "Fee")), el("dd", null, p.kind === "free" ? el("span", "t-chip free", tx("مجانية", "Free")) : money(p.fee))];
+    if (p.pr) rows.push(el("dt", null, tx("التعاقد", "Contract")), el("dd", null, p.payer != null ? [el("span", "t-chip info", tx("الجهة " + money(p.payer), "Payer " + money(p.payer))), " ", el("span", "t-chip paid plain", tx("المريض " + money(p.patient), "Patient " + money(p.patient)))] : el("span", "t-chip paid plain", tx("بعد خصم " + n(p.pr.discountPct) + "٪: " + money(p.patient), "After " + p.pr.discountPct + "% off: " + money(p.patient)))));
+    if (st.dep) rows.push(el("dt", null, tx("العربون", "Deposit")), el("dd", null, el("span", "t-chip credit", money(+Q.digits($("dep-amt").value) || 0) + " · " + (st.depM === "instapay" ? tx("إنستاباي", "InstaPay") : tx("كاش", "cash")))));
+    var nt = $("note").value.trim(); if (nt) rows.push(el("dt", null, tx("ملاحظة", "Note")), el("dd", "t-clamp2", nt, { title: nt }));
+    var due = Math.max(0, (p.patient != null ? p.patient : p.fee) - (st.dep ? (+Q.digits($("dep-amt").value) || 0) : 0));
+    $("bk-bar-txt").textContent = docShort(st.doc) + " · " + dl(st.date, { noDay: true }) + " · " + (typeof when === "string" ? when : tx("اختار ميعاد", "pick a time")) + " · " + money(due);
+    put("sum-body", [el("dl", "t-dl", rows), el("hr"), el("dl", "t-totals", [el("dt", "grand", tx("المطلوب يوم الحضور", "Due on the day")), el("dd", "grand", el("span", "t-money", [F.money(due), el("span", "cur", t(D.currency))]))])]);
   }
 
-  function renderAllLocal() { renderPatient(); renderDoctors(); if (!st.doc) { $("days").innerHTML = ""; $("slot-area").innerHTML = ""; $("svc").innerHTML = ""; return; } renderDays(); renderSlots(); renderServices(); renderVisit(); }
-
-  function confirmBooking() {
-    var err = $("sum-err");
-    if (st.slot == null) { err.hidden = false; err.textContent = tx("اختار ميعاد من الخطوة ٢ الأول.", "Pick a time in step 2 first."); var f = document.querySelector(".slot:not([disabled])"); if (f) f.focus(); return; }
-    err.hidden = true;
-    var d = D.doctor(st.doc), who = st.provisional ? tx("رحاب شلبي", "Rehab Shalaby") : t(st.p);
-    $("done-msg").textContent = tx("اتحجز: " + who + " مع " + d.shortAr + "، " + dl(st.date) + " الساعة " + hr(st.slot) + " · " + D.branch(curBranch()).shortAr + (st.room ? "، " + D.room(st.room).ar : "") + ".",
-                                   "Booked: " + who + " with " + d.shortEn + ", " + dl(st.date) + " at " + hr(st.slot) + " · " + D.branch(curBranch()).shortEn + (st.room ? ", " + D.room(st.room).en : "") + ".");
-    $("sum").hidden = true; $("done").hidden = false;
-    Tamargi.toast(tx("اتحجز الموعد", "Appointment booked"), tx("تراجع", "Undo"));
+  function renderAll() {
+    renderPatient(); renderDoctors();
+    if (!st.doc) { ["days", "ses", "slot-area", "vts", "urgent-area"].forEach(function (id) { clear($(id)); }); return; }
+    renderVts(); renderDays(); renderSessions(); renderSlots(); renderDeposit(); renderSum();
   }
-
-  function validateSlot() {
-    if (st.slot == null) return;
-    var ok = false;
-    slotsFor(st.doc, st.date).forEach(function (p) { p.list.forEach(function (x) {
-      if (x.h === st.slot && (!st.branch || p.shift.branch === st.branch) && !x.past && !x.leave && x.n < p.per) { ok = true; st.branch = p.shift.branch; st.room = p.shift.room; st.sp = p.shift.sp; }
-    }); });
-    if (!ok) { st.slot = null; st.room = null; }
-  }
-
-  /* land on a day the chosen doctor actually works in this scope */
   function pickDate() {
-    if (!st.doc || (periods(st.doc, st.date).length && (st.slot != null || freeCount(st.doc, st.date) > 0))) return;
-    var d = DATES.filter(function (x) { return freeCount(st.doc, x) > 0; })[0] || DATES.filter(function (x) { return periods(st.doc, x).length; })[0];
-    if (d) { st.date = d; st.slot = null; }
+    if (!st.doc) return;
+    var ok = function (d) { var ss = sessions(d), lv = D.leaveAt(st.doc, d, null); return ss.length && !(lv && !lv.hours) && ss.some(function (s) { return !(d === D.today && s.to <= D.now); }); };
+    if (!ok(st.date)) { var d = DATES.filter(ok)[0]; if (d) { st.date = d; st.slot = null; } }
   }
-  function render(first) { pickContext(first); pickDate(); validateSlot(); renderAllLocal(); }
-  Tamargi.onCtx(function (ctx, reason) { if (reason === "org" || reason === "branch" || reason === "role") { st.slot = null; st.over = false; st.room = null; st.sp = null; } render(false); });
-  render(true);
+  function render(first) { pickContext(first); pickDate(); renderAll(); }
 
+  /* ---------- confirm ---------- */
+  function err(msg) { var e = $("sum-err"); e.hidden = false; e.textContent = msg; }
+  function confirmBooking() {
+    $("sum-err").hidden = true;
+    var s = curSession(), fl = fullness(s), d = D.doctor(st.doc), br = branchFor(st.date), room = D.roomOf(st.doc, br), p = price();
+    if (!s) return err(tx("اختار يوم الدكتور شغال فيه.", "Pick a day the doctor works."));
+    if (st.prov && (!Q.mobile($("pv-mob").value) || provName().split(/\s+/).length < 2)) return err(tx("اكتب موبايل صحيح واسمين على الأقل.", "Enter a valid mobile and at least two names."));
+    var over = false, from = st.slot, sesNo = null;
+    if (fl.full && (st.mode === "number" || st.slot == null)) {
+      if (!st.urgent) return err(tx("الفترة دي كاملة. اختار فترة أو يوم تاني، أو احجز مستعجل فوق العدد.", "This session is full. Pick another session or day, or book urgent over the limit."));
+      var chk = Q.canOverbook(fl.session, { reason: st.reason, role: st.approver ? "manager" : C.role });
+      if (!chk.ok) return err(chk.code === "needs-reason" ? tx("اكتب سبب الحجز المستعجل.", "Write the reason for the urgent booking.") : tx("الحجز فوق العدد محتاج موافقة المدير أو الدكتور.", "Booking over the limit needs a manager's or the doctor's approval."));
+      over = true; from = Math.max(s.from, st.date === D.today ? Math.ceil(D.now * 4) / 4 : s.to - 0.25); sesNo = s.booked + 1;
+    } else if (st.mode === "number") { var tk = Q.sessionTicket(s, vtOf(st.vt).min); from = tk.eta; sesNo = tk.n; }
+    else if (st.slot == null) { var f = document.querySelector(".slot:not([disabled])"); if (f) f.focus(); return err(tx("اختار ميعاد من الخطوة ٣ الأول.", "Pick a time in step 3 first.")); }
+    var dep = null;
+    if (st.dep) {
+      var amt = +Q.digits($("dep-amt").value), ref = $("dep-ref").value.trim().toUpperCase();
+      if (!amt) return err(tx("اكتب مبلغ العربون.", "Enter the deposit amount."));
+      if (st.depM === "instapay" && !/^[A-Z0-9-]{6,20}$/.test(ref)) return err(tx("اكتب رقم عملية إنستاباي (٦ حروف أو أرقام على الأقل).", "Enter the InstaPay reference (at least 6 letters or digits)."));
+      dep = { amount: amt, method: st.depM, ref: st.depM === "instapay" ? ref : null };
+    }
+    var pid = st.p ? st.p.id : null;
+    if (st.prov) {
+      var m = Q.mobile($("pv-mob").value), fileNo = (function () { var mx = 0; patients().forEach(function (x) { if (+x.fileNo > mx) mx = +x.fileNo; }); return String(mx + 1); })();
+      var np = { id: "x-p-" + Date.now().toString(36), org: C.org, fileNo: fileNo, ar: provName(), en: provName(), sex: st.sex, age: +Q.digits($("pv-age").value) || 0, phone: m.slice(0, 4) + " " + m.slice(4, 7) + " " + m.slice(7), regBranch: br, provisional: true };
+      S.addPatient(np); pid = np.id;
+    }
+    var nt = $("note").value.trim(), reason = st.urgent && over ? st.reason.trim() : "";
+    var fields = { from: from, date: st.date, doctor: st.doc, branch: br, room: room ? room.id : null, visitType: st.vt, session: s.session, sessionNo: sesNo, dur: vtOf(st.vt).min,
+      note: nt || reason ? { ar: [nt, reason ? "مستعجل: " + reason : ""].filter(Boolean).join(" — "), en: [nt, reason ? "Urgent: " + reason : ""].filter(Boolean).join(" — ") } : null,
+      deposit: dep, priority: st.vt === "urgent" || over ? "urgent" : "normal", over: over };
+    var a;
+    if (moving) { a = moving; S.patch(a, fields); }
+    else {
+      a = { id: "x-b-" + Date.now().toString(36), org: C.org, branch: br, room: room ? room.id : null, doctor: st.doc, patient: pid, date: st.date, from: from, dur: vtOf(st.vt).min, service: p.svc ? p.svc.id : null, status: "booked", source: st.via };
+      for (var k in fields) a[k] = fields[k];
+      S.addAppt(a);
+    }
+    if (q.wl) S.removeWait(q.wl);
+    var who = st.prov ? provName() : (L() ? st.p.en : st.p.ar);
+    NET.enqueue({ kind: "booking", ar: (moving ? "نقل ميعاد " : "حجز ") + (st.prov ? provName() : st.p.ar) + " — " + F.dateLong(st.date, "ar", { noDay: true }) + " " + F.hour(from, "ar"), en: (moving ? "Moved " : "Booked ") + (st.prov ? provName() : st.p.en) + " — " + F.dateLong(st.date, "en", { noDay: true }) + " " + F.hour(from, "en"), screen: "appointment-book", ref: a.id });
+    if (dep) NET.enqueue({ kind: "payment", ar: "عربون " + dep.amount + " ج.م — " + (st.prov ? provName() : st.p.ar), en: "Deposit " + dep.amount + " EGP — " + (st.prov ? provName() : st.p.en), screen: "appointment-book", ref: a.id });
+    NET.toast(moving ? "اتنقل الميعاد" : "اتحجز الموعد", moving ? "Appointment moved" : "Appointment booked");
+    showDone(a, who, dep, over);
+  }
+  function showDone(a, who, dep, over) {
+    var pt = pById(a.patient), b = D.branch(a.branch), msg = tx("اتحجز: " + who + " مع " + docShort(a.doctor) + "، " + dl(a.date) + (a.sessionNo && !over ? " · رقم " + n(a.sessionNo) + " في فترة " + t(D.SESSIONS[a.session]) + " (حوالي " + hr(a.from) + ")" : " الساعة " + hr(a.from)) + (over ? " · فوق الحد" : "") + ".",
+      "Booked: " + who + " with " + docShort(a.doctor) + ", " + dl(a.date) + (a.sessionNo && !over ? " · number " + a.sessionNo + " in the " + t(D.SESSIONS[a.session]).toLowerCase() + " session (about " + hr(a.from) + ")" : " at " + hr(a.from)) + (over ? " · over the limit" : "") + ".");
+    var wa = { ar: "أهلاً " + pt.ar.split(" ")[0] + "،\nميعادك مع " + D.doctor(a.doctor).shortAr + " يوم " + F.dateLong(a.date, "ar") + (a.sessionNo ? " — رقم " + F.num(a.sessionNo, "ar") + " في فترة " + D.SESSIONS[a.session].ar + "، حوالي " : " الساعة ") + F.hour(a.from, "ar") + ".\n" + b.addressAr + "\nاللوكيشن: " + b.map + (dep ? "\nاستلمنا العربون " + dep.amount + " ج.م." : ""),
+      en: "Hello " + pt.en.split(" ")[0] + ",\nYour appointment with " + D.doctor(a.doctor).shortEn + " is on " + F.dateLong(a.date, "en") + (a.sessionNo ? " — number " + a.sessionNo + ", about " : " at ") + F.hour(a.from, "en") + ".\n" + b.addressEn + "\nMap: " + b.map + (dep ? "\nDeposit received: " + dep.amount + " EGP." : "") };
+    var box = put("done", [el("div", "t-alert success mb-4", [ic("check"), el("span", null, msg)]),
+      dep ? el("div", "dep-receipt mb-4", [el("b", null, tx("إيصال عربون", "Deposit receipt")), el("div", null, D.docNo ? D.docNo("RCV", a.branch, 900 + (Date.now() % 97)) : ""),
+        el("div", null, tx(money(dep.amount) + " · " + (dep.method === "instapay" ? "إنستاباي " + dep.ref : "كاش"), money(dep.amount) + " · " + (dep.method === "instapay" ? "InstaPay " + dep.ref : "cash"))),
+        el("div", "t-small t-muted", tx("بيتخصم من الكشف · بيرجع لو اتلغى قبلها بـ ٢٤ ساعة", "Comes off the fee · refundable up to 24 h before")),
+        el("button", "t-btn sm mt-2", [ic("print", true), tx("اطبع الإيصال", "Print receipt")], { type: "button", id: "dep-print" })]) : null,
+      el("div", "t-stack", [NET.online() ? el("a", "t-btn block", [ic("whatsapp-line", true), tx("ابعت التأكيد واتساب", "Send the confirmation on WhatsApp")], { href: Q.waLink(pt.noMobile && pt.contactVia && pById(pt.contactVia) ? pById(pt.contactVia).phone : pt.phone, t(wa)), target: "_blank", rel: "noopener", id: "done-wa" }) :
+        el("p", "t-small t-muted mb-0", tx("التأكيد على واتساب هيتبعت أول ما النت يرجع.", "The WhatsApp confirmation goes when the internet is back.")),
+        el("a", "t-btn primary block", tx("عرضه في الجدول", "See it on the calendar"), { href: "appointments-calendar.html#state=day" }),
+        el("button", "t-btn block", [tx("حجز تاني", "Book another"), el("span", "t-kbd", "N")], { type: "button", id: "again" })])]);
+    if (!NET.online()) NET.enqueue({ kind: "message", ar: "تأكيد واتساب لـ" + pt.ar, en: "WhatsApp confirmation to " + pt.en, screen: "appointment-book", ref: a.id });
+    $("sum").hidden = true; box.hidden = false; $("bk-bar").hidden = true; box.scrollIntoView({ behavior: "smooth", block: "center" });
+    var w = $("done-wa"); if (w) w.addEventListener("click", function () { S.patch(a, { confirmSent: true }); });
+    var pr = $("dep-print"); if (pr) pr.addEventListener("click", function () { window.print(); });
+  }
+
+  /* ---------- events ---------- */
+  T.onCtx(function (ctx, reason) {
+    if (reason === "user") { st.approver = Q.OVERBOOK_ROLES[C.role] ? (T.user() ? D.memberName(T.user(), C.lang) : C.role) : st.approver; renderAll(); return; }
+    if (reason === "org" || reason === "branch") { st.slot = null; st.ses = null; }
+    render(false);
+  });
   document.addEventListener("click", function (e) {
     var b;
-    if ((b = e.target.closest("[data-doc]"))) { st.doc = b.getAttribute("data-doc"); st.slot = null; st.room = null; st.sp = null; st.branch = null; st.over = false; pickDate(); renderAllLocal(); return; }
-    if ((b = e.target.closest("[data-day]"))) { st.date = b.getAttribute("data-day"); st.slot = null; st.room = null; st.over = false; renderAllLocal(); return; }
-    if ((b = e.target.closest("[data-jump]"))) { st.date = b.getAttribute("data-jump"); st.slot = null; renderAllLocal(); return; }
-    if ((b = e.target.closest("[data-slot]"))) {
-      var s = b.getAttribute("data-state-s"), h = +b.getAttribute("data-slot");
-      if (s === "full") { conflict("full", h); $("conflict").querySelector("[data-overbook]").setAttribute("data-br", b.getAttribute("data-br")); $("conflict").querySelector("[data-overbook]").setAttribute("data-room", b.getAttribute("data-room")); return; }
-      if (s === "leave") { conflict("leave-slot"); return; }
-      st.slot = h; st.branch = b.getAttribute("data-br"); st.room = b.getAttribute("data-room"); st.sp = b.getAttribute("data-sp"); st.over = false;
-      renderSlots(); renderServices(); renderVisit(); return;
+    if ((b = e.target.closest("[data-doc]"))) { st.doc = b.getAttribute("data-doc"); st.slot = null; st.ses = null; st.vt = defaultVt(); if (!vtOf(st.vt)) st.vt = "new"; pickDate(); renderAll(); return; }
+    if ((b = e.target.closest("[data-vt]"))) { st.vt = b.getAttribute("data-vt"); st.slot = null; renderAll(); return; }
+    if ((b = e.target.closest("[data-day]"))) { st.date = b.getAttribute("data-day"); st.slot = null; st.ses = null; renderAll(); return; }
+    if ((b = e.target.closest("[data-ses]"))) { st.ses = b.getAttribute("data-ses"); st.slot = null; renderAll(); return; }
+    if ((b = e.target.closest("[data-mode]"))) { st.mode = b.getAttribute("data-mode"); st.slot = null; renderAll(); return; }
+    if ((b = e.target.closest("[data-slot]"))) { st.slot = +b.getAttribute("data-slot"); renderSlots(); renderSum(); return; }
+    if ((b = e.target.closest("#via [data-via]"))) { st.via = b.getAttribute("data-via"); press("#via [data-via]", b); return; }
+    if ((b = e.target.closest("#dep-m [data-dm]"))) { st.depM = b.getAttribute("data-dm"); renderDeposit(); renderSum(); return; }
+    if ((b = e.target.closest("#pv-sex [data-sex]"))) { st.sex = b.getAttribute("data-sex"); press("#pv-sex [data-sex]", b); return; }
+    if ((b = e.target.closest("[data-usep]"))) { st.p = pById(b.getAttribute("data-usep")); st.prov = false; T.setState("existing-patient"); st.vt = defaultVt(); renderAll(); return; }
+    if (e.target.closest("#to-prov")) { st.prov = true; st.vt = "new"; T.setState("provisional"); renderAll(); $("pv-mob").focus(); return; }
+    if (e.target.closest("#to-existing")) { st.prov = false; T.setState("existing-patient"); renderAll(); return; }
+    if (e.target.closest("#urg-approve")) { T.switchUser({ title: { ar: "موافقة على حجز فوق العدد", en: "Approve a booking over the limit" } }); return; }
+    if ((b = e.target.closest("[data-set-state]"))) {
+      var v = b.getAttribute("data-set-state");
+      setTimeout(function () {
+        st.prov = v === "provisional"; st.dep = v === "deposit"; st.urgent = v === "urgent"; st.reason = ""; st.approver = null; st.slot = null;
+        if (v === "urgent") { hash = "urgent"; st.p = null; st.doc = null; st.date = D.today; st.ses = null; st.mode = "number"; pickContext(true); }
+        if (v === "deposit") { $("dep-ref").value = "IPN204233901"; st.depM = "instapay"; st.vt = "new"; }
+        if (v === "provisional") { $("pv-mob").value = "01000000399"; $("pv-name").value = "رحاب عادل شلبي"; st.vt = "new"; }
+        st.vt = st.vt && vtOf(st.vt) ? st.vt : defaultVt(); if (v === "urgent") st.vt = "urgent";
+        pickDate(); renderAll();
+      }, 0); return;
     }
-    if ((b = e.target.closest("[data-overbook]"))) {
-      st.slot = +b.getAttribute("data-overbook"); st.branch = b.getAttribute("data-br"); st.room = b.getAttribute("data-room"); st.over = true;
-      renderSlots(); renderVisit();
-      $("conflict").innerHTML = '<div class="t-alert info"><svg class="t-icon"><use href="#i-info"/></svg><span>' + tx("هيتحجز زيادة على الميعاد وهيتعلم في الجدول، والتغيير هيتسجل باسمك.", "It will be booked as an overbooking, marked on the calendar and logged under your name.") + "</span></div>"; return;
-    }
-    if ((b = e.target.closest("[data-vt]"))) { st.vt = b.getAttribute("data-vt"); renderVisit(); return; }
-    if ((b = e.target.closest("[data-svc]"))) {
-      var id = b.getAttribute("data-svc"), on = !b.classList.contains("is-on");
-      b.classList.toggle("is-on", on);
-      st.svc = st.svc.filter(function (x) { return x !== id; }); if (on) st.svc.push(id);
-      renderSum(); return;
-    }
-    if ((b = e.target.closest("#via button"))) { Array.prototype.forEach.call(document.querySelectorAll("#via button"), function (x) { x.setAttribute("aria-pressed", String(x === b)); }); return; }
-    if ((b = e.target.closest("[data-show-state]"))) { st.provisional = b.getAttribute("data-show-state") === "provisional"; setTimeout(renderVisit, 0); return; }
-    if ((b = e.target.closest("[data-set-state]"))) { st.provisional = b.getAttribute("data-set-state") === "provisional"; setTimeout(renderVisit, 0); return; }
-    if (e.target.closest("#confirm")) { confirmBooking(); return; }
-    if ((b = e.target.closest(".t-toast-action")) && !$("done").hidden) { b.closest(".t-toast").remove(); $("done").hidden = true; $("sum").hidden = false; Tamargi.toast(tx("اتلغى الحجز", "Booking undone")); return; }
+    if (e.target.closest("#confirm") || e.target.closest("[data-confirm]")) { confirmBooking(); if (!$("sum-err").hidden && window.innerWidth <= 1024) $("sum").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     if (e.target.closest("#again")) { location.href = "appointment-book.html"; }
   });
+  document.addEventListener("change", function (e) {
+    if (e.target.id === "urg-on") { st.urgent = e.target.checked; if (st.urgent && st.vt !== "urgent" && vtOf("urgent")) st.vt = "urgent"; renderAll(); var r = $("urg-reason"); if (r) r.focus(); }
+    if (e.target.id === "dep-on") { st.dep = e.target.checked; renderDeposit(); renderSum(); }
+  });
+  document.addEventListener("input", function (e) {
+    if (e.target.id === "urg-reason") { st.reason = e.target.value; var sv = e.target.selectionStart; renderSlots(); renderSum(); var r = $("urg-reason"); if (r) { r.focus(); try { r.setSelectionRange(sv, sv); } catch (er) { /* */ } } }
+    if (e.target.id === "note" || e.target.id === "dep-amt" || e.target.id === "pv-name") renderSum();
+    if (e.target.id === "pv-mob") checkProv();
+  });
+  /* patient search */
+  var pq = $("pt-q"), sug = $("pt-sugg");
+  pq.addEventListener("input", function () {
+    var s = Q.norm(pq.value).replace(/\s/g, ""); clear(sug);
+    if (s.length < 2) { sug.hidden = true; return; }
+    patients().filter(function (p) { return Q.norm(p.ar).replace(/\s/g, "").indexOf(s) > -1 || Q.norm(p.en).replace(/\s/g, "").indexOf(s) > -1 || (s.length > 3 && Q.digits(p.phone).indexOf(s) > -1) || p.fileNo.indexOf(s) > -1; }).slice(0, 8)
+      .forEach(function (p) { sug.appendChild(el("li", null, [el("span", "t-avatar sm", D.initials(p, C.lang)), el("span", "t-grow", [el("span", "t-trunc", t(p)), el("small", "t-faint", (p.noMobile ? tx("من غير موبايل", "no mobile") : p.phone) + " · " + tx("ملف ", "file ") + p.fileNo)])], { "data-pid": p.id, role: "option" })); });
+    if (!sug.children.length) sug.appendChild(el("li", null, [ic("plus", true), tx("مش لاقيه؟ احجز بالموبايل بس", "Not found? Book on mobile only")], { "data-newp": "" }));
+    sug.hidden = false;
+  });
+  sug.addEventListener("mousedown", function (e) {
+    var li = e.target.closest("li"); if (!li) return; e.preventDefault(); sug.hidden = true; pq.value = "";
+    if (li.hasAttribute("data-newp")) { $("to-prov").click(); return; }
+    st.p = pById(li.getAttribute("data-pid")); st.vt = defaultVt(); st.slot = null; renderAll();
+  });
+  pq.addEventListener("blur", function () { setTimeout(function () { sug.hidden = true; }, 150); });
   document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K") && !st.prov) { e.preventDefault(); e.stopPropagation(); pq.focus(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var tag = e.target.tagName;
-    if (e.key === "Enter" && tag !== "TEXTAREA" && tag !== "BUTTON" && tag !== "A" && !$("sum").hidden && !document.querySelector(".t-scope-menu:not([hidden])")) { e.preventDefault(); confirmBooking(); }
+    if (e.key === "Enter" && tag !== "TEXTAREA" && tag !== "BUTTON" && tag !== "A" && e.target !== pq && !$("sum").hidden && !document.querySelector(".t-scrim") && !document.querySelector(".t-scope-menu:not([hidden])")) { e.preventDefault(); confirmBooking(); }
     if ((e.key === "n" || e.key === "N") && !/^(INPUT|TEXTAREA|SELECT)$/.test(tag) && $("sum").hidden) location.href = "appointment-book.html";
-  });
+  }, true);
+
+  /* first paint */
+  if (moving) {
+    $("move-alert").hidden = false;
+    $("move-txt").textContent = tx("بتنقل ميعاد موجود (" + dl(moving.date, { noDay: true }) + " " + hr(moving.from) + "). الميعاد القديم هيفضى أول ما تأكد، والتغيير هيتسجل في سجل الموعد.", "You are moving an existing appointment (" + dl(moving.date, { noDay: true }) + " " + hr(moving.from) + "). The old time is released when you confirm, and the change goes into the audit trail.");
+    if (moving.note) $("note").value = t(moving.note);
+    if (moving.deposit) { st.dep = true; st.depM = moving.deposit.method; $("dep-amt").value = String(moving.deposit.amount); $("dep-ref").value = moving.deposit.ref || ""; }
+    st.vt = moving.visitType;
+  }
+  if (hash === "urgent") { st.mode = "number"; st.vt = "urgent"; }
+  if (hash === "deposit") { $("dep-ref").value = "IPN204233901"; st.vt = "new"; }
+  if (hash === "provisional") { $("pv-mob").value = "01000000399"; $("pv-name").value = "رحاب عادل شلبي"; }
+  if (q.t) st.mode = "time";
+  render(true);
+  if (st.slot != null) { var sl = curSession(); if (!sl) st.slot = null; else { var hs = D.shiftsOn(st.doc, st.date, C.branches).filter(function (x) { return st.slot >= x.from && st.slot < x.to; })[0]; if (hs) { st.ses = hs.session; renderAll(); } } }
 })();
 </script>
 </body>

@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Vaccinations & card — Tamargi">التطعيمات وكارت التطعيم — تمرجي</title>
+  <link rel="stylesheet" href="../assets/tamargi.css">
+  <style>
+    /* vaccination-card: tokens only */
+    .vx-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+    .vx-pick { min-width: 0; max-width: 100%; }
+    .vx-pick .t-select { width: auto; min-width: 0; max-width: 100%; }
+    .t-screen-head .t-actions:has(#vx-pick) { min-width: 0; max-width: 100%; }
+    @media (max-width: 640px) { .vx-pick, .vx-pick .t-select { width: 100%; } }
+    .vx-stats { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-block-end: var(--s-3); }
+    .vx-groups { display: flex; flex-direction: column; gap: var(--s-3); }
+    .vx-group { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+    .vx-group.is-late { border-color: var(--danger-line); }
+    .vx-group.is-due { border-color: var(--primary); box-shadow: inset 3px 0 0 var(--primary); }
+    .vx-group.is-done { background: var(--surface-sunk); }
+    .vx-age { font-weight: var(--fw-sb); font-size: var(--fs-sm); }
+    .vx-age small { display: block; font-weight: var(--fw-r); color: var(--text-3); font-size: var(--fs-xs); }
+    .vx-doses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+    .vx-doses li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); }
+    .vx-doses .nm { flex: 1 1 220px; min-width: 0; }
+    .vx-doses .nm b { display: block; font-size: var(--fs-sm); }
+    .vx-doses .nm span { display: block; font-size: var(--fs-xs); color: var(--text-3); }
+    .vx-doses .late-txt { color: var(--danger-fg); font-weight: var(--fw-sb); }
+    .vx-rec { width: 100%; display: grid; gap: var(--s-2); grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: end; padding: var(--s-3); border-radius: var(--r-sm); background: var(--surface-sunk); border: 1px dashed var(--line-strong); }
+    .vx-rec .acts { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+    @media (max-width: 640px) { .vx-group { grid-template-columns: minmax(0, 1fr); } }
+    .vx-src { font-size: var(--fs-xs); color: var(--text-3); margin-block-start: var(--s-3); }
+    .vx-src a { color: inherit; }
+    /* printable card (A5 sheet; white paper in both themes) */
+    .vx-card table td.t-ltr, .vx-card .t-ltr { direction: ltr; unicode-bidi: isolate; }
+    .vx-card .lh { display: flex; align-items: center; justify-content: space-between; gap: 4mm; padding-block-end: 3mm; border-block-end: 2px solid var(--brand-600); }
+    .vx-card .lh b { display: block; font-size: 16px; color: var(--brand-600); }
+    .vx-card .lh span { display: block; font-size: 11px; color: var(--n-600); }
+    .vx-card .kid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1mm 6mm; font-size: 12px; }
+    .vx-card .kid div span { color: var(--n-600); }
+    .vx-card .ok { color: var(--brand-600); font-weight: 600; }
+    .vx-card .miss { color: var(--n-600); }
+    .vx-card td:nth-child(3), .vx-card td:nth-child(4) { white-space: nowrap; }
+    .vx-card .next { border: 1.5px solid var(--brand-600); border-radius: 2mm; padding: 2mm 3mm; font-size: 12px; }
+    .vx-stage { display: flex; justify-content: center; padding: var(--s-5); background: var(--print-stage); border-radius: var(--r-md); overflow-x: auto; }
+    @media (max-width: 640px) { .vx-stage { padding: var(--s-2); } .vx-card { padding: 6mm; } }
+    @media print { .vx-stage { padding: 0; background: none; } .no-print { display: none !important; } }
+  </style>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body data-screen="vaccination-card" data-org-default="mona">
+<main id="screen">
+  <div class="t-container">
+    <div id="vx-banner" class="no-print"></div>
+
+    <header class="t-screen-head">
+      <div>
+        <h1 data-en="Vaccinations & card">التطعيمات وكارت التطعيم</h1>
+        <p class="t-sub mb-0" data-en="The child's vaccines: given, late and next, with a printable card.">جدول تطعيمات الطفل: اللي اتاخد واللي متأخر واللي جاي، وكارت للطباعة.</p>
+      </div>
+      <div class="t-actions">
+        <div class="vx-pick" id="vx-pick"
+             data-note="Pick the child. Every child of the clinic has the same Ministry of Health schedule computed from the date of birth."
+             data-note-ar="اختار الطفل. كل أطفال العيادة ليهم جدول وزارة الصحة محسوب من تاريخ الميلاد."></div>
+        <button class="t-btn" type="button" data-set-state="schedule"><svg class="t-icon sm"><use href="#i-calendar"/></svg><span data-en="Schedule">الجدول</span></button>
+        <button class="t-btn primary" type="button" data-set-state="card"><svg class="t-icon sm"><use href="#i-card"/></svg><span data-en="Vaccination card">كارت التطعيم</span></button>
+      </div>
+    </header>
+
+    <div id="vx-cold" class="no-print"></div>
+
+    <section data-state="schedule">
+      <div class="t-card">
+        <div class="t-card-head"><h2 data-en="Vaccination schedule">جدول التطعيمات</h2>
+          <div class="t-actions"><label class="t-switch"><input type="checkbox" id="vx-opt"><span data-en="Show optional vaccines">اعرض التطعيمات الاختيارية</span></label></div>
+        </div>
+        <div class="vx-stats" id="vx-stats"
+             data-note="Every dose has a status in words and colour: given (with the date, batch and who gave it), late in red, due now, and upcoming with its date."
+             data-note-ar="كل جرعة ليها حالة بالكلام واللون: اتاخدت (بالتاريخ والتشغيلة ومين اداها)، متأخرة بالأحمر، مستحقة دلوقتي، وجاية بميعادها."></div>
+        <div class="vx-groups" id="vx-groups"
+             data-note="Record the dose: pick the date and the batch from the clinic fridge stock; the vial is taken out of stock and the card updates at once."
+             data-note-ar="سجّل الجرعة: اختار التاريخ والتشغيلة من مخزون ثلاجة العيادة؛ الجرعة بتتخصم من المخزن والكارت بيتحدّث على طول."></div>
+        <div class="t-row tight mt-4 no-print" id="vx-remind"
+             data-note="One tap sends the mother a WhatsApp reminder with the dose name and date."
+             data-note-ar="بضغطة واحدة بيتبعت للأم تذكير واتساب فيه اسم التطعيم والميعاد."></div>
+        <p class="vx-src" id="vx-src"></p>
+      </div>
+    </section>
+
+    <section data-state="card">
+      <div class="t-row between mb-4 no-print">
+        <p class="t-small t-muted mb-0" data-en="A5 card with the clinic letterhead, the doses given and a QR code to check the card.">كارت مقاس A5 عليه اسم العيادة والجرعات اللي اتاخدت وكود QR للتأكد من الكارت.</p>
+        <button class="t-btn primary" type="button" id="vx-print"><svg class="t-icon sm"><use href="#i-print"/></svg><span data-en="Print card">اطبع الكارت</span><span class="t-kbd">Ctrl P</span></button>
+      </div>
+      <div class="vx-stage"
+           data-note="Printable card in Arabic: clinic letterhead, the child's details, every compulsory dose with date and batch, the next dose, and a QR code with the file number and the number of doses."
+           data-note-ar="كارت للطباعة بالعربي: اسم العيادة وبيانات الطفل وكل جرعة إجبارية بالتاريخ والتشغيلة والجرعة الجاية وكود QR فيه رقم الملف وعدد الجرعات.">
+        <article class="t-letter vx-card" id="vx-card" lang="ar" dir="rtl"></article>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="../assets/demo-data.js"></script>
+<script src="../assets/demo-clinical.js"></script>
+<script src="../assets/qr.js"></script>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  "use strict";
+  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, KC = window.TamargiClinical || null, NET = T.net || null;
+  var $ = function (id) { return document.getElementById(id); };
+  function L() { return C.lang === "en"; }
+  function tx(a, e) { return L() ? e : a; }
+  function t(r) { return F.t(r, C.lang); }
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  function wipe(x) { while (x.firstChild) x.removeChild(x.firstChild); }
+  function dd(iso, lang) { return F.dateLong(iso, lang || C.lang, { noDay: true, year: iso.slice(0, 4) !== D.today.slice(0, 4) }); }
+  function waNumber(ph) { var d = String(ph || "").replace(/\D/g, ""); return d.charAt(0) === "0" ? "2" + d : d; }
+
+  /* vaccine -> clinic fridge stock item (same mapping the data uses) */
+  var STOCKV = { rota: "st30", pcv: "st31", var: "st32", flu: "st33", hepa: "st34" };
+  var urlP = (location.search.match(/[?&]p=([\w-]+)/) || [])[1] || null, pid = null, openDose = null, showOpt = false;
+
+  function kids() { return D.scoped("patients", C).filter(function (p) { var g = D.ageOf(p); return p.dob && g && g.years < 12 && p.org === C.org; }); }
+  function patient() {
+    var list = kids(), u = urlP && D.patient(urlP);
+    if (u && u.org !== C.org) { T.scopeNotice({ org: u.org, what: { ar: "كارت " + u.ar, en: u.en + "'s card" }, key: "vx" }); }
+    else T.clearNotice("vx");
+    if (!pid && u && u.org === C.org) pid = u.id;
+    if (!pid || !list.some(function (p) { return p.id === pid; })) pid = (list.filter(function (p) { return p.id === "m-p8"; })[0] || list[0] || {}).id || null;
+    return pid ? D.patient(pid) : null;
+  }
+  function staffName(id) { var m = id && D.member ? D.member(id) : null; return m ? D.memberName(m, C.lang) : ""; }
+
+  function renderPick(p) {
+    var host = $("vx-pick"); wipe(host);
+    var lb = el("label", "t-sr", tx("الطفل", "Child")); lb.htmlFor = "vx-child"; host.appendChild(lb);
+    var s = el("select", "t-select"); s.id = "vx-child";
+    kids().forEach(function (k) { var o = el("option", null, t(k) + " · " + t(D.ageOf(k).label)); o.value = k.id; if (p && k.id === p.id) o.selected = true; s.appendChild(o); });
+    host.appendChild(s);
+  }
+  function renderCold() {
+    var host = $("vx-cold"); wipe(host);
+    var br = C.all ? (D.branchesOf(C.org)[0] || {}).id : C.branch, cs = D.coldStatus ? D.coldStatus(br) : null;
+    if (!cs || cs.ok) return;
+    var al = el("div", "t-vital-alert mb-4"); al.setAttribute("role", "alert"); al.appendChild(T.icon("alert"));
+    var b = el("div", "t-grow"); b.appendChild(el("b", null, tx("الثلاجة سجلت " + F.num(String(cs.last.temp).replace(".", "٫"), "ar") + "° الساعة " + D.fmt.clock(cs.last.at.slice(11), "ar") + " — برا ٢–٨°", "Fridge read " + cs.last.temp + "° at " + D.fmt.clock(cs.last.at.slice(11), "en") + " — outside 2–8°")));
+    b.appendChild(el("span", null, tx("متستخدمش لقاحات الثلاجة قبل ما الدكتورة تقيّم سلسلة التبريد.", "Do not use fridge vaccines until the doctor has assessed the cold chain.")));
+    al.appendChild(b);
+    var a = el("a", "t-btn sm", tx("افتح سجل الثلاجة", "Open the fridge log")); a.href = "stock.html?org=" + C.org + "#cold"; al.appendChild(a);
+    host.appendChild(al);
+  }
+
+  /* ---------- schedule ---------- */
+  function statusChip(v) {
+    if (v.status === "given") return el("span", "t-chip paid", tx("اتاخد ", "Given ") + dd(v.givenOn));
+    if (v.status === "late") return el("span", "t-chip late", tx("متأخر", "Late"));
+    if (v.status === "due") return el("span", "t-chip ready", tx("مستحق دلوقتي", "Due now"));
+    return el("span", "t-chip plain", tx("جاي ", "Upcoming ") + dd(v.due));
+  }
+  function recForm(p, v) {
+    var f = el("div", "vx-rec"); f.id = "vx-rec";
+    var f1 = el("div", "t-field"), l1 = el("label", "t-label", tx("تاريخ الجرعة", "Date given")); l1.htmlFor = "vx-date"; f1.appendChild(l1);
+    var i1 = el("input", "t-input ltr"); i1.type = "date"; i1.id = "vx-date"; i1.value = D.today; i1.max = D.today; i1.min = p.dob; f1.appendChild(i1); f.appendChild(f1);
+    var f2 = el("div", "t-field"), l2 = el("label", "t-label", tx("التشغيلة", "Batch")); l2.htmlFor = "vx-batch"; f2.appendChild(l2);
+    var sel = el("select", "t-select"); sel.id = "vx-batch";
+    var st = STOCKV[v.vaccine] ? D.stock.filter(function (x) { return x.id === STOCKV[v.vaccine] && x.org === C.org; })[0] : null;
+    if (st) { var o = el("option", null, tx("ثلاجة العيادة — ", "Clinic fridge — ") + st.batch + tx(" (فاضل " + F.num(st.qty, "ar") + ")", " (" + st.qty + " left)")); o.value = "stock:" + st.id; sel.appendChild(o); }
+    var o2 = el("option", null, tx("مكتب الصحة (تطعيم إجباري مجاني)", "Health office (free compulsory dose)")); o2.value = "office"; sel.appendChild(o2);
+    var o3 = el("option", null, tx("تشغيلة تانية (اكتبها في الملاحظة)", "Another batch (type it in the note)")); o3.value = "other"; sel.appendChild(o3);
+    f2.appendChild(sel); f.appendChild(f2);
+    var acts = el("div", "acts"), sv = el("button", "t-btn primary sm", tx("سجّل الجرعة", "Record dose")); sv.type = "button"; sv.setAttribute("data-save", v.dose);
+    var cn = el("button", "t-btn sm ghost", tx("إلغاء", "Cancel")); cn.type = "button"; cn.setAttribute("data-cancel", "");
+    acts.appendChild(sv); acts.appendChild(cn); f.appendChild(acts);
+    var cs = D.coldStatus ? D.coldStatus(C.all ? (D.branchesOf(C.org)[0] || {}).id : C.branch) : null;
+    if (st && cs && !cs.ok) f.appendChild(el("p", "t-hint mb-0 late-txt", tx("تنبيه: الثلاجة برا ٢–٨°، اتأكد من صلاحية التشغيلة قبل ما تديها.", "Warning: the fridge is outside 2–8°; confirm the batch is usable before giving it.")));
+    return f;
+  }
+  function renderSchedule(p) {
+    var stats = $("vx-stats"), host = $("vx-groups"); wipe(stats); wipe(host);
+    if (!p) { host.appendChild(el("div", "t-empty-inline", tx("مفيش أطفال في الفرع ده.", "No children in this branch."))); return; }
+    var vs = D.vaccineStatus(p.id, D.today, { optional: showOpt }), count = function (s) { return vs.filter(function (v) { return v.status === s; }).length; };
+    [["given", "paid", "اتاخد", "given"], ["late", "late", "متأخر", "late"], ["due", "ready", "مستحق دلوقتي", "due now"], ["upcoming", "plain", "جاي", "upcoming"]].forEach(function (x) { stats.appendChild(el("span", "t-chip " + x[1], F.num(count(x[0]), C.lang) + " " + tx(x[2], x[3]))); });
+    var groups = {}, order = [];
+    vs.forEach(function (v) { var k = v.age.en; if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(v); });
+    order.forEach(function (k) {
+      var list = groups[k], hasLate = list.some(function (v) { return v.status === "late"; }), hasDue = list.some(function (v) { return v.status === "due"; }), allDone = list.every(function (v) { return v.status === "given"; });
+      var g = el("div", "vx-group" + (hasLate ? " is-late" : hasDue ? " is-due" : allDone ? " is-done" : ""));
+      var age = el("div", "vx-age", t(list[0].age)); age.appendChild(el("small", null, dd(list[0].due))); g.appendChild(age);
+      var ul = el("ul", "vx-doses");
+      list.forEach(function (v) {
+        var li = el("li"), nm = el("div", "nm"); nm.appendChild(el("b", null, t(v)));
+        var dose = D.vaccineDose(v.dose), rec = v.record;
+        if (v.status === "given" && rec) nm.appendChild(el("span", null, [rec.place ? t(rec.place) : "", rec.batch ? tx("تشغيلة ", "batch ") + rec.batch : "", rec.by ? staffName(rec.by) : ""].filter(Boolean).join(" · ")));
+        else if (v.status === "late") nm.appendChild(el("span", "late-txt", tx("كان ميعاده ", "Was due ") + dd(v.due) + tx(" — اديه في أقرب وقت", " — give it as soon as possible")));
+        else nm.appendChild(el("span", null, dose ? t(dose.route) : ""));
+        li.appendChild(nm); li.appendChild(statusChip(v));
+        if (v.status !== "given" && v.status !== "upcoming") { var b = el("button", "t-btn sm" + (v.status === "late" ? " danger" : ""), tx("سجّل الجرعة", "Record dose")); b.type = "button"; b.setAttribute("data-rec", v.dose); li.appendChild(b); }
+        if (openDose === v.dose) li.appendChild(recForm(p, v));
+        ul.appendChild(li);
+      });
+      g.appendChild(ul); host.appendChild(g);
+    });
+    /* reminder to the mother */
+    var rh = $("vx-remind"); wipe(rh);
+    var target = vs.filter(function (v) { return v.status === "late" || v.status === "due"; })[0] || vs.filter(function (v) { return v.status === "upcoming"; })[0];
+    var gd = p.guardian, mother = gd ? /الأم|mother/i.test(gd.ar + gd.en) : false, gName = gd ? t(gd).replace(/\s*\((الأم|الأب|mother|father)\)\s*/i, "").split(" ")[0] : "";
+    if (target) {
+      var msg = tx((mother ? "مدام " : "أستاذ ") + gName + "، معاك " + C.orgRec.ar + ". تطعيم " + t(p).split(" ")[0] + " (" + target.ar + ") ميعاده " + dd(target.due, "ar") + "." + (mother ? " ردّي على الرسالة دي عشان نحجز الميعاد." : " رد على الرسالة دي عشان نحجز الميعاد."),
+        "Hello " + gName + ", this is " + C.orgRec.en + ". " + p.en.split(" ")[0] + "'s vaccine (" + target.en + ") is due on " + dd(target.due, "en") + ". Reply to book.");
+      var wa = el("a", "t-btn soft"); wa.href = "https://wa.me/" + waNumber(p.phone) + "?text=" + encodeURIComponent(msg); wa.target = "_blank"; wa.rel = "noopener"; wa.id = "vx-wa"; wa.setAttribute("data-msg", msg);
+      wa.appendChild(T.icon("whatsapp-line", "sm")); wa.appendChild(el("span", null, mother ? tx("فكّري الأم بواتساب", "Remind the mother on WhatsApp") : tx("فكّر ولي الأمر بواتساب", "Remind the guardian on WhatsApp")));
+      rh.appendChild(wa); rh.appendChild(el("span", "t-hint", t(target) + " · " + dd(target.due)));
+    }
+    var src = $("vx-src"); wipe(src); src.appendChild(document.createTextNode(tx("المصدر: ", "Source: ")));
+    D.vaccineSources.forEach(function (s0, i) { if (i) src.appendChild(document.createTextNode(" · ")); var a = el("a", null, tx(s0.label, s0.labelEn)); a.href = s0.url; a.target = "_blank"; a.rel = "noopener noreferrer"; src.appendChild(a); });
+  }
+  function saveDose(p, doseId) {
+    var date = $("vx-date").value, how = $("vx-batch").value, v = D.vaccineDose(doseId);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > D.today || date < p.dob) { $("vx-date").classList.add("is-invalid"); T.toast(tx("التاريخ مش مظبوط", "That date is not valid")); return; }
+    var st = /^stock:/.test(how) ? D.by("stock", how.slice(6)) : null;
+    if (st && st.qty < 1) { T.toast(tx("التشغيلة دي خلصت من الثلاجة", "This batch is out of stock")); return; }
+    var user = T.ctx.user || null;
+    KC.recordVaccination({ patient: p.id, dose: doseId, date: date, by: user, batch: st ? st.batch : null, stockItem: st ? st.id : null });
+    if (NET) NET.enqueue({ kind: "visit", ar: "تطعيم " + v.ar + " — " + p.ar, en: "Vaccine " + v.en + " — " + p.en, screen: "vaccination-card", ref: p.id });
+    openDose = null;
+    var ar = "اتسجلت الجرعة: " + v.ar + (st ? " — اتخصمت من الثلاجة (" + st.batch + ")" : ""), en = "Dose recorded: " + v.en + (st ? " — taken from the fridge (" + st.batch + ")" : "");
+    if (NET) NET.toast(ar, en); else T.toast(tx(ar, en));
+    render();
+  }
+
+  /* ---------- printable card ---------- */
+  function renderCard(p) {
+    var host = $("vx-card"); wipe(host); if (!p) return;
+    var o = C.orgRec, br = D.branch(p.regBranch) || D.branchesOf(o.id)[0], doc = D.doctorsOf(o.id)[0];
+    var lh = el("header", "lh"), l1 = el("div"); l1.appendChild(el("b", null, o.ar)); if (doc) l1.appendChild(el("span", null, doc.ar)); if (br) { l1.appendChild(el("span", null, br.addressAr || br.ar)); var ph = el("span", "t-ltr", br.phone || ""); l1.appendChild(ph); }
+    lh.appendChild(l1);
+    var vs = D.vaccineStatus(p.id, D.today), given = vs.filter(function (v) { return v.status === "given"; });
+    var qrText = "TAMARGI|VAX|" + o.id + "|" + p.fileNo + "|" + given.length + "/" + vs.length + "|" + D.today;
+    var q = el("span", "t-qr"); if (window.TamargiQR) { try { q.appendChild(TamargiQR.svg(qrText, { ecc: "M", size: 84, label: "QR" })); } catch (e) { /* skip */ } }
+    q.appendChild(el("span", null, "تأكيد الكارت")); lh.appendChild(q); host.appendChild(lh);
+    host.appendChild(el("h2", null, "كارت التطعيمات"));
+    var kid = el("div", "kid");
+    [["الاسم", p.ar], ["تاريخ الميلاد", F.dateLong(p.dob, "ar", { noDay: true, year: true })], ["النوع", p.sex === "F" ? "أنثى" : "ذكر"], ["رقم الملف", p.fileNo], ["ولي الأمر", p.guardian ? p.guardian.ar : "—"], ["الموبايل", p.phone]].forEach(function (x) {
+      var d = el("div"); d.appendChild(el("span", null, x[0] + ": ")); var b = el("b", x[0] === "الموبايل" || x[0] === "رقم الملف" ? "t-ltr" : null, x[1]); d.appendChild(b); kid.appendChild(d);
+    });
+    host.appendChild(kid);
+    var body = el("div", "t-letter-body"), tb = el("table"), th = el("thead"), tr = el("tr");
+    ["التطعيم", "السن", "التاريخ", "التشغيلة"].forEach(function (x) { tr.appendChild(el("th", null, x)); }); th.appendChild(tr); tb.appendChild(th);
+    var bd = el("tbody");
+    vs.filter(function (v) { return v.kind === "vaccine" || v.status === "given"; }).forEach(function (v) {
+      var r = el("tr"); r.appendChild(el("td", null, v.ar)); r.appendChild(el("td", null, v.age.ar));
+      r.appendChild(el("td", v.status === "given" ? "ok" : "miss", v.status === "given" ? F.dateLong(v.givenOn, "ar", { noDay: true, year: true }) : v.status === "late" ? "متأخر" : "—"));
+      r.appendChild(el("td", "t-ltr", v.record && v.record.batch ? v.record.batch : "")); bd.appendChild(r);
+    });
+    tb.appendChild(bd); body.appendChild(tb); host.appendChild(body);
+    var next = vs.filter(function (v) { return v.status !== "given"; })[0];
+    if (next) { var n = el("div", "next"); n.appendChild(el("b", null, "الجرعة الجاية: ")); n.appendChild(document.createTextNode(next.ar + " — " + F.dateLong(next.due, "ar", { noDay: true, year: true }))); host.appendChild(n); }
+    var ft = el("footer", "t-letter-foot"), fl = el("div");
+    fl.appendChild(el("div", null, "حسب جدول التطعيمات الإجبارية لوزارة الصحة والسكان."));
+    fl.appendChild(el("div", null, "اتطبع " + F.dateLong(D.today, "ar", { noDay: true, year: true })));
+    ft.appendChild(fl);
+    var stamp = el("div", "t-stamp"); stamp.appendChild(el("div", "t-sign")); stamp.appendChild(el("span", null, doc ? doc.ar : o.ar)); ft.appendChild(stamp);
+    host.appendChild(ft);
+  }
+
+  function render() {
+    var p = patient();
+    if (p) T.patientBanner($("vx-banner"), p.id, { debt: "hidden", compact: true }); else wipe($("vx-banner"));
+    renderPick(p); renderCold(); renderSchedule(p); renderCard(p);
+  }
+  document.addEventListener("click", function (e) {
+    var b, p = pid ? D.patient(pid) : null;
+    if ((b = e.target.closest("[data-rec]"))) { openDose = b.getAttribute("data-rec"); renderSchedule(p); var d = $("vx-date"); if (d) d.focus(); return; }
+    if ((b = e.target.closest("[data-cancel]"))) { openDose = null; renderSchedule(p); return; }
+    if ((b = e.target.closest("[data-save]")) && p) { saveDose(p, b.getAttribute("data-save")); return; }
+    if ((b = e.target.closest("#vx-print"))) { window.print(); return; }
+    if ((b = e.target.closest("#vx-wa")) && p) {
+      e.preventDefault();
+      var url = b.href;
+      if (NET) NET.enqueue({ kind: "message", ar: "تذكير تطعيم — " + p.ar, en: "Vaccine reminder — " + p.en, screen: "vaccination-card", ref: url });
+      if (NET && !NET.online()) { T.toast(tx("واتساب محتاج نت — الرسالة مستنية وهتتبعت أول ما يرجع", "WhatsApp needs the internet — the message waits until it is back")); return; }
+      window.open(url, "_blank", "noopener"); return;
+    }
+  });
+  document.addEventListener("change", function (e) {
+    if (e.target.id === "vx-child") { pid = e.target.value; urlP = null; openDose = null; render(); var s = $("vx-child"); if (s) s.focus(); }
+    if (e.target.id === "vx-opt") { showOpt = e.target.checked; renderSchedule(pid ? D.patient(pid) : null); }
+  });
+  (function () { var u = urlP && D.patient(urlP); if (u && u.org !== C.org && T.setCtx) T.setCtx({ org: u.org }); })();
+  T.onCtx(render); render();
+})();
+</script>
+</body>
+</html>

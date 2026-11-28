@@ -74,13 +74,14 @@
   <div class="t-pay">
     <section class="pm-main" aria-labelledby="pm-h1">
       <h1 id="pm-h1" data-en="Choose how to pay">اختار طريقة الدفع</h1>
+      <div class="t-alert warning" id="pm-offline" role="status" hidden><svg class="t-icon"><use href="#i-wifi-off"/></svg><span data-en="Needs internet: online payment can't go through while the connection is down. Your order is kept; try again once it's back.">محتاج نت: الدفع أونلاين مش هيتم والنت فاصل. طلبك محفوظ، جرّب تاني أول ما النت يرجع.</span></div>
       <div class="t-pay-methods" role="group" aria-label="طرق الدفع" data-en-aria-label="Payment methods"
            data-note="Hosted checkout, gateway style: the methods are a vertical list; the chosen one opens its form below. Card brands and wallets are text labels only."
            data-note-ar="صفحة دفع البوابة: الطرق قايمة تحت بعض، واللي تختاره بيفتح الفورم بتاعه تحت. أسماء الكروت والمحافظ مكتوبة نص بس.">
         <button type="button" class="t-pay-method" data-set-state="card"><span class="mi"><svg class="t-icon"><use href="#i-card"/></svg></span><span><b data-en="Bank card">كارت بنكي</b><span class="sub" data-en="Can renew automatically">ممكن يتجدد لوحده</span></span><span class="brands"><span>VISA</span><span>MC</span><span>MEEZA</span></span></button>
         <button type="button" class="t-pay-method" data-set-state="wallet"><span class="mi"><svg class="t-icon"><use href="#i-wallet"/></svg></span><span><b data-en="Mobile wallet">محفظة موبايل</b><span class="sub" data-en="Vodafone Cash, Orange Cash, e&amp; money, WE Pay">فودافون كاش، أورنج كاش، e&amp; money، WE Pay</span></span></button>
-        <button type="button" class="t-pay-method" data-set-state="kiosk"><span class="mi"><svg class="t-icon"><use href="#i-cash"/></svg></span><span><b data-en="Cash at a kiosk">كاش من منفذ</b><span class="sub" data-en="Aman or Masary, with a payment code">أمان أو مصاري، بكود دفع</span></span></button>
-        <button type="button" class="t-pay-method" data-set-state="instapay-pick"><span class="mi"><svg class="t-icon"><use href="#i-qr"/></svg></span><span><b data-en="InstaPay (instant transfer)">إنستاباي (تحويل لحظي)</b><span class="sub" data-en="Confirmed within working hours">التأكيد خلال ساعات العمل</span></span></button>
+        <button type="button" class="t-pay-method" data-set-state="kiosk"><span class="mi"><svg class="t-icon"><use href="#i-cash"/></svg></span><span><b data-en="Cash at a kiosk (Fawry, Aman)">كاش من منفذ (فوري، أمان)</b><span class="sub" data-en="Fawry, Aman or Masary, with a reference number">فوري أو أمان أو مصاري، برقم مرجعي</span></span></button>
+        <button type="button" class="t-pay-method" data-set-state="instapay-pick"><span class="mi"><svg class="t-icon"><use href="#i-qr"/></svg></span><span><b data-en="InstaPay (instant transfer)">إنستاباي (تحويل لحظي)</b><span class="sub" data-en="The account keeps working while we confirm">الحساب شغال عادي لحد ما نأكد</span></span></button>
       </div>
 
       <!-- CARD -->
@@ -125,8 +126,8 @@
 
       <!-- KIOSK -->
       <div class="pm-panel" data-state="kiosk" id="pm-kiosk"
-           data-note="Kiosk: a payment code to pay cash at Aman or Masary. Confirmation can take time, so the account stays on the trial until the money arrives."
-           data-note-ar="المنفذ: كود دفع تدفع بيه كاش في أمان أو مصاري. التأكيد ممكن ياخد وقت، فالحساب بيفضل على التجربة لحد ما الفلوس توصل."></div>
+           data-note="Kiosk: a reference number to pay cash at any Fawry, Aman or Masary outlet. Confirmation can take time, so the account keeps working until the money arrives."
+           data-note-ar="المنفذ: رقم مرجعي تدفع بيه كاش في أي منفذ فوري أو أمان أو مصاري. التأكيد ممكن ياخد وقت، فالحساب بيفضل شغال لحد ما الفلوس توصل."></div>
 
       <!-- INSTAPAY -->
       <div class="pm-panel" data-state="instapay-pick" id="pm-ipa"></div>
@@ -158,8 +159,8 @@
   function t(r) { return r ? (en() ? r.en : r.ar) : ""; }
   function num(x) { return en() ? String(x) : S.toArDigits(x); }
   var P = D.launchPlan, data = S.load(), q = new URLSearchParams(location.search), renew = q.get("renew") === "1";
-  var docs = Math.min(P.maxDoctors, data.plan.doctors || 1), period = data.plan.period || "monthly";
-  var amount = S.planTotal(docs, period) || S.planTotal(1, "monthly");
+  var docs = data.plan.doctors || 1, period = data.plan.period || "monthly";
+  var amount = S.amountOf(data);
   function egp2(x) { return S.money2(x) + " " + tx("ج.م", "EGP"); }
   var started = Date.now();
   var wStep = "number", wNum = "", wWaitStart = 0, pinTries = 0, kioskCode = "";
@@ -173,7 +174,7 @@
       h("div", { "class": "amount" }, [S.money2(amount) + " ", h("small", { text: tx("ج.م", "EGP") })]),
       h("dl", { "class": "t-dl" }, [
         h("dt", { text: tx("التاجر", "Merchant") }), h("dd", { text: "Tamargi / تمرجي" }),
-        h("dt", { text: tx("البند", "Item") }), h("dd", { text: t(P) + " · " + tx(num(docs) + (docs > 1 ? " دكاترة" : " دكتور"), docs + " doctor" + (docs > 1 ? "s" : "")) + " · " + t(P.periods[period]) }),
+        h("dt", { text: tx("البند", "Item") }), h("dd", { text: (S.isCenters(docs) ? t(P.centers) : t(P)) + " · " + tx(num(docs) + (docs > 1 ? " دكاترة" : " دكتور"), docs + " doctor" + (docs > 1 ? "s" : "")) + " · " + t(P.periods[period]) }),
         h("dt", { text: tx("رقم الطلب", "Order ref") }), h("dd", null, h("bdi", { "class": "t-ltr", text: data.payment.ref || S.ORDER })),
         renew ? h("dt", { text: tx("التجديد", "Renewal") }) : null, renew ? h("dd", { text: tx("تلقائي بالكارت", "Automatic, by card") }) : null
       ]),
@@ -209,7 +210,7 @@
     $("#pm-save-l").textContent = renew ? tx("الكارت هيتحفظ للتجديد التلقائي (اخترته في الملخص)", "The card is saved for auto-renewal (you chose it in the summary)") : tx("احفظ الكارت للمرة الجاية", "Save the card for next time");
     $("#pm-save").checked = renew || $("#pm-save").checked; $("#pm-save").disabled = renew;
     $("#pm-pay-l").textContent = tx("ادفع " + egp2(amount), "Pay " + egp2(amount));
-    $("#pm-pay").disabled = !cardValid();
+    $("#pm-pay").disabled = !cardValid() || offline();
     Object.keys(cardErr).forEach(showCard);
   }
   $("#pm-cc").addEventListener("input", function () {
@@ -228,6 +229,7 @@
   });
   $("#pm-card").addEventListener("submit", function (e) {
     e.preventDefault();
+    if (offline()) { renderNet(); $("#pm-offline").scrollIntoView({ block: "center" }); return; }
     var c = cardChecks(true); cardErr = c; Object.keys(c).forEach(showCard);
     var bad = Object.keys(c).filter(function (k) { return c[k]; })[0];
     if (bad) { $("#" + bad).focus(); return; }
@@ -255,6 +257,7 @@
       ]);
       form.addEventListener("submit", function (e) {
         e.preventDefault();
+        if (offline()) { renderNet(); $("#pm-offline").scrollIntoView({ block: "center" }); return; }
         if (!S.isMobile(inp.value)) { err.textContent = tx("رقم المحفظة لازم ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015", "The wallet number is 11 digits starting 010, 011, 012 or 015"); inp.setAttribute("aria-invalid", "true"); inp.classList.add("is-invalid"); inp.focus(); return; }
         wNum = S.normMobile(inp.value); wStep = "wait"; wWaitStart = Date.now(); renderWallet(); var b = $("#pm-w-ok"); if (b) b.focus();
       });
@@ -312,20 +315,20 @@
     if (!kioskCode) {
       fill(host, [
         h("h2", { text: tx("ادفع كاش من أقرب منفذ", "Pay cash at a nearby kiosk") }),
-        h("p", { "class": "t-muted mb-0", text: tx("هنطلعلك كود دفع. روح أي منفذ أمان أو مصاري وقول إنك عايز تدفع بكود، وادّيهم الكود والمبلغ.", "We give you a payment code. At any Aman or Masary outlet, say you want to pay by code and give them the code and the amount.") }),
-        h("button", { "class": "pm-btn", type: "button", onclick: function () { kioskCode = "7612 3344"; renderKiosk(); var b = $("#pm-k-ok"); if (b) b.focus(); } }, [icon("receipt", "sm"), h("span", { text: tx("اطلع كود دفع", "Get a payment code") })])
+        h("p", { "class": "t-muted mb-0", text: tx("هنطلعلك رقم مرجعي. روح أي منفذ فوري أو أمان أو مصاري وقول إنك عايز تدفع برقم مرجعي، وادّيهم الرقم والمبلغ.", "We give you a reference number. At any Fawry, Aman or Masary outlet, say you want to pay by reference and give them the number and the amount.") }),
+        h("button", { "class": "pm-btn", type: "button", onclick: function () { if (offline()) { renderKiosk(); return; } kioskCode = "7612 3344"; renderKiosk(); var b = $("#pm-k-ok"); if (b) b.focus(); } }, [icon("receipt", "sm"), h("span", { text: tx("اطلع رقم مرجعي", "Get a reference number") })])
       ]);
       return;
     }
     fill(host, [
-      h("h2", { text: tx("كود الدفع بتاعك", "Your payment code") }),
+      h("h2", { text: tx("الرقم المرجعي بتاعك", "Your reference number") }),
       h("div", { "class": "pm-code", "aria-label": tx("كود الدفع", "Payment code") + " " + kioskCode, text: kioskCode }),
       h("dl", { "class": "t-dl" }, [
         h("dt", { text: tx("المبلغ", "Amount") }), h("dd", { text: egp2(amount) }),
-        h("dt", { text: tx("فين", "Where") }), h("dd", { text: tx("أي منفذ أمان أو مصاري", "Any Aman or Masary outlet") }),
+        h("dt", { text: tx("فين", "Where") }), h("dd", { text: tx("أي منفذ فوري أو أمان أو مصاري", "Any Fawry, Aman or Masary outlet") }),
         h("dt", { text: tx("صالح لحد", "Valid until") }), h("dd", { text: tx(S.fmtDate(S.addDaysIso(D.today, 2), "ar") + "، ٩ م", S.fmtDate(S.addDaysIso(D.today, 2), "en") + ", 9 pm") })
       ]),
-      h("div", { "class": "t-alert info" }, [icon("info"), h("span", { text: tx("الحساب شغّال على التجربة لحد ما الدفع يوصل. تأكيد المنفذ ممكن ياخد وقت، وهنبعتلك إيميل أول ما يتأكد. فلوس المنافذ مابترجعش أونلاين.", "Your account runs on the trial until the payment arrives. Kiosk confirmation can take time; we email you once it's confirmed. Kiosk payments can't be refunded online.") })]),
+      h("div", { "class": "t-alert info" }, [icon("info"), h("span", { text: tx("حسابك شغال عادي لحد ما الدفع يوصل، حتى لو يوم جمعة أو أجازة. هنبعتلك رسالة واتساب أول ما يتأكد. فلوس المنافذ مابترجعش أونلاين.", "Your account keeps working until the payment arrives, Fridays and holidays included. We send you a WhatsApp message once it's confirmed. Kiosk payments can't be refunded online.") })]),
       h("div", { "class": "t-row tight" }, [
         h("button", { "class": "t-btn", type: "button", "data-toast": "بعتنالك الكود واتساب", "data-toast-en": "Code sent to you on WhatsApp" }, [icon("chat", "sm"), h("span", { text: tx("ابعت الكود لنفسي واتساب", "Send me the code on WhatsApp") })]),
         h("button", { "class": "t-btn", type: "button", onclick: function () { try { navigator.clipboard.writeText(kioskCode.replace(/\s/g, "")); } catch (e) { /* ignore */ } Tamargi.toast(tx("الكود اتنسخ", "Code copied")); } }, [icon("copy", "sm"), h("span", { text: tx("انسخ الكود", "Copy the code") })])
@@ -338,7 +341,7 @@
   function renderIpa() {
     fill($("#pm-ipa"), [
       h("h2", { text: tx("التحويل بإنستاباي", "Transfer with InstaPay") }),
-      h("p", { "class": "t-muted mb-0", text: tx("هتحوّل " + egp2(amount) + " من تطبيق إنستاباي لحساب تمرجي مباشرة، ومعاه رقم مرجعي. الحساب بيشتغل على التجربة لحد ما نأكد التحويل خلال ساعات العمل.", "You transfer " + egp2(amount) + " from the InstaPay app straight to Tamargi's account, with a reference. Your account runs on the trial until we confirm the transfer during working hours.") }),
+      h("p", { "class": "t-muted mb-0", text: tx("هتحوّل " + egp2(amount) + " من تطبيق إنستاباي لحساب تمرجي مباشرة، ومعاه رقم مرجعي. حسابك بيفضل شغال عادي لحد ما نأكد التحويل، أي يوم في الأسبوع.", "You transfer " + egp2(amount) + " from the InstaPay app straight to Tamargi's account, with a reference. Your account keeps working until we confirm the transfer, any day of the week.") }),
       h("a", { "class": "pm-btn", href: "checkout-instapay.html" }, [icon("qr", "sm"), h("span", { text: tx("كمّل بإنستاباي", "Continue with InstaPay") })])
     ]);
   }
@@ -359,7 +362,15 @@
       h("button", { type: "button", text: tx("خلّص الوقت", "Run out the timer"), onclick: walletExpire })])])]));
   }
 
-  function render() { renderSummary(); renderCard(); renderWallet(); renderKiosk(); renderIpa(); renderTest(); }
+  /* online payment needs the internet: say so instead of failing */
+  function offline() { return !!(Tamargi.net && !Tamargi.net.online()); }
+  function renderNet() {
+    var box = $("#pm-offline"), off = offline();
+    box.hidden = !off;
+    var pay = $("#pm-pay"); if (pay && off) pay.disabled = true;
+  }
+  function render() { renderSummary(); renderCard(); renderWallet(); renderKiosk(); renderIpa(); renderTest(); renderNet(); }
+  if (Tamargi.net && Tamargi.net.onChange) Tamargi.net.onChange(function () { renderCard(); renderNet(); });
   Tamargi.onCtx(render);
   render();
   setInterval(function () { renderSummaryClock(); walletTick(); }, 1000);

@@ -17,18 +17,35 @@
     @media (max-width: 700px) { .rxp-stage .t-sheet { zoom: .62; } .rxp-stage { padding: var(--s-3); } }
     .t-sheet.a4 { width: 210mm; min-height: 297mm; padding: 16mm 16mm 12mm; display: flex; flex-direction: column; }
     .t-sheet.preprinted .t-letterhead { visibility: hidden; }
-    .rx-diag { font-size: 11.5px; color: #4E586C; margin-block-end: 1mm; }
-    .rx-note { font-size: 12px; color: #343D52; padding-block: 2mm; }
-    .rx-sign { display: flex; justify-content: flex-end; padding-block: 6mm 3mm; font-size: 11px; color: #4E586C; }
-    .rx-sign span { border-block-start: 1px solid #B9C2D1; padding-block-start: 1mm; min-width: 40mm; text-align: center; }
-    .cert-title { text-align: center; font-family: var(--font-letterhead); font-size: 22px; font-weight: 700; margin-block: 6mm 2mm; color: #172036; }
-    .cert-no { text-align: center; font-size: 10.5px; color: #6B7588; margin-block-end: 6mm; }
+    .rx-diag { font-size: 11.5px; color: var(--n-600); margin-block-end: 1mm; }
+    .rx-note { font-size: 12px; color: var(--n-700); padding-block: 2mm; }
+    .rx-sign { display: flex; justify-content: flex-end; padding-block: 6mm 3mm; font-size: 11px; color: var(--n-600); }
+    .rx-sign span { border-block-start: 1px solid var(--n-300); padding-block-start: 1mm; min-width: 40mm; text-align: center; }
+    .cert-title { text-align: center; font-family: var(--font-letterhead); font-size: 22px; font-weight: 700; margin-block: 6mm 2mm; color: var(--n-900); }
+    .cert-no { text-align: center; font-size: 10.5px; color: var(--n-500); margin-block-end: 6mm; }
     .cert-body { font-size: 13.5px; line-height: 2.1; text-align: justify; flex: 1; }
     .cert-body b { font-weight: 700; }
     .cert-en { direction: ltr; text-align: left; font-family: var(--font-en); line-height: 1.9; }
     .rep-sec { margin-block-end: 3mm; font-size: 12.5px; line-height: 1.8; }
-    .rep-sec h4 { font-size: 12px; color: #2944A8; margin-block-end: 1mm; font-family: inherit; }
+    .rep-sec h4 { font-size: 12px; color: var(--brand-600); margin-block-end: 1mm; font-family: inherit; }
     .rxp-history { font-size: var(--fs-sm); }
+    .rx-cont { font-size: 11px; color: var(--lh-accent, var(--brand-600)); font-weight: 600; }
+    .rx-nd { font-size: 12px; color: var(--n-700); margin: 0 0 1mm; padding-inline-start: 5mm; }
+    .rx-tests { margin-block: 2mm; padding: 2mm 3mm; border: 1px dashed var(--n-300); border-radius: 2mm; font-size: 11.5px; color: var(--n-700); }
+    .rx-tests h4 { margin: 0 0 1mm; font-size: 12px; color: var(--brand-600); font-family: inherit; }
+    .rx-tests ul { margin: 0; padding-inline-start: 5mm; }
+    .rx-auth { display: flex; align-items: flex-end; justify-content: space-between; gap: 4mm; padding-block: 3mm 2mm; }
+    .rx-auth .t-qr { color: var(--n-900); font-size: 9px; text-align: center; max-width: 30mm; }
+    .rx-auth .t-qr .t-qr-bg { fill: var(--n-0); }
+    .rx-auth .t-qr .t-qr-fg { fill: var(--n-900); }
+    .rx-auth .t-stamp { color: var(--brand-600); border: 0; padding: 0; transform: none; display: inline-flex; flex-direction: column; align-items: center; gap: 1mm; font-weight: 400; font-size: 10px; }
+    .rx-auth .t-stamp svg { width: 26mm; height: 26mm; }
+    .rx-auth .t-stamp .t-sign { border-block-end-color: var(--n-500); }
+    .rxp-send { display: grid; gap: var(--s-2); }
+    .rxp-send .t-btn { justify-content: flex-start; min-height: 44px; }
+    .rxp-verify { margin-block-end: var(--s-4); }
+    .rxp-links { display: grid; gap: var(--s-2); }
+    .rxp-links .t-btn { justify-content: flex-start; min-height: 44px; }
     @media print {
       .t-banner, .rxp-tabs { display: none !important; }
       .t-split { display: block; }
@@ -43,7 +60,7 @@
 <main id="screen">
 
   <!-- Patient banner: from the shared demo data, for the visit in ?appt= (or the patient in room) -->
-  <section class="t-banner no-print" id="vBanner" aria-label="Patient" data-en-aria-label="Patient"></section>
+  <div class="no-print" id="vBanner"></div>
 
   <div class="t-container">
     <header class="t-screen-head">
@@ -65,6 +82,7 @@
 
     <section class="t-card no-print" id="vEmpty" hidden><div class="t-empty"><div class="t-empty-art"><svg class="t-icon"><use href="#i-print"/></svg></div><h3 id="vEmptyT"></h3><p id="vEmptyP"></p><a class="t-btn" href="patient-search.html" data-en="Find a patient">ابحث عن مريض</a></div></section>
 
+    <div class="t-alert rxp-verify no-print" id="verify" hidden role="status"><svg class="t-icon"><use href="#i-check"/></svg><span id="verifyTxt"></span></div>
     <div id="vBody">
     <!-- Document switcher (uses the shared state mechanism) -->
     <div class="t-tabs rxp-tabs" role="group" aria-label="Document" data-en-aria-label="Document"
@@ -109,6 +127,32 @@
               </div>
               <label class="t-switch"><input type="checkbox" id="show-dx" checked><span data-en="Show diagnosis on the Rx">إظهار التشخيص على الروشتة</span></label>
               <label class="t-switch"><input type="checkbox" id="show-sign" checked><span data-en="Doctor's signature line">سطر توقيع الطبيب</span></label>
+              <div class="t-stack" data-note="Clinic stamp and the doctor's signature print on every sheet (Rx, certificate, report). Turn either off for paper that is stamped by hand."
+                   data-note-ar="ختم العيادة وتوقيع الدكتور بيتطبعوا على كل ورقة (روشتة، شهادة، تقرير). اقفل أي واحد فيهم لو الورق بيتختم باليد.">
+                <label class="t-switch"><input type="checkbox" id="show-stamp" checked><span data-en="Clinic stamp">ختم العيادة</span></label>
+                <label class="t-switch"><input type="checkbox" id="show-esign" checked><span data-en="Doctor's signature">توقيع الدكتور</span></label>
+              </div>
+              <label class="t-switch" data-note="Print the ordered lab tests and imaging on the same prescription (a short section under the drugs) instead of a separate request letter."
+                     data-note-ar="اطبع التحاليل والأشعة المطلوبة على نفس الروشتة (جزء صغير تحت الأدوية) بدل ورقة طلب منفصلة."><input type="checkbox" id="show-tests"><span data-en="Print the lab tests on this Rx">اطبع التحاليل في نفس الروشتة</span></label>
+              <span class="t-hint" id="testsHint"></span>
+            </div>
+          </div>
+          <div class="t-card" data-note="Send to the patient: WhatsApp opens with the patient's number and the Rx text, email opens a ready message; the full app attaches the PDF. Without internet the message waits in the outbox and goes when the connection is back. 'Download PDF' uses the browser's print to PDF."
+               data-note-ar="ابعت للمريض: واتساب بيفتح على رقم المريض ومعاه نص الروشتة، والإيميل بيفتح رسالة جاهزة؛ في التطبيق الحقيقي بيتبعت PDF. من غير نت الرسالة بتستنى في الطابور وتتبعت لما النت يرجع. «نزّل PDF» من طباعة المتصفح.">
+            <div class="t-card-head"><h2 data-en="Send to the patient">ابعت للمريض</h2></div>
+            <div class="rxp-send">
+              <button type="button" class="t-btn" id="sendWa"><svg class="t-icon sm"><use href="#i-whatsapp-line"/></svg><span data-en="WhatsApp">واتساب</span></button>
+              <button type="button" class="t-btn" id="sendMail"><svg class="t-icon sm"><use href="#i-mail"/></svg><span data-en="Email">إيميل</span></button>
+              <button type="button" class="t-btn" id="dlPdf"><svg class="t-icon sm"><use href="#i-download"/></svg><span data-en="Download PDF">نزّل PDF</span></button>
+              <span class="t-hint" id="sendHint"></span>
+            </div>
+          </div>
+          <div class="t-card">
+            <div class="t-card-head"><h2 data-en="Other papers for this visit">ورق تاني للزيارة دي</h2></div>
+            <div class="rxp-links">
+              <a class="t-btn" id="lnLab" href="lab-request-print.html"><svg class="t-icon sm"><use href="#i-flask"/></svg><span data-en="Lab &amp; imaging request">طلب التحاليل والأشعة</span></a>
+              <a class="t-btn" id="lnSick" href="sick-leave-print.html"><svg class="t-icon sm"><use href="#i-letter"/></svg><span data-en="Sick-leave certificate">شهادة الإجازة المرضية</span></a>
+              <a class="t-btn" id="lnRef" href="referral-letter.html"><svg class="t-icon sm"><use href="#i-send"/></svg><span data-en="Referral letter">خطاب تحويل</span></a>
             </div>
           </div>
           <div class="t-alert info" data-note="Reception can reprint the doctor's Rx from the patient file at any branch of the org (one file per org) but cannot change a line (role preset). Every print is logged with who, where and when; printing never marks anything as paid."
@@ -128,7 +172,14 @@
                  data-note-ar="سطور مرقمة: اسم الدواء زي العلبة، وتحته التعليمات بالعربي (الجرعة + التكرار + التوقيت + المدة).">
               <ol class="t-rx-items" id="rx-items"></ol>
             </div>
+            <ul class="rx-nd" id="rx-nd"></ul>
             <div class="rx-note" id="rx-note"></div>
+            <div class="rx-tests" id="rx-tests" hidden></div>
+            <div class="rx-auth" data-note="QR on every Rx: the Rx number and a verification link. A pharmacist scans it and sees the prescription is real and unchanged."
+                 data-note-ar="QR على كل روشتة: رقم الروشتة ولينك للتحقق. الصيدلي يمسحه ويتأكد إن الروشتة حقيقية ومتغيرتش.">
+              <span class="t-qr" id="rx-qr"></span>
+              <span class="t-stamp" data-stamp></span>
+            </div>
             <div class="rx-sign" id="rx-sign"><span>توقيع الطبيب</span></div>
             <footer class="t-sheet-foot"
                     data-note="Footer: the follow-up date (a day the doctor works in THIS branch) and his hours here, plus the branch's own address and phone. Same doctor, other branch = other footer."
@@ -180,6 +231,7 @@
                   <option value="من يهمه الأمر|whom it may concern" data-en="Whom it may concern">من يهمه الأمر</option>
                 </select>
               </div>
+              <a class="t-btn sm" id="lnSick2" href="sick-leave-print.html"><svg class="t-icon sm"><use href="#i-letter"/></svg><span data-en="Issue a numbered sick-leave certificate">اصدر شهادة إجازة برقم مسلسل</span></a>
               <label class="t-switch"><input type="checkbox" id="c-dx" checked><span data-en="Show diagnosis (optional — turn off if the patient asks)">إظهار التشخيص (اختياري — اقفله لو المريض طلب)</span></label>
               <div class="t-field">
                 <label class="t-label" for="c-dxtext" data-en="Diagnosis wording">صيغة التشخيص</label>
@@ -213,6 +265,7 @@
             <div class="cert-title" id="c-title">شهادة طبية</div>
             <div class="cert-no" id="c-no"></div>
             <div class="cert-body" id="c-body"></div>
+            <div class="rx-auth"><span></span><span class="t-stamp" data-stamp></span></div>
             <div class="rx-sign"><span id="c-sign">توقيع وختم الطبيب</span></div>
             <footer class="t-sheet-foot">
               <span>تصدر هذه الشهادة دون أدنى مسئولية على العيادة تجاه الغير</span>
@@ -263,6 +316,7 @@
               <div class="rep-sec" data-rep="tx"><h4>العلاج</h4><span id="rep-tx"></span></div>
               <div class="rep-sec" data-rep="rec"><h4>التوصيات</h4><span id="rep-p"></span></div>
             </div>
+            <div class="rx-auth"><span></span><span class="t-stamp" data-stamp></span></div>
             <div class="rx-sign"><span>توقيع وختم الطبيب</span></div>
             <footer class="t-sheet-foot">
               <span id="r-no"></span>
@@ -278,11 +332,15 @@
 </main>
 <script src="../assets/demo-data.js"></script>
 <script src="../assets/demo-clinical.js"></script>
+<script src="../assets/drug-directory.js"></script>
+<script src="../assets/qr.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
   "use strict";
   var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, K = window.TamargiClinical;
+  /* Arabic print dates in one numeral system: "١٤ نوفمبر ٢٠٢٦" */
+  function arDate(iso) { return F.dayMonth(iso, "ar") + " " + F.num(iso.slice(0, 4), "ar"); }
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   var esc = K.esc;
@@ -300,49 +358,142 @@
   }
   $("#preprinted").addEventListener("change", function (e) { $$(".t-sheet").forEach(function (s) { s.classList.toggle("preprinted", e.target.checked); }); });
 
+  /* ---------- DOM helpers (createElement + textContent) ---------- */
+  var T = window.TamargiDrugs;
+  function mk(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
+  var SVGNS = "http://www.w3.org/2000/svg", stampSeq = 0;
+  function sv(tag, attrs) { var n = document.createElementNS(SVGNS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); return n; }
+  /* drawn clinic stamp: ring with the clinic name + the doctor in the middle */
+  function stampSvg(v) {
+    var id = "stp-" + (++stampSeq), s = sv("svg", { viewBox: "0 0 100 100", role: "img", "aria-label": "ختم " + v.org.ar });
+    s.appendChild(sv("circle", { cx: 50, cy: 50, r: 47, fill: "none", stroke: "currentColor", "stroke-width": 2.4 }));
+    s.appendChild(sv("circle", { cx: 50, cy: 50, r: 33, fill: "none", stroke: "currentColor", "stroke-width": 1 }));
+    var defs = sv("defs"); defs.appendChild(sv("path", { id: id, d: "M50,50 m-40,0 a40,40 0 1,1 80,0 a40,40 0 1,1 -80,0" })); s.appendChild(defs);
+    var t = sv("text", { "font-size": 7.4, fill: "currentColor", "font-weight": 700 }), tp = sv("textPath", { href: "#" + id, startOffset: "50%", "text-anchor": "middle" });
+    tp.textContent = v.org.ar + " • " + (v.branch.shortAr || ""); t.appendChild(tp); s.appendChild(t);
+    var c1 = sv("text", { x: 50, y: 47, "text-anchor": "middle", "font-size": 8, fill: "currentColor", "font-weight": 700 }); c1.textContent = v.doctor.shortAr.replace(/^د\.\s*/, "د. "); s.appendChild(c1);
+    var c2 = sv("text", { x: 50, y: 59, "text-anchor": "middle", "font-size": 6.5, fill: "currentColor" }); c2.textContent = (D.specialties[v.sp] || {}).ar || ""; s.appendChild(c2);
+    return s;
+  }
+  function signSvg() {
+    var s = sv("svg", { viewBox: "0 0 120 40", role: "img", "aria-label": "توقيع الدكتور" });
+    s.appendChild(sv("path", { d: "M6 30 C 16 6, 26 38, 38 18 S 58 6, 64 26 S 84 34, 92 14 S 108 10, 116 22", fill: "none", stroke: "currentColor", "stroke-width": 1.7, "stroke-linecap": "round" }));
+    return s;
+  }
+  function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+  function digitsPhone(p) {
+    var src = p.noMobile && p.contactVia ? D.patient(p.contactVia) : p, d = String(src && src.phone || "").replace(/\D/g, "");
+    return d ? (d.charAt(0) === "0" ? "20" + d.slice(1) : d) : "";
+  }
+  function rawDraft(apptId) { try { var d = JSON.parse(window.sessionStorage.getItem(K.draftKey(apptId)) || "null"); return d && typeof d === "object" ? d : null; } catch (e) { return null; } }
+  /* ordered tests for this visit: the visit note's draft orders first, else the saved lab order */
+  function ordersFor(apptId) {
+    var raw = rawDraft(apptId), o = raw && raw.orders, list = [];
+    if (o) (Array.isArray(o) ? o : (o.tests || [])).forEach(function (x) { var id = typeof x === "string" ? x : x && (x.test || x.id); if (id && D.test(id)) list.push({ test: id, urgent: !!((x && x.urgent) || (o && o.urgent)) }); });
+    ON_RX = !!(o && !Array.isArray(o) && o.onRx);
+    if (!list.length) D.labOrders.filter(function (lo) { return lo.appointment === apptId; }).forEach(function (lo) { lo.tests.forEach(function (t) { if (D.test(t.test)) list.push({ test: t.test }); }); });
+    return list;
+  }
+
   /* ---------- the visit's documents ---------- */
+  var ND = [], RXNO = "", VCODE = "", TESTS = [], FU_DEF = 7, ON_RX = false;
   function loadVisit(v) {
     V = v;
-    var t = (K.templates[v.pack] || [])[0];
+    var t = (K.templates[v.pack] || [])[0], raw = rawDraft(v.appt.id), meta = raw && raw.rxMeta || {};
     DRAFT = K.loadDraft(v.appt.id);
-    /* print exactly what the visit note / builder saved; the sample prescription only when there is no draft */
     DX = DRAFT && DRAFT.dx ? DRAFT.dx[0] || null : t ? t.dx[0] : null;
-    if (DRAFT && DRAFT.rx) RX = DRAFT.rx;
+    ND = meta.nonDrug instanceof Array ? meta.nonDrug.filter(function (x) { return x && typeof x.ar === "string"; }).slice(0, 20) : [];
+    var chronic = (v.patient.activeMeds || []).filter(function (m) { return m.chronic && (!m.until || m.until >= D.today); });
+    /* print exactly what the visit note / builder saved; otherwise the monthly Rx for a chronic patient, else the sample */
+    FU_DEF = 7;
+    if (raw && raw.rx instanceof Array && raw.rx.length) RX = raw.rx.filter(function (l) { return l && typeof l.drug === "string"; }).slice(0, 30).map(function (l) {
+      return { drug: l.drug.slice(0, 160), dose: String(l.dose || ""), doseEn: String(l.doseEn || l.dose || ""), freq: String(l.freq || ""), dur: String(l.dur || ""), instr: String(l.instr || ""),
+        chronic: l.chronic != null ? !!l.chronic : !!l.cont, until: typeof l.until === "string" ? l.until : (meta.chronicUntil && meta.chronicUntil[l.drug]) || null };
+    });
+    else if (chronic.length) { FU_DEF = 30; var n30 = K.nextShift(v.doctor.id, v.branch.id, 30); RX = chronic.map(function (m) { return { drug: m.brand + " " + m.strength, dose: m.dose ? m.dose.ar : "", doseEn: m.dose ? m.dose.en : "", freq: "", dur: "شهر", instr: "", chronic: true, until: n30 ? n30.iso : null }; }); }
     else {
       RX = (t ? t.rx : []).filter(function (id) { return !(v.flags.pen && K.drug(id).fam === "penicillin"); }).map(K.drug);
       if (!RX.length) RX = (K.favs[v.pack] || []).slice(0, 2).map(function (x) { return K.drug(x[0]); });
     }
+    RXNO = D.docNo("RX", v.branch.id, 4100 + hash(v.appt.id) % 800);
+    VCODE = hash(RXNO + "|" + v.appt.id + "|" + v.patient.fileNo).toString(36).toUpperCase().slice(0, 6);
+    TESTS = ordersFor(v.appt.id); $("#show-tests").checked = ON_RX && TESTS.length > 0;
     $("#c-start").value = v.appt.date;
     $("#c-dxtext").value = DX ? K.icd[DX][0] : "";
     $("#r-to").value = "من يهمه الأمر";
   }
+  function verifyUrl() { return location.href.split(/[?#]/)[0] + "?appt=" + encodeURIComponent(V.appt.id) + "&v=" + VCODE; }
+  function lhNode(v) {
+    var d = v.doctor, o = v.org, b = v.branch, sps = d.sp.map(function (x) { return D.specialties[x]; }), multi = D.branchesOf(o.id).length > 1;
+    var h = mk("header", "t-letterhead"), a = mk("div"); a.appendChild(mk("div", "lh-name", d.ar));
+    var t = mk("div", "lh-title"); t.appendChild(document.createTextNode("أخصائي " + sps.map(function (x) { return x.ar; }).join(" و"))); t.appendChild(mk("br"));
+    t.appendChild(document.createTextNode(o.ar + (multi ? " — فرع " + b.shortAr : ""))); t.appendChild(mk("br"));
+    t.appendChild(document.createTextNode("رقم القيد بالنقابة: ")); t.appendChild(mk("span", "t-ltr", d.licence)); a.appendChild(t);
+    var e = mk("div", "lh-en"); e.appendChild(mk("div", "lh-name", d.shortEn));
+    var te = mk("div", "lh-title"); te.appendChild(document.createTextNode(sps.map(function (x) { return x.en; }).join(" & ") + " specialist")); te.appendChild(mk("br"));
+    te.appendChild(document.createTextNode(o.en + (multi ? " — " + b.shortEn + " branch" : ""))); te.appendChild(mk("br")); te.appendChild(document.createTextNode("Syndicate no. " + d.licence)); e.appendChild(te);
+    h.appendChild(a); h.appendChild(mk("div", "lh-logo", o.ini)); h.appendChild(e);
+    return h;
+  }
   function renderCommon() {
-    var v = V, a = v.appt, p = v.patient, sp = D.specialties[v.sp], multi = D.branchesOf(v.org.id).length > 1;
-    $("#vBanner").innerHTML = K.banner(v, C.lang, "<span>" + L("زيارة ", "Visit ") + K.dateText(a.date, C.lang, false) + " · " + esc(L(v.doctor.shortAr, v.doctor.shortEn)) + "</span>");
-    $("#rxMeta").innerHTML = esc(L(v.doctor.shortAr, v.doctor.shortEn)) + ' <span class="t-spec-tag ' + sp.cls + '">' + esc(F.t(sp, C.lang)) + "</span> · " +
-      (multi ? '<span class="t-branch-tag">' + esc(L(v.branch.shortAr, v.branch.shortEn)) + "</span> · " : "") + esc(F.t(v.room, C.lang));
-    $("#lnRx").href = "prescription-builder.html?appt=" + encodeURIComponent(a.id);
+    var v = V, a = v.appt, p = v.patient, sp = D.specialties[v.sp], multi = D.branchesOf(v.org.id).length > 1, q = "?appt=" + encodeURIComponent(a.id);
+    Tamargi.patientBanner($("#vBanner"), p.id, { appt: a.id });
+    var meta = clear($("#rxMeta"));
+    meta.appendChild(document.createTextNode(L(v.doctor.shortAr, v.doctor.shortEn) + " ")); meta.appendChild(mk("span", "t-spec-tag " + sp.cls, F.t(sp, C.lang)));
+    meta.appendChild(document.createTextNode(" · " + (multi ? L(v.branch.shortAr, v.branch.shortEn) + " · " : "") + F.t(v.room, C.lang) + " · " + L("رقم الروشتة ", "Rx no. ") + RXNO));
+    $("#lnRx").href = "prescription-builder.html" + q;
     $("#lnFile").href = "patient-file.html?p=" + encodeURIComponent(p.id);
+    $("#lnLab").href = "lab-request-print.html" + q; $("#lnSick").href = "sick-leave-print.html" + q; $("#lnSick2").href = "sick-leave-print.html" + q; $("#lnRef").href = "referral-letter.html" + q;
     $("#printerTxt").textContent = L("الطابعة: طابعة " + v.branch.shortAr + " الافتراضية · آخر استخدام A5", "Printer: " + v.branch.shortEn + " default printer · last used A5");
     $("#printInfo").textContent = L("اتطبعت ٠ مرة. الاستقبال في أي فرع يقدر يعيد الطباعة من غير تعديل. كل طباعة بتتسجل.", "Printed 0 times. Reception at any branch can reprint, not edit. Prints are logged.");
-    $$(".t-sheet .t-letterhead").forEach(function (h) { h.outerHTML = K.letterhead(v); });
-    $$("[data-branch-foot]").forEach(function (f) { f.innerHTML = K.branchFoot(v, false).replace(/^<span>|<\/span>$/g, ""); });
-    var pl = "<span>الاسم: <b>" + esc(p.ar) + "</b></span><span>السن: <b>" + F.num(p.age, "ar") + " سنة</b></span>";
-    $('[data-sheet-patient="rx"]').innerHTML = pl + '<span>التاريخ: <b class="t-ltr">' + K.slash(a.date) + '</b></span><span>ملف: <b class="t-ltr">' + esc(p.fileNo) + "</b></span>";
-    $('[data-sheet-patient="report"]').innerHTML = pl + '<span>ملف: <b class="t-ltr">' + esc(p.fileNo) + "</b></span>";
+    $$(".t-sheet .t-letterhead").forEach(function (h) { h.parentNode.replaceChild(lhNode(v), h); });
+    $$("[data-branch-foot]").forEach(function (f) { clear(f); f.appendChild(document.createTextNode(v.branch.addressAr)); f.appendChild(mk("br")); f.appendChild(mk("span", "t-ltr", v.branch.phone)); });
+    var age = D.ageOf(p), ageAr = age ? age.label.ar : F.num(p.age, "ar") + " سنة";
+    [["rx", true], ["report", false]].forEach(function (x) {
+      var box = clear($('[data-sheet-patient="' + x[0] + '"]'));
+      var rows = [["الاسم: ", p.ar, null], ["السن: ", ageAr, null]];
+      if (x[1]) rows.push(["التاريخ: ", arDate(a.date), null]);
+      rows.push(["ملف: ", p.fileNo, "t-ltr"]);
+      rows.forEach(function (r) { var s = mk("span", null, r[0]); s.appendChild(mk("b", r[2], r[1])); box.appendChild(s); });
+    });
   }
+  function untilText(l) {
+    if (!l.chronic) return "";
+    var u = l.until === "fu" ? fuIso() : l.until;
+    return u ? "مستمر — لحد " + K.dateText(u, "ar", false) : "مستمر";
+  }
+  function fuIso() { var days = DRAFT && DRAFT.fu != null ? DRAFT.fu : FU_DEF, n = days ? K.nextShift(V.doctor.id, V.branch.id, days) : null; return n ? n.iso : null; }
 
   /* Prescription sheet */
   function renderRx() {
     var t = (K.templates[V.pack] || [])[0];
     $("#rx-dx").textContent = DX ? "التشخيص: " + K.icd[DX][0] + " (" + DX + ")" : "";
     $("#rx-dx").hidden = !$("#show-dx").checked || !DX;
-    $("#rx-items").innerHTML = RX.map(function (d, i) {
-      return '<li><div class="rx-drug">' + (i + 1) + ". " + esc(d.drug) + '</div><div class="rx-sig" data-sig-ar="' + esc(K.sigAr(d)) + '" data-sig-en="' + esc(K.sigEn(d)) + '">' + esc(K.sigAr(d)) + "</div></li>";
-    }).join("");
+    var items = clear($("#rx-items"));
+    RX.forEach(function (d, i) {
+      var li = mk("li"); li.appendChild(mk("div", "rx-drug", (i + 1) + ". " + d.drug));
+      var sig = mk("div", "rx-sig", K.sigAr(d)); sig.setAttribute("data-sig-ar", K.sigAr(d)); sig.setAttribute("data-sig-en", K.sigEn(d)); li.appendChild(sig);
+      if (d.chronic) li.appendChild(mk("div", "rx-cont", untilText(d)));
+      items.appendChild(li);
+    });
+    var nd = clear($("#rx-nd")); ND.forEach(function (x) { nd.appendChild(mk("li", null, x.ar)); });
     $("#rx-note").textContent = DRAFT && DRAFT.notes != null ? DRAFT.notes : t ? t.p.ar : "";
-    var fuDays = DRAFT && DRAFT.fu != null ? DRAFT.fu : 7, n = fuDays ? K.nextShift(V.doctor.id, V.branch.id, fuDays) : null;
-    $("#rx-fu").innerHTML = (n ? "<b>الاستشارة: " + K.dateText(n.iso, "ar") + "</b><br>" : "") + "مواعيد " + esc(V.doctor.shortAr) + " هنا: " + K.hoursText(V.doctor.id, V.branch.id, "ar");
+    var fuDays = DRAFT && DRAFT.fu != null ? DRAFT.fu : FU_DEF, n = fuDays ? K.nextShift(V.doctor.id, V.branch.id, fuDays) : null, fu = clear($("#rx-fu"));
+    if (n) { fu.appendChild(mk("b", null, "الاستشارة: " + K.dateText(n.iso, "ar"))); fu.appendChild(mk("br")); }
+    fu.appendChild(document.createTextNode("مواعيد " + V.doctor.shortAr + " هنا: " + K.hoursText(V.doctor.id, V.branch.id, "ar")));
+    /* ordered tests on the same Rx */
+    var tb = clear($("#rx-tests")), on = $("#show-tests").checked && TESTS.length > 0;
+    $("#show-tests").disabled = !TESTS.length;
+    $("#testsHint").textContent = TESTS.length ? L(F.num(TESTS.length, "ar") + " تحليل/أشعة مطلوبين في الزيارة دي.", TESTS.length + " tests / scans ordered in this visit.") : L("مفيش تحاليل مطلوبة في الزيارة دي.", "No tests ordered in this visit.");
+    tb.hidden = !on;
+    if (on) {
+      tb.appendChild(mk("h4", null, "التحاليل والأشعة المطلوبة"));
+      var ul = mk("ul"), fast = 0;
+      TESTS.forEach(function (x) { var c = D.test(x.test); fast = Math.max(fast, c.fasting || 0); ul.appendChild(mk("li", null, c.ar + " (" + c.en + ")" + (x.urgent ? " — عاجل" : ""))); });
+      tb.appendChild(ul);
+      if (fast) tb.appendChild(mk("div", null, "صيام " + F.num(fast, "ar") + " ساعات قبل التحليل."));
+    }
     setSig(sigLang);
   }
   function setSig(l) {
@@ -350,8 +501,63 @@
     $$("[data-sig]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-sig") === l)); });
     $$(".rx-sig").forEach(function (s) { s.textContent = s.getAttribute("data-sig-" + l); s.style.direction = l === "en" ? "ltr" : "rtl"; s.style.textAlign = l === "en" ? "left" : "right"; });
   }
+  /* QR + stamp + signature on every sheet */
+  function renderAuth() {
+    var qr = clear($("#rx-qr"));
+    if (window.TamargiQR) { qr.appendChild(window.TamargiQR.svg(verifyUrl(), { ecc: "M", size: 92, label: "Rx " + RXNO })); }
+    qr.appendChild(mk("span", "t-ltr", RXNO));
+    qr.appendChild(mk("span", null, "امسح للتحقق"));
+    var showStamp = $("#show-stamp").checked, showSign = $("#show-esign").checked;
+    $$("[data-stamp]").forEach(function (b) {
+      clear(b); b.hidden = !showStamp && !showSign;
+      if (showStamp) b.appendChild(stampSvg(V));
+      if (showSign) { var sg = mk("span", "t-sign"); sg.appendChild(signSvg()); b.appendChild(sg); b.appendChild(mk("span", null, V.doctor.shortAr)); }
+    });
+  }
+  function renderVerify() {
+    var m = /[?&]v=([\w]+)/.exec(location.search), box = $("#verify");
+    if (!m) { box.hidden = true; return; }
+    var ok = m[1].toUpperCase() === VCODE;
+    box.hidden = false; box.className = "t-alert rxp-verify no-print " + (ok ? "success" : "danger");
+    $("#verifyTxt").textContent = ok ? L("روشتة سليمة: رقم " + RXNO + " صادرة من " + V.doctor.shortAr + " — " + V.org.ar + " بتاريخ " + K.dateText(V.appt.date, "ar", false) + ". المحتوى هو نفس اللي اتطبع.", "Valid prescription: " + RXNO + " issued by " + V.doctor.shortEn + " — " + V.org.en + " on " + K.dateText(V.appt.date, "en", false) + ". The content matches what was printed.")
+      : L("كود التحقق ده مش مطابق للروشتة دي. اتأكد من العيادة.", "This verification code does not match this prescription. Check with the clinic.");
+  }
   $("#show-dx").addEventListener("change", function (e) { $("#rx-dx").hidden = !e.target.checked || !DX; });
   $("#show-sign").addEventListener("change", function (e) { $("#rx-sign").hidden = !e.target.checked; });
+  $("#show-tests").addEventListener("change", function () { if (V) renderRx(); });
+  ["#show-stamp", "#show-esign"].forEach(function (s) { $(s).addEventListener("change", function () { if (V) renderAuth(); }); });
+
+  /* send to the patient */
+  function rxText() {
+    var lines = ["روشتة " + V.org.ar + " — " + V.doctor.shortAr, "المريض: " + V.patient.ar, ""];
+    RX.forEach(function (d, i) { lines.push((i + 1) + ". " + d.drug + " — " + K.sigAr(d) + (d.chronic ? " (" + untilText(d) + ")" : "")); });
+    ND.forEach(function (x) { lines.push("• " + x.ar); });
+    lines.push("", "رقم الروشتة: " + RXNO, "للتحقق ونسخة PDF: " + verifyUrl());
+    return lines.join("\n");
+  }
+  function send(kind) {
+    if (!V) return;
+    var url = kind === "wa" ? "https://wa.me/" + digitsPhone(V.patient) + "?text=" + encodeURIComponent(rxText())
+      : "mailto:?subject=" + encodeURIComponent("روشتة " + V.org.ar + " — " + RXNO) + "&body=" + encodeURIComponent(rxText());
+    $(kind === "wa" ? "#sendWa" : "#sendMail").setAttribute("data-link", url);
+    if (!Tamargi.net.online()) {
+      Tamargi.net.enqueue({ kind: "message", ar: (kind === "wa" ? "واتساب" : "إيميل") + " بالروشتة لـ " + V.patient.ar, en: (kind === "wa" ? "WhatsApp" : "Email") + " Rx to " + V.patient.en, screen: "prescription-print", ref: V.appt.id });
+      Tamargi.toast(L("محتاج نت: الرسالة مستنية في الطابور وهتتبعت أول ما النت يرجع.", "Needs internet: the message waits in the outbox and goes when the connection is back."));
+      return;
+    }
+    Tamargi.net.enqueue({ kind: "message", ar: (kind === "wa" ? "واتساب" : "إيميل") + " بالروشتة لـ " + V.patient.ar, en: (kind === "wa" ? "WhatsApp" : "Email") + " Rx to " + V.patient.en, screen: "prescription-print", ref: V.appt.id });
+    var ln = document.createElement("a"); ln.href = url; if (kind === "wa") { ln.target = "_blank"; ln.rel = "noopener"; } document.body.appendChild(ln); ln.click(); ln.remove();
+    Tamargi.toast(L(kind === "wa" ? "اتفتح واتساب على رقم المريض بنص الروشتة" : "اتفتحت رسالة إيميل جاهزة", kind === "wa" ? "WhatsApp opened on the patient's number with the Rx text" : "Email draft opened"));
+  }
+  $("#sendWa").addEventListener("click", function () { send("wa"); });
+  $("#sendMail").addEventListener("click", function () { send("mail"); });
+  $("#dlPdf").addEventListener("click", function () { Tamargi.toast(L("اختار «حفظ كـ PDF» من نافذة الطباعة", "Choose 'Save as PDF' in the print dialog")); setTimeout(function () { window.print(); }, 60); });
+  function renderSendHint() {
+    if (!V) return;
+    var ph = digitsPhone(V.patient);
+    $("#sendHint").textContent = L("واتساب على ", "WhatsApp to ") + (ph ? "+" + ph : L("— مفيش رقم", "— no number")) + L(". في التطبيق الحقيقي بيتبعت ملف PDF للروشتة.", ". The full app attaches the Rx as a PDF file.");
+  }
+  Tamargi.net.onChange(function () { renderSendHint(); });
 
   /* Certificate */
   function fmt(d) { return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + d.getFullYear(); }
@@ -365,7 +571,7 @@
     var to = $("#c-to").value.split("|");
     var showDx = $("#c-dx").checked, dx = $("#c-dxtext").value.trim();
     var body = $("#c-body"), s = '<span class="t-ltr">' + fmt(start) + "</span>", e = '<span class="t-ltr">' + fmt(end) + "</span>";
-    $("#c-no").innerHTML = "رقم الشهادة <span class=\"t-ltr\">" + K.docNo("C", V.branch, SEQ.C[V.branch.id] + 1) + "</span> · تاريخ الإصدار <span class=\"t-ltr\">" + K.slash(V.appt.date) + "</span>";
+    $("#c-no").innerHTML = "رقم الشهادة <span class=\"t-ltr\">" + K.docNo("C", V.branch, SEQ.C[V.branch.id] + 1) + "</span> · تاريخ الإصدار " + arDate(V.appt.date);
     if (clang === "ar") {
       body.className = "cert-body";
       body.innerHTML = "أشهد أنا الموقع أدناه بأن " + (p.child ? "الطفل/" + (she ? "ة" : "") + " " : she ? "السيدة/ " : "السيد/ ") + "<b>" + esc(p.ar) + "</b>، السن " + F.num(p.age, "ar") + " سنة، ملف رقم <span class=\"t-ltr\">" + esc(p.fileNo) + "</span>، قد تم توقيع الكشف الطبي " + (she ? "عليها" : "عليه") + " بتاريخ " + s +
@@ -406,11 +612,11 @@
     $("#rep-tx").textContent = RX.map(function (d) { return d.drug.split(" ")[0]; }).join("، ") + (p.allergies && p.allergies.length ? " — مع مراعاة الحساسية." : ".");
     var n = K.nextShift(V.doctor.id, V.branch.id, 7);
     $("#rep-p").textContent = (t ? t.p.ar + " " : "") + (n ? "متابعة يوم " + K.dateText(n.iso, "ar") + " في فرع " + V.branch.shortAr + "." : "");
-    $("#r-head").innerHTML = "إلى: " + esc($("#r-to").value) + ' · <span class="t-ltr">' + K.slash(V.appt.date) + "</span>";
+    $("#r-head").innerHTML = "إلى: " + esc($("#r-to").value) + ' · ' + arDate(V.appt.date);
     $("#r-no").innerHTML = 'تقرير رقم <span class="t-ltr">' + K.docNo("R", V.branch, SEQ.R[V.branch.id] + 1) + "</span>";
   }
   $$("[data-sec]").forEach(function (c) { c.addEventListener("change", function () { $('[data-rep="' + c.getAttribute("data-sec") + '"]').hidden = !c.checked; }); });
-  $("#r-to").addEventListener("input", function (e) { if (V) $("#r-head").innerHTML = "إلى: " + esc(e.target.value) + ' · <span class="t-ltr">' + K.slash(V.appt.date) + "</span>"; });
+  $("#r-to").addEventListener("input", function (e) { if (V) $("#r-head").innerHTML = "إلى: " + esc(e.target.value) + ' · ' + arDate(V.appt.date); });
 
   document.addEventListener("click", function (e) {
     var b;
@@ -422,8 +628,12 @@
     if ((b = e.target.closest("[data-reprint]"))) Tamargi.toast(L("جاري إعادة طباعة ", "Reprinting ") + b.getAttribute("data-reprint") + "…");
   });
   $("#print-btn").addEventListener("click", function () {
-    if (V) { var now = F.hour(D.now, C.lang); Tamargi.toast(L("اتسجلت الطباعة · " + V.doctor.shortAr + " · " + V.branch.shortAr + " · " + now, "Print logged · " + V.doctor.shortEn + " · " + V.branch.shortEn + " · " + now)); }
-    window.print();
+    if (V) {
+      var now = F.clock(D.now, C.lang);
+      Tamargi.net.enqueue({ kind: "print", ar: "طباعة روشتة " + V.patient.ar + " (" + RXNO + ")", en: "Rx print for " + V.patient.en + " (" + RXNO + ")", screen: "prescription-print", ref: V.appt.id });
+      Tamargi.net.toast("اتسجلت الطباعة · " + V.doctor.shortAr + " · " + V.branch.shortAr + " · " + now, "Print logged · " + V.doctor.shortEn + " · " + V.branch.shortEn + " · " + now);
+    }
+    setTimeout(function () { window.print(); }, 60);
   });
 
   /* ---------- context: org / branch / role / language ---------- */
@@ -441,7 +651,7 @@
     if (pick.appt.id !== curId) { curId = pick.appt.id; loadVisit(K.visit(pick.appt)); } else V = K.visit(pick.appt);
     /* reception may reprint but not edit the Rx (role preset) */
     $("#lnRx").hidden = C.role === "reception";
-    renderCommon(); renderRx(); renderCert(); renderCertHistory(); renderReport();
+    renderCommon(); renderRx(); renderCert(); renderCertHistory(); renderReport(); renderAuth(); renderVerify(); renderSendHint();
   }
   Tamargi.onCtx(onCtx); onCtx(C, "init");
 })();

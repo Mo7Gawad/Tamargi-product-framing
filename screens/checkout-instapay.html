@@ -9,29 +9,45 @@
     /* page-specific CSS: tokens only */
     .ip-card { max-width: 720px; }
     .ip-card h1 { font-size: var(--fs-2xl); margin-block-end: var(--s-1); }
-    .ip-amount { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); padding: var(--s-4); margin-block: var(--s-5); border-radius: var(--r-md); background: var(--surface-sunk); border: 1px solid var(--line); }
+    .ip-amount { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; padding: var(--s-4); margin-block: var(--s-5); border-radius: var(--r-md); background: var(--surface-sunk); border: 1px solid var(--line); }
     .ip-amount b { font: var(--fw-b) var(--fs-3xl)/1 var(--font-en); font-variant-numeric: tabular-nums; }
     .ip-grid { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: var(--s-5); align-items: start; }
     @media (max-width: 600px) { .ip-grid { grid-template-columns: 1fr; } .ip-qr { order: -1; } }
     .ip-copy { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); }
-    [dir="ltr"] .ip-copy { padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3); }
     .ip-copy code { flex: 1; min-width: 0; font: var(--fw-sb) var(--fs-lg)/1.2 var(--font-en); direction: ltr; unicode-bidi: isolate; text-align: start; overflow-wrap: anywhere; }
     .ip-ref code { color: var(--accent); letter-spacing: .04em; }
     .ip-qr { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
-    .ip-qr-box { position: relative; width: 168px; height: 168px; padding: 8px; background: var(--n-0); border-radius: var(--r-sm); }
-    .ip-qr-box svg { width: 100%; height: 100%; display: block; }
-    .ip-qr-tag { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; transform: translate(-50%, -50%); padding: 3px 10px; border-radius: var(--r-pill); background: var(--warning-bg); color: var(--warning-fg); border: 1px solid var(--warning-line); font-size: var(--fs-xs); font-weight: var(--fw-sb); }
-    [dir="rtl"] .ip-qr-tag { transform: translate(50%, -50%); }
+    .ip-qr .t-qr { padding: 6px; background: var(--n-0); border-radius: var(--r-sm); }
     .ip-qr small { color: var(--text-3); font-size: var(--fs-xs); text-align: center; }
     .ip-how { margin: var(--s-5) 0 0; padding-inline-start: var(--s-5); display: flex; flex-direction: column; gap: var(--s-2); font-size: var(--fs-sm); color: var(--text-2); }
     .ip-how b { color: var(--text); }
     .ip-form { margin-block-start: var(--s-6); padding-block-start: var(--s-5); border-block-start: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--s-4); }
     .ip-form h2 { font-size: var(--fs-lg); }
+    .ip-drop { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-3); align-items: center; padding: var(--s-3); border: 1px dashed var(--line-strong); border-radius: var(--r-md); background: var(--surface-sunk); }
+    .ip-drop { cursor: pointer; }
+    #ip-shot-host:focus-within .ip-drop { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .ip-drop.is-over { border-color: var(--primary); background: var(--primary-soft); }
+    .ip-drop .ico { width: 44px; height: 44px; border-radius: var(--r-sm); display: grid; place-items: center; background: var(--surface); color: var(--text-2); border: 1px solid var(--line); }
+    #ip-shot-host { position: relative; }
+    #ip-shot-host input[type="file"] { position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 1px; height: 1px; opacity: 0; }
+    .ip-drop .t-row { flex-wrap: wrap; }
+    .ip-shot { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--s-3); align-items: center; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+    .ip-shot img { width: 96px; height: 128px; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface-sunk); }
+    .ip-shot b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ip-done { text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--s-3); }
     .ip-done .ico { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--info-bg); color: var(--info-fg); }
+    .ip-done .ico.ok { background: var(--success-bg); color: var(--success-fg); }
     .ip-done .ico .t-icon { width: 30px; height: 30px; }
-    .ip-done p { margin: 0; color: var(--text-2); max-width: 48ch; }
+    .ip-done p { margin: 0; color: var(--text-2); max-width: 52ch; }
     .ip-done .t-dl { text-align: start; margin-block: var(--s-2); }
+    .ip-keep { text-align: start; width: 100%; }
+    .ip-wa { width: 100%; max-width: 440px; text-align: start; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
+    .ip-wa-head { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); background: var(--success-bg); color: var(--success-fg); font-size: var(--fs-sm); font-weight: var(--fw-sb); }
+    .ip-wa-body { padding: var(--s-3); background: var(--surface-sunk); display: flex; flex-direction: column; gap: var(--s-2); }
+    .ip-bubble { align-self: flex-start; max-width: 92%; padding: var(--s-2) var(--s-3); border-radius: var(--r-md); border-start-start-radius: var(--r-xs); background: var(--surface); border: 1px solid var(--line); font-size: var(--fs-sm); line-height: 1.7; white-space: pre-line; color: var(--text); }
+    .ip-bubble small { display: block; text-align: end; color: var(--text-3); font-size: var(--fs-xs); margin-block-start: 2px; }
+    .ip-demo { font-size: var(--fs-xs); color: var(--text-3); }
+    .ip-demo button { border: 0; background: none; color: var(--primary); font: inherit; text-decoration: underline; cursor: pointer; padding: var(--s-2); min-height: 44px; }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -45,7 +61,8 @@
       <!-- pay -->
       <div data-state="pay">
         <h1 data-en="Pay with InstaPay">ادفع بإنستاباي</h1>
-        <p class="t-muted mb-0" data-en="Transfer from your InstaPay app straight to Tamargi. We confirm it by hand during working hours.">حوّل من تطبيق إنستاباي لحساب تمرجي مباشرة، وإحنا بنأكد التحويل يدوي في مواعيد العمل.</p>
+        <p class="t-muted mb-0" data-en="Transfer from your InstaPay app straight to Tamargi. Your account keeps working while we confirm it, any day of the week.">حوّل من تطبيق إنستاباي لحساب تمرجي مباشرة. حسابك بيفضل شغال عادي لحد ما نأكد التحويل، أي يوم في الأسبوع.</p>
+        <div class="t-alert warning mt-4" id="ip-offline" role="status" hidden><svg class="t-icon"><use href="#i-wifi-off"/></svg><span data-en="Needs internet: the transfer details can't be sent while offline. What you typed stays here; send it once the connection is back.">محتاج نت: بيانات التحويل مش هتتبعت والنت فاصل. اللي كتبته فاضل هنا، ابعته أول ما النت يرجع.</span></div>
         <div class="ip-amount"><span data-en="Amount to transfer">المبلغ المطلوب تحويله</span><b id="ip-amount"></b></div>
         <div class="ip-grid">
           <div class="t-stack lg">
@@ -63,8 +80,10 @@
             </div>
             <a class="t-btn lg block" href="#" id="ip-link"><svg class="t-icon sm"><use href="#i-send"/></svg><span data-en="Open InstaPay with the amount">افتح إنستاباي بالمبلغ</span></a>
           </div>
-          <div class="ip-qr">
-            <div class="ip-qr-box" id="ip-qr"><span class="ip-qr-tag" data-en="Sample">مثال</span></div>
+          <div class="ip-qr" id="ip-qr"
+               data-note="A real QR code holding the address, the amount and the reference, so scanning it from the InstaPay app fills the transfer."
+               data-note-ar="كود QR حقيقي فيه العنوان والمبلغ والرقم المرجعي، فلما تمسحه من تطبيق إنستاباي التحويل بيتملى لوحده.">
+            <span class="t-qr" id="ip-qr-box"></span>
             <small data-en="Or scan from the InstaPay app">أو امسح الكود من تطبيق إنستاباي</small>
           </div>
         </div>
@@ -75,8 +94,8 @@
         </ol>
 
         <form class="ip-form" id="ip-form" novalidate
-              data-note="After transferring, the payer types the transaction number from InstaPay. A screenshot is never treated as proof: finance checks the bank statement."
-              data-note-ar="بعد التحويل، اكتب رقم العملية من إنستاباي. الصورة عمرها ما بتتحسب إثبات: الحسابات بتراجع كشف البنك.">
+              data-note="After transferring, type the transaction number from InstaPay. A screenshot is optional: it helps finance find the transfer faster, and the final check is always against the bank statement."
+              data-note-ar="بعد التحويل اكتب رقم العملية من إنستاباي. صورة الشاشة اختيارية: بتساعد الحسابات تلاقي التحويل أسرع، والتأكيد النهائي دايمًا من كشف البنك.">
           <h2 data-en="I've transferred">حوّلت خلاص</h2>
           <div class="t-form-grid">
             <div class="t-field">
@@ -90,7 +109,14 @@
               <input id="ip-sender" class="t-input" maxlength="60" autocomplete="name">
             </div>
           </div>
-          <button class="t-btn primary lg block" type="submit"><span data-en="Send for confirmation">ابعت للتأكيد</span><span class="t-kbd">Enter</span></button>
+          <div class="t-field" id="ip-shot-field"
+               data-note="Optional screenshot of the success screen: images only, up to 5 MB. It is previewed on this device before sending; remove or replace it any time."
+               data-note-ar="صورة شاشة النجاح اختيارية: صور بس، لحد ٥ ميجا. بتتعرض هنا على جهازك قبل ما تتبعت، وتقدر تشيلها أو تغيّرها.">
+            <span class="t-label"><span data-en="Screenshot of the transfer">صورة شاشة التحويل</span><span class="opt" data-en="(optional)">(اختياري)</span></span>
+            <div id="ip-shot-host"></div>
+            <span class="t-error" id="ip-shot-e"></span>
+          </div>
+          <button class="t-btn primary lg block" type="submit" id="ip-go"><span data-en="Send for confirmation">ابعت للتأكيد</span><span class="t-kbd">Enter</span></button>
           <a class="t-btn ghost block" href="checkout-paymob.html#state=card" data-en="Choose another way to pay">اختار طريقة دفع تانية</a>
         </form>
       </div>
@@ -100,80 +126,179 @@
         <div class="ip-done" role="status">
           <span class="ico"><svg class="t-icon"><use href="#i-clock"/></svg></span>
           <h1 data-en="We got your transfer details">استلمنا بيانات التحويل</h1>
-          <p data-en="We'll confirm the transfer within two hours during working hours, and your account is running on the trial right now.">هنأكد التحويل خلال ساعتين في مواعيد العمل، والحساب شغّال على التجربة دلوقتي.</p>
+          <div class="t-alert success ip-keep"
+               data-note="The account is active as soon as the transaction number is sent, on any day. Confirmation never blocks work: on a Friday or a holiday it is done on the next working day and nothing stops meanwhile."
+               data-note-ar="الحساب بيشتغل أول ما رقم العملية يتبعت، أي يوم. التأكيد عمره ما بيوقف الشغل: لو جمعة أو أجازة بيتعمل أول يوم شغل ومفيش حاجة بتقف.">
+            <svg class="t-icon"><use href="#i-check"/></svg>
+            <span data-en="Your account works as normal. We confirm the transfer within two hours, or on the first working day if it's a Friday or a holiday, and nothing stops meanwhile.">حسابك شغال عادي. بنأكد التحويل خلال ساعتين، ولو يوم جمعة أو أجازة أول يوم شغل، ومش هيقف حاجة.</span>
+          </div>
           <dl class="t-dl" id="ip-done-dl"></dl>
-          <p class="t-small" data-en="We email you as soon as it's confirmed. If something doesn't match, we tell you what and how to fix it.">هنبعتلك إيميل أول ما يتأكد. ولو حاجة مش مطابقة، هنقولك إيه وتعمل إيه.</p>
+          <p class="t-small" data-en="We send you a WhatsApp message as soon as it's confirmed. If something doesn't match, we tell you what and how to fix it.">هنبعتلك رسالة واتساب أول ما يتأكد. ولو حاجة مش مطابقة، هنقولك إيه وتعمل إيه.</p>
           <a class="t-btn primary lg" id="ip-next-setup" href="onboarding-wizard.html"><span data-en="Set up your clinic">جهّز عيادتك</span><span class="t-kbd">Enter</span></a>
           <a class="t-btn primary lg" id="ip-next-account" href="subscription-plan.html#state=trial" hidden><span data-en="Back to your subscription">ارجع للاشتراك</span></a>
           <a class="t-btn ghost" href="payment-result.html?via=instapay#state=pending" data-en="Payment status">حالة الدفع</a>
+          <p class="ip-demo mb-0"><span data-en="Prototype:">للنموذج:</span> <button type="button" id="ip-confirm-demo" data-en="Finance confirmed the transfer">الحسابات أكدت التحويل</button></p>
+        </div>
+      </div>
+
+      <!-- activated -->
+      <div data-state="activated">
+        <div class="ip-done" role="status">
+          <span class="ico ok"><svg class="t-icon"><use href="#i-check"/></svg></span>
+          <h1 data-en="Transfer confirmed">اتأكد التحويل</h1>
+          <p id="ip-act-p"></p>
+          <div class="ip-wa" aria-label="WhatsApp message to the owner" data-en-aria-label="WhatsApp message to the owner"
+               data-note="When the transfer is confirmed the owner gets a WhatsApp message with the plan, the period and a link to the electronic tax invoice."
+               data-note-ar="أول ما التحويل يتأكد صاحب العيادة بتوصله رسالة واتساب فيها الباقة والمدة ولينك الفاتورة الضريبية الإلكترونية.">
+            <div class="ip-wa-head"><svg class="t-icon sm"><use href="#i-whatsapp-line"/></svg><span id="ip-wa-to"></span></div>
+            <div class="ip-wa-body"><div class="ip-bubble" id="ip-wa-msg"></div></div>
+          </div>
+          <dl class="t-dl" id="ip-act-dl"></dl>
+          <div class="t-row tight" style="justify-content:center">
+            <a class="t-btn" href="payment-result.html?via=instapay#state=success"><svg class="t-icon sm"><use href="#i-receipt"/></svg><span data-en="View the receipt">شوف الإيصال</span></a>
+            <button class="t-btn" type="button" data-toast="اتنزلت الفاتورة الضريبية PDF" data-toast-en="Tax invoice PDF downloaded"><svg class="t-icon sm"><use href="#i-download"/></svg><span data-en="Tax invoice PDF">الفاتورة الضريبية PDF</span></button>
+          </div>
+          <a class="t-btn primary lg" id="ip-act-setup" href="onboarding-wizard.html"><span data-en="Set up your clinic">جهّز عيادتك</span><span class="t-kbd">Enter</span></a>
+          <a class="t-btn primary lg" id="ip-act-account" href="subscription-plan.html#state=subscribed" hidden><span data-en="Back to your subscription">ارجع للاشتراك</span></a>
         </div>
       </div>
     </div>
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/qr.js"></script>
 <script src="../assets/signup.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
   "use strict";
-  var D = Tamargi.data, S = window.TamargiSignup, h = S.h, fill = S.fill;
+  var D = Tamargi.data, S = window.TamargiSignup, h = S.h, fill = S.fill, icon = S.icon;
   var $ = function (s) { return document.querySelector(s); };
   function en() { return Tamargi.lang() === "en"; }
   function tx(a, e) { return en() ? e : a; }
-  var data = S.load(), docs = Math.min(D.launchPlan.maxDoctors, data.plan.doctors || 1);
-  var amount = S.planTotal(docs, data.plan.period || "monthly") || S.planTotal(1, "monthly");
-  var txn = "";
-
-  /* decorative QR-like pattern (not a real code) */
-  function qr() {
-    var NS = "http://www.w3.org/2000/svg", n = 25, svg = document.createElementNS(NS, "svg"), seed = 48213;
-    svg.setAttribute("viewBox", "0 0 " + n + " " + n); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("shape-rendering", "crispEdges");
-    function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
-    function finder(x, y) { return (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7); }
-    function rect(x, y, w, hh) { var r = document.createElementNS(NS, "rect"); r.setAttribute("x", x); r.setAttribute("y", y); r.setAttribute("width", w); r.setAttribute("height", hh); r.setAttribute("fill", "var(--brand-950)"); svg.appendChild(r); }
-    [[0, 0], [n - 7, 0], [0, n - 7]].forEach(function (p) {
-      rect(p[0], p[1], 7, 1); rect(p[0], p[1] + 6, 7, 1); rect(p[0], p[1], 1, 7); rect(p[0] + 6, p[1], 1, 7); rect(p[0] + 2, p[1] + 2, 3, 3);
-    });
-    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
-      if (finder(x, y) || (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9)) continue;
-      if (rnd() > .52) rect(x, y, 1, 1);
-    }
-    return svg;
+  function t(r) { return r ? (en() ? r.en : r.ar) : ""; }
+  function L() { return Tamargi.lang(); }
+  var P = D.launchPlan, data = S.load(), amount = S.amountOf(data);
+  var txn = "", shot = null, shotUrl = null, MAXB = 5 * 1024 * 1024;
+  function online() { return !(Tamargi.net && !Tamargi.net.online()); }
+  function state() { return (location.hash.match(/state=([\w-]+)/) || [])[1] || "pay"; }
+  function go(s) { Tamargi.setState(s); try { history.replaceState(null, "", "#state=" + s); } catch (e) { /* file:// */ } render(); }
+  function money2(x) { return S.money2(x) + " " + tx("ج.م", "EGP"); }
+  function sizeTxt(b) { return b >= 1048576 ? (Math.round(b / 104857.6) / 10) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB"; }
+  function planLine() {
+    var d = S.load(), n = d.plan.doctors || 1, per = d.plan.period || "monthly";
+    return (S.isCenters(n) ? t(P.centers) : t(P)) + " · " + (en() ? n + " doctor" + (n > 1 ? "s" : "") : S.toArDigits(n) + (n > 1 ? " دكاترة" : " دكتور")) + " · " + t(P.periods[per]);
   }
-  var qrBox = $("#ip-qr"); qrBox.insertBefore(qr(), qrBox.firstChild);
 
-  function render() {
+  /* QR: address + amount + reference (scanned in the InstaPay app) */
+  function renderQr() {
+    var payload = "instapay://pay?ipa=" + S.IPA + "&amount=" + amount.toFixed(2) + "&ref=" + S.REF;
+    var box = $("#ip-qr-box"); fill(box, null);
+    if (window.TamargiQR) box.appendChild(window.TamargiQR.svg(payload, { ecc: "M", size: 168, label: tx("كود QR للتحويل بإنستاباي", "InstaPay transfer QR code") }));
+  }
+
+  function renderShot() {
+    var host = $("#ip-shot-host");
+    if (shot) {
+      fill(host, h("div", { "class": "ip-shot" }, [
+        h("img", { src: shotUrl, alt: tx("صورة شاشة التحويل", "Transfer screenshot") }),
+        h("div", { style: "min-width:0" }, [h("b", { title: shot.name, text: shot.name }), h("span", { "class": "t-hint", text: sizeTxt(shot.size) + tx(" · بتتعرض على جهازك بس لحد ما تبعت", " · shown on this device only until you send") }),
+          h("div", { "class": "t-row tight mt-2" }, [
+            h("button", { "class": "t-btn sm", type: "button", id: "ip-shot-change" }, [icon("upload", "sm"), h("span", { text: tx("غيّر الصورة", "Replace") })]),
+            h("button", { "class": "t-btn sm ghost", type: "button", id: "ip-shot-remove" }, [icon("close", "sm"), h("span", { text: tx("شيلها", "Remove") })])
+          ])])
+      ]));
+    } else {
+      fill(host, h("label", { "class": "ip-drop", id: "ip-drop" }, [
+        h("span", { "class": "ico" }, icon("upload")),
+        h("span", null, [h("b", { "class": "t-small", text: tx("ارفع صورة شاشة النجاح", "Upload the success screen") }), h("span", { "class": "t-hint", style: "display:block", text: tx("صورة (JPG أو PNG)، لحد ٥ ميجا. أو اسحبها هنا.", "An image (JPG or PNG), up to 5 MB. Or drop it here.") })])
+      ]));
+    }
+    var file = h("input", { type: "file", id: "ip-file", accept: "image/*", "aria-describedby": "ip-shot-e" });
+    host.appendChild(file);
+    file.addEventListener("change", function () { take(file.files && file.files[0]); });
+    var lab = $("#ip-drop");
+    if (lab) {
+      lab.setAttribute("for", "ip-file");
+      lab.addEventListener("dragover", function (e) { e.preventDefault(); lab.classList.add("is-over"); });
+      lab.addEventListener("dragleave", function () { lab.classList.remove("is-over"); });
+      lab.addEventListener("drop", function (e) { e.preventDefault(); lab.classList.remove("is-over"); take(e.dataTransfer && e.dataTransfer.files[0]); });
+    }
+    var ch = $("#ip-shot-change"); if (ch) ch.addEventListener("click", function () { file.click(); });
+    var rm = $("#ip-shot-remove"); if (rm) rm.addEventListener("click", function () { clearShot(); renderShot(); var f2 = $("#ip-file"); if (f2) f2.focus(); });
+  }
+  function clearShot() { if (shotUrl) { try { URL.revokeObjectURL(shotUrl); } catch (e) { /* ignore */ } } shot = null; shotUrl = null; }
+  function take(f) {
+    var er = $("#ip-shot-e"); er.textContent = "";
+    if (!f) return;
+    if (!/^image\//.test(f.type || "")) { er.textContent = tx("الملف ده مش صورة. اختار صورة JPG أو PNG.", "That file isn't an image. Choose a JPG or PNG."); return; }
+    if (f.size > MAXB) { er.textContent = tx("الصورة أكبر من ٥ ميجا (" + sizeTxt(f.size) + "). صغّرها أو خد سكرين شوت تاني.", "The image is over 5 MB (" + sizeTxt(f.size) + "). Shrink it or take another screenshot."); return; }
+    clearShot(); shot = f;
+    try { shotUrl = URL.createObjectURL(f); } catch (e) { shotUrl = ""; }
+    renderShot();
+  }
+
+  function renderDone() {
     var acct = S.payFrom() === "account";
     $("#ip-next-setup").hidden = acct; $("#ip-next-account").hidden = !acct;
-    $("#ip-amount").textContent = S.money2(amount) + " " + tx("ج.م", "EGP");
+    $("#ip-act-setup").hidden = acct; $("#ip-act-account").hidden = !acct;
+    var dl = $("#ip-done-dl"); fill(dl, null);
+    [[tx("المبلغ", "Amount"), money2(amount)], [tx("الرقم المرجعي", "Reference"), S.REF], [tx("رقم العملية", "Transaction no."), txn || "IPN-2611-5528-0174"],
+     shot ? [tx("صورة التحويل", "Screenshot"), tx("مرفقة", "Attached")] : null].forEach(function (r) {
+      if (r) S.append(dl, [h("dt", { text: r[0] }), h("dd", null, h("bdi", { "class": "t-ltr", text: r[1] }))]);
+    });
+    var v = S.view(L()), months = S.periodMonths(S.load().plan.period || "monthly"), start = acct ? S.addDaysIso(D.today, D.trialLeft || 0) : D.today, end = S.addDaysIso(S.addMonths(start, months), -1);
+    $("#ip-act-p").textContent = tx("وصل تحويلك واتطابق مع كشف البنك. اشتراكك مفعّل، وبعتنالك التأكيد واتساب.", "Your transfer arrived and matched the bank statement. Your plan is active and we sent the confirmation on WhatsApp.");
+    fill($("#ip-wa-to"), [tx("تمرجي ← ", "Tamargi → "), h("bdi", { "class": "t-ltr", text: S.formatMobile(v.mobile) })]);
+    var who = S.firstName(v.name);
+    fill($("#ip-wa-msg"), [tx("أهلًا د. " + who + "، تحويل إنستاباي بـ " + money2(amount) + " (رقم " + S.REF + ") اتأكد.\n" + planLine() + "\nمن " + S.fmtDate(start, "ar") + " لـ " + S.fmtDate(end, "ar") + ".\nالفاتورة الضريبية: tamargi.app/i/" + S.ORDER,
+      "Hello Dr. " + who + ", your InstaPay transfer of " + money2(amount) + " (ref " + S.REF + ") is confirmed.\n" + planLine() + "\n" + S.fmtDate(start, "en") + " to " + S.fmtDate(end, "en") + ".\nTax invoice: tamargi.app/i/" + S.ORDER),
+      h("small", { text: D.fmt.clock(D.now + 0.2, L()) + " ✓✓" })]);
+    var dl2 = $("#ip-act-dl"); fill(dl2, null);
+    [[tx("الباقة", "Plan"), planLine()], [tx("الفترة", "Period"), S.fmtDate(start, L()) + " – " + S.fmtDate(end, L())], [tx("المبلغ (شامل الضريبة)", "Amount (VAT incl.)"), money2(amount)]].forEach(function (r) {
+      S.append(dl2, [h("dt", { text: r[0] }), h("dd", { text: r[1] })]);
+    });
+  }
+
+  function render() {
+    $("#ip-amount").textContent = money2(amount);
     $("#ip-ipa").textContent = S.IPA;
     $("#ip-ref").textContent = S.REF;
-    $("#ip-qr").setAttribute("aria-label", tx("مثال لكود QR", "Sample QR code"));
-    var dl = $("#ip-done-dl"); fill(dl, null);
-    [[tx("المبلغ", "Amount"), S.money2(amount) + " " + tx("ج.م", "EGP")], [tx("الرقم المرجعي", "Reference"), S.REF], [tx("رقم العملية", "Transaction no."), txn || "IPN-2611-5528-0174"]].forEach(function (r) {
-      S.append(dl, [h("dt", { text: r[0] }), h("dd", null, h("bdi", { "class": "t-ltr", text: r[1] }))]);
-    });
+    $("#ip-offline").hidden = online();
+    $("#ip-go").disabled = !online();
+    renderQr(); renderDone();
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-copy]");
-    if (b) { var v = $("#" + b.getAttribute("data-copy")).textContent; try { navigator.clipboard.writeText(v); } catch (err) { /* ignore */ } Tamargi.toast(tx("اتنسخ: ", "Copied: ") + v); }
+    if (b) { var v = $("#" + b.getAttribute("data-copy")).textContent; try { navigator.clipboard.writeText(v); } catch (err) { /* ignore */ } Tamargi.toast(tx("اتنسخ: ", "Copied: ") + v); return; }
+    if (e.target.closest("[data-set-state]")) setTimeout(render, 0);
   });
   $("#ip-link").addEventListener("click", function (e) { e.preventDefault(); Tamargi.toast(tx("على الموبايل، اللينك بيفتح تطبيق إنستاباي والمبلغ متكتب", "On a phone, the link opens the InstaPay app with the amount filled in")); });
   $("#ip-form").addEventListener("submit", function (e) {
     e.preventDefault();
+    if (!online()) { render(); $("#ip-offline").scrollIntoView({ block: "center" }); return; }
     var v = $("#ip-txn").value.trim(), ok = /^[A-Za-z0-9\-]{6,24}$/.test(S.normDigits(v));
     $("#ip-txn-e").textContent = ok ? "" : tx("اكتب رقم العملية زي ما هو في التطبيق (٦ حروف أو أرقام على الأقل)", "Enter the transaction number as shown in the app (at least 6 letters or digits)");
     $("#ip-txn").setAttribute("aria-invalid", ok ? "false" : "true"); $("#ip-txn").classList.toggle("is-invalid", !ok);
     if (!ok) { $("#ip-txn").focus(); return; }
     txn = S.normDigits(v).toUpperCase();
     S.save({ payment: { method: "instapay", status: "pending", ref: S.REF } });
-    Tamargi.setState("submitted"); try { history.replaceState(null, "", "#state=submitted"); } catch (err) { /* file:// */ }
-    render();
+    go("submitted");
     var c = document.querySelector('[data-state="submitted"] .t-btn.primary:not([hidden])'); if (c) c.focus();
   });
-  Tamargi.onCtx(render);
-  render();
+  $("#ip-confirm-demo").addEventListener("click", function () {
+    S.save({ payment: { method: "instapay", status: "paid", ref: S.REF } });
+    go("activated");
+    var c = document.querySelector('[data-state="activated"] .t-btn.primary:not([hidden])'); if (c) c.focus();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || /^(INPUT|BUTTON|A|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    var s = state(), btn = document.querySelector('[data-state="' + s + '"] a.t-btn.primary:not([hidden])');
+    if (s !== "pay" && btn) btn.click();
+  });
+  if (Tamargi.net && Tamargi.net.onChange) Tamargi.net.onChange(render);
+  Tamargi.onCtx(function () { render(); renderShot(); });
+  render(); renderShot();
 })();
 </script>
 </body>

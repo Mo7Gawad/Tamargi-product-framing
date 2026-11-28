@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-en="Verify your email — Tamargi">تأكيد الإيميل — تمرجي</title>
+  <title data-en="Confirm your mobile — Tamargi">تأكيد الموبايل — تمرجي</title>
   <link rel="stylesheet" href="../assets/tamargi.css">
   <style>
     /* page-specific CSS: tokens only */
@@ -18,6 +18,11 @@
     .sv-head p { margin: 0; color: var(--text-2); }
     .sv-to { font-weight: var(--fw-sb); color: var(--text); }
     .sv-change { color: var(--primary); font-size: var(--fs-sm); }
+    .sv-chan { display: inline-flex; gap: var(--s-1); padding: 3px; border-radius: var(--r-pill); background: var(--surface-sunk); border: 1px solid var(--line); margin-block-start: var(--s-1); }
+    .sv-chan button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding-inline: var(--s-3); border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text-2); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+    .sv-chan button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: var(--fw-sb); box-shadow: var(--e-1); }
+    .sv-chan button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .sv-offline { margin-block-start: var(--s-4); }
     .sv-code { margin-block: var(--s-6) var(--s-3); }
     .sv-code .t-otp input:disabled { background: var(--surface-sunk); color: var(--text-3); }
     .t-otp.is-ok input { border-color: var(--success-fg); background: var(--success-bg); }
@@ -48,8 +53,12 @@
         <span class="sv-ico" id="sv-ico"></span>
         <h1 id="sv-h1"></h1>
         <p><span id="sv-sent"></span> <bdi class="sv-to t-ltr" id="sv-to"></bdi></p>
-        <a class="sv-change" href="signup.html" data-en="Change the email">غيّر الإيميل</a>
+        <div class="sv-chan" id="sv-chan" role="group"
+             data-note="The code goes to the mobile by WhatsApp (default) or by text message. Switching the channel sends a new code there; the 60-second wait and the 5 tries still apply."
+             data-note-ar="الكود بيروح على الموبايل واتساب (الأساسي) أو رسالة SMS. لو غيّرت الطريقة بيتبعت كود جديد عليها، وبرضه ثواني الانتظار والـ ٥ محاولات زي ما هي."></div>
+        <a class="sv-change" href="signup.html" data-en="Change the number">غيّر الرقم</a>
       </div>
+      <div class="t-alert warning sv-offline" id="sv-offline" role="status" hidden><svg class="t-icon"><use href="#i-wifi-off"/></svg><span data-en="Needs internet: the code can't be sent or checked while offline. Your details are saved on this device.">محتاج نت: الكود مش هيتبعت ولا يتراجع من غير إنترنت. بياناتك محفوظة على الجهاز.</span></div>
 
       <form id="sv-form" novalidate>
         <div class="sv-code"
@@ -68,7 +77,7 @@
       </form>
 
       <div class="sv-help">
-        <span data-en="Can't find it? Check the Spam or Promotions folder.">مش لاقي الإيميل؟ بص في الـ Spam أو Promotions.</span>
+        <span id="sv-help1"></span>
         <span><span data-en="Still nothing?">لسه مفيش؟</span> <a href="site-home.html#faq" data-en="Message us on WhatsApp">كلّمنا واتساب</a></span>
       </div>
       <p class="sv-test" data-en="Prototype: the right code is 123456.">نموذج تجريبي: الكود الصح 123456.</p>
@@ -87,7 +96,8 @@
   function tx(a, e) { return en() ? e : a; }
   function num(x) { return en() ? String(x) : S.toArDigits(x); }
 
-  var otp, last = null, done = false, timer = null;
+  var otp, last = null, done = false, timer = null, chan = S.channelOf(S.load().owner.channel);
+  function online() { return !(window.Tamargi && Tamargi.net && !Tamargi.net.online()); }
   var boxes = [];
   for (var i = 0; i < 6; i++) {
     boxes.push(h("input", { "class": "t-ltr", type: "text", inputmode: "numeric", pattern: "[0-9]*", autocomplete: i === 0 ? "one-time-code" : "off", "data-i": i }));
@@ -101,11 +111,18 @@
   function render() {
     S.renderSteps($("#sv-steps"), 2, Tamargi.lang());
     var v = S.view(Tamargi.lang()), lk = locked();
-    fill($("#sv-ico"), S.icon(done ? "check" : lk ? "lock" : "mail"));
+    fill($("#sv-ico"), S.icon(done ? "check" : lk ? "lock" : chan === "whatsapp" ? "whatsapp-line" : "phone"));
     $("#sv-ico").className = "sv-ico" + (done ? " ok" : lk ? " lock" : "");
-    $("#sv-h1").textContent = done ? tx("الإيميل اتأكد", "Email confirmed") : lk ? tx("الكود اتقفل", "Code locked") : tx("أكّد إيميلك", "Confirm your email");
-    $("#sv-sent").textContent = tx("بعتنالك كود من ٦ أرقام على", "We sent a 6-digit code to");
-    $("#sv-to").textContent = S.maskEmail(v.email);
+    var wa = chan === "whatsapp";
+    $("#sv-h1").textContent = done ? tx("الموبايل اتأكد", "Mobile confirmed") : lk ? tx("الكود اتقفل", "Code locked") : tx("أكّد رقم موبايلك", "Confirm your mobile");
+    $("#sv-sent").textContent = wa ? tx("بعتنالك كود من ٦ أرقام واتساب على", "We sent a 6-digit code on WhatsApp to") : tx("بعتنالك كود من ٦ أرقام في رسالة SMS على", "We texted a 6-digit code to");
+    $("#sv-to").textContent = S.formatMobile(v.mobile);
+    fill($("#sv-chan"), [["whatsapp", "whatsapp-line", "واتساب", "WhatsApp"], ["sms", "chat", "رسالة SMS", "Text (SMS)"]].map(function (c) {
+      return h("button", { type: "button", "data-chan": c[0], "aria-pressed": String(chan === c[0]), disabled: done || null }, [S.icon(c[1], "sm"), h("span", { text: tx(c[2], c[3]) })]);
+    }));
+    $("#sv-chan").setAttribute("aria-label", tx("طريقة إرسال الكود", "How to send the code"));
+    $("#sv-help1").textContent = wa ? tx("مش لاقي الرسالة؟ اتأكد إن النت شغال على الموبايل، أو خليها SMS.", "No message? Check the phone is online, or switch to SMS.") : tx("مش لاقي الرسالة؟ استنى دقيقة، أو جرّب واتساب.", "No message? Wait a minute, or try WhatsApp.");
+    var off = !online(); $("#sv-offline").hidden = !off;
     $("#sv-otp").setAttribute("aria-label", tx("كود التأكيد، ٦ أرقام", "Confirmation code, 6 digits"));
     boxes.forEach(function (b, i) {
       b.setAttribute("aria-label", tx("الرقم " + num(i + 1) + " من ٦", "Digit " + (i + 1) + " of 6"));
@@ -114,10 +131,11 @@
     });
     $("#sv-otp").classList.toggle("is-error", !!(last && !last.ok && last.reason !== "format") || lk);
     $("#sv-otp").classList.toggle("is-ok", done);
-    $("#sv-go").disabled = lk || done;
+    $("#sv-go").disabled = lk || done || off;
     var m = $("#sv-msg");
     m.className = "sv-msg" + (done ? " ok" : last && !last.ok ? " err" : "");
     if (done) m.textContent = tx("تمام! بنكمّل على اختيار الباقة…", "Done! Moving on to the plan…");
+    else if (off) m.textContent = "";
     else if (lk) m.textContent = tx("دخلت الكود غلط ٥ مرات، فقفلناه للأمان. استنى ١٥ دقيقة وبعدين اطلب كود جديد.", "The code was entered wrong 5 times, so it is locked for safety. Wait 15 minutes, then ask for a new code.");
     else if (!last) m.textContent = "";
     else if (last.reason === "wrong") m.textContent = tx("الكود غلط أو انتهى. باقي " + (last.left > 2 ? num(last.left) + " محاولات" : last.left === 2 ? "محاولتين" : "محاولة واحدة"), "Wrong or expired code. " + last.left + " tr" + (last.left > 1 ? "ies" : "y") + " left");
@@ -132,16 +150,17 @@
     fill(t, done ? null : lk ? [tx("تقدر تطلب كود جديد بعد ", "You can ask for a new code in "), h("b", { text: S.clock(otp.lockLeft()) })]
       : exp > 0 ? [tx("الكود صالح لمدة ", "Code valid for "), h("b", { text: S.clock(exp) })] : [tx("الكود انتهى", "The code has expired")]);
     var wait = lk ? otp.lockLeft() : rs;
-    b.disabled = done || wait > 0;
+    b.disabled = done || wait > 0 || !online();
     b.textContent = wait > 0 ? tx("ابعت كود تاني بعد " + S.clock(wait), "Send a new code in " + S.clock(wait)) : tx("ابعت كود تاني", "Send a new code");
   }
 
   function submit() {
     if (done || locked()) return;
+    if (!online()) { render(); return; }
     last = otp.submit(code());
     if (last.ok) {
       done = true; render();
-      S.save({});   /* email confirmed; keep the hand-off as is */
+      S.save({ owner: { channel: chan } });   /* mobile confirmed; keep the hand-off as is */
       setTimeout(function () { location.href = "signup-plan.html"; }, 900);
       return;
     }
@@ -179,7 +198,7 @@
   $("#sv-form").addEventListener("submit", function (e) { e.preventDefault(); submit(); });
   $("#sv-resend").addEventListener("click", function () {
     var r = otp.resend();
-    if (r.ok) { last = null; setCode(""); render(); boxes[0].focus(); Tamargi.toast(tx("بعتنالك كود جديد. الكود القديم مبقاش شغال.", "A new code is on its way. The old one no longer works.")); }
+    if (r.ok) { last = null; setCode(""); render(); boxes[0].focus(); Tamargi.toast(chan === "whatsapp" ? tx("بعتنالك كود جديد واتساب. الكود القديم مبقاش شغال.", "A new code is on its way on WhatsApp. The old one no longer works.") : tx("بعتنالك كود جديد SMS. الكود القديم مبقاش شغال.", "A new code is on its way by SMS. The old one no longer works.")); }
     else render();
   });
 
@@ -191,7 +210,22 @@
     if (mode === "locked") { for (var k = 0; k < 5; k++) last = otp.submit("00000" + k); }
     render();
   }
-  document.addEventListener("click", function (e) { var b = e.target.closest("[data-set-state]"); if (b) start(b.getAttribute("data-set-state")); });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-set-state]"); if (b) { start(b.getAttribute("data-set-state")); return; }
+    var c = e.target.closest("[data-chan]");
+    if (c && !done) {
+      var next = c.getAttribute("data-chan"); if (next === chan) return;
+      if (!online()) { render(); return; }
+      var r = otp.resend();
+      if (!r.ok) {
+        Tamargi.toast(r.reason === "cooldown" ? tx("استنى " + S.clock(r.wait) + " وبعدين غيّر الطريقة", "Wait " + S.clock(r.wait) + ", then switch") : r.reason === "locked" ? tx("الكود مقفول دلوقتي", "The code is locked right now") : tx("وصلت لآخر عدد مرات إرسال", "No more sends allowed"));
+        return;
+      }
+      chan = next; S.save({ owner: { channel: chan } }); last = null; setCode(""); render(); boxes[0].focus();
+      Tamargi.toast(chan === "whatsapp" ? tx("بعتنالك كود جديد واتساب", "New code sent on WhatsApp") : tx("بعتنالك كود جديد SMS", "New code sent by SMS"));
+    }
+  });
+  if (Tamargi.net && Tamargi.net.onChange) Tamargi.net.onChange(function () { render(); });
   Tamargi.onCtx(render);
   start((location.hash.match(/state=([\w-]+)/) || [])[1] || "enter");
   if (!locked()) boxes[0].focus();

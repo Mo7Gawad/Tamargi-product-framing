@@ -38,6 +38,20 @@
     .sp-hours { flex-basis: 100%; }
     .sp-brow { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: var(--s-2); align-items: center; font-size: var(--fs-sm); }
     .sp-tiers-split { grid-template-columns: 320px minmax(0, 1fr); }
+    .sp-mx th, .sp-mx td { white-space: nowrap; }
+    .sp-mx .t-input { width: 104px; height: 36px; }
+    .sp-mx .is-ov .t-input { border-color: var(--primary); background: var(--primary-soft); }
+    .sp-cell { display: flex; flex-direction: column; gap: 2px; align-items: flex-end; }
+    .sp-cell small { font-size: var(--fs-xs); color: var(--text-3); }
+    .sp-bundles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--s-3); }
+    .sp-bundle { border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s-4); background: var(--surface); display: flex; flex-direction: column; gap: var(--s-2); }
+    .sp-bundle h3 { font-size: var(--fs-md); margin: 0; }
+    .sp-save { display: inline-flex; width: fit-content; padding: 2px 8px; border-radius: var(--r-pill); background: var(--success-bg); color: var(--success-fg); font-size: var(--fs-xs); font-weight: var(--fw-sb); }
+    .sp-pick-list { display: grid; gap: var(--s-1); max-height: 260px; overflow: auto; padding: var(--s-2); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-sunk); }
+    .sp-payer-list { display: flex; flex-direction: column; gap: var(--s-2); }
+    .sp-payer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s-3); width: 100%; padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); text-align: start; font: inherit; color: var(--text); cursor: pointer; }
+    .sp-payer.is-on { border-color: var(--primary); background: var(--primary-soft); }
+    .sp-payer small { color: var(--text-3); font-size: var(--fs-xs); grid-column: 1 / -1; }
     @media (max-width: 860px) { .sp-tiers-split { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 760px) { .sp-hide-sm { display: none; } }
   </style>
@@ -62,11 +76,11 @@
     <div class="t-tabs" role="tablist" aria-label="Sections" data-en-aria-label="Sections">
       <button class="t-tab" role="tab" aria-selected="true" data-tab="services"><span data-en="Services">الخدمات</span> <span class="t-badge muted" id="sp-n-svc">0</span></button>
       <button class="t-tab" role="tab" aria-selected="false" data-tab="defaults" data-en="Doctor fees by branch">سعر الكشف لكل دكتور وفرع</button>
+      <button class="t-tab" role="tab" aria-selected="false" data-tab="matrix" data-en="Price lists">قوايم الأسعار</button>
+      <button class="t-tab" role="tab" aria-selected="false" data-tab="bundles"><span data-en="Bundles">باقات الخدمات</span> <span class="t-badge muted" id="sp-n-bundles">0</span></button>
       <button class="t-tab" role="tab" aria-selected="false" data-tab="tiers"><span data-en="Discount tiers">شرائح الخصم</span> <span class="t-badge muted">4</span></button>
-      <button class="t-tab" role="tab" aria-selected="false" data-tab="payers"
-              data-note="Tier 2 tabs (polyclinic plan, 699 EGP): corporate/syndicate payer and doctor commission. They exist in the same screen so there is one place for prices, but are clearly marked and locked on lower plans. The lock follows the selected organization's plan."
-              data-note-ar="تبويبات المرحلة ٢ (باقة المجمعات ٦٩٩ ج.م): الجهات المتعاقدة ونسب الأطباء. في نفس الشاشة عشان الأسعار تبقى في مكان واحد، بس عليها علامة واضحة ومقفولة في الباقات الأقل."><span data-en="Contracts & syndicates">الشركات والنقابات</span> <span class="t-tier">Tier 2</span></button>
-      <button class="t-tab" role="tab" aria-selected="false" data-tab="commission"><span data-en="Doctor commission">نسب الأطباء</span> <span class="t-tier">Tier 2</span></button>
+      <button class="t-tab" role="tab" aria-selected="false" data-tab="payers" data-en="Companies & insurance">الشركات والتأمين</button>
+      <button class="t-tab" role="tab" aria-selected="false" data-tab="commission" data-en="Doctors' percentages">نسب الدكاترة</button>
     </div>
 
     <!-- ===================== SERVICES ===================== -->
@@ -123,6 +137,44 @@
       <p class="t-small t-muted mt-4"><span data-en="Hours, slot length and leaves are set in">المواعيد ومدة الكشف والإجازات في</span> <a href="doctor-schedule.html" data-en="Doctor hours & leaves">مواعيد الطبيب والإجازات</a> · <a href="doctors-branches.html" data-en="Doctors & branches">الأطباء والفروع</a>.</p>
     </section>
 
+    <!-- ===================== PRICE LISTS (doctor x list) ===================== -->
+    <section data-panel="matrix" hidden aria-label="Price lists" data-en-aria-label="Price lists">
+      <div class="t-card flush"
+           data-note="Several prices per doctor: normal, urgent, home visit and late night. Each list follows its rule on the normal fee (shown under the box); type a price to make an exception for one doctor, clear it to go back to the rule. The cashier reads the list from the visit type and the time."
+           data-note-ar="أكتر من سعر لكل دكتور: عادي، مستعجل، زيارة منزلية، وبعد ١٠ بالليل. كل قائمة ماشية بقاعدتها على السعر العادي (مكتوبة تحت الخانة)؛ اكتب سعر عشان تعمل استثناء لدكتور، وامسحه يرجع للقاعدة. الخزنة بتقرا القائمة من نوع الكشف والساعة.">
+        <div class="sp-toolbar">
+          <div class="t-seg" role="group" id="sp-mx-kind" aria-label="Service" data-en-aria-label="Service">
+            <button type="button" aria-pressed="true" data-mx-kind="consult" data-en="Consult">الكشف</button>
+            <button type="button" aria-pressed="false" data-mx-kind="followup" data-en="Follow-up">الاستشارة</button>
+          </div>
+          <span class="t-small t-muted" id="sp-mx-note"></span>
+          <a class="t-btn sm t-end" href="settings-clinic.html#sc-lists" data-en="List rules">قواعد القوايم</a>
+        </div>
+        <div class="t-table-wrap" style="border:0;border-radius:0"><table class="t-table sp-mx" id="sp-mx"></table></div>
+      </div>
+    </section>
+
+    <!-- ===================== BUNDLES ===================== -->
+    <section data-panel="bundles" hidden aria-label="Bundles" data-en-aria-label="Bundles">
+      <div class="t-split aside-end">
+        <div class="sp-bundles" id="sp-bundles"
+             data-note="Service bundles sold at one price, for example a consult with an ECG. The card shows the full price, the bundle price and the saving; at the cashier the bundle is one tap and splits back into its services in the reports."
+             data-note-ar="باقات خدمات بسعر واحد، مثلًا كشف مع رسم قلب. الكارت بيبيّن السعر الكامل وسعر الباقة والتوفير؛ في الخزنة الباقة ضغطة واحدة وفي التقارير بترجع لخدماتها."></div>
+        <aside class="t-card">
+          <div class="t-card-head"><h2 data-en="New bundle">باقة جديدة</h2></div>
+          <div class="t-stack">
+            <div class="t-field"><label class="t-label" for="sp-bn-name"><span data-en="Name">الاسم</span><span class="req">*</span></label><input id="sp-bn-name" class="t-input" placeholder="مثلًا: كشف + رسم قلب" data-en-placeholder="e.g. Consult + ECG" autocomplete="off"></div>
+            <div class="t-field"><span class="t-label" data-en="Services (2 or more)">الخدمات (٢ أو أكتر)</span><div class="sp-pick-list" id="sp-bn-svcs"></div></div>
+            <div class="t-field"><label class="t-label" for="sp-bn-price"><span data-en="Bundle price">سعر الباقة</span><span class="req">*</span></label>
+              <div class="t-input-affix"><input id="sp-bn-price" class="t-input ltr" type="number" min="0" inputmode="numeric"><span class="t-affix" data-en="EGP">ج.م</span></div>
+              <span class="t-hint" id="sp-bn-sum"></span></div>
+            <p class="t-error mb-0" id="sp-bn-err" role="alert" hidden></p>
+            <button class="t-btn primary" type="button" id="sp-bn-add"><svg class="t-icon sm"><use href="#i-plus"/></svg><span data-en="Create bundle">اعمل الباقة</span></button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
     <!-- ===================== DISCOUNT TIERS ===================== -->
     <section data-panel="tiers" hidden aria-label="Discount tiers" data-en-aria-label="Discount tiers">
       <div class="t-split sp-tiers-split">
@@ -164,47 +216,24 @@
       </div>
     </section>
 
-    <!-- ===================== PAYERS (TIER 2) ===================== -->
-    <section data-panel="payers" hidden aria-label="Contracts" data-en-aria-label="Contracts">
-      <div class="t-alert mb-4 sp-plan-lock" style="border-style:dashed"><span class="t-tier">Tier 2</span><span data-en="Polyclinic plan (699 EGP). Solo clinics on 199/399 see this tab as a preview. Insurance companies come later; the data model is ready.">باقة المجمعات (٦٩٩ ج.م). العيادات على ١٩٩/٣٩٩ بتشوف التبويب ده كمعاينة. شركات التأمين لاحقًا، والبيانات جاهزة لها.</span><a class="t-btn sm t-end" href="subscription-plan.html" data-en="Upgrade">ترقية</a></div>
-      <div class="t-card flush" data-tier="2">
-        <div class="t-card-head"><h2 data-en="Corporate & syndicate contracts">التعاقدات مع الشركات والنقابات</h2><div class="t-actions"><button class="t-btn sm sp-plan-btn" type="button"><svg class="t-icon sm"><use href="#i-plus"/></svg><span data-en="New contract">تعاقد جديد</span></button></div></div>
-        <div class="t-table-wrap" style="border:0;border-radius:0">
-          <table class="t-table">
-            <thead><tr><th data-en="Payer">الجهة</th><th class="num" data-en="Discount">الخصم</th><th class="num" data-en="Patient co-pay">تحمّل المريض</th><th class="sp-hide-sm" id="sp-pay-ex-h"></th><th data-en="Status">الحالة</th></tr></thead>
-            <tbody id="sp-payers"></tbody>
-          </table>
+    <!-- ===================== COMPANIES & INSURANCE ===================== -->
+    <section data-panel="payers" hidden aria-label="Companies & insurance" data-en-aria-label="Companies & insurance">
+      <div class="t-split sp-tiers-split">
+        <div class="sp-payer-list" id="sp-payers" role="listbox" aria-label="Payers" data-en-aria-label="Payers"></div>
+        <div class="t-card" data-note="Each company, syndicate or insurer gets its own price list, copied from the normal prices with one percentage, and any service can be priced by hand. The card shows what the payer covers and what the patient pays for each service."
+             data-note-ar="كل شركة أو نقابة أو تأمين ليها قائمة أسعار لوحدها، منسوخة من الأسعار العادية بنسبة واحدة، وأي خدمة ممكن يتحط لها سعر بإيدك. الكارت بيبيّن الجهة بتغطي كام والمريض بيدفع كام في كل خدمة.">
+          <div class="t-card-head"><h2 id="sp-py-h"></h2><div class="t-actions"><a class="t-btn sm" href="insurance-billing.html#state=contracts" data-en="Contracts & claims">العقود والمطالبات</a></div></div>
+          <div id="sp-py-body" class="t-stack"></div>
         </div>
-        <div class="t-card-foot"><span class="t-small t-muted" data-en="The payer is chosen inline on the patient file and the invoice, one save. The patient's share is collected; the payer's share becomes a receivable.">الجهة بتتختار في ملف المريض والفاتورة مرة واحدة. نصيب المريض بيتحصّل، ونصيب الجهة بيتسجل مستحق عليها.</span></div>
       </div>
     </section>
 
-    <!-- ===================== COMMISSION (TIER 2) ===================== -->
-    <section data-panel="commission" hidden aria-label="Doctor commission" data-en-aria-label="Doctor commission">
-      <div class="t-alert mb-4 sp-plan-lock" style="border-style:dashed"><span class="t-tier">Tier 2</span><span data-en="For polyclinics where doctors work for a share. Solo clinics don't need this.">للمجمعات اللي الأطباء فيها بيشتغلوا بنسبة. العيادة الفردية مش محتاجاه.</span></div>
-      <div class="t-card" data-tier="2" data-note="Doctor commission: % or fixed amount per service. A bulk change is previewed row by row with the effect on last month's income, and can be undone."
-           data-note-ar="نسبة الطبيب: نسبة أو مبلغ ثابت لكل خدمة. التغيير الجماعي بيبان سطر سطر وأثره على دخل الشهر اللي فات، وتقدر ترجع فيه.">
-        <div class="t-form-grid mb-4" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr))">
-          <div class="t-field"><label class="t-label" for="sp-cdoc" data-en="Doctor">الدكتور</label>
-            <select id="sp-cdoc" class="t-select"></select></div>
-          <div class="t-field"><span class="t-label" data-en="Share type">نوع النسبة</span>
-            <div class="t-seg" role="group" id="sp-cmode"><button type="button" aria-pressed="true" data-m="pct" data-en="% of price">٪ من السعر</button><button type="button" aria-pressed="false" data-m="fix" data-en="Fixed EGP">مبلغ ثابت</button></div></div>
-          <div class="t-field"><label class="t-label" for="sp-cval" data-en="Value">القيمة</label>
-            <div class="t-input-affix"><input id="sp-cval" class="t-input ltr" type="number" value="45" min="0"><span class="t-affix" id="sp-cunit">%</span></div></div>
-          <div class="t-field"><label class="t-label" for="sp-cscope" data-en="Apply to">تطبيق على</label>
-            <select id="sp-cscope" class="t-select"></select></div>
-        </div>
-        <h3 class="mb-2" style="font-size:var(--fs-md)" data-en="Preview before applying">معاينة قبل التطبيق</h3>
-        <div class="t-table-wrap">
-          <table class="t-table" id="sp-cprev">
-            <thead><tr><th data-en="Service">الخدمة</th><th class="num" data-en="Price">السعر</th><th data-en="Current share">النسبة الحالية</th><th data-en="New share">الجديدة</th><th class="num sp-hide-sm" data-en="Last month (est.), doctor's part">الشهر اللي فات (تقديري)، نصيب الدكتور</th></tr></thead>
-            <tbody id="sp-cbody"></tbody>
-          </table>
-        </div>
-        <div class="t-row mt-4">
-          <span class="t-small t-muted" data-en="Applies from tomorrow. Past invoices keep the share they were issued with.">بتتطبق من بكرة. الفواتير القديمة بتفضل بنسبتها وقت إصدارها.</span>
-          <button class="t-btn t-end sp-plan-btn" type="button" id="sp-capply"><svg class="t-icon sm"><use href="#i-lock"/></svg><span id="sp-capply-l"></span></button>
-        </div>
+    <!-- ===================== DOCTORS' PERCENTAGES (read here, edited in Users & roles) ===================== -->
+    <section data-panel="commission" hidden aria-label="Doctors' percentages" data-en-aria-label="Doctors' percentages">
+      <div class="t-card flush" data-note="The doctors' percentages per service kind, as the cashier and the reports use them. They are edited in one place, Users & roles, so a price change here never changes a doctor's share by surprise."
+           data-note-ar="نسب الدكاترة لكل نوع خدمة زي ما الخزنة والتقارير بيستخدموها. بتتعدل في مكان واحد (المستخدمين والصلاحيات)، فتغيير سعر هنا عمره ما يغيّر نصيب دكتور من غير ما تاخد بالك.">
+        <div class="t-card-head"><h2 data-en="Doctors' percentages">نسب الدكاترة</h2><div class="t-actions"><a class="t-btn sm primary" href="settings-users-roles.html#tab=commission" data-en="Edit percentages">عدّل النسب</a></div></div>
+        <div class="t-table-wrap" style="border:0;border-radius:0"><table class="t-table" id="sp-cm"></table></div>
       </div>
     </section>
 
@@ -257,6 +286,7 @@
 </div>
 
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/owner-metrics.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -392,60 +422,161 @@
     $("#sp-tier-title").textContent = $("#sp-tname").value + " — " + (C.lang === "en" ? pct + "%" : N(pct) + "٪");
   }
 
-  /* ---------- payers + commission (Tier 2) ---------- */
-  var PAYERS = [
-    { ar: "نقابة المهندسين — الدقهلية (عينة)", en: "Engineers' syndicate — Dakahlia (sample)", metaAr: "كارنيه النقابة مطلوب · ٤٦ مريض", metaEn: "Syndicate card required · 46 patients", d: 20, c: 30, on: true },
-    { ar: "شركة المنصورة للمقاولات — موظفين (عينة)", en: "Mansoura Contracting Co. — staff (sample)", metaAr: "مطالبة شهرية · ١٨ مريض", metaEn: "Monthly claim · 18 patients", d: 15, c: 0, on: true },
-    { ar: "نقابة المعلمين (عينة)", en: "Teachers' syndicate (sample)", metaAr: "انتهى ٣٠ سبتمبر", metaEn: "Ended 30 Sep", d: 10, c: 50, on: false }
-  ];
+  /* ---------- new DOM-built parts: price matrix, bundles, payer lists, percentages ---------- */
+  var MX = window.TamargiMetrics, NS = "http://www.w3.org/2000/svg";
+  function el(tag, cls, kids, attrs) {
+    var e = document.createElement(tag); if (cls) e.className = cls;
+    if (attrs) Object.keys(attrs).forEach(function (k) { if (attrs[k] != null) e.setAttribute(k, attrs[k]); });
+    (function add(list) { list.forEach(function (k) { if (Array.isArray(k)) add(k); else if (k != null && k !== false && k !== "") e.appendChild(typeof k === "object" ? k : document.createTextNode(String(k))); }); })(kids == null ? [] : [].concat(kids));
+    return e;
+  }
+  function fill(host, nodes) { host.textContent = ""; [].concat(nodes).forEach(function (x) { if (x) host.appendChild(x); }); }
+  function ico(name) { var s2 = document.createElementNS(NS, "svg"), u = document.createElementNS(NS, "use"); s2.setAttribute("class", "t-icon sm"); s2.setAttribute("aria-hidden", "true"); u.setAttribute("href", "#i-" + name); s2.appendChild(u); return s2; }
+  function esc(v) { return String(v).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function say(ar, en) { Tamargi.toast(esc(tx(ar, en))); }
+  function egp(v) { return money(v) + tx(" ج.م", " EGP"); }
+  function t(r) { return T(r); }
+  function readS(k) { try { var v = JSON.parse(sessionStorage.getItem(k) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function writeS(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* this page only */ } }
+
+  /* --- price matrix: doctor x list (normal / urgent / home / late); exceptions kept for the session --- */
+  var PK = "tamargi.prices.overrides", mxKind = "consult";
+  if (!D._priceOverridesLoaded) readS(PK).forEach(function (p) { if (p && typeof p.service === "string" && typeof p.price === "number" && p.price >= 0 && D.service(p.service)) D.prices.push({ org: p.org, service: p.service, doctor: p.doctor, branch: p.branch, list: p.list, price: p.price, session: true }); });
+  var LISTS = ["normal", "urgent", "home", "late"];
+  function listRec(id) { return D.priceLists.filter(function (l) { return l.id === id; })[0]; }
+  function svcFor(d) { return mxKind === "consult" ? D.mainService(C.org, d.sp[0]) : orgServices().filter(function (s2) { return s2.sp === d.sp[0] && s2.kind === "followup"; })[0]; }
+  function exactRow(svc, doc, br, list) { var r = D.prices.filter(function (p) { return p.service === svc && p.doctor === doc && p.branch === br && (p.list || "normal") === list; }); return r.filter(function (p) { return p.session; })[0] || r[0]; }
+  function renderMatrix() {
+    var docs = D.doctorsIn(C), tbl = $("#sp-mx");
+    $("#sp-mx-note").textContent = C.all ? tx("أسعار أول فرع لكل دكتور. اختار فرع من فوق عشان تعدّل فرع معيّن.", "Each doctor's first branch. Pick a branch in the top bar to edit another one.") : tx("أسعار فرع " + bshort(C.branch), bshort(C.branch) + " branch prices");
+    var head = el("tr", null, [el("th", null, tx("الدكتور", "Doctor"))].concat(LISTS.map(function (id) { var L = listRec(id); return el("th", "num", [t(L), L.rule ? el("span", "t-meta t-ltr", (L.rule.pct > 0 ? "+" : "") + L.rule.pct + "%") : null]); })));
+    var rows = docs.map(function (d) {
+      var sv = svcFor(d), br = C.all ? D.doctorBranches(d.id)[0] : C.branch;
+      if (!sv) return null;
+      var normal = D.price(sv.id, d.id, br, "normal");
+      return el("tr", null, [el("td", null, [el("span", "t-name", short(d)), el("span", "t-meta", t(sv) + (C.all && multi() ? " · " + bshort(br) : ""))])].concat(LISTS.map(function (id) {
+        var L = listRec(id), own = exactRow(sv.id, d.id, br, id), val = D.price(sv.id, d.id, br, id), rule = id === "normal" ? sv.base : MX.listPrice(normal, L.rule.pct);
+        var inp = el("input", "t-input ltr", null, { type: "number", min: "0", step: "5", inputmode: "numeric", "data-mx": [sv.id, d.id, br, id].join("|"), "aria-label": short(d) + " — " + t(L), placeholder: String(rule) });
+        if (own || (id === "normal" && val !== sv.base)) inp.value = val;
+        return el("td", "num" + (own ? " is-ov" : ""), el("div", "sp-cell", [inp, el("small", null, own ? tx("استثناء · القاعدة ", "Exception · rule ") + money(rule) : id === "normal" ? tx("الأساسي ", "Base ") + money(sv.base) : tx("بالقاعدة ", "By rule ") + money(rule))]));
+      })));
+    }).filter(Boolean);
+    if (!rows.length) rows = [el("tr", "is-muted", el("td", null, tx("مفيش دكاترة في الفرع ده.", "No doctors in this branch."), { colspan: "5" }))];
+    fill(tbl, [el("thead", null, head), el("tbody", null, rows)]);
+  }
+  function setMatrix(inp) {
+    var k = inp.getAttribute("data-mx").split("|"), v = inp.value.trim(), d = D.doctor(k[1]);
+    var old = exactRow(k[0], k[1], k[2], k[3]), store = readS(PK).filter(function (p) { return !(p.service === k[0] && p.doctor === k[1] && p.branch === k[2] && p.list === k[3]); });
+    if (v === "") {
+      if (old) D.prices.splice(D.prices.indexOf(old), 1);
+      writeS(PK, store); say("رجع للقاعدة: " + d.shortAr + " — " + listRec(k[3]).ar, d.shortEn + " back on the rule — " + listRec(k[3]).en);
+    } else {
+      var n = Math.round(+v);
+      if (!(n >= 0 && n <= 100000)) { inp.classList.add("is-invalid"); say("اكتب سعر صحيح", "Enter a valid price"); return; }
+      if (old) old.price = n; else D.prices.push({ org: C.org, service: k[0], doctor: k[1], branch: k[2], list: k[3], price: n, session: true });
+      store.push({ org: C.org, service: k[0], doctor: k[1], branch: k[2], list: k[3], price: n }); writeS(PK, store);
+      say("اتحفظ: " + d.shortAr + " — " + listRec(k[3]).ar + " " + money(n) + " ج.م", "Saved: " + d.shortEn + " — " + listRec(k[3]).en + " " + money(n) + " EGP");
+    }
+    renderMatrix(); var back = $('[data-mx="' + k.join("|") + '"]'); if (back) back.focus();
+  }
+
+  /* --- bundles --- */
+  var BK = "tamargi.bundles";
+  function seedBundle() {
+    var c = orgServices().filter(function (s2) { return s2.main && s2.kind === "consult"; })[0], x = orgServices().filter(function (s2) { return s2.kind === "test" && !s2.sp; })[0] || orgServices().filter(function (s2) { return s2.kind === "test" && s2.sp === c.sp; })[0] || orgServices().filter(function (s2) { return s2.kind === "procedure"; })[0];
+    if (!c || !x) return [];
+    return [{ id: "bn-" + C.org + "-1", org: C.org, ar: c.ar + " + " + x.ar, en: c.en + " + " + x.en, services: [c.id, x.id], price: MX.round5((c.base + x.base) * 0.85), seed: true }];
+  }
+  function bundles() { var mine = readS(BK).filter(function (b) { return b && b.org === C.org && Array.isArray(b.services); }); return seedBundle().filter(function (s0) { return !readS(BK).some(function (b) { return b.id === s0.id; }); }).concat(mine).filter(function (b) { return !b.archived; }); }
+  function renderBundles() {
+    var list = bundles();
+    $("#sp-n-bundles").textContent = N(list.length);
+    fill($("#sp-bundles"), list.length ? list.map(function (b) {
+      var B = MX.bundle(b.services.map(function (id) { var sv = D.service(id); return sv ? sv.base : 0; }), b.price);
+      return el("div", "sp-bundle", [el("h3", null, tx(b.ar, b.en)), el("ul", "t-small mb-0", b.services.map(function (id) { var sv = D.service(id); return el("li", null, sv ? T(sv) + " · " + money(sv.base) : id); }), { style: "padding-inline-start:var(--s-5)" }),
+        el("div", "t-row between", [el("b", "t-money", [money(b.price), el("span", "cur", tx("ج.م", "EGP"))]), el("span", "sp-old", money(B.full))]),
+        el("span", "sp-save", tx("توفير " + money(B.saving) + " ج.م (" + N(B.pct) + "٪)", "Saves " + money(B.saving) + " EGP (" + B.pct + "%)")),
+        el("button", "t-btn sm ghost", [ico("trash"), tx("أرشفة", "Archive")], { type: "button", "data-bn-arch": b.id })]);
+    }) : el("div", "t-empty", [el("h3", null, tx("مفيش باقات لسه", "No bundles yet")), el("p", null, tx("اعمل أول باقة من الفورم: اختار خدمتين أو أكتر وحط سعر.", "Create the first one: pick two or more services and set a price."))]));
+    var host = $("#sp-bn-svcs"); if (!host.children.length || host.getAttribute("data-org") !== C.org) {
+      host.setAttribute("data-org", C.org);
+      fill(host, orgServices().map(function (sv) { var cb = el("input", null, null, { type: "checkbox", value: sv.id }); return el("label", "t-check", [cb, el("span", null, T(sv) + " · " + money(sv.base))]); }));
+    }
+    bundleSum();
+  }
+  function picked() { return $$("#sp-bn-svcs input:checked").map(function (x) { return x.value; }); }
+  function bundleSum() {
+    var ids = picked(), B = MX.bundle(ids.map(function (id) { return D.service(id).base; }), +$("#sp-bn-price").value || 0);
+    $("#sp-bn-sum").textContent = ids.length ? tx("السعر الكامل " + money(B.full) + " ج.م" + (B.price ? " · التوفير " + money(B.saving) + " ج.م (" + N(B.pct) + "٪)" : ""), "Full price " + money(B.full) + " EGP" + (B.price ? " · saves " + money(B.saving) + " EGP (" + B.pct + "%)" : "")) : tx("اختار الخدمات الأول.", "Pick the services first.");
+  }
+  function addBundle() {
+    var name = $("#sp-bn-name").value.trim(), ids = picked(), price = +$("#sp-bn-price").value || 0, err = $("#sp-bn-err"), B = MX.bundle(ids.map(function (id) { return D.service(id).base; }), price);
+    var msg = !name ? tx("اكتب اسم الباقة.", "Name the bundle.") : ids.length < 2 ? tx("اختار خدمتين على الأقل.", "Pick at least two services.") : !(price > 0) ? tx("اكتب سعر الباقة.", "Enter the bundle price.") : price > B.full ? tx("سعر الباقة أعلى من مجموع الخدمات (" + money(B.full) + ").", "The bundle costs more than its services (" + money(B.full) + ").") : "";
+    if (msg) { err.hidden = false; err.textContent = msg; return; }
+    err.hidden = true;
+    var all = readS(BK); all.push({ id: "bn-" + Date.now(), org: C.org, ar: name, en: name, services: ids, price: Math.round(price) }); writeS(BK, all);
+    $("#sp-bn-name").value = ""; $("#sp-bn-price").value = ""; $$("#sp-bn-svcs input").forEach(function (x) { x.checked = false; });
+    renderBundles(); say("اتعملت باقة «" + name + "» — بتظهر في الخزنة", "Bundle '" + name + "' created. It shows at the cashier");
+  }
+
+  /* --- companies & insurance: a price list per payer --- */
+  var curPayer = null;
+  function payersOf() { return D.payers.filter(function (p) { return p.org === C.org; }); }
+  function payerPct(p) { var L = listRec(p.priceList); return L && L.rule && p.priceList !== "normal" ? L.rule.pct : -p.discountPct; }
   function renderPayers() {
-    var main = orgServices().filter(function (s) { return s.main && s.kind === "consult"; })[0], P = main ? main.base : 0;
-    $("#sp-pay-ex-h").textContent = tx("مثال: " + main.ar + " " + money(P), "Example: " + main.en + " " + money(P));
-    $("#sp-payers").innerHTML = PAYERS.map(function (p) {
-      var after = Math.round(P * (100 - p.d) / 100), pat = Math.round(after * p.c / 100);
-      var ex = !p.on ? '<span class="t-faint">—</span>' : p.c ? tx(money(after) + " بعد الخصم ← المريض " + money(pat) + "، الجهة " + money(after - pat), money(after) + " after discount → patient " + money(pat) + ", payer " + money(after - pat)) : tx(money(after) + " ← الجهة تدفع الكل", money(after) + " → payer pays all");
-      return "<tr" + (p.on ? "" : ' class="is-muted"') + '><td><span class="t-name">' + tx(p.ar, p.en) + '</span><span class="t-meta">' + tx(p.metaAr, p.metaEn) + '</span></td><td class="num">' + p.d + '%</td><td class="num">' + p.c + '%</td><td class="sp-hide-sm">' + ex + "</td><td>" +
-        (p.on ? '<span class="t-chip paid">' + tx("مفعّل", "Active") + "</span>" : '<span class="t-chip done">' + tx("منتهي", "Ended") + "</span>") + "</td></tr>";
-    }).join("");
+    var list = payersOf();
+    if (!curPayer || !list.some(function (p) { return p.id === curPayer; })) curPayer = list[0] ? list[0].id : null;
+    fill($("#sp-payers"), list.length ? list.map(function (p) {
+      return el("button", "sp-payer" + (p.id === curPayer ? " is-on" : ""), [el("b", null, T(p)), el("span", "t-chip plain", T(D.payerKinds[p.kind])),
+        el("small", null, (p.coverPct ? tx("بتغطي " + N(p.coverPct) + "٪", "Covers " + p.coverPct + "%") : tx("خصم " + N(p.discountPct) + "٪ للمريض", p.discountPct + "% patient discount")) + " · " + (p.priceList !== "normal" ? tx("قائمة خاصة", "Own price list") : tx("على الأسعار العادية", "On normal prices")))],
+        { type: "button", role: "option", "aria-selected": String(p.id === curPayer), "data-payer": p.id });
+    }) : el("p", "t-muted", tx("مفيش تعاقدات للمنشأة دي.", "No contracts for this organization.")));
+    renderPayer();
   }
-  var cmode = "pct";
-  function renderCommission() {
-    var docs = D.doctors.filter(function (d) { return d.org === C.org; }), sel = $("#sp-cdoc").value;
-    if (!docs.some(function (d) { return d.id === sel; })) sel = (docs.filter(function (d) { return D.memberOfDoctor(d.id) && D.memberOfDoctor(d.id).grants.every(function (g) { return g.role !== "owner"; }); })[0] || docs[0]).id;
-    $("#sp-cdoc").innerHTML = docs.map(function (d) { return '<option value="' + d.id + '"' + (d.id === sel ? " selected" : "") + ">" + short(d) + " — " + T(D.specialties[d.sp[0]]) + "</option>"; }).join("");
-    var all = D.servicesFor(sel, D.doctorBranches(sel)[0]).filter(function (x) { return x.service.sp; }), core = all.filter(function (x) { return x.service.kind === "consult" || x.service.kind === "followup"; });
-    var scope = $("#sp-cscope").value || "core";
-    $("#sp-cscope").innerHTML = '<option value="core"' + (scope === "core" ? " selected" : "") + ">" + tx("الكشف والاستشارة (" + N(core.length) + ")", "Consults & follow-ups (" + core.length + ")") + "</option>" +
-      '<option value="all"' + (scope === "all" ? " selected" : "") + ">" + tx("كل خدماته (" + N(all.length) + ")", "All their services (" + all.length + ")") + "</option>";
-    var inScope = scope === "all" ? all : core;
-    var rows = all.map(function (x) {
-      var s = x.service, todayN = D.appointments.filter(function (a) { return a.doctor === sel && a.service === s.id && a.status !== "cancelled"; }).length;
-      var n = Math.max(1, todayN) * 26, on = inScope.indexOf(x) > -1;
-      return "<tr" + (on ? ' data-p="' + x.price + '" data-n="' + n + '"' : ' class="is-muted"') + "><td>" + T(s) + (on ? "" : tx(" (مش ضمن التطبيق)", " (not in scope)")) + '</td><td class="num">' + money(x.price) + '</td><td><span class="sp-old">40%</span></td><td>' +
-        (on ? '<span class="sp-new" data-new></span>' : tx("من غير تغيير", "unchanged")) + '</td><td class="num sp-hide-sm"><span class="sp-old">' + money(Math.round(x.price * 0.4 * n)) + "</span>" + (on ? ' → <b data-tot></b>' : "") + "</td></tr>";
+  function renderPayer() {
+    var p = D.payer(curPayer), body = $("#sp-py-body");
+    if (!p) { $("#sp-py-h").textContent = tx("الشركات والتأمين", "Companies & insurance"); fill(body, el("p", "t-muted", tx("ضيف تعاقد من العقود والمطالبات.", "Add a contract in Contracts & claims."))); return; }
+    $("#sp-py-h").textContent = T(p);
+    var own = p.priceList !== "normal", pct = payerPct(p);
+    var pctIn = el("input", "t-input ltr", null, { id: "sp-py-pct", type: "number", min: "-90", max: "100", step: "1", inputmode: "numeric" }); pctIn.value = pct;
+    var top = el("div", "t-form-grid", [
+      el("div", "t-field", [el("label", "t-label", tx("الفرق عن السعر العادي", "Change from normal prices"), { "for": "sp-py-pct" }), el("div", "t-input-affix", [pctIn, el("span", "t-affix", "%")]),
+        el("span", "t-hint", tx("سالب = أرخص. مثلًا −١٥ يعني أقل ١٥٪.", "Negative = cheaper. −15 means 15% less."))]),
+      el("div", "t-field", [el("span", "t-label", tx("القائمة", "List")), own ? el("span", "t-chip paid", T(listRec(p.priceList))) : el("button", "t-btn sm primary", [ico("copy"), tx("انسخ قائمة من الأسعار العادية", "Copy a list from normal prices")], { type: "button", id: "sp-py-copy" }),
+        p.needsApproval && p.needsApproval.length ? el("span", "t-hint", tx("خدمات محتاجة موافقة مسبقة: " + N(p.needsApproval.length), "Services needing prior approval: " + p.needsApproval.length)) : null])]);
+    if (!own) { fill(body, [top, el("p", "t-small t-muted mb-0", tx("الجهة دي بتاخد خصم " + N(p.discountPct) + "٪ على الأسعار العادية. انسخ قائمة لو عايز تسعّر كل خدمة لوحدها.", "This payer gets " + p.discountPct + "% off normal prices. Copy a list to price each service on its own."))]); return; }
+    var rows = MX.payerList(orgServices().map(function (sv) { var ov = D.prices.filter(function (x) { return x.service === sv.id && x.list === p.priceList && !x.doctor && !x.branch; })[0]; return { service: sv.id, normal: sv.base, override: ov ? ov.price : null }; }), pct);
+    var tb = rows.map(function (r) {
+      var sv = D.service(r.service), inp = el("input", "t-input ltr", null, { type: "number", min: "0", step: "5", inputmode: "numeric", placeholder: String(r.rule), "data-py": r.service, "aria-label": T(sv) }); if (r.overridden) inp.value = r.price;
+      var split = p.coverPct ? D.splitPayer(r.price, p.id) : null;
+      return el("tr", null, [el("td", null, [el("span", "t-name", T(sv)), D.needsApproval && D.needsApproval(p.id, sv.id) ? el("span", "t-meta", tx("محتاجة موافقة", "Needs approval")) : null]), el("td", "num sp-hide-sm", money(r.normal)),
+        el("td", "num" + (r.overridden ? " is-ov" : ""), el("div", "sp-cell", [inp, el("small", null, r.overridden ? tx("سعر خاص · القاعدة ", "Own price · rule ") + money(r.rule) : tx("بالقاعدة", "By rule"))])),
+        el("td", "num sp-hide-sm", split ? tx("الجهة " + money(split.payer) + " · المريض " + money(split.patient), "Payer " + money(split.payer) + " · patient " + money(split.patient)) : tx("المريض يدفع الكل", "Patient pays all"))]);
     });
-    $("#sp-cbody").innerHTML = rows.join("");
-    $("#sp-capply-l").textContent = tx("طبّق على " + N(inScope.length) + " خدمة", "Apply to " + inScope.length + " services");
-    calcCom();
+    fill(body, [top, el("div", "t-table-wrap", el("table", "t-table sp-mx", [el("thead", null, el("tr", null, [el("th", null, tx("الخدمة", "Service")), el("th", "num sp-hide-sm", tx("العادي", "Normal")), el("th", "num", tx("سعر الجهة", "Payer price")), el("th", "num sp-hide-sm", tx("مين يدفع", "Who pays"))])), el("tbody", null, tb)]))]);
   }
-  function calcCom() {
-    var v = +$("#sp-cval").value || 0;
-    $("#sp-cunit").textContent = cmode === "pct" ? "%" : tx("ج.م", "EGP");
-    $$("#sp-cbody tr[data-p]").forEach(function (tr) {
-      var p = +tr.getAttribute("data-p"), n = +tr.getAttribute("data-n");
-      var each = cmode === "pct" ? p * v / 100 : v;
-      $("[data-new]", tr).textContent = cmode === "pct" ? v + "%" : v + tx(" ج.م", " EGP");
-      $("[data-tot]", tr).textContent = Math.round(each * n).toLocaleString("en");
+  function copyList() {
+    var p = D.payer(curPayer); if (!p) return;
+    var id = "pl-" + p.id; if (!listRec(id)) D.priceLists.push({ id: id, kind: "payer", ar: tx("أسعار ", "Prices ") + p.ar, en: "Prices — " + p.en, rule: { pct: -p.discountPct } });
+    p.priceList = id; renderPayers(); say("اتعملت قائمة أسعار لـ" + p.ar + " من الأسعار العادية", "Price list created for " + p.en + " from normal prices");
+  }
+
+  /* --- doctors' percentages (read-only here) --- */
+  function renderCommissionRead() {
+    var docs = D.doctorsOf(C.org), kinds = ["consult", "followup", "procedure", "session", "test"];
+    var head = el("tr", null, [el("th", null, tx("الدكتور", "Doctor"))].concat(kinds.map(function (k) { return el("th", "num", T(KIND[k])); })));
+    var rows = docs.map(function (d) {
+      return el("tr", null, [el("td", null, short(d))].concat(kinds.map(function (k) {
+        var sv = D.services.filter(function (x) { return x.org === C.org && x.kind === k && (!x.sp || d.sp.indexOf(x.sp) > -1); })[0];
+        var r = sv ? D.ruleFor(d.id, sv.id) : null;
+        return el("td", "num", !sv ? "—" : r && r.owner ? tx("مالك", "Owner") : r ? N(r.pct) + tx("٪", "%") : "—");
+      })));
     });
-  }
-  function renderPlan() {
-    var on = poly();
-    $$(".sp-plan-lock").forEach(function (n) { n.hidden = on; });
-    $$(".sp-plan-btn").forEach(function (b) { b.disabled = !on; if (!on) b.setAttribute("title", tx("باقة المجمعات", "Polyclinic plan")); else b.removeAttribute("title"); });
+    fill($("#sp-cm"), [el("thead", null, head), el("tbody", null, rows)]);
   }
 
   function render() {
-    renderServices(); renderDoctors(); renderTierTable(); renderPayers(); renderCommission(); renderPlan();
+    renderServices(); renderDoctors(); renderMatrix(); renderBundles(); renderTierTable(); renderPayers(); renderCommissionRead();
     Tamargi.setState(undefined);
   }
 
@@ -497,7 +628,12 @@
       $$("#sp-tiers .sp-tier").forEach(function (x) { x.classList.toggle("is-on", x === t); });
       var tr = tiers[t.getAttribute("data-tier-id")]; $("#sp-tname").removeAttribute("data-touched"); $("#sp-tname").value = tx(tr[0], tr[1]); $("#sp-tpct").value = tr[2]; calcTier();
     }
-    if (e.target.closest("#sp-capply") && poly()) toast("النسبة الجديدة اتحفظت — بتبدأ من بكرة", "New share saved — starts tomorrow");
+    var b2;
+    if ((b2 = e.target.closest("[data-mx-kind]"))) { mxKind = b2.getAttribute("data-mx-kind"); $$("#sp-mx-kind button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b2)); }); renderMatrix(); }
+    if (e.target.closest("#sp-bn-add")) addBundle();
+    if ((b2 = e.target.closest("[data-bn-arch]"))) { var id = b2.getAttribute("data-bn-arch"), all = readS(BK), f = all.filter(function (x) { return x.id === id; })[0]; if (f) f.archived = true; else all.push({ id: id, org: C.org, archived: true, services: [] }); writeS(BK, all); renderBundles(); say("الباقة اتأرشفت", "Bundle archived"); }
+    if ((b2 = e.target.closest("[data-payer]"))) { curPayer = b2.getAttribute("data-payer"); renderPayers(); var bk = $('[data-payer="' + curPayer + '"]'); if (bk) bk.focus(); }
+    if (e.target.closest("#sp-py-copy")) copyList();
   });
   $("#sp-add").addEventListener("click", function () { openDrawer(null); });
   $("#sp-drawer").addEventListener("click", function (e) { if (e.target === this) this.hidden = true; });
@@ -516,14 +652,23 @@
     if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S") && !$("#sp-drawer").hidden) { e.preventDefault(); saveSvc(); }
   });
   $("#sp-tpct").addEventListener("input", calcTier); $("#sp-tname").addEventListener("input", function () { this.setAttribute("data-touched", ""); calcTier(); });
-  $("#sp-cmode").addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return; cmode = b.getAttribute("data-m");
-    $$("button", this).forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-    $("#sp-cval").value = cmode === "pct" ? 45 : 110; calcCom();
+  document.addEventListener("change", function (e) {
+    var x = e.target;
+    if (x.hasAttribute && x.hasAttribute("data-mx")) { setMatrix(x); return; }
+    if (x.id === "sp-py-pct") {
+      var p = D.payer(curPayer), v = Math.round(+x.value), L = listRec(p.priceList);
+      if (!(v >= -90 && v <= 100)) { x.classList.add("is-invalid"); return; }
+      if (L && L.rule && p.priceList !== "normal") L.rule.pct = v; else p.discountPct = Math.max(0, -v);
+      renderPayer(); say("اتحدثت أسعار " + p.ar, p.en + " prices updated"); return;
+    }
+    if (x.hasAttribute && x.hasAttribute("data-py")) {
+      var py = D.payer(curPayer), sid = x.getAttribute("data-py"), row = D.prices.filter(function (r) { return r.service === sid && r.list === py.priceList && !r.doctor && !r.branch; })[0];
+      if (x.value.trim() === "") { if (row) D.prices.splice(D.prices.indexOf(row), 1); }
+      else { var nv = Math.round(+x.value); if (!(nv >= 0)) { x.classList.add("is-invalid"); return; } if (row) row.price = nv; else D.prices.push({ org: C.org, service: sid, doctor: null, branch: null, list: py.priceList, price: nv }); }
+      renderPayer(); var bk = $('[data-py="' + sid + '"]'); if (bk) bk.focus(); say("اتحفظ سعر " + D.service(sid).ar + " لـ" + py.ar, "Saved " + D.service(sid).en + " for " + py.en);
+    }
   });
-  $("#sp-cval").addEventListener("input", calcCom);
-  document.addEventListener("change", function (e) { if (e.target.id === "sp-cdoc" || e.target.id === "sp-cscope") renderCommission(); });
-
+  document.addEventListener("input", function (e) { if (e.target.closest && e.target.closest("#sp-bn-svcs, #sp-bn-price")) bundleSum(); });
   Tamargi.onCtx(render); render();
   var m = location.hash.match(/tab=(\w+)/); if (m) show(m[1]);
 })();

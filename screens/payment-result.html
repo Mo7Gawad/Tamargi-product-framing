@@ -88,7 +88,7 @@
   var reason = REASONS[q.get("reason")] ? q.get("reason") : "declined";
 
   function state() { return (location.hash.match(/state=([\w-]+)/) || [])[1] || "success"; }
-  function amountNow() { var d = S.load(); return S.planTotal(Math.min(P.maxDoctors, d.plan.doctors || 1), d.plan.period || "monthly") || S.planTotal(1, "monthly"); }
+  function amountNow() { return S.amountOf(S.load()); }
   function egp2(x) { return S.money2(x) + " " + tx("ج.م", "EGP"); }
   function rows(list) {
     var dl = h("dl", { "class": "t-dl" });
@@ -112,12 +112,13 @@
     $("#pr-ico").className = "pr-ico " + st; fill($("#pr-ico"), icon(ICO[st] || "check"));
     var H, sub, rec = [], acts = [];
     var methodTxt = via === "wallet" ? (en() ? WAL[wal][1] : WAL[wal][0]) + " 01•••••••" + l2 : S.BRAND_LABEL[brand] + " •••• " + l4;
-    var planLine = t(P) + " · " + (en() ? d.plan.doctors + " doctor" + (d.plan.doctors > 1 ? "s" : "") : S.toArDigits(d.plan.doctors || 1) + (d.plan.doctors > 1 ? " دكاترة" : " دكتور")) + " · " + t(P.periods[period]);
+    var planLine = (S.isCenters(d.plan.doctors) ? t(P.centers) : t(P)) + " · " + (en() ? d.plan.doctors + " doctor" + (d.plan.doctors > 1 ? "s" : "") : S.toArDigits(d.plan.doctors || 1) + (d.plan.doctors > 1 ? " دكاترة" : " دكتور")) + " · " + t(P.periods[period]);
 
     if (st === "success") {
       H = acct ? tx("اشتراكك اتجدد", "Your subscription is renewed") : tx("تم الدفع بنجاح", "Payment successful");
       sub = acct ? tx("الفاتورة موجودة في صفحة الاشتراك، ووصلت على إيميل المنشأة. أيام التجربة الباقية محفوظة والاشتراك بيبدأ بعدها.", "The invoice is on your subscription page and was emailed to the organization. Your remaining trial days are kept; the plan starts after them.")
-        : tx("أهلًا بيك في " + t(P) + ". هتوصلك فاتورة على الإيميل " , "Welcome to " + t(P) + ". An invoice is on its way to ") + S.maskEmail(v.email) + tx(".", ".");
+        : v.email ? tx("أهلًا بيك في " + t(P) + ". الفاتورة الضريبية الإلكترونية جاية على الإيميل " , "Welcome to " + t(P) + ". The electronic tax invoice is on its way to ") + S.maskEmail(v.email) + tx(".", ".")
+        : tx("أهلًا بيك في " + t(P) + ". الفاتورة الضريبية الإلكترونية جاية واتساب على ", "Welcome to " + t(P) + ". The electronic tax invoice is on its way on WhatsApp to ") + S.maskMobile(v.mobile) + tx(".", ".");
       rec = [h("h2", { text: tx("الإيصال", "Receipt") }), rows([
         [tx("رقم الإيصال", "Receipt no."), S.ORDER],
         [tx("الطريقة", "Method"), methodTxt],
@@ -146,10 +147,11 @@
       ])];
       acts = [setupBtn()];
     } else if (st === "pending") {
-      var pv = via === "instapay" || via === "rep" ? via : "kiosk";
+      var pm = d.payment && d.payment.method;
+      var pv = via === "instapay" || via === "rep" || via === "kiosk" ? via : pm === "instapay" ? "instapay" : pm === "cash_rep" ? "rep" : "kiosk";
       var PT = {
-        kiosk: [tx("مستنيين الدفع من المنفذ", "Waiting for the kiosk payment"), tx("ادفع بالكود ده في أي منفذ أمان أو مصاري. أول ما الدفع يتأكد هنبعتلك إيميل.", "Pay with this code at any Aman or Masary outlet. We email you once it's confirmed."), "7612 3344"],
-        instapay: [tx("مستنيين نأكد تحويل إنستاباي", "Confirming your InstaPay transfer"), tx("هنأكد التحويل خلال ساعتين في مواعيد العمل، وهنبعتلك إيميل.", "We confirm the transfer within two hours during working hours and email you."), S.REF],
+        kiosk: [tx("مستنيين الدفع من المنفذ", "Waiting for the kiosk payment"), tx("ادفع بالرقم المرجعي ده في أي منفذ فوري أو أمان أو مصاري. حسابك شغال عادي، وأول ما الدفع يتأكد هنبعتلك رسالة واتساب.", "Pay with this reference at any Fawry, Aman or Masary outlet. Your account keeps working; we send you a WhatsApp message once it's confirmed."), "7612 3344"],
+        instapay: [tx("استلمنا رقم التحويل", "We got your transfer number"), tx("حسابك شغال عادي. بنأكد التحويل خلال ساعتين، ولو يوم جمعة أو أجازة أول يوم شغل، ومش هيقف حاجة.", "Your account works as normal. We confirm the transfer within two hours, or on the first working day if it's a Friday or a holiday, and nothing stops meanwhile."), S.REF],
         rep: [tx("الدفع كاش للمندوب", "Paying cash to the representative"), tx("المندوب هيكلمك يحدد ميعاد يعدّي عليك، ويستلم المبلغ ويديك إيصال.", "The representative calls to arrange a visit, takes the payment and gives you a receipt."), S.REF]
       }[pv];
       H = PT[0]; sub = PT[1];
@@ -158,7 +160,7 @@
         [tx("الباقة", "Plan"), planLine],
         pv === "kiosk" ? [tx("الكود صالح لحد", "Code valid until"), S.fmtDate(S.addDaysIso(TODAY, 2), L()) + tx("، ٩ م", ", 9 pm")] : null,
         pv === "rep" ? [tx("الموبايل", "Mobile"), S.formatMobile(v.mobile)] : null,
-        [tx("الحساب", "Account"), tx("شغّال على التجربة لحد " + S.fmtDate(S.addDaysIso(TODAY, P.trialDays), "ar"), "On the trial until " + S.fmtDate(S.addDaysIso(TODAY, P.trialDays), "en"))]
+        [tx("الحساب", "Account"), pv === "instapay" ? tx("شغّال عادي لحد ما التحويل يتأكد (أي يوم، الجمعة والأجازات كمان)", "Working as normal until the transfer is confirmed (any day, Fridays and holidays too)") : tx("شغّال على التجربة لحد " + S.fmtDate(S.addDaysIso(TODAY, P.trialDays), "ar"), "On the trial until " + S.fmtDate(S.addDaysIso(TODAY, P.trialDays), "en"))]
       ])];
       acts = [setupBtn(), btn("ghost block", "checkout-paymob.html#state=card", "غيّر طريقة الدفع", "Change the payment method")];
     } else if (st === "failed") {

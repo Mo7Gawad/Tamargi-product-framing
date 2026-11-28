@@ -47,13 +47,13 @@
 
     <!-- Tabs -->
     <div class="t-tabs" role="tablist" aria-label="Reports" data-en-aria-label="Reports"
-         data-note="Six focused reports. They answer the owner's real questions: how much came in, who still owes, what was given away (discounts, credit notes), and who did what. Commission is Tier 2 (polyclinics). Every report follows the branch picked in the top bar; owners also get All branches with a By-branch view."
-         data-note-ar="ست تقارير مركّزة. بترد على أسئلة المالك الحقيقية: دخل كام، مين لسه عليه، إيه اللي اتخصم أو اترجع، ومين عمل إيه. العمولة للمجمعات (المرحلة 2). كل تقرير ماشي على الفرع المختار فوق، والمالك عنده كمان «كل الفروع» وعرض حسب الفرع.">
+         data-note="Six focused reports. They answer the owner's real questions: how much came in, who still owes, what was given away (discounts, credit notes), each doctor's share, and who did what. Every report follows the branch picked in the top bar; owners also get All branches with a By-branch view."
+         data-note-ar="ست تقارير مركّزة. بترد على أسئلة المالك الحقيقية: دخل كام، مين لسه عليه، إيه اللي اتخصم أو اترجع، نصيب كل دكتور، ومين عمل إيه. كل تقرير ماشي على الفرع المختار فوق، والمالك عنده كمان «كل الفروع» وعرض حسب الفرع.">
       <button class="t-tab" role="tab" aria-selected="true" data-tab="income" data-en="Daily income">الدخل اليومي</button>
       <button class="t-tab" role="tab" aria-selected="false" data-tab="debt" data-en="Unpaid & debt">غير المدفوع والمديونية</button>
       <button class="t-tab" role="tab" aria-selected="false" data-tab="credits" data-en="Credit notes">المرتجعات</button>
       <button class="t-tab" role="tab" aria-selected="false" data-tab="discounts" data-en="Discounts">الخصومات</button>
-      <button class="t-tab" role="tab" aria-selected="false" data-tab="commission"><span data-en="Doctor commission">عمولة الأطباء</span> <span class="t-tier" data-en="Tier 2">المرحلة ٢</span></button>
+      <button class="t-tab" role="tab" aria-selected="false" data-tab="commission" data-en="Doctors' share">نصيب الدكاترة</button>
       <button class="t-tab" role="tab" aria-selected="false" data-tab="log" data-en="Activity log">سجل النشاط</button>
     </div>
 
@@ -98,7 +98,7 @@
       <div class="rp-head">
         <h2 data-en="Income by">الدخل حسب</h2>
         <div class="t-seg" role="group" id="rp-group" aria-label="Group by" data-en-aria-label="Group by">
-          <button type="button" aria-pressed="false" data-group="doctor" data-en="Doctor">الطبيب</button>
+          <button type="button" aria-pressed="false" data-group="doctor" id="rp-g-doctor" data-en="Doctor">الطبيب</button>
           <button type="button" aria-pressed="true" data-group="service" data-en="Service">الخدمة</button>
           <button type="button" aria-pressed="false" data-group="user" data-en="User">المستخدم</button>
           <button type="button" aria-pressed="false" data-group="method" data-en="Payment method">طريقة الدفع</button>
@@ -109,7 +109,15 @@
       </div>
 
       <div class="t-table-wrap"><table class="t-table" id="rp-inc"></table></div>
-      <p class="t-small t-muted" style="margin-block-start:var(--s-2)" data-en="Amounts in EGP. Free follow-ups are counted as visits but not as revenue. Click a row in the full product to see its invoices.">المبالغ بالجنيه. الإعادة المجانية بتتحسب زيارة مش إيراد. في النسخة الكاملة اضغط على أي صف تشوف فواتيره.</p>
+      <p class="t-small t-muted" style="margin-block-start:var(--s-2)" data-en="Amounts in EGP. Free follow-ups are counted as visits but not as revenue.">المبالغ بالجنيه. الإعادة المجانية بتتحسب زيارة مش إيراد.</p>
+
+      <section class="t-card flush mt-4" id="rp-inc-share" aria-labelledby="rp-inc-share-h"
+               data-note="Shares by service: each service with the doctor's percentage that applies to it (for example 60 % on a consult, 50 % on a procedure), the doctor's share and the clinic's share, for the same period and filters."
+               data-note-ar="النسب حسب الخدمة: كل خدمة بنسبة الدكتور اللي بتنطبق عليها (مثلًا ٦٠٪ على الكشف و٥٠٪ على الإجراء)، ونصيب الدكتور ونصيب العيادة، لنفس الفترة والفلاتر.">
+        <div class="t-card-head"><h2 id="rp-inc-share-h" style="font-size:var(--fs-lg)" data-en="Doctors' share and clinic's share by service">نصيب الدكاترة والعيادة حسب الخدمة</h2>
+          <div class="t-actions"><button class="t-btn sm ghost" type="button" data-tab="commission" data-en="Full share report">تقرير النسب كامل</button></div></div>
+        <div class="t-table-wrap" style="border:0;border-radius:0"><table class="t-table" id="rp-inc-share-t"></table></div>
+      </section>
     </section>
 
     <!-- ============ DEBT & UNPAID ============ -->
@@ -163,21 +171,23 @@
       </div>
     </section>
 
-    <!-- ============ COMMISSION (Tier 2) ============ -->
+    <!-- ============ DOCTORS' SHARE ============ -->
     <section data-panel="commission" role="tabpanel" hidden>
-      <div class="t-card" data-tier="2"
-           data-note="Doctor commission is Tier 2 (polyclinic plan): % or fixed amount per service, set once in Services & fees. A doctor who rents the shift keeps his fees and pays a fixed rent. A solo clinic owner-doctor does not need it, so on the Clinic plan the tab only explains and upsells."
-           data-note-ar="عمولة الأطباء للمجمعات (المرحلة 2): نسبة أو مبلغ ثابت لكل خدمة. الدكتور اللي مأجر الوردية بياخد فلوسه ويدفع إيجار ثابت. العيادة الفردية مش محتاجاها، فالتبويب في باقة العيادة بيشرح بس.">
-        <div class="t-card-head"><h2 id="rp-cm-h"></h2><span class="t-tier" data-en="Tier 2 — polyclinic plan">المرحلة ٢ — باقة المجمعات</span></div>
-        <div id="rp-cm-note"></div>
-        <div class="t-table-wrap">
-          <table class="t-table">
-            <thead><tr><th data-en="Doctor">الطبيب</th><th class="rp-hide-sm" data-en="Rule">القاعدة</th><th class="num" data-en="Net collected">صافي المحصّل</th><th class="num" data-en="Doctor share">نصيب الطبيب</th><th class="num rp-hide-sm" data-en="Clinic share">نصيب العيادة</th></tr></thead>
-            <tbody id="rp-cm"></tbody>
-          </table>
+      <div class="rp-head">
+        <h2 id="rp-cm-h"></h2>
+        <div class="t-seg" role="group" id="rp-cm-by" aria-label="Group by" data-en-aria-label="Group by"
+             data-note="One commission report, three views: by doctor (what each one earned and what is still due), by service (each service with its own percentage) and by month. It reads the same rules the cashier and the month settlement use, so changing a doctor's percentage in Users & roles changes this report."
+             data-note-ar="تقرير نسب واحد بتلات عروض: حسب الدكتور (كسب كام وفاضل له كام)، حسب الخدمة (كل خدمة بنسبتها)، وحسب الشهر. بيقرا نفس القواعد اللي الخزنة وتسوية الشهر بيستخدموها، فلو غيّرت نسبة دكتور في المستخدمين والصلاحيات التقرير ده بيتغير.">
+          <button type="button" aria-pressed="true" data-cm-by="doctor" data-en="By doctor">حسب الدكتور</button>
+          <button type="button" aria-pressed="false" data-cm-by="service" data-en="By service">حسب الخدمة</button>
+          <button type="button" aria-pressed="false" data-cm-by="month" data-en="By month">حسب الشهر</button>
         </div>
-        <div class="t-card-foot"><a class="t-btn sm" href="subscription-plan.html" data-en="About the polyclinic plan">عن باقة المجمعات</a><a class="t-btn sm ghost" href="services-prices.html" data-en="Commission rules">قواعد العمولة</a></div>
+        <a class="t-btn sm t-end" href="settings-users-roles.html#tab=commission" id="rp-cm-edit"><svg class="t-icon sm"><use href="#i-edit"/></svg><span data-en="Edit percentages">عدّل النسب</span></a>
       </div>
+      <div id="rp-cm-note"></div>
+      <div class="rp-summary mb-4" id="rp-cm-sum"></div>
+      <div class="t-table-wrap"><table class="t-table" id="rp-cm-t"></table></div>
+      <p class="t-small t-muted" style="margin-block-start:var(--s-2)" data-en="The doctor's percentage applies to the net: the price minus the discount minus the consumables the service uses. A company's or insurer's part counts once its claim is paid. An owner-doctor keeps everything for the clinic.">النسبة بتتحسب على الصافي: السعر ناقص الخصم ناقص الخامات اللي الخدمة بتصرفها. نصيب الشركة أو التأمين بيتحسب لما المطالبة تتدفع. الدكتور المالك كله للعيادة.</p>
     </section>
 
     <!-- ============ ACTIVITY LOG ============ -->
@@ -208,6 +218,7 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/owner-metrics.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -251,7 +262,9 @@
     $("rp-method").value = keepM && keepM !== "" ? keepM : "all";
   }
   function invoices(f, ignoreMethod) {
+    var own = !Tamargi.can("revenue.all") && Tamargi.can("revenue.own") ? C.doctor : null;
     return D.scoped("invoices", C, function (i) {
+      if (own && i.doctor !== own) return false;
       return i.status !== "void" && i.date >= f.from && i.date <= f.to && (f.doc === "all" || i.doctor === f.doc) && (ignoreMethod || f.method === "all" || i.method === f.method);
     });
   }
@@ -276,10 +289,13 @@
     var billed = sum(inv, function (i) { return i.total; }), paid = sum(inv, function (i) { return i.paid; }), disc = sum(inv, function (i) { return sum(i.lines, function (l) { return l.discount; }); });
     $("rp-inc-sum").innerHTML = stat(tx("المطلوب (بعد الخصم)", "Billed (after discount)"), '<span class="t-num">' + m(billed) + "<small>" + tx("ج.م", "EGP") + "</small></span>") +
       stat(tx("المحصّل", "Collected"), '<span class="t-num">' + m(paid) + "<small>" + tx("ج.م", "EGP") + "</small></span>") +
-      stat(tx("اتساب مديونية", "Left as debt"), '<span class="t-money debt">' + m(billed - paid) + cur() + "</span>") +
+      stat(tx("باقي على المرضى (مديونية)", "Left as debt"), '<span class="t-money debt">' + m(billed - paid) + cur() + "</span>") +
       stat(tx("خصومات", "Discounts given"), '<span class="t-num">' + m(disc) + "<small>" + tx("ج.م", "EGP") + "</small></span>");
     $("rp-g-branch").hidden = !multi();
+    var noDocMoney = !Tamargi.can("revenue.all") && !Tamargi.can("revenue.own");
+    $("rp-g-doctor").hidden = noDocMoney;
     if (group === "branch" && !multi()) group = "service";
+    if (group === "doctor" && noDocMoney) group = "service";
     document.querySelectorAll("#rp-group button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-group") === group)); });
     var showB = C.all && multi(), H = "", B = "", Ft = "", tot;
     function debtCell(x) { return x ? '<span class="t-money debt">' + m(x) + "</span>" : n(0); }
@@ -422,23 +438,76 @@
     }).join("") || '<tr class="is-muted"><td colspan="6">' + tx("مفيش خصومات في الفترة دي.", "No discounts in this period.") + "</td></tr>";
   }
 
-  /* ---------- commission (Tier 2) ---------- */
-  var SHARE = 40; /* demo rule: % of net collected on the doctor's own services */
+  /* ---------- doctors' share (commission) ---------- */
+  var MX = window.TamargiMetrics, NS = "http://www.w3.org/2000/svg", cmBy = "doctor";
+  /* rules edited in Users & roles during this session (validated) */
+  (function () {
+    try { var o = JSON.parse(sessionStorage.getItem("tamargi.commission.overrides") || "[]"); if (Array.isArray(o) && o.length) D.commissionRules = MX.applyRuleOverrides(D.commissionRules, o); } catch (e) { /* no storage: built-in rules */ }
+  })();
+  function edited() { try { var o = JSON.parse(sessionStorage.getItem("tamargi.commission.overrides") || "[]"); return Array.isArray(o) ? o.filter(function (x) { return x && x.org === C.org; }) : []; } catch (e) { return []; } }
+  function el(tag, cls, kids, attrs) {
+    var e = document.createElement(tag); if (cls) e.className = cls;
+    if (attrs) Object.keys(attrs).forEach(function (k) { if (attrs[k] != null) e.setAttribute(k, attrs[k]); });
+    (function add(list) { list.forEach(function (k) { if (Array.isArray(k)) add(k); else if (k != null && k !== false && k !== "") e.appendChild(typeof k === "object" ? k : document.createTextNode(String(k))); }); })(kids == null ? [] : [].concat(kids));
+    return e;
+  }
+  function fill(host, nodes) { host.textContent = ""; [].concat(nodes).forEach(function (x) { if (x) host.appendChild(x); }); }
+  function ico(name, sm) { var s = document.createElementNS(NS, "svg"), u = document.createElementNS(NS, "use"); s.setAttribute("class", "t-icon" + (sm ? " sm" : "")); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", "#i-" + name); s.appendChild(u); return s; }
+  function moneyEl(v, cls) { return el("span", "t-money" + (cls ? " " + cls : ""), [m(v), el("span", "cur", tx("ج.م", "EGP"))]); }
+  function moneyScope() { return MX.moneyScope(Tamargi.can("revenue.all"), Tamargi.can("revenue.own"), C.doctor); }
+  function shareInvoices(f) {
+    var sc = moneyScope();
+    return invoices(f, true).filter(function (i) { return sc === "all" || (sc === "own" && i.doctor === C.doctor); });
+  }
+  function pctTxt(list) { return list.map(function (p) { return pc(p); }).join(tx(" و", " / ")); }
+  function monthName(ym) { var p = ym.split("-"); return MON[C.lang][+p[1] - 1] + " " + n(+p[0]); }
+  function shareTable(rep, by, compact) {
+    var head = [el("th", null, by === "doctor" ? tx("الدكتور", "Doctor") : by === "service" ? tx("الخدمة", "Service") : tx("الشهر", "Month")),
+      by === "service" ? el("th", "num", tx("نسبة الدكتور", "Doctor %")) : null,
+      el("th", "num", tx("العدد", "Count")), compact ? null : el("th", "num rp-hide-sm", tx("الإجمالي", "Gross")),
+      compact ? null : el("th", "num rp-hide-sm", tx("خصم وخامات", "Discount & consumables")),
+      el("th", "num", tx("نصيب الدكتور", "Doctor share")), el("th", "num rp-hide-sm", tx("نصيب العيادة", "Clinic share"))];
+    var body = rep.rows.map(function (r) {
+      var label;
+      if (by === "doctor") { var d = D.doctor(r.doctor); label = [el("span", "t-name", docShort(r.doctor)), el("span", "t-meta", r.owner ? tx("المالك · كله للعيادة", "Owner · all to the clinic") : tx("نسبته: ", "Rate: ") + pctTxt(r.pcts))]; }
+      else if (by === "service") label = [el("span", "t-name", t(r)), r.owner ? el("span", "t-meta", tx("الدكتور المالك", "Owner-doctor")) : null];
+      else label = el("span", "t-name", monthName(r.month));
+      return el("tr", null, [el("td", null, label), by === "service" ? el("td", "num", el("span", "t-chip " + (r.pct >= 60 ? "info" : "plain"), pc(r.pct))) : null,
+        el("td", "num", n(r.count)), compact ? null : el("td", "num rp-hide-sm", m(r.gross)), compact ? null : el("td", "num rp-hide-sm", r.discount + r.materials ? el("span", "t-ltr", "−" + m(r.discount + r.materials)) : "—"),
+        el("td", "num", el("b", null, m(r.doctorShare))), el("td", "num rp-hide-sm", m(r.clinicShare))]);
+    });
+    if (!body.length) body = [el("tr", "is-muted", el("td", null, tx("مفيش فواتير في الفترة والفلاتر دي.", "No invoices for this period and filters."), { colspan: "7" }))];
+    var T = rep.totals;
+    var foot = el("tr", null, [el("td", null, tx("الإجمالي", "Total")), by === "service" ? el("td") : null, el("td", "num", n(T.count)), compact ? null : el("td", "num rp-hide-sm", m(T.gross)),
+      compact ? null : el("td", "num rp-hide-sm", T.discount + T.materials ? el("span", "t-ltr", "−" + m(T.discount + T.materials)) : "—"), el("td", "num", m(T.doctorShare)), el("td", "num rp-hide-sm", m(T.clinicShare))]);
+    return [el("thead", null, el("tr", null, head)), el("tbody", null, body), el("tfoot", null, foot)];
+  }
+  function lockNote() {
+    return el("div", "t-alert info", [ico("lock"), el("span", null, tx("نصيب الدكاترة وإيرادهم بيظهر للمالك والمدير بس. الدكتور بيشوف نصيبه هو.", "Doctors' shares and revenue show to the owner and manager only. A doctor sees his own."))]);
+  }
+  function renderIncomeShare(f) {
+    var card = $("rp-inc-share"), sc = moneyScope();
+    card.hidden = sc === "none";
+    if (card.hidden) return;
+    fill($("rp-inc-share-t"), shareTable(MX.commissionReport(D, shareInvoices(f), "service"), "service", true));
+  }
   function renderCommission(f) {
-    var poly = C.orgRec.plan === "poly", inv = invoices(f), docs = {};
-    inv.forEach(function (i) { docs[i.doctor] = (docs[i.doctor] || 0) + i.paid; });
-    $("rp-cm-h").textContent = tx("نصيب الأطباء — ", "Doctor share — ") + (f.from === f.to ? dShort(f.from) : F.date(f.from) + " – " + F.date(f.to));
-    $("rp-cm-note").innerHTML = poly ? "" : '<div class="t-alert info mb-4"><svg class="t-icon"><use href="#i-info"/></svg><span>' + tx("العمولة جزء من باقة المجمعات. دي معاينة بأرقام عيادتك؛ " + t(C.orgRec) + " على " + C.orgRec.planAr + ".", "Commission is part of the polyclinic plan. This is a preview with your clinic's figures; " + t(C.orgRec) + " is on the " + C.orgRec.planEn + ".") + "</span></div>";
-    $("rp-cm").innerHTML = Object.keys(docs).map(function (id) {
-      var d = D.doctor(id), mem = D.memberOfDoctor(id), net = docs[id];
-      var isOwner = mem && mem.grants.some(function (g) { return g.role === "owner"; });
-      var rule, ds, cs;
-      if (isOwner) { rule = tx("مالك — بدون عمولة", "Owner — no commission"); ds = null; cs = net; }
-      else if (d.rentsShift) { rule = tx("مأجر الوردية — ياخد فلوسه ويدفع إيجار شهري", "Rents the shift — keeps his fees, pays a monthly rent"); ds = net; cs = 0; }
-      else { rule = tx(pc(SHARE) + " من صافي خدماته", SHARE + "% of his net services"); ds = Math.round(net * SHARE / 100); cs = net - ds; }
-      return '<tr><td><span class="t-name">' + docShort(id) + (isOwner ? tx(" (المالك)", " (owner)") : "") + '</span><span class="t-meta">' + d.sp.map(spTag).join(" ") + "</span></td>" +
-        '<td class="rp-hide-sm">' + rule + '</td><td class="num">' + m(net) + '</td><td class="num">' + (ds == null ? "—" : m(ds)) + '</td><td class="num rp-hide-sm">' + m(cs) + "</td></tr>";
-    }).join("") || '<tr class="is-muted"><td colspan="5">' + tx("مفيش تحصيل في الفترة دي.", "Nothing collected in this period.") + "</td></tr>";
+    var sc = moneyScope(), period = f.from === f.to ? dShort(f.from) : F.dayMonth(f.from, C.lang) + " – " + F.dayMonth(f.to, C.lang);
+    $("rp-cm-h").textContent = (sc === "own" ? tx("نصيبك — ", "Your share — ") : tx("نصيب الدكاترة — ", "Doctors' share — ")) + period;
+    $("rp-cm-edit").hidden = sc !== "all";
+    document.querySelectorAll("#rp-cm-by button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-cm-by") === cmBy)); });
+    var notes = [];
+    if (sc === "none") { fill($("rp-cm-note"), lockNote()); fill($("rp-cm-sum"), []); fill($("rp-cm-t"), []); $("rp-cm-by").hidden = true; return; }
+    $("rp-cm-by").hidden = false;
+    var ed = edited();
+    if (ed.length && sc === "all") notes.push(el("div", "t-alert warning mb-4", [ico("edit"), el("span", null, tx("النسب اتعدلت في الجلسة دي لـ: ", "Percentages edited in this session for: ") + ed.map(function (o) { return docShort(o.doctor); }).join(tx("، ", ", ")) + tx(". التقرير بيحسب بالنسب الجديدة.", ". The report uses the new percentages."))]));
+    if (cmBy === "month" && f.from.slice(0, 7) === f.to.slice(0, 7)) notes.push(el("p", "t-small t-muted", tx("الفترة شهر واحد. اختار من ومن تاريخ أطول عشان تقارن الشهور.", "The period is one month. Pick a longer date range to compare months.")));
+    fill($("rp-cm-note"), notes);
+    var rep = MX.commissionReport(D, shareInvoices(f), cmBy), T = rep.totals;
+    function st(label, v, cls) { return el("div", "t-card t-stat", [el("span", "t-stat-label", label), el("span", "t-stat-value", moneyEl(v, cls))]); }
+    fill($("rp-cm-sum"), [st(tx("الإجمالي قبل الخصم", "Gross before discount"), T.gross), st(tx("خصومات وخامات", "Discounts & consumables"), T.discount + T.materials),
+      st(sc === "own" ? tx("نصيبك", "Your share") : tx("نصيب الدكاترة", "Doctors' share"), T.doctorShare), st(tx("نصيب العيادة", "Clinic's share"), T.clinicShare)]);
+    fill($("rp-cm-t"), shareTable(rep, cmBy, false));
   }
 
   /* ---------- activity log (generated from the same records) ---------- */
@@ -484,14 +553,14 @@
   function render() {
     fillSelects();
     var f = fv();
-    renderScope(f); renderIncome(f); renderDebt(); renderCredits(); renderDiscounts(f); renderCommission(f); renderLog(f);
+    renderScope(f); renderIncome(f); renderIncomeShare(f); renderDebt(); renderCredits(); renderDiscounts(f); renderCommission(f); renderLog(f);
   }
 
   /* ---------- tabs + filters ---------- */
   function refreshNotes() { if (window.Tamargi) Tamargi.setState(undefined); }
   function showTab(id) {
     var ok = document.querySelector('[data-panel="' + id + '"]'); if (!ok) return;
-    document.querySelectorAll("[data-tab]").forEach(function (x) { x.setAttribute("aria-selected", String(x.getAttribute("data-tab") === id)); });
+    document.querySelectorAll(".t-tab[data-tab]").forEach(function (x) { x.setAttribute("aria-selected", String(x.getAttribute("data-tab") === id)); });
     document.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.getAttribute("data-panel") !== id; });
     try { history.replaceState(null, "", "#" + id); } catch (e) { /* file:// */ }
     if (tabs) syncTabIndex();
@@ -500,7 +569,8 @@
   function pressIn(g, btn) { g.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); }); }
   document.addEventListener("click", function (e) {
     var b;
-    if ((b = e.target.closest("[data-tab]"))) { showTab(b.getAttribute("data-tab")); return; }
+    if ((b = e.target.closest("[data-tab]"))) { showTab(b.getAttribute("data-tab")); if (b.classList.contains("t-btn")) window.scrollTo(0, 0); return; }
+    if ((b = e.target.closest("[data-cm-by]"))) { cmBy = b.getAttribute("data-cm-by"); renderCommission(fv()); return; }
     if ((b = e.target.closest("[data-group]"))) { group = b.getAttribute("data-group"); renderIncome(fv()); return; }
     if ((b = e.target.closest("[data-log]"))) { pressIn(b.parentNode, b); renderLog(fv()); return; }
     if ((b = e.target.closest("#rp-period button"))) {
@@ -516,7 +586,7 @@
     else if (id === "rp-doc" || id === "rp-method") render();
     else if (id === "rp-loguser") renderLog(fv());
   });
-  var tabs = Array.prototype.slice.call(document.querySelectorAll("[data-tab]"));
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".t-tab[data-tab]"));
   tabs.forEach(function (x) {
     var id = x.getAttribute("data-tab"), p = document.querySelector('[data-panel="' + id + '"]');
     x.id = "rp-tab-" + id; x.setAttribute("aria-controls", "rp-panel-" + id);
@@ -525,7 +595,7 @@
   function syncTabIndex() { tabs.forEach(function (x) { x.tabIndex = x.getAttribute("aria-selected") === "true" ? 0 : -1; }); }
   syncTabIndex();
   document.addEventListener("keydown", function (e) {
-    var x = e.target.closest && e.target.closest("[data-tab]"); if (!x) return;
+    var x = e.target.closest && e.target.closest(".t-tab[data-tab]"); if (!x) return;
     var i = tabs.indexOf(x), rtl = document.documentElement.dir === "rtl", nx = -1;
     if (e.key === "ArrowRight") nx = i + (rtl ? -1 : 1);
     else if (e.key === "ArrowLeft") nx = i + (rtl ? 1 : -1);

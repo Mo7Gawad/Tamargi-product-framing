@@ -7,52 +7,47 @@
   <link rel="stylesheet" href="../assets/tamargi.css">
   <style id="rc-page">@page { size: 80mm auto; margin: 0; }</style>
   <style>
-    /* scope notice: let its branch buttons wrap at phone width */
-    /* back arrow: the sprite arrow points right, which is already "back" in RTL; mirror only in LTR */
     [dir="ltr"] .co-back { transform: scaleX(-1); }
-    .rc-stage { min-height: 560px; align-items: flex-start; }
-    /* thermal receipt */
-    .rc-th { position: relative; font-variant-numeric: tabular-nums; }
-    .rc-th .rc-center { text-align: center; }
-    .rc-th .rc-clinic { font-family: var(--font-letterhead); font-size: 18px; font-weight: 700; line-height: 1.25; }
-    .rc-th .rc-small { font-size: 10.5px; color: #4E586C; line-height: 1.5; }
-    .rc-th .rc-rule { border: 0; border-top: 1px dashed #6B7588; margin: 2mm 0; }
-    .rc-th .rc-title { font-weight: 700; font-size: 13px; letter-spacing: .02em; margin-block: 1mm; }
-    .rc-th .rc-line small { display: block; font-size: 10px; color: #4E586C; }
-    .rc-th .rc-bal { border: 1px solid #172036; border-radius: 2px; padding: 1.5mm 2mm; margin-block-start: 2mm; }
-    /* reprint watermark */
+    .rc-stage { min-height: 560px; align-items: flex-start; overflow-x: auto; }
+    .rc-sheet { position: relative; font-variant-numeric: tabular-nums; color: var(--n-900); }
+    .rc-center { text-align: center; }
+    .rc-clinic { font-family: var(--font-letterhead); font-size: 18px; font-weight: 700; line-height: 1.25; color: var(--brand-600); }
+    .rc-small { font-size: 10.5px; color: var(--n-600); line-height: 1.5; }
+    .rc-rule { border: 0; border-top: 1px dashed var(--n-500); margin: 2mm 0; }
+    .rc-daily { display: flex; align-items: center; justify-content: space-between; gap: 3mm; border: 1.5px solid var(--n-900); border-radius: 2mm; padding: 2mm 3mm; margin-block: 2mm; }
+    .rc-daily .rc-no { font-size: 34px; font-weight: 800; line-height: 1; }
+    .rc-daily .rc-lbl { font-size: 12px; font-weight: 700; }
+    .rc-line small { display: block; font-size: 10px; color: var(--n-600); }
+    .rc-ref { font-family: var(--font-en); direction: ltr; unicode-bidi: isolate; font-size: 10px; color: var(--n-700); }
+    .rc-bal { border: 1px solid var(--n-900); border-radius: 2px; padding: 1.5mm 2mm; margin-block-start: 2mm; }
+    .rc-verify { display: flex; align-items: center; gap: 3mm; margin-block-start: 2mm; }
+    .rc-verify .t-qr { color: var(--n-900); }
+    .rc-full { font-family: var(--font-en); direction: ltr; font-size: 9.5px; color: var(--n-600); text-align: center; margin-block-start: 1.5mm; }
     .rc-copy { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-    .rc-copy span { transform: rotate(-24deg); border: 3px solid #C0322B; color: #C0322B; opacity: .28; font-weight: 700; font-size: 34px; padding: 2px 14px; border-radius: 4px; white-space: nowrap; }
-    .rc-copyline { text-align: center; font-weight: 700; font-size: 11px; border: 1px solid #172036; padding: 1mm; margin-block-end: 2mm; }
-    /* A5 receipt */
-    .rc-a5 { position: relative; font-size: 12.5px; }
-    .rc-a5 h2 { color: #172036; font-size: 16px; text-align: center; margin-block: 4mm 3mm; }
-    .rc-a5 .rc-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5mm 6mm; padding-block: 2mm 3mm; border-block-end: 1px dashed #B9C2D1; }
-    .rc-a5 .rc-meta b { color: #172036; }
-    .rc-a5 .rc-meta span { color: #4E586C; }
+    .rc-copy span { transform: rotate(-24deg); border: 3px solid var(--danger-fg); color: var(--danger-fg); opacity: .28; font-weight: 700; font-size: 34px; padding: 2px 14px; border-radius: 4px; white-space: nowrap; }
+    .rc-copyline { text-align: center; font-weight: 700; font-size: 11px; border: 1px solid var(--n-900); padding: 1mm; margin-block-end: 2mm; }
+    .rc-a5 { font-size: 12.5px; }
+    .rc-a5 h2 { color: var(--n-900); font-size: 16px; text-align: center; margin-block: 4mm 2mm; }
+    .rc-a5 .rc-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5mm 6mm; padding-block: 2mm 3mm; border-block-end: 1px dashed var(--n-300); }
+    .rc-a5 .rc-meta span { color: var(--n-600); }
     .rc-a5 table { width: 100%; border-collapse: collapse; margin-block: 3mm; }
-    .rc-a5 th { text-align: start; font-weight: 600; font-size: 11.5px; color: #4E586C; border-block-end: 1px solid #172036; padding: 1.5mm 1mm; }
-    .rc-a5 td { padding: 1.8mm 1mm; border-block-end: 1px dotted #D6DCE6; }
-    .rc-a5 .n { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .rc-a5 th { text-align: start; font-weight: 600; font-size: 11.5px; color: var(--n-600); border-block-end: 1px solid var(--n-900); padding: 1.5mm 1mm; }
+    .rc-a5 td { padding: 1.8mm 1mm; border-block-end: 1px dotted var(--n-200); }
+    .rc-a5 .n { text-align: end; white-space: nowrap; }
     .rc-a5 .rc-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
-    .rc-a5 .rc-box { border: 1px solid #D6DCE6; border-radius: 2mm; padding: 2.5mm 3mm; }
-    .rc-a5 .rc-box h4 { font-size: 11.5px; color: #4E586C; font-weight: 600; margin-block-end: 1.5mm; }
-    .rc-a5 .rc-sign { display: flex; justify-content: space-between; gap: 6mm; margin-block: 8mm 4mm; font-size: 11px; color: #4E586C; }
-    .rc-a5 .rc-sign span { border-block-start: 1px solid #B9C2D1; padding-block-start: 1mm; min-width: 40mm; text-align: center; }
-    @media print {
-      .t-split { display: block; }
-      .rc-stage { min-height: 0; }
-      .t-sheet.a5 { width: 148mm; min-height: 209mm; }
-    }
+    .rc-a5 .rc-box { border: 1px solid var(--n-200); border-radius: 2mm; padding: 2.5mm 3mm; }
+    .rc-a5 .rc-box h4 { font-size: 11.5px; color: var(--n-600); font-weight: 600; margin-block-end: 1.5mm; }
+    .rc-sign { display: flex; justify-content: space-between; gap: 6mm; margin-block: 6mm 3mm; font-size: 11px; color: var(--n-600); }
+    .rc-sign span { border-block-start: 1px solid var(--n-300); padding-block-start: 1mm; min-width: 40mm; text-align: center; }
+    @media print { .t-split { display: block; } .rc-stage { min-height: 0; overflow: visible; } .t-sheet.a5 { width: 148mm; min-height: 209mm; } }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body data-screen="receipt-print" data-org-default="nile">
 <main id="screen">
-  <span data-state="original"></span><!-- first state in DOM = default -->
+  <span data-state="original"></span><span data-state="reprint"></span>
   <div class="t-container">
-
     <header class="t-screen-head">
       <div>
         <h1 data-en="Receipt preview">معاينة الإيصال</h1>
@@ -63,205 +58,197 @@
         <a class="t-btn" href="reception-queue.html"><span data-en="Next patient">المريض اللي بعده</span></a>
       </div>
     </header>
-
     <div class="t-split aside-end">
-
-      <!-- Preview stage -->
-      <div class="t-print-stage rc-stage"
-           data-note="Inline preview, then the browser's own print dialog: no separate PDF window."
-           data-note-ar="معاينة داخل الصفحة ثم طباعة المتصفح العادية، من غير نافذة PDF منفصلة.">
-
-        <!-- 80 mm thermal -->
-        <article class="t-sheet receipt rc-th" id="rc-80" aria-label="80 mm receipt">
-          <div class="rc-copy" data-state="reprint"><span data-en="COPY">نسخة</span></div>
-          <div class="rc-copyline rc-copytext" data-state="reprint"></div>
-          <div class="rc-center" id="rc-80-head"
-               data-note="Letterhead = the organization's name with the branch where the money was taken: that branch's address and phone are printed, so a patient of a 2-branch centre knows which desk to call. A solo clinic prints its one address."
-               data-note-ar="الترويسة = اسم المنشأة + الفرع اللي اتدفع فيه: عنوان وتليفون الفرع ده مطبوعين. العيادة الفردي بتطبع عنوانها الوحيد."></div>
-          <hr class="rc-rule">
-          <div class="rc-center rc-title" data-en="CASH RECEIPT">إيصال استلام نقدية</div>
-          <div id="rc-80-body"
-               data-note="Receipt and invoice numbers come from the invoice; the branch is printed next to them, and the doctor is shown with the specialty that was billed."
-               data-note-ar="رقم الإيصال والفاتورة من الفاتورة نفسها، واسم الفرع مطبوع جنبهم، والطبيب بتخصصه."></div>
-          <div class="rc-bal" id="rc-80-bal"
-               data-note="Balances after this payment are printed so the patient leaves knowing exactly what they owe and what is left in their deposit. Balances are org-wide: the same in every branch."
-               data-note-ar="الرصيد بعد الدفع مطبوع عشان المريض يعرف عليه كام وفاضله كام في الرصيد. الرصيد على مستوى المنشأة كلها."></div>
-          <hr class="rc-rule">
-          <div class="rc-center rc-small" data-en="Issued electronically · cannot be edited. Corrections are made by credit note.">صادر إلكترونيًا ولا يُعدّل. التصحيح بإشعار مرتجع.</div>
-          <div class="rc-center rc-small" data-en="Get well soon">ألف سلامة</div>
-        </article>
-
-        <!-- A5 -->
-        <article class="t-sheet a5 rc-a5" id="rc-a5" aria-label="A5 receipt" hidden>
-          <div class="rc-copy" data-state="reprint"><span data-en="COPY">نسخة</span></div>
-          <header class="t-letterhead" id="rc-a5-lh"></header>
-          <div class="rc-copyline rc-copytext" data-state="reprint" style="margin-block-start:3mm"></div>
-          <h2 data-en="Cash receipt">إيصال استلام نقدية</h2>
-          <div class="rc-meta" id="rc-a5-meta"></div>
-          <table>
-            <thead><tr><th data-en="Service">الخدمة</th><th class="n" data-en="Qty">العدد</th><th class="n" data-en="Price">السعر</th><th class="n" data-en="Total">الإجمالي</th></tr></thead>
-            <tbody id="rc-a5-lines"></tbody>
-          </table>
-          <div class="rc-sum">
-            <div class="rc-box">
-              <h4 data-en="Paid by">طريقة الدفع</h4>
-              <div id="rc-a5-paid"></div>
-            </div>
-            <div class="rc-box">
-              <h4 data-en="Patient account after payment">حساب المريض بعد الدفع</h4>
-              <div id="rc-a5-bal"></div>
-            </div>
-          </div>
-          <div class="rc-sign"><span data-en="Cashier">توقيع الكاشير</span><span data-en="Clinic stamp">ختم العيادة</span></div>
-          <footer class="t-sheet-foot" id="rc-a5-foot"></footer>
-        </article>
-      </div>
-
-      <!-- Options -->
-      <aside class="t-stack no-print">
-        <section class="t-card">
-          <div class="t-card-head"><h2 data-en="Print">الطباعة</h2></div>
-          <div class="t-stack">
-            <div class="t-field"
-                 data-note="Paper toggle: 80 mm thermal (most reception printers) or A5 on the clinic letterhead. The clinic's default is set once in Letterhead settings and remembered here."
-                 data-note-ar="نوع الورق: حراري ٨٠ مم أو A5 على ترويسة العيادة. الافتراضي بيتحدد مرة واحدة في إعدادات الترويسة.">
-              <span class="t-label" data-en="Paper">الورق</span>
-              <div class="t-seg" role="group" id="rc-paper">
-                <button type="button" aria-pressed="true" data-paper="80" data-en="80 mm thermal">حراري ٨٠ مم</button>
-                <button type="button" aria-pressed="false" data-paper="a5" data-en="A5 letterhead">A5 بالترويسة</button>
-              </div>
-            </div>
-            <label class="t-check"><input type="checkbox" id="rc-showbal" checked> <span data-en="Print account balances">اطبع رصيد الحساب</span></label>
-            <div data-state="original">
-              <div class="t-alert success"><svg class="t-icon"><use href="#i-check"/></svg><span id="rc-first"></span></div>
-            </div>
-            <div data-state="reprint">
-              <div class="t-alert warning"
-                   data-note="Every reprint is stamped 'COPY' with who and when, and is logged. Reprinting never creates a new payment."
-                   data-note-ar="أي إعادة طباعة بتتختم «نسخة» باسم مين وإمتى وبتتسجل. مش بتعمل دفعة جديدة.">
-                <svg class="t-icon"><use href="#i-copy"/></svg><span data-en="Reprint: marked COPY and logged (2nd print).">إعادة طباعة: عليها «نسخة» واتسجلت (الطباعة الثانية).</span></div>
-            </div>
-            <button class="t-btn primary block lg" type="button" id="rc-print"><svg class="t-icon"><use href="#i-print"/></svg><span data-en="Print">طباعة</span><span class="t-kbd">Ctrl P</span></button>
-            <button class="t-btn block" type="button" data-toast="الإيصال اتبعت في رسائل المريض" data-toast-en="Receipt sent in patient chat"><svg class="t-icon sm"><use href="#i-send"/></svg><span data-en="Send in patient chat">إرسال في شات المريض</span></button>
-            <button class="t-btn ghost block" type="button" data-set-state="reprint" id="rc-reprint-btn"><svg class="t-icon sm"><use href="#i-copy"/></svg><span data-en="Show as reprint (copy)">عرض كإعادة طباعة (نسخة)</span></button>
-          </div>
-        </section>
-        <section class="t-card sunk">
-          <h3 class="mb-2" data-en="Document">المستند</h3>
-          <dl class="t-dl">
-            <dt data-en="Invoice">الفاتورة</dt><dd id="rc-doc-inv"></dd>
-            <dt data-en="Branch">الفرع</dt><dd id="rc-doc-br"></dd>
-            <dt data-en="Patient">المريض</dt><dd id="rc-doc-pat"></dd>
-            <dt data-en="Prints">مرات الطباعة</dt><dd><span data-state="original">1</span><span data-state="reprint">2</span></dd>
-          </dl>
-        </section>
-      </aside>
+      <div class="t-print-stage rc-stage" id="rc-stage"
+           data-note="Inline preview, then the browser's own print dialog: 80 mm thermal or A5 on the letterhead."
+           data-note-ar="معاينة في الصفحة وبعدها طباعة المتصفح العادية: حراري ٨٠ مم أو A5 على الترويسة."></div>
+      <aside class="t-stack no-print" id="rc-side"></aside>
     </div>
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/money.js"></script>
+<script src="../assets/qr.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
   "use strict";
-  /* The receipt is built from one invoice in assets/demo-data.js: ?inv=<id> if given, else the latest one in the
-     current org + branch. Letterhead = org name + the invoice's branch address and phone. */
-  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, tx = Tamargi.tx;
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var m2 = function (n) { return Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
-  var page = document.getElementById("rc-page");
-  function T(rec) { return F.t(rec, C.lang); }
-  function hm(h) { var hh = Math.floor(h), mm = Math.round((h - hh) * 60); return hh + ":" + (mm < 10 ? "0" : "") + mm; }
-  function row(a, b, cls) { return '<div class="t-receipt-row' + (cls ? " " + cls : "") + '"><span>' + a + "</span><span>" + b + "</span></div>"; }
+  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, M = window.TamargiMoney;
+  function tx(ar, en) { return C.lang === "en" ? en : ar; }
+  function T(r) { return F.t(r, C.lang); }
+  function N(n) { return F.num(n, C.lang); }
+  function m2(n) { return Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function $(s) { return document.querySelector(s); }
+  function add(n, c) { if (c == null || c === false) return; if (Array.isArray(c)) { c.forEach(function (x) { add(n, x); }); return; } n.appendChild(typeof c === "object" ? c : document.createTextNode(String(c))); }
+  function h(tag, p) {
+    var n = document.createElement(tag);
+    if (p) Object.keys(p).forEach(function (k) { var v = p[k]; if (v == null || v === false) return; if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else if (k.indexOf("on") === 0) n.addEventListener(k.slice(2), v); else if (k === "checked" || k === "hidden") n[k] = v; else n.setAttribute(k, v === true ? "" : v); });
+    for (var i = 2; i < arguments.length; i++) add(n, arguments[i]);
+    return n;
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
+  function ico(name, cls) { return Tamargi.icon(name, cls == null ? "sm" : cls); }
+  function row(a, b, cls) { return h("div", { "class": "t-receipt-row" + (cls ? " " + cls : "") }, h("span", null, a), h("span", null, b)); }
+  function curState() { var r = document.querySelector('main > [data-state="reprint"]'); return r && !r.hidden ? "reprint" : "original"; }
+  var METH = { cash: ["كاش", "Cash"], card: ["فيزا", "Card"], instapay: ["إنستاباي", "InstaPay"], wallet: ["محفظة", "Wallet"], deposit: ["من الرصيد المقدم", "From deposit"] };
   var asked = (location.search.match(/[?&]inv=([\w-]+)/) || [])[1];
+  var PAPER = "80";
 
   function pick() {
     var a = asked && D.by("invoices", asked);
-    if (a) {
-      var n = Tamargi.scopeNotice({ org: a.org, branch: a.branch, what: { ar: "الإيصال " + a.no, en: "Receipt " + a.no } });
-      if (n.ok || n.reason === "all") return a;
-    } else Tamargi.clearNotice("scope");
-    return D.scoped("invoices", C, function (i) { return i.date === D.today; }).sort(function (x, y) { return y.time - x.time; })[0] || D.scoped("invoices", C)[0] || null;
+    if (a) { var n = Tamargi.scopeNotice({ org: a.org, branch: a.branch, what: { ar: "الإيصال " + a.no, en: "Receipt " + a.no } }); if (n.ok || n.reason === "all") return a; }
+    else Tamargi.clearNotice("scope");
+    return D.scoped("invoices", C, function (i) { return i.date === D.today && i.paid > 0; }).sort(function (x, y) { return y.time - x.time; })[0] || D.scoped("invoices", C)[0] || null;
+  }
+  function verifyUrl(inv) {
+    var base = /^https?:/.test(location.protocol) ? location.origin : "https://tamargi.vercel.app";
+    return base + "/screens/receipt-print.html?inv=" + encodeURIComponent(inv.id) + "&v=" + M.verifyCode(inv.no, inv.total, inv.date);
   }
 
+  function model(inv) {
+    var o = D.org(inv.org), b = D.branch(inv.branch), p = D.patient(inv.patient), d = D.doctor(inv.doctor), cashier = inv.cashier ? D.member(inv.cashier) : null;
+    var daily = inv.daily || D.dailyNo(inv).n, payer = inv.payer ? D.payer(inv.payer) : null;
+    var pays = inv.payments && inv.payments.length ? inv.payments : inv.paid ? [{ method: inv.method, amount: inv.paid, ref: null }] : [];
+    var refunds = (inv.refunds || []).reduce(function (s, r) { return s + r.amount; }, 0);
+    var patientDue = Math.max(0, inv.total - (inv.payerShare || 0)), left = Math.max(0, patientDue - inv.paid);
+    var debt = Math.max(0, p.debt + M.sessionDebtDelta(D.sessionInvoices(), p.id));
+    var sub = inv.lines.reduce(function (t, l) { return t + l.qty * l.price; }, 0);
+    return { inv: inv, o: o, b: b, p: p, d: d, cashier: cashier, daily: daily, payer: payer, pays: pays, refunds: refunds, patientDue: patientDue, left: left, debt: debt, sub: sub,
+      multi: D.branchesOf(o.id).length > 1, rcNo: "RC-" + inv.no, code: M.verifyCode(inv.no, inv.total, inv.date) };
+  }
+  function addr(b) { var en = C.lang === "en"; return en ? b.addressEn + (b.addressEn.indexOf(b.city.en) > -1 ? "" : ", " + b.city.en) : b.addressAr + (b.addressAr.indexOf(b.city.ar) > -1 ? "" : "، " + b.city.ar); }
+  function docName(d) { return (C.lang === "en" ? d.shortEn : d.shortAr) + " — " + d.sp.map(function (k) { return T(D.specialties[k]); }).join(C.lang === "en" ? " & " : " و"); }
+  function copyLine(m) { return tx("نسخة — اتطبعت تاني ", "COPY — reprinted ") + F.date(D.today) + " " + F.clock(D.now + 0.75, C.lang) + tx(" بواسطة ", " by ") + (Tamargi.user() ? D.memberName(Tamargi.user(), C.lang) : ""); }
+  function payRows(m) {
+    return m.pays.map(function (x) {
+      return h("div", { "class": "t-receipt-row rc-line" }, h("span", null, tx(METH[x.method][0], METH[x.method][1]), x.booking ? tx(" (عربون الحجز)", " (booking deposit)") : null,
+        x.ref ? h("small", null, x.method === "instapay" ? tx("رقم العملية ", "Ref. ") : x.method === "card" ? tx("رقم الموافقة ", "Auth ") : tx("رقم العملية ", "Ref. "), h("span", { "class": "rc-ref", text: x.ref })) : null,
+        x.pending ? h("small", { text: tx("هيتأكد لما النت يرجع", "To be confirmed when online") }) : null), h("span", { text: m2(x.amount) }));
+    });
+  }
+  function qrBox(m) {
+    var wrap = h("div", { "class": "rc-verify", "data-note": "QR code to verify the receipt: it opens this receipt with its verification code, so a patient or an auditor can check it is genuine.", "data-note-ar": "كود QR للتأكد من الإيصال: بيفتح الإيصال ده بكود التحقق، فالمريض أو المراجع يتأكد إنه أصلي." });
+    var q = h("span", { "class": "t-qr" });
+    try { q.appendChild(window.TamargiQR.svg(verifyUrl(m.inv), { ecc: "M", size: 84, label: tx("كود التحقق من الإيصال", "Receipt verification code") })); } catch (e) { q.textContent = "QR"; }
+    wrap.appendChild(q);
+    wrap.appendChild(h("div", { "class": "rc-small" }, h("b", { text: tx("امسح الكود للتأكد من الإيصال", "Scan to verify this receipt") }), h("br"), tx("كود التحقق: ", "Verification code: "), h("b", { "class": "rc-ref", text: m.code })));
+    return wrap;
+  }
+  function thermal(m) {
+    var inv = m.inv, sheet = h("article", { "class": "t-sheet receipt rc-sheet", "aria-label": tx("إيصال ٨٠ مم", "80 mm receipt") });
+    if (curState() === "reprint") { sheet.appendChild(h("div", { "class": "rc-copy" }, h("span", { text: tx("نسخة", "COPY") }))); sheet.appendChild(h("div", { "class": "rc-copyline", text: copyLine(m) })); }
+    sheet.appendChild(h("div", { "class": "rc-center" }, h("div", { "class": "rc-clinic", text: T(m.o) }),
+      m.multi ? h("div", { "class": "rc-small" }, h("b", { text: tx("فرع ", "") + (C.lang === "en" ? m.b.shortEn + " branch" : m.b.shortAr) })) : null,
+      h("div", { "class": "rc-small", text: addr(m.b) }), h("div", { "class": "rc-small" }, h("span", { "class": "t-ltr", text: m.b.phone }))));
+    sheet.appendChild(h("div", { "class": "rc-daily", "data-note": "Short daily receipt number, printed big: it restarts every day per branch, so it is easy to say and find. The full series number stays at the bottom.", "data-note-ar": "رقم الإيصال اليومي القصير مطبوع كبير: بيبدأ من الأول كل يوم في كل فرع، فسهل يتقال ويتلاقي. الرقم الكامل تحت." },
+      h("div", null, h("div", { "class": "rc-lbl", text: tx("إيصال رقم", "Receipt no.") }), h("div", { "class": "rc-small", text: F.dayMonth(inv.date, C.lang) + " " + F.num(inv.date.slice(0, 4), C.lang) + " · " + F.clock(inv.time, C.lang) })),
+      h("div", { "class": "rc-no", text: N(m.daily) })));
+    sheet.appendChild(row(tx("المريض", "Patient"), h("b", { text: T(m.p) })));
+    sheet.appendChild(row(tx("ملف", "File"), h("span", { "class": "t-ltr", text: m.p.fileNo })));
+    sheet.appendChild(row(tx("الطبيب", "Doctor"), docName(m.d)));
+    if (m.cashier) sheet.appendChild(row(tx("الكاشير", "Cashier"), D.memberName(m.cashier, C.lang)));
+    sheet.appendChild(h("hr", { "class": "rc-rule" }));
+    inv.lines.forEach(function (l) {
+      sheet.appendChild(h("div", { "class": "t-receipt-row rc-line" }, h("span", null, T(l) + (l.qty > 1 ? " × " + l.qty : ""),
+        l.price === 0 ? h("small", { text: tx("متابعة مجانية", "Free follow-up") }) : null), h("span", { text: m2(l.qty * l.price) })));
+    });
+    sheet.appendChild(h("hr", { "class": "rc-rule" }));
+    var disc = m.sub - inv.total;
+    if (disc > 0) {
+      sheet.appendChild(row(tx("الإجمالي قبل الخصم", "Subtotal"), m2(m.sub)));
+      var dr = inv.discount ? T(inv.discount.reason) : "";
+      sheet.appendChild(h("div", { "class": "t-receipt-row rc-line" }, h("span", null, tx("خصم", "Discount") + (inv.discount && inv.discount.pct ? " " + F.pct(inv.discount.pct, C.lang) : ""), dr ? h("small", { text: tx("السبب: ", "Reason: ") + dr }) : null), h("span", { text: "− " + m2(disc) })));
+    }
+    sheet.appendChild(row(tx("إجمالي الفاتورة (ج.م)", "Invoice total (EGP)"), m2(inv.total), "total"));
+    if (m.payer) {
+      sheet.appendChild(row(tx("على ", "Payer: ") + T(m.payer), m2(inv.payerShare)));
+      if (inv.memberNo) sheet.appendChild(row(tx("رقم الكارنيه", "Member no."), h("span", { "class": "t-ltr", text: inv.memberNo })));
+      if (inv.approval) sheet.appendChild(row(tx("رقم الموافقة", "Approval no."), h("span", { "class": "t-ltr", text: inv.approval.no })));
+      sheet.appendChild(row(h("b", { text: tx("نصيب المريض", "Patient share") }), h("b", { text: m2(m.patientDue) })));
+    }
+    sheet.appendChild(h("div", { "data-note": "Every payment is printed on its own line with its InstaPay transaction or card approval number, so a split payment can be traced.", "data-note-ar": "كل دفعة في سطر لوحدها برقم عملية إنستاباي أو موافقة الفيزا، فالدفع المقسوم يتتبع بسهولة." }, payRows(m)));
+    if (m.left > 0) sheet.appendChild(row(h("b", { text: tx("الباقي (على الحساب)", "Unpaid (added to account)") }), h("b", { text: m2(m.left) })));
+    if (m.refunds) sheet.appendChild(row(tx("مرتجع", "Refunded"), "− " + m2(m.refunds)));
+    if ($("#rc-showbal") ? $("#rc-showbal").checked : true) sheet.appendChild(h("div", { "class": "rc-bal" }, row(tx("إجمالي المديونية دلوقتي", "Total owed now"), h("b", { text: m2(m.debt) })), row(tx("الرصيد المقدم", "Deposit balance"), h("b", { text: m2(m.p.deposit) }))));
+    sheet.appendChild(h("hr", { "class": "rc-rule" }));
+    sheet.appendChild(qrBox(m));
+    sheet.appendChild(h("div", { "class": "rc-full" }, m.rcNo, h("br"), tx("فاتورة ", "Invoice ") + inv.no));
+    sheet.appendChild(h("div", { "class": "rc-center rc-small", text: tx("صادر إلكترونيًا ولا يتعدل. التصحيح بإشعار مرتجع. ألف سلامة.", "Issued electronically and cannot be edited. Corrections by credit note. Get well soon.") }));
+    return sheet;
+  }
+  function a5(m) {
+    var inv = m.inv, sheet = h("article", { "class": "t-sheet a5 rc-sheet rc-a5", "aria-label": tx("إيصال A5", "A5 receipt") });
+    if (curState() === "reprint") sheet.appendChild(h("div", { "class": "rc-copy" }, h("span", { text: tx("نسخة", "COPY") })));
+    var spAr = m.d.sp.map(function (k) { return D.specialties[k].ar; }).join(" و"), spEn = m.d.sp.map(function (k) { return D.specialties[k].en; }).join(" & ");
+    sheet.appendChild(h("header", { "class": "t-letterhead" },
+      h("div", null, h("div", { "class": "lh-name", text: m.o.ar }), h("div", { "class": "lh-title", text: m.multi ? m.b.ar : m.d.shortAr + " — " + spAr })),
+      h("div", { "class": "lh-logo", text: m.o.ini }),
+      h("div", { "class": "lh-en" }, h("div", { "class": "lh-name", text: m.o.en }), h("div", { "class": "lh-title", text: m.multi ? m.b.en : m.d.shortEn + " — " + spEn }))));
+    if (curState() === "reprint") sheet.appendChild(h("div", { "class": "rc-copyline", style: "margin-block-start:3mm", text: copyLine(m) }));
+    sheet.appendChild(h("div", { "class": "rc-daily" }, h("div", null, h("div", { "class": "rc-lbl", text: tx("إيصال استلام نقدية — رقم", "Cash receipt — no.") }), h("div", { "class": "rc-small", text: F.dayMonth(inv.date, C.lang) + " " + F.num(inv.date.slice(0, 4), C.lang) + " · " + F.clock(inv.time, C.lang) })), h("div", { "class": "rc-no", text: N(m.daily) })));
+    var meta = h("div", { "class": "rc-meta" });
+    [[tx("المريض:", "Patient"), T(m.p)], [tx("رقم الملف:", "File"), m.p.fileNo], [tx("الطبيب:", "Doctor"), docName(m.d)], [tx("الكاشير:", "Cashier"), m.cashier ? D.memberName(m.cashier, C.lang) : "—"]]
+      .concat(m.multi ? [[tx("الفرع:", "Branch"), T(m.b)]] : []).concat(m.payer ? [[tx("الجهة:", "Payer"), T(m.payer)], [tx("رقم الكارنيه:", "Member no."), inv.memberNo || "—"]] : [])
+      .forEach(function (x) { meta.appendChild(h("div", null, h("span", { text: x[0] }), " ", h("b", { text: x[1] }))); });
+    sheet.appendChild(meta);
+    var tb = h("tbody");
+    inv.lines.forEach(function (l) { tb.appendChild(h("tr", null, h("td", null, T(l), l.price === 0 ? h("small", { text: tx(" (متابعة مجانية)", " (free follow-up)") }) : null), h("td", { "class": "n", text: String(l.qty) }), h("td", { "class": "n", text: m2(l.price) }), h("td", { "class": "n", text: m2(l.qty * l.price - (l.discount || 0)) }))); });
+    tb.appendChild(h("tr", null, h("td", { colspan: "3" }, h("b", { text: tx("إجمالي الفاتورة (ج.م)", "Invoice total (EGP)") }), inv.discount ? h("small", { text: tx(" · بعد خصم ", " · after a discount of ") + m2(inv.discount.amount) + " — " + T(inv.discount.reason) }) : null), h("td", { "class": "n" }, h("b", { text: m2(inv.total) }))));
+    sheet.appendChild(h("table", null, h("thead", null, h("tr", null, h("th", { text: tx("الخدمة", "Service") }), h("th", { "class": "n", text: tx("العدد", "Qty") }), h("th", { "class": "n", text: tx("السعر", "Price") }), h("th", { "class": "n", text: tx("الإجمالي", "Total") }))), tb));
+    var paid = h("div", { "class": "rc-box" }, h("h4", { text: tx("طريقة الدفع", "Paid by") }), m.payer ? row(tx("على الجهة", "Payer share"), m2(inv.payerShare)) : null, payRows(m), m.left > 0 ? row(h("b", { text: tx("الباقي على الفاتورة", "Unpaid") }), h("b", { text: m2(m.left) })) : null);
+    var bal = h("div", { "class": "rc-box" }, h("h4", { text: tx("حساب المريض بعد الدفع", "Patient account after payment") }), row(tx("إجمالي المديونية", "Total owed"), h("b", { text: m2(m.debt) })), row(tx("الرصيد المقدم", "Deposit balance"), h("b", { text: m2(m.p.deposit) })));
+    if ($("#rc-showbal") && !$("#rc-showbal").checked) bal.hidden = true;
+    sheet.appendChild(h("div", { "class": "rc-sum" }, paid, bal));
+    sheet.appendChild(qrBox(m));
+    sheet.appendChild(h("div", { "class": "rc-sign" }, h("span", { text: tx("توقيع الكاشير", "Cashier") }), h("span", { text: tx("ختم العيادة", "Clinic stamp") })));
+    sheet.appendChild(h("footer", { "class": "t-sheet-foot" }, h("span", { text: addr(m.b) }), h("span", { "class": "t-ltr", text: m.rcNo + " · " + m.b.phone })));
+    return sheet;
+  }
+  function side(m) {
+    var s = clear($("#rc-side")), rep = curState() === "reprint";
+    var seg = h("div", { "class": "t-seg", role: "group", id: "rc-paper" });
+    [["80", "حراري ٨٠ مم", "80 mm thermal"], ["a5", "A5 بالترويسة", "A5 letterhead"]].forEach(function (x) { seg.appendChild(h("button", { type: "button", "aria-pressed": String(PAPER === x[0]), text: tx(x[1], x[2]), onclick: function () { PAPER = x[0]; render(); } })); });
+    var chk = h("input", { type: "checkbox", id: "rc-showbal", checked: s.getAttribute("data-bal") !== "off", onchange: function () { s.setAttribute("data-bal", chk.checked ? "on" : "off"); paint(m); } });
+    var okEl = Tamargi.net.online();
+    s.appendChild(h("section", { "class": "t-card" }, h("div", { "class": "t-card-head" }, h("h2", { text: tx("الطباعة", "Print") })),
+      h("div", { "class": "t-stack" },
+        h("div", { "class": "t-field", "data-note": "Paper: 80 mm thermal (most reception printers) or A5 on the clinic letterhead.", "data-note-ar": "الورق: حراري ٨٠ مم أو A5 على ترويسة العيادة." }, h("span", { "class": "t-label", text: tx("الورق", "Paper") }), seg),
+        h("label", { "class": "t-check" }, chk, h("span", { text: tx("اطبع رصيد الحساب", "Print account balances") })),
+        rep ? h("div", { "class": "t-alert warning", "data-note": "Every reprint is stamped COPY with who and when, and is logged. A reprint never creates a new payment.", "data-note-ar": "أي إعادة طباعة عليها «نسخة» باسم مين وإمتى وبتتسجل، ومش بتعمل دفعة جديدة." }, ico("copy", ""), h("span", { text: tx("إعادة طباعة: عليها «نسخة» واتسجلت.", "Reprint: marked COPY and logged.") }))
+          : h("div", { "class": "t-alert success" }, ico("check", ""), h("span", { text: tx("أول طباعة للإيصال ده. اتحصّل " + F.clock(m.inv.time, "ar") + ".", "First print of this receipt. Collected " + F.clock(m.inv.time, "en") + ".") })),
+        h("button", { "class": "t-btn primary block lg", type: "button", id: "rc-print", onclick: function () {
+          Tamargi.net.enqueue({ kind: "print", ar: (rep ? "إعادة طباعة " : "طباعة ") + "إيصال رقم " + N(m.daily), en: (rep ? "Reprint " : "Print ") + "receipt " + m.daily, screen: "receipt-print", ref: m.inv.no });
+          window.print(); } }, ico("print", ""), h("span", { text: tx("اطبع", "Print") }), h("span", { "class": "t-kbd", text: "Ctrl P" })),
+        h("button", { "class": "t-btn block", type: "button", onclick: function () {
+          if (!Tamargi.net.online()) { Tamargi.net.enqueue({ kind: "message", ar: "إيصال واتساب لـ " + m.p.ar, en: "WhatsApp receipt to " + m.p.en, screen: "receipt-print", ref: m.inv.no }); Tamargi.toast(tx("واتساب محتاج نت: الرسالة مستنية وهتتبعت أول ما يرجع", "WhatsApp needs the internet: the message waits and goes out when it is back")); return; }
+          window.open(M.waLink(m.p.phone, tx("إيصال رقم " + m.daily + " — " + m2(m.inv.paid) + " ج.م\n", "Receipt " + m.daily + " — " + m2(m.inv.paid) + " EGP\n") + verifyUrl(m.inv)), "_blank", "noopener"); } },
+          ico("whatsapp-line"), h("span", { text: okEl ? tx("ابعته للمريض واتساب", "Send to the patient on WhatsApp") : tx("واتساب (هيتبعت لما النت يرجع)", "WhatsApp (sent when online)") })),
+        rep ? h("button", { "class": "t-btn ghost block", type: "button", "data-set-state": "original" }, h("span", { text: tx("رجوع للأصل", "Back to the original") }))
+          : h("button", { "class": "t-btn ghost block", type: "button", "data-set-state": "reprint" }, ico("copy"), h("span", { text: tx("اعرضه كإعادة طباعة (نسخة)", "Show as reprint (copy)") })))));
+    var st = D.invoiceStatus[m.inv.status] || D.invoiceStatus.paid;
+    s.appendChild(h("section", { "class": "t-card sunk" }, h("h3", { "class": "mb-2", text: tx("المستند", "Document") }),
+      h("dl", { "class": "t-dl" },
+        h("dt", { text: tx("الفاتورة", "Invoice") }), h("dd", null, h("a", { "class": "t-ltr", href: "invoice-detail.html?inv=" + encodeURIComponent(m.inv.id), text: m.inv.no }), " ", h("span", { "class": "t-chip " + m.inv.status, text: T(st) })),
+        h("dt", { text: tx("الفرع", "Branch") }), h("dd", { text: T(m.b) }),
+        h("dt", { text: tx("المريض", "Patient") }), h("dd", null, h("a", { href: "patient-account.html?p=" + m.p.id, text: tx("الحساب: عليه " + F.money(m.debt) + " · رصيد " + F.money(m.p.deposit), "Account: owes " + F.money(m.debt) + " · deposit " + F.money(m.p.deposit)) })),
+        h("dt", { text: tx("كود التحقق", "Verification") }), h("dd", { "class": "t-ltr", text: m.code }),
+        h("dt", { text: tx("مرات الطباعة", "Prints") }), h("dd", { text: rep ? "2" : "1" }))));
+  }
+  var CUR = null;
+  function paint(m) {
+    var st = clear($("#rc-stage"));
+    st.appendChild(PAPER === "a5" ? a5(m) : thermal(m));
+    $("#rc-page").textContent = PAPER === "a5" ? "@page { size: A5 portrait; margin: 0; }" : "@page { size: 80mm auto; margin: 0; }";
+  }
   function render() {
-    var inv = pick(); if (!inv) return;
-    var o = D.org(inv.org), b = D.branch(inv.branch), p = D.patient(inv.patient), d = D.doctor(inv.doctor), cashier = D.member(inv.cashier);
-    var multi = D.branchesOf(o.id).length > 1, en = C.lang === "en";
-    var spAr = d.sp.map(function (k) { return D.specialties[k].ar; }).join(" و"), spEn = d.sp.map(function (k) { return D.specialties[k].en; }).join(" & ");
-    var docName = (en ? d.shortEn : d.shortAr) + " — " + (en ? spEn : spAr);
-    var when = F.date(inv.date) + " " + hm(inv.time), rcNo = "RC-" + inv.no, left = inv.total - inv.paid;
-    var addr = en ? b.addressEn + (b.addressEn.indexOf(b.city.en) > -1 ? "" : ", " + b.city.en) : b.addressAr + (b.addressAr.indexOf(b.city.ar) > -1 ? "" : "، " + b.city.ar);
-    var copy = tx("نسخة — أُعيدت طباعتها ", "COPY — reprinted ") + F.date(D.today) + " " + F.hour(D.now + 0.75, C.lang) + tx(" بواسطة ", " by ") + D.memberName(cashier, C.lang);
-    $$(".rc-copytext").forEach(function (n) { n.textContent = copy; });
-    $("#rc-sub").innerHTML = tx("الفاتورة ", "Invoice ") + '<span class="t-ltr">' + inv.no + "</span>" + tx(" اتحصّلت خلاص. الصفحة دي للطباعة بس، ومش بتغيّر حالة الدفع.", " was already collected. This page only prints; it never changes payment status.");
-
-    /* thermal */
-    $("#rc-80-head").innerHTML = '<div class="rc-clinic">' + T(o) + "</div>" +
-      (multi ? '<div class="rc-small"><b>' + tx("فرع ", "") + (en ? b.shortEn + " branch" : b.shortAr) + "</b></div>" : '<div class="rc-small">' + D.doctorsIn({ org: o.id, branch: b.id }).map(function (x) { return T(D.specialties[x.sp[0]]); }).join(" · ") + "</div>") +
-      '<div class="rc-small">' + addr + '</div><div class="rc-small"><span class="t-ltr">' + b.phone + "</span></div>";
-    var lines = inv.lines.map(function (l) {
-      var free = l.price === 0, sum = l.qty * l.price - l.discount;
-      return '<div class="t-receipt-row rc-line"><span>' + T(l) + (l.qty > 1 ? " × " + l.qty : "") +
-        (free ? "<small>" + tx("متابعة مجانية (خلال " + F.count(o.followupDays, "day", "ar") + ")", "Free follow-up (within " + o.followupDays + " days)") + "</small>" : "") +
-        (l.discount ? "<small>" + tx("خصم ", "Discount ") + m2(l.discount) + "</small>" : "") + "</span><span>" + m2(sum) + "</span></div>";
-    }).join("");
-    var sub = inv.lines.reduce(function (t, l) { return t + l.qty * l.price; }, 0), disc = sub - inv.total;
-    $("#rc-80-body").innerHTML =
-      row(tx("رقم الإيصال", "Receipt no."), '<b class="t-ltr">' + rcNo + "</b>") + row(tx("الفاتورة", "Invoice"), '<span class="t-ltr">' + inv.no + "</span>") +
-      (multi ? row(tx("الفرع", "Branch"), en ? b.shortEn : b.shortAr) : "") +
-      row(tx("التاريخ", "Date"), '<span class="t-ltr">' + when + "</span>") + row(tx("الكاشير", "Cashier"), D.memberName(cashier, C.lang)) +
-      '<hr class="rc-rule">' + row(tx("المريض", "Patient"), "<b>" + T(p) + "</b>") + row(tx("ملف", "File"), '<span class="t-ltr">' + p.fileNo + "</span>") + row(tx("الطبيب", "Doctor"), docName) +
-      '<hr class="rc-rule">' + lines + '<hr class="rc-rule">' +
-      (disc ? row(tx("الإجمالي قبل الخصم", "Subtotal"), m2(sub)) + row(tx("الخصم", "Discount"), "− " + m2(disc)) : "") +
-      row(tx("إجمالي الفاتورة (ج.م)", "Invoice total (EGP)"), m2(inv.total), "total") +
-      row(tx("مدفوع · ", "Paid · ") + T(D.payMethods[inv.method]), m2(inv.paid)) +
-      (left > 0 ? '<div class="t-receipt-row" style="font-weight:700"><span>' + tx("الباقي (على الحساب)", "Unpaid (added to account)") + "</span><span>" + m2(left) + "</span></div>" : "");
-    var bal = row(tx("إجمالي المديونية الآن", "Total owed now"), "<b>" + m2(p.debt) + "</b>") + row(tx("الرصيد المقدم المتبقي", "Deposit balance"), "<b>" + m2(p.deposit) + "</b>");
-    $("#rc-80-bal").innerHTML = bal;
-
-    /* A5 */
-    $("#rc-a5-lh").innerHTML = "<div><div class=\"lh-name\">" + o.ar + '</div><div class="lh-title">' + (multi ? b.ar : d.shortAr + " — " + spAr) + "</div></div>" +
-      '<div class="lh-logo">' + o.ini + "</div>" +
-      '<div class="lh-en"><div class="lh-name">' + o.en + '</div><div class="lh-title">' + (multi ? b.en : d.shortEn + " — " + spEn) + "</div></div>";
-    $("#rc-a5-meta").innerHTML =
-      "<div><span>" + tx("رقم الإيصال:", "Receipt no.") + '</span> <b class="t-ltr">' + rcNo + "</b></div>" +
-      "<div><span>" + tx("التاريخ:", "Date") + '</span> <b class="t-ltr">' + when + "</b></div>" +
-      "<div><span>" + tx("المريض:", "Patient") + "</span> <b>" + T(p) + "</b></div>" +
-      "<div><span>" + tx("رقم الملف:", "File") + '</span> <b class="t-ltr">' + p.fileNo + "</b></div>" +
-      "<div><span>" + tx("الطبيب:", "Doctor") + "</span> <b>" + docName + "</b></div>" +
-      "<div><span>" + tx("الكاشير:", "Cashier") + "</span> <b>" + D.memberName(cashier, C.lang) + "</b></div>" +
-      (multi ? "<div><span>" + tx("الفرع:", "Branch") + "</span> <b>" + T(b) + "</b></div><div><span>" + tx("الفاتورة:", "Invoice") + '</span> <b class="t-ltr">' + inv.no + "</b></div>" : "");
-    $("#rc-a5-lines").innerHTML = inv.lines.map(function (l) {
-      return "<tr><td>" + T(l) + (l.price === 0 ? ' <small style="color:#11684B">' + tx("(متابعة مجانية)", "(free follow-up)") + "</small>" : "") + (l.discount ? " <small>" + tx("(خصم ", "(discount ") + m2(l.discount) + ")</small>" : "") +
-        '</td><td class="n">' + l.qty + '</td><td class="n">' + m2(l.price) + '</td><td class="n">' + m2(l.qty * l.price - l.discount) + "</td></tr>";
-    }).join("") + '<tr><td colspan="3"><b>' + tx("إجمالي الفاتورة (ج.م)", "Invoice total (EGP)") + '</b></td><td class="n"><b>' + m2(inv.total) + "</b></td></tr>";
-    $("#rc-a5-paid").innerHTML = row(T(D.payMethods[inv.method]), m2(inv.paid)) + (left > 0 ? '<div class="t-receipt-row" style="font-weight:700"><span>' + tx("الباقي على الفاتورة", "Unpaid on this invoice") + "</span><span>" + m2(left) + "</span></div>" : "");
-    $("#rc-a5-bal").innerHTML = row(tx("إجمالي المديونية", "Total owed"), "<b>" + m2(p.debt) + "</b>") + row(tx("الرصيد المقدم", "Deposit balance"), "<b>" + m2(p.deposit) + "</b>");
-    $("#rc-a5-foot").innerHTML = "<span>" + addr + '</span><span class="t-ltr">' + b.phone + "</span>";
-
-    /* side panel */
-    $("#rc-first").textContent = tx("أول طباعة للإيصال ده. مدفوع (اتحصّل " + F.hour(inv.time, "ar") + ").", "First print of this receipt. Already paid (collected " + F.hour(inv.time, "en") + ").");
-    $("#rc-doc-inv").innerHTML = '<a href="invoice-detail.html" class="t-ltr">' + inv.no + '</a> <span class="t-chip ' + inv.status + '">' + T(D.invoiceStatus[inv.status]) + "</span>";
-    $("#rc-doc-br").textContent = T(b);
-    $("#rc-doc-pat").innerHTML = '<a href="patient-account.html">' + tx("الحساب: " + (p.sex === "F" ? "عليها " : "عليه ") + F.money(p.debt) + " · رصيد " + F.money(p.deposit), "Account: owes " + F.money(p.debt) + " · deposit " + F.money(p.deposit)) + "</a>";
-    showBal();
+    var inv = pick();
+    if (!inv) { clear($("#rc-stage")).appendChild(h("p", { "class": "t-muted", text: tx("مفيش إيصالات النهارده.", "No receipts today.") })); return; }
+    var m = CUR = model(inv);
+    var sub = $("#rc-sub"); clear(sub); add(sub, [tx("الفاتورة ", "Invoice "), h("span", { "class": "t-ltr", text: inv.no }), tx(" اتحصّلت خلاص. الصفحة دي للطباعة بس، ومش بتغيّر حالة الدفع.", " was already collected. This page only prints; it never changes payment status.")]);
+    side(m); paint(m);
   }
-  function showBal() { var on = $("#rc-showbal").checked; $("#rc-80-bal").hidden = !on; $$("#rc-a5 .rc-sum .rc-box")[1].hidden = !on; }
-  function setPaper(p) {
-    document.getElementById("rc-80").hidden = p !== "80";
-    document.getElementById("rc-a5").hidden = p !== "a5";
-    page.textContent = p === "a5" ? "@page { size: A5 portrait; margin: 0; }" : "@page { size: 80mm auto; margin: 0; }";
-    $$("#rc-paper [data-paper]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-paper") === p)); });
-  }
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest("#rc-paper [data-paper]"); if (b) setPaper(b.getAttribute("data-paper"));
-    if (e.target.closest("#rc-print")) window.print();
-  });
-  document.addEventListener("change", function (e) { if (e.target.id === "rc-showbal") showBal(); });
-  // data-state elements inside a hidden sheet stay governed by the sheet's own [hidden]
-  setPaper("80");
+  document.querySelectorAll("main > [data-state]").forEach(function (n) { new MutationObserver(function () { clearTimeout(render.t); render.t = setTimeout(render, 0); }).observe(n, { attributes: true, attributeFilter: ["hidden"] }); });
+  Tamargi.net.onChange(function () { if (CUR) side(CUR); });
   Tamargi.onCtx(render); render();
 })();
 </script>

@@ -9,7 +9,9 @@
    Load order: demo-data.js -> (demo-clinical.js) -> clinical/growth-lms.js -> calculators.js
                -> vitals-chart.js -> widgets.js -> shell.js
    Contract
-   - idsFor(doctorId, placement) -> [widget ids] (union over the doctor's specialties, minus switched-off ones)
+   - idsFor(doctorId, placement) -> [widget ids]: the doctor's own list for that page ("أدواتي", localStorage
+       "tamargi.widgets.mine.<doctorId>"), else the union over the doctor's specialties minus switched-off ones
+   - mineOf / setMine(doctorId, placement, ids) / resetMine(doctorId, placement?) / defaultsFor(doctorId, placement)
    - idsForSp(spIds, placement, offIds) -> same, pure (placement "tools" = home + visit + file)
    - mount(el, { placement: "home"|"visit"|"file"|"tools", doctor, patient, lang, sp?, queue?, next?, ids? }) -> el
    - card(id, ctx) -> element
@@ -23,6 +25,14 @@
   var DAY_PER_MONTH = 30.4375;   /* WHO: age in months = age in days / 30.4375 */
 
   function D() { return root.TamargiData || null; }
+  /* units written in Arabic on Arabic screens; clinical and lab units (mmHg, mg/dL, cm, kg, %) stay as written */
+  var UNIT_AR = { days: "يوم", day: "يوم", d: "يوم", y: "سنة", yr: "سنة", yrs: "سنة", years: "سنة", w: "أسبوع", wk: "أسبوع", weeks: "أسبوع", mo: "شهر", months: "شهر",
+    teeth: "سن", palms: "كف", ratio: "نسبة", min: "دقيقة", s: "ثانية", sec: "ثانية", h: "ساعة", hours: "ساعة", times: "مرة", points: "نقطة", score: "نقطة" };
+  function unitText(u, lang) { return lang === "en" ? u : (UNIT_AR[u] || u); }
+  var MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  function arDigits(s) { return String(s).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); }
+  /* "2026-03-21" -> "٢١ مارس ٢٠٢٦" */
+  function arDate(iso) { var m = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(String(iso || "")); return m ? arDigits(+m[3]) + " " + MONTHS_AR[+m[2] - 1] + " " + arDigits(m[1]) : ""; }
   function C() { return root.TamargiCalc || null; }
   function G() { return root.TamargiGrowth || null; }
   function tx(o, lang) { return o ? (lang === "en" ? (o.en != null ? o.en : o.ar) : (o.ar != null ? o.ar : o.en)) : ""; }
@@ -78,21 +88,70 @@
       return a instanceof Array ? a.filter(function (x) { return typeof x === "string"; }) : [];
     } catch (e) { return []; }
   }
+  /* tools that join a specialty's own list (they live in the calculator catalogue) */
+  var EXTRA = { gyn: { visit: ["anc_schedule"], file: ["anc_schedule"] } };
+  var PLACES = ["home", "visit", "file"];
+  function known(id) { var c = C(); return !!(c && c.catalog && c.catalog[id]); }
+  /* a specialty's tools for one page: the full planned set when the registry has one, plus EXTRA; unknown ids are skipped */
+  function spList(s, sp, placement) {
+    var w = s.widgetsPlanned || s.widgets || {}, ex = EXTRA[sp] || {};
+    var pages = placement === "tools" ? PLACES : [placement], out = [];
+    pages.forEach(function (pg) { (w[pg] || []).concat(ex[pg] || []).forEach(function (id) { if (out.indexOf(id) === -1) out.push(id); }); });
+    return out;
+  }
   function idsForSp(spIds, placement, off) {
     var data = D(), out = [];
     off = off || [];
     if (!data || !data.specialties) return out;
     (spIds || []).forEach(function (sp) {
       var s = data.specialties[sp]; if (!s || !s.widgets) return;
-      var list = placement === "tools" ? [].concat(s.widgets.home || [], s.widgets.visit || [], s.widgets.file || []) : (s.widgets[placement] || []);
-      list.forEach(function (id) { if (out.indexOf(id) === -1 && off.indexOf(id) === -1) out.push(id); });
+      spList(s, sp, placement).forEach(function (id) { if (out.indexOf(id) === -1 && off.indexOf(id) === -1 && (known(id) || !C())) out.push(id); });
     });
     return out;
+  }
+  /* ---------- the doctor's own tools ("أدواتي"): localStorage "tamargi.widgets.mine.<doctorId>" = { home: [ids], visit: [ids], file: [ids] } ----------
+     A page with its own list replaces the specialty default for that doctor (order kept); reset removes it. */
+  function mineKey(doctorId) { return "tamargi.widgets.mine." + doctorId; }
+  function mineOf(doctorId) {
+    if (!doctorId) return {};
+    try {
+      var v = root.localStorage && root.localStorage.getItem(mineKey(doctorId)), o = v ? JSON.parse(v) : {};
+      if (!o || typeof o !== "object" || o instanceof Array) return {};
+      var out = {};
+      PLACES.forEach(function (pg) { if (o[pg] instanceof Array) out[pg] = o[pg].filter(function (x) { return typeof x === "string" && known(x); }).slice(0, 30); });
+      return out;
+    } catch (e) { return {}; }
+  }
+  function saveMine(doctorId, mine) {
+    try { if (root.localStorage) { if (Object.keys(mine).length) root.localStorage.setItem(mineKey(doctorId), JSON.stringify(mine)); else root.localStorage.removeItem(mineKey(doctorId)); } return true; } catch (e) { return false; }
+  }
+  function setMine(doctorId, placement, ids) {
+    if (!doctorId || PLACES.indexOf(placement) === -1) return false;
+    var mine = mineOf(doctorId), seen = {};
+    mine[placement] = (ids || []).filter(function (x) { if (typeof x !== "string" || !known(x) || seen[x]) return false; seen[x] = 1; return true; });
+    return saveMine(doctorId, mine);
+  }
+  function resetMine(doctorId, placement) {
+    if (!doctorId) return false;
+    var mine = mineOf(doctorId);
+    if (placement) delete mine[placement]; else mine = {};
+    return saveMine(doctorId, mine);
+  }
+  function defaultsFor(doctorId, placement) {
+    var data = D(), doc = data && data.doctor ? data.doctor(doctorId) : null;
+    return doc ? idsForSp(doc.sp, placement, offList(doctorId)) : [];
   }
   function idsFor(doctorId, placement) {
     var data = D(), doc = data && data.doctor ? data.doctor(doctorId) : null;
     if (!doc) return [];
-    return idsForSp(doc.sp, placement, offList(doctorId));
+    var mine = mineOf(doctorId);
+    if (placement === "tools" && Object.keys(mine).length) {
+      var out = [];
+      PLACES.forEach(function (pg) { (mine[pg] || defaultsFor(doctorId, pg)).forEach(function (id) { if (out.indexOf(id) === -1) out.push(id); }); });
+      return out;
+    }
+    if (mine[placement]) return mine[placement].slice();
+    return defaultsFor(doctorId, placement);
   }
 
   /* ---------- pre-fill ---------- */
@@ -459,7 +518,7 @@
     } else {
       var grid = h("div", "t-widget-inputs");
       inputs.forEach(function (inp) {
-        var f = h("div", "t-field"), fid = nid("wi"), lab = h("label", "t-label", tx(inp, lang) + (inp.unit ? " (" + inp.unit + ")" : ""));
+        var f = h("div", "t-field"), fid = nid("wi"), lab = h("label", "t-label", tx(inp, lang) + (inp.unit ? " (" + unitText(inp.unit, lang) + ")" : ""));
         lab.htmlFor = fid; f.appendChild(lab);
         var el, v = values[inp.key];
         if (inp.type === "select" || (inp.options && inp.options.length && inp.type !== "bool")) {
@@ -475,8 +534,16 @@
           if (el.type === "number") { el.step = "any"; el.inputMode = "decimal"; if (inp.min != null) el.min = inp.min; if (inp.max != null) el.max = inp.max; }
           if (v != null) el.value = String(v);
         }
+        /* the browser shows a date in its own locale (e.g. 03/21/2026): an Arabic label under it says the date the Arabic way */
+        var dateLbl = null;
+        if (el.type === "date" && lang !== "en") {
+          dateLbl = h("span", "t-hint"); dateLbl.setAttribute("aria-live", "polite");
+          var showDate = function () { dateLbl.textContent = arDate(el.value); };
+          showDate(); el.addEventListener("input", showDate); el.addEventListener("change", showDate);
+        }
         el.id = fid; el.setAttribute("data-key", inp.key);
         if (inp.type !== "bool") f.appendChild(el);
+        if (dateLbl) f.appendChild(dateLbl);
         var chip = h("span", "t-widget-prefill"); chip.hidden = true; f.appendChild(chip);
         grid.appendChild(f);
         fields[inp.key] = { inp: inp, el: el, chip: chip, field: f };
@@ -848,7 +915,7 @@
     o = o || {};
     clear(el);
     var placement = o.placement || "visit";
-    var ids = o.ids || (o.sp ? idsForSp(o.sp, placement, offList(o.doctor)) : idsFor(o.doctor, placement));
+    var ids = (o.ids || (o.sp ? idsForSp(o.sp, placement, offList(o.doctor)) : idsFor(o.doctor, placement))).filter(function (id) { return known(id); });
     if (!ids.length) { el.appendChild(h("div", "t-empty-inline", L(o.lang, "مفيش أدوات تخصص للصفحة دي.", "No specialty tools for this page."))); return el; }
     var grid = h("div", "t-widget-grid");
     ids.forEach(function (id) {
@@ -861,6 +928,7 @@
 
   var API = {
     idsFor: idsFor, idsForSp: idsForSp, offList: offList, mount: mount, card: card, growthChart: growthChart,
+    mineOf: mineOf, setMine: setMine, resetMine: resetMine, defaultsFor: defaultsFor, known: known, places: PLACES,
     chipText: chipText, resolvePath: resolvePath, prefillFor: prefillFor, ctxFor: ctxFor,
     indicatorsFor: indicatorsFor, growthPoints: growthPoints, growthDomain: growthDomain, plotMap: plotMap,
     lmsAt: lmsAt, lmsValue: lmsValue, growthStatus: growthStatus, bandFor: bandFor, indicators: IND, arText: arText

@@ -69,8 +69,7 @@
   var q = new URLSearchParams(location.search), data = S.load(), v;
   var brand = /^(visa|mastercard|meeza)$/.test(q.get("b") || "") ? q.get("b") : "visa";
   var l4 = /^\d{4}$/.test(q.get("l4") || "") ? q.get("l4") : "1111";
-  var docs = Math.min(D.launchPlan.maxDoctors, data.plan.doctors || 1);
-  var amount = S.planTotal(docs, data.plan.period || "monthly") || S.planTotal(1, "monthly");
+  var amount = S.amountOf(data);  /* any size of order, centres included */
   var tries = 0, sentAt = Date.now(), timerEls = null;
   var back = "&b=" + brand + "&l4=" + l4 + (q.get("renew") === "1" ? "&renew=1" : "");
 

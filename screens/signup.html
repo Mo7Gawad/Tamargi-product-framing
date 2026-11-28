@@ -25,6 +25,9 @@
     .su-opt:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
     .su-opts.is-invalid .su-opt { border-color: var(--danger); }
     @media (max-width: 520px) { .su-opts:not(.short) { grid-template-columns: 1fr; } .su-opts.short .su-opt { padding-inline: var(--s-2); text-align: center; } .su-opts.short .su-opt b { justify-content: center; } }
+    .su-opts.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 520px) { .su-opts.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .su-readonly { margin-block-start: var(--s-4); font-size: var(--fs-sm); }
     .su-pw { position: relative; }
     .su-pw .t-input { padding-inline-end: 72px; }
     .su-pw .t-btn { position: absolute; inset-inline-end: 4px; inset-block-start: 50%; transform: translateY(-50%); }
@@ -54,6 +57,12 @@
       <ol class="t-steps su-steps" id="su-steps"></ol>
       <h1 data-en="Create your clinic's account">أنشئ حساب عيادتك</h1>
       <p class="t-muted mb-0" data-en="Two short parts. The 30-day trial needs no card.">جزئين صغيرين. تجربة ٣٠ يوم من غير كارت.</p>
+      <div class="t-alert info su-readonly" role="note"
+           data-note="The trial rule in plain words before signing up: without a subscription after 30 days the account turns read-only. Nothing is deleted; printing and export keep working."
+           data-note-ar="قاعدة التجربة بكلام واضح قبل التسجيل: من غير اشتراك بعد ٣٠ يوم الحساب يبقى للقراية بس. مفيش حاجة بتتمسح، والطباعة والتنزيل شغالين.">
+        <svg class="t-icon"><use href="#i-eye"/></svg>
+        <span data-en="After 30 days without a subscription the account becomes read-only: your data is kept and you can still print and download it.">بعد ٣٠ يوم من غير اشتراك الحساب يبقى للقراية بس: بياناتك محفوظة وتقدر تطبعها وتنزلها.</span>
+      </div>
 
       <div class="t-alert danger su-summary" id="su-summary" role="alert" tabindex="-1" hidden
            data-note="Error summary: after pressing create, every problem is listed here with a link to its field, and focus moves here."
@@ -80,13 +89,21 @@
             <input id="su-mobile" class="t-input ltr" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="01xxxxxxxxx" maxlength="20" aria-describedby="su-mobile-h su-mobile-e"
                    data-note="Mobile accepts +20, 0020 and Arabic digits, then is checked as an Egyptian number: 11 digits starting 010, 011, 012 or 015."
                    data-note-ar="الموبايل بيقبل +20 و0020 والأرقام العربي، وبعدين بيتأكد إنه رقم مصري: ١١ رقم يبدأ بـ 010 أو 011 أو 012 أو 015.">
-            <span class="t-hint" id="su-mobile-h" data-en="We use it to call you about the account. Arabic digits are fine.">بنكلمك عليه بخصوص الحساب. ينفع تكتبه بالأرقام العربي.</span>
+            <span class="t-hint" id="su-mobile-h" data-en="We send a 6-digit code to it to confirm the account. Arabic digits are fine.">هنبعتلك عليه كود من ٦ أرقام نأكد بيه الحساب. ينفع تكتبه بالأرقام العربي.</span>
             <span class="t-error" id="su-mobile-e"></span>
           </div>
+          <fieldset class="su-opts two" id="su-chan" aria-describedby="su-chan-h"
+                    data-note="The confirmation code goes to the mobile: WhatsApp by default, or a text message (SMS) for numbers without WhatsApp. Email is optional."
+                    data-note-ar="كود التأكيد بيروح على الموبايل: واتساب على طول، أو رسالة SMS للي معندوش واتساب. الإيميل اختياري.">
+            <legend class="t-label" data-en="Send the code by">ابعتلي الكود على</legend>
+            <label class="su-opt"><input type="radio" name="chan" value="whatsapp"><b><svg class="t-icon sm"><use href="#i-whatsapp-line"/></svg><span data-en="WhatsApp">واتساب</span></b><small data-en="Fastest">الأسرع</small></label>
+            <label class="su-opt"><input type="radio" name="chan" value="sms"><b><svg class="t-icon sm"><use href="#i-chat"/></svg><span data-en="Text message (SMS)">رسالة SMS</span></b><small data-en="If you don't use WhatsApp">لو معندكش واتساب</small></label>
+          </fieldset>
+          <span class="t-hint" id="su-chan-h" style="margin-block-start:calc(var(--s-2) * -1)" data-en="The code is valid for 10 minutes.">الكود صالح ١٠ دقايق.</span>
           <div class="t-field">
-            <label class="t-label" for="su-email"><span data-en="Email">الإيميل</span><span class="req">*</span></label>
+            <label class="t-label" for="su-email"><span data-en="Email">الإيميل</span><span class="opt" data-en="(optional)">(اختياري)</span></label>
             <input id="su-email" class="t-input ltr" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com" maxlength="254" aria-describedby="su-email-h su-email-e">
-            <span class="t-hint" id="su-email-h" data-en="We'll send a 6-digit code to check it.">هنبعتلك عليه كود من ٦ أرقام نتأكد بيه.</span>
+            <span class="t-hint" id="su-email-h" data-en="For invoices and the data export link. You can add it later.">للفواتير ولينك تصدير البيانات. ممكن تضيفه بعدين.</span>
             <button type="button" class="su-suggest" id="su-email-s" hidden></button>
             <span class="t-error" id="su-email-e"></span>
           </div>
@@ -199,7 +216,7 @@
     switch (id) {
       case "su-name": return S.isFullName(v) ? "" : "name";
       case "su-mobile": return S.isMobile(v) ? "" : "mobile";
-      case "su-email": return S.isEmail(v) ? "" : "email";
+      case "su-email": return !String(v || "").trim() || S.isEmail(v) ? "" : "email";
       case "su-pw": var is = S.passwordIssues(v, $("#su-email").value); return is.length ? (is[0] === "email" ? "email_in_pw" : is[0]) : "";
       case "su-biz": return String(v).trim().length >= 2 ? "" : "biz";
       case "su-sp": return type === "solo" && !v ? "sp" : "";
@@ -278,7 +295,7 @@
   function prefill() {
     var d = S.load(), q = new URLSearchParams(location.search);
     $("#su-name").value = d.owner.name; $("#su-mobile").value = d.owner.mobile; $("#su-email").value = d.owner.email;
-    setRadio("role", d.owner.role || "owner"); setRadio("type", d.business.type || "solo");
+    setRadio("role", d.owner.role || "owner"); setRadio("type", d.business.type || "solo"); setRadio("chan", S.channelOf(d.owner.channel));
     $("#su-biz").value = d.business.name; $("#su-mine").checked = !!d.business.nameIsMine;
     renderSelects();
     $("#su-sp").value = d.business.specialty || ""; $("#su-gov").value = d.business.gov || "";
@@ -288,7 +305,7 @@
   }
   function exampleErrors() {
     $("#su-name").value = "سارة"; $("#su-mobile").value = "0131 234 5678"; $("#su-email").value = "sara.elgendy@gmial.com"; $("#su-pw").value = "12345678";
-    setRadio("role", "owner"); setRadio("type", "solo"); $("#su-biz").value = ""; $("#su-mine").checked = false;
+    setRadio("role", "owner"); setRadio("type", "solo"); setRadio("chan", "whatsapp"); $("#su-biz").value = ""; $("#su-mine").checked = false;
     $("#su-sp").value = ""; $("#su-gov").value = "";
     ["su-c-terms", "su-c-privacy", "su-c-dpa", "su-c-mkt"].forEach(function (id) { $("#" + id).checked = false; });
     renderDynamic();
@@ -325,9 +342,10 @@
     var type = radio("type") || "solo";
     var cur = S.load();
     S.save({
-      owner: { name: $("#su-name").value.trim().replace(/\s+/g, " "), role: radio("role") || "owner", mobile: S.normMobile($("#su-mobile").value), email: $("#su-email").value.trim().toLowerCase() },
+      owner: { name: $("#su-name").value.trim().replace(/\s+/g, " "), role: radio("role") || "owner", mobile: S.normMobile($("#su-mobile").value), email: $("#su-email").value.trim().toLowerCase(), channel: S.channelOf(radio("chan")) },
       business: { type: type, name: $("#su-biz").value.trim(), nameIsMine: type === "solo" && $("#su-mine").checked, specialty: $("#su-sp").value, gov: $("#su-gov").value, repCode: $("#su-rep").value.trim() },
-      plan: { doctors: type === "clinic" ? Math.max(2, cur.plan.doctors || 2) : 1, period: cur.plan.period || "monthly", total: S.planTotal(type === "clinic" ? Math.max(2, cur.plan.doctors || 2) : 1, cur.plan.period || "monthly") },
+      plan: { doctors: type === "clinic" ? Math.min(S.MAX_DOCTORS, Math.max(2, cur.plan.doctors || 2)) : type === "medical_center" ? Math.max(4, cur.plan.doctors || 4) : 1, period: cur.plan.period || "monthly",
+        total: S.priceFor(type === "clinic" ? Math.min(S.MAX_DOCTORS, Math.max(2, cur.plan.doctors || 2)) : type === "medical_center" ? Math.max(4, cur.plan.doctors || 4) : 1, cur.plan.period || "monthly") },
       payment: { method: "", status: "", ref: "" }
     });
     location.href = "signup-verify.html";

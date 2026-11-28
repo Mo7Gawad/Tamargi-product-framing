@@ -48,6 +48,69 @@
     #vnVitals .t-card-head, #vnTools .t-card-head { flex-wrap: wrap; }
     #vnVitals .t-card-head .t-chip { white-space: normal; height: auto; min-height: 24px; }
     @media (max-width: 640px) { .vn-exam { grid-template-columns: 1fr; } .vn-pick { width: 100%; } }
+    /* section index, orders, dictation, repeat, safety */
+    .vn-index { position: sticky; top: var(--topbar-h); z-index: 20; display: flex; gap: var(--s-1); overflow-x: auto; scrollbar-width: none; padding: var(--s-2) 0; margin-block: calc(var(--s-2) * -1) var(--s-3); background: var(--bg); border-block-end: 1px solid var(--line); }
+    .vn-index::-webkit-scrollbar { display: none; }
+    .vn-index a { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding-inline: var(--s-3); border-radius: var(--r-pill); color: var(--text-2); text-decoration: none; font-size: var(--fs-sm); font-weight: var(--fw-m); }
+    .vn-index a:hover, .vn-index a:focus-visible { background: var(--primary-soft); color: var(--primary); }
+    .vn-index a .t-badge { height: 18px; min-width: 18px; font-size: 11px; }
+    .vn-index a.alert { color: var(--danger-fg); }
+    .vn-sec { scroll-margin-top: calc(var(--topbar-h) + 64px); }
+    .vn-notehead { flex-wrap: wrap; gap: var(--s-2); }
+    .vn-dict { margin-block: var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--primary-line); border-radius: var(--r-md); background: var(--surface-sunk); }
+    .vn-transcript { min-height: 44px; margin: 0 0 var(--s-2); font-size: var(--fs-sm); line-height: 1.7; }
+    .vn-transcript:empty::before { content: attr(data-empty); color: var(--text-3); }
+    .vn-parsed { display: grid; grid-template-columns: 28px 1fr; gap: 4px var(--s-2); font-size: var(--fs-sm); margin-block: var(--s-2); }
+    .vn-parsed b { font-family: var(--font-en); color: var(--primary); }
+    .vn-private { font-size: var(--fs-xs); color: var(--text-3); display: flex; align-items: center; gap: 6px; }
+    .vn-repeat { margin-block-end: var(--s-3); }
+    .vn-ord-sel { display: flex; flex-direction: column; gap: var(--s-1); margin-block: var(--s-3); }
+    .vn-ord-row { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); font-size: var(--fs-sm); }
+    .vn-ord-row .t-grow { min-width: 0; }
+    .vn-ord-row small { display: block; color: var(--text-3); font-size: var(--fs-xs); }
+    .vn-ord-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--s-3); }
+    .vn-ord-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-block-start: var(--s-4); padding-block-start: var(--s-3); border-block-start: 1px solid var(--line); }
+    .vn-ord-search { position: relative; }
+    .vn-ord-search .t-menu { position: absolute; inset-inline: 0; top: calc(100% + 4px); z-index: 20; max-height: 280px; overflow: auto; }
+    .vn-ord-search .t-menu li small { color: var(--text-3); margin-inline-start: auto; font-size: var(--fs-xs); }
+    .vn-safety { display: flex; flex-direction: column; gap: var(--s-2); }
+    .vn-safety:not(:empty) { margin-block-end: var(--s-3); }
+    .vn-safety .t-alert a { color: inherit; }
+    .vn-tools-list .t-widget { border: 0; padding: 0; box-shadow: none; background: none; }
+    .vn-tools-list summary .t-widget-band { margin-inline-start: var(--s-2); }
+    #vnVitals > .t-card-head h2 { display: none; }
+    #vnVitalsBox { margin-block: var(--s-4); }
+    /* dense first screen: title, meta and actions on one row; last visit as one short line; S/O/A/P two lines each that grow */
+    #screen .t-screen-head { align-items: center; margin-block-end: var(--s-2); gap: var(--s-2) var(--s-3); }
+    #screen .t-screen-head > div:first-child { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--s-3); min-width: 0; }
+    #screen .t-screen-head h1 { font-size: var(--fs-xl); margin: 0; }
+    #screen .t-screen-head .t-sub { margin: 0; }
+    #vBanner .t-pbanner { margin-block-end: var(--s-2); }
+    .vn-last { padding: var(--s-1) var(--s-3); margin-block-end: var(--s-2); font-size: var(--fs-xs); }
+    .vn-last > .t-row { flex-wrap: nowrap !important; overflow: hidden; white-space: nowrap; }
+    .vn-last > .t-row > * { flex: none; }
+    .vn-soap { gap: var(--s-2); }
+    .vn-soap .t-field { grid-template-columns: 30px minmax(84px, 128px) 1fr; gap: var(--s-2); }
+    .vn-soap .vn-letter { grid-row: 1; width: 30px; height: 30px; }
+    .vn-soap .t-label { grid-column: 2; padding-block-start: 6px; }
+    .vn-soap .t-textarea { grid-column: 3; min-height: 0; height: auto; resize: vertical; overflow: hidden; }
+    .vn-quick-ord { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); margin-block-start: var(--s-2); padding-inline-start: calc(30px + var(--s-2)); }
+    .vn-quick-ord:empty { display: none; }
+    .vn-tools-list details.has-alert:not([open]) > summary .vn-open { margin-inline-start: auto; }
+    @media (max-width: 640px) {
+      .vn-soap .t-field { grid-template-columns: 30px 1fr; }
+      .vn-soap .vn-letter { grid-row: 1 / span 2; }
+      .vn-soap .t-label { grid-column: 2; padding-block-start: 0; }
+      .vn-soap .t-textarea { grid-column: 2; }
+      .vn-quick-ord { padding-inline-start: 0; }
+      .vn-last > .t-row { flex-wrap: wrap !important; white-space: normal; }
+    }
+    @media (max-width: 1024px) {
+      .vn-soap { gap: var(--s-2); }
+      .vn-soap .t-textarea { min-height: 52px; }
+      .vn-soap .t-field { grid-template-columns: 30px 1fr; }
+      .vn-letter { width: 30px; height: 30px; }
+    }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -55,63 +118,77 @@
 <body data-screen="visit-note" data-org-default="nile">
 <main id="screen">
 
-  <!-- Patient banner: filled from the shared demo data (assets/demo-data.js) for the visit being worked on -->
-  <section class="t-banner" id="vBanner" aria-label="المريض" data-en-aria-label="Patient"></section>
-
   <div class="t-container">
+    <!-- Patient banner (Tamargi.patientBanner): allergies, chronic conditions, regular medicines -->
+    <div id="vBanner"></div>
     <header class="t-screen-head">
       <div>
         <h1 data-en="Visit">الكشف</h1>
-        <p class="t-sub mb-0"><span class="vn-meta" id="vMeta"></span> · <span class="vn-save" id="saveState"><svg class="t-icon sm"><use href="#i-check"/></svg><span id="saveTxt" data-en="Draft saved 7:42 pm">المسودة محفوظة ٧:٤٢ م</span></span></p>
+        <p class="t-sub mb-0"><span class="vn-meta" id="vMeta"></span> · <span class="vn-save" id="saveState"><svg class="t-icon sm"><use href="#i-check"/></svg><span id="saveTxt" data-en="Draft saved 5:30 pm">المسودة محفوظة ٥:٣٠ م</span></span></p>
       </div>
       <div class="t-actions">
-        <span id="pickWrap" data-note="Patient picker = this branch's live queue (in room, called, waiting). The signed-in doctor's own patients come first. Switching branch in the top bar switches the queue: a doctor who works in two branches sees only the branch he is in now. The visit records its branch and room."
-              data-note-ar="اختيار المريض = دور الفرع الحالي (في الكشف، اتنادى، منتظر)، ومرضى الدكتور نفسه الأول. تغيير الفرع من الشريط العلوي بيغيّر الدور، والزيارة بتتسجل بفرعها وغرفتها.">
+        <span id="pickWrap">
           <label class="t-sr" for="visitPick" data-en="Patient in this branch">المريض في الفرع ده</label>
           <select id="visitPick" class="t-select vn-pick"></select>
         </span>
         <a class="t-btn" id="lnFile" href="patient-file.html"><svg class="t-icon sm"><use href="#i-file"/></svg><span data-en="Full file">الملف كامل</span></a>
         <a class="t-btn" id="lnRx" href="prescription-builder.html"><svg class="t-icon sm"><use href="#i-rx"/></svg><span data-en="Full prescription">الروشتة كاملة</span></a>
-        <button class="t-btn primary" type="button" id="finishBtn"><svg class="t-icon sm"><use href="#i-check"/></svg><span data-en="Finish visit">إنهاء الكشف</span><span class="t-kbd">Ctrl ↵</span></button>
+        <button class="t-btn primary" type="button" id="finishBtn"><svg class="t-icon sm"><use href="#i-check"/></svg><span id="finishLbl">إنهاء الكشف</span><span class="t-kbd">Ctrl ↵</span></button>
       </div>
     </header>
+    <div class="t-alert info mb-4" id="secNote" hidden><svg class="t-icon"><use href="#i-info"/></svg><span id="secNoteT"></span></div>
 
     <!-- No live visit / no clinical access -->
     <section class="t-card" id="vEmpty" hidden><div class="t-empty"><div class="t-empty-art"><svg class="t-icon"><use href="#i-user"/></svg></div><h3 id="vEmptyT"></h3><p id="vEmptyP"></p><a class="t-btn" href="reception-queue.html" data-en="Open the queue">افتح الدور</a></div></section>
 
     <div id="vBody">
-    <div class="vn-last"
-         data-note="Last-visit summary under the banner: date, branch and doctor of the last visit in the org-wide file, plus today's vitals. With 'own patients only' visibility, visits by other doctors are counted but not shown."
-         data-note-ar="ملخص آخر زيارة تحت الشريط: تاريخها وفرعها ودكتورها من ملف المنشأة كله، وقياسات النهارده. لو الدكتور «مرضاه بس»، زيارات الدكاترة التانيين بتتعد ومش بتظهر.">
+    <nav class="vn-index" id="vnIndex" aria-label="أقسام الكشف" data-en-aria-label="Visit sections"
+         data-note="Section index stays under the top bar: jump to the note, orders, diagnosis, prescription, readings or tools. Calculators stay folded until you open one; a tool with an alert (e.g. high BP) opens by itself and is marked red here."
+         data-note-ar="فهرس الأقسام ثابت تحت الشريط العلوي: روح على الملاحظة أو التحاليل أو التشخيص أو الروشتة أو القياسات أو الأدوات. الحاسبات مقفولة لحد ما تفتحها، والأداة اللي فيها إنذار (زي ضغط عالي) بتفتح لوحدها وبتتعلّم بالأحمر هنا."></nav>
+    <div class="vn-last">
       <div class="t-row tight" id="vLast" style="flex:1;flex-wrap:wrap"></div>
     </div>
 
     <div class="t-split aside-end">
       <div class="t-stack lg">
 
-        <!-- This visit's readings vs earlier visits -->
-        <section class="t-card" id="vnVitals" aria-labelledby="vnVitalsT"
-                 data-note="Readings: today's nurse readings against earlier visits, with the specialty's key readings first. One reading shows as numbers, two as before/after with the change, three or more as a trend with the normal range shaded. The rest of the readings fold under 'Other readings'."
-                 data-note-ar="القياسات: قياسات الممرضة النهارده جنب الزيارات اللي فاتت، والقياسات المهمة للتخصص الأول. قياس واحد بيظهر أرقام، اتنين قبل وبعد بالفرق، تلاتة أو أكتر منحنى والمعدل الطبيعي متظلّل. الباقي تحت «باقي القياسات»."></section>
-
         <!-- Note -->
-        <section class="t-card" aria-labelledby="noteT">
-          <div class="t-card-head mb-0"><h2 id="noteT" data-en="Note">الملاحظة</h2></div>
-          <div class="t-tabs mt-2" role="tablist"
-               data-note="One SOAP note, plus only the visit doctor's own specialty tab (the specialty belongs to the doctor, not the room). Type a dot-shortcut (.chest, .lsd) and press space to expand it."
-               data-note-ar="ملاحظة SOAP واحدة، وتاب تخصص دكتور الزيارة بس (التخصص تبع الدكتور مش الغرفة). اكتب اختصار بنقطة (.chest) واضغط مسافة.">
+        <section class="t-card vn-sec" id="noteSec" aria-labelledby="noteT">
+          <div class="t-card-head mb-0 vn-notehead"><h2 id="noteT" data-en="Note">الملاحظة</h2>
+            <div class="t-actions">
+              <button class="t-btn sm" type="button" id="repeatBtn"
+                      data-note="Repeat last visit: copies the last visit's complaint, diagnosis, plan and regular medicines into this note (never the readings), marked with the date it came from. Undo puts the note back exactly as it was."
+                      data-note-ar="كرّر الزيارة اللي فاتت: بينسخ الشكوى والتشخيص والخطة والأدوية المستمرة من آخر زيارة (من غير القياسات)، ومكتوب جت من زيارة إمتى. «تراجع» بيرجّع الملاحظة زي ما كانت بالظبط."><svg class="t-icon sm"><use href="#i-copy"/></svg><span data-en="Repeat last visit">كرّر الزيارة اللي فاتت</span></button>
+              <button class="t-btn sm t-dictate" type="button" id="dictBtn" aria-pressed="false"
+                      data-note="Dictation in Egyptian Arabic: talk naturally and the words are sorted into S, O, A and P for you to check before they go in. The voice is not recorded or kept."
+                      data-note-ar="الإملاء بالعامية المصري: اتكلم عادي والكلام بيتوزع على S و O و A و P وإنت بتراجعه قبل ما يدخل. الصوت مش بيتسجل ولا بيتحفظ."><svg class="t-icon sm"><use href="#i-mic"/></svg><span id="dictLbl">املِ بصوتك</span></button>
+            </div>
+          </div>
+          <div class="t-alert info vn-repeat mt-2" id="repeatBar" hidden><svg class="t-icon"><use href="#i-copy"/></svg><span class="t-grow" id="repeatTxt"></span><button class="t-btn sm" type="button" id="repeatUndo" data-en="Undo">تراجع</button></div>
+          <div class="vn-dict" id="dictPanel" hidden>
+            <p class="vn-transcript" id="dictText" aria-live="polite"></p>
+            <div class="vn-parsed" id="dictParsed" hidden></div>
+            <div class="t-row tight">
+              <button class="t-btn sm primary" type="button" id="dictApply" disabled><svg class="t-icon sm"><use href="#i-check"/></svg><span data-en="Put into S / O / A / P">وزّعه على الخانات</span></button>
+              <button class="t-btn sm" type="button" id="dictStop" data-en="Stop">وقّف</button>
+              <button class="t-btn sm ghost" type="button" id="dictCancel" data-en="Discard">امسح</button>
+              <span class="vn-private t-grow"><svg class="t-icon sm"><use href="#i-lock"/></svg><span data-en="Your voice is not recorded or kept. It becomes text only, and you review it before it goes in.">الصوت مش بيتسجل ولا بيتحفظ. بيتحول لنص بس، وإنت بتراجعه قبل ما يدخل.</span></span>
+            </div>
+          </div>
+          <div class="t-tabs mt-2" role="tablist">
             <button class="t-tab" role="tab" aria-selected="true" data-tab="soap" data-en="SOAP note">ملاحظة SOAP</button>
             <button class="t-tab" role="tab" aria-selected="false" data-tab="exam" id="examTab"></button>
           </div>
 
           <div data-pane="soap">
             <div class="vn-soap">
-              <div class="t-field"><span class="vn-letter">S</span><label class="t-label" for="s" data-en="Complaint & history">الشكوى والتاريخ</label><textarea id="s" class="t-textarea" data-soap></textarea></div>
-              <div class="t-field"><span class="vn-letter">O</span><label class="t-label" for="o" data-en="Examination">الفحص</label><textarea id="o" class="t-textarea" data-soap></textarea></div>
-              <div class="t-field"><span class="vn-letter">A</span><label class="t-label" for="a" data-en="Assessment">التقييم</label><textarea id="a" class="t-textarea" data-soap placeholder="التقييم… (التشخيص تحت)" data-en-placeholder="Assessment… (diagnosis below)"></textarea></div>
-              <div class="t-field"><span class="vn-letter">P</span><label class="t-label" for="p" data-en="Plan & advice">الخطة والنصايح</label><textarea id="p" class="t-textarea" data-soap placeholder="اكتب .lsd للنصايح الجاهزة" data-en-placeholder="Type .lsd for saved advice"></textarea></div>
+              <div class="t-field"><span class="vn-letter">S</span><label class="t-label" for="s" data-en="Complaint & history">الشكوى والتاريخ</label><textarea id="s" class="t-textarea" rows="2" data-soap></textarea></div>
+              <div class="t-field"><span class="vn-letter">O</span><label class="t-label" for="o" data-en="Examination">الفحص</label><textarea id="o" class="t-textarea" rows="2" data-soap></textarea></div>
+              <div class="t-field"><span class="vn-letter">A</span><label class="t-label" for="a" data-en="Assessment">التقييم</label><textarea id="a" class="t-textarea" rows="2" data-soap placeholder="التقييم… (التشخيص تحت)" data-en-placeholder="Assessment… (diagnosis below)"></textarea></div>
+              <div class="t-field"><span class="vn-letter">P</span><label class="t-label" for="p" data-en="Plan & advice">الخطة والنصايح</label><textarea id="p" class="t-textarea" rows="2" data-soap placeholder="اكتب .lsd للنصايح الجاهزة" data-en-placeholder="Type .lsd for saved advice"></textarea></div>
+              <div class="vn-quick-ord" id="pQuickOrd" aria-label="تحاليل وأشعة بضغطة" data-en-aria-label="Tests and imaging in one tap"></div>
             </div>
-            <div class="t-row tight mt-4">
+            <div class="t-row tight mt-2">
               <span class="t-small t-muted" data-en="Shortcuts:">اختصارات:</span>
               <button class="t-pick" type="button" data-sc=".chest"><span class="t-ltr">.chest</span> <span data-en="chest normal">صدر طبيعي</span></button>
               <button class="t-pick" type="button" data-sc=".heart"><span class="t-ltr">.heart</span> <span data-en="heart normal">قلب طبيعي</span></button>
@@ -130,13 +207,30 @@
           </div>
         </section>
 
-        <!-- Specialty tools for this patient -->
-        <section class="t-card" id="vnTools" aria-labelledby="vnToolsT"
-                 data-note="Specialty tools: the calculators of the visit doctor's specialty, already filled from this patient's readings, labs and file. Each value says where it came from; change any value and the result updates at once. Missing values are asked for, never guessed. Every tool shows its source."
-                 data-note-ar="أدوات التخصص: حاسبات تخصص دكتور الزيارة، متعبّية من قياسات المريض وتحاليله وملفه. كل قيمة مكتوب جت منين، ولو غيّرتها النتيجة بتتحدّث على طول. القيمة الناقصة بتتطلب منك ومبتتخمنش. وكل أداة مكتوب مصدرها."></section>
+        <!-- Lab and imaging orders -->
+        <section class="t-card vn-sec" id="ordSec" aria-labelledby="ordT">
+          <div class="t-card-head"><h2 id="ordT" data-en="Lab tests &amp; imaging">التحاليل والأشعة</h2><span class="t-badge" id="ordCount">0</span>
+            <div class="t-actions"><a class="t-btn sm ghost" href="lab-orders.html"><svg class="t-icon sm"><use href="#i-flask"/></svg><span data-en="Track results">متابعة النتايج</span></a></div>
+          </div>
+          <div class="t-row tight mb-2" id="ordRem"></div>
+          <div class="t-row tight mb-2" id="ordBundles"
+               data-note="Bundles for the doctor's specialty (diabetes follow-up, first antenatal visit, kidney function…) add every test in one tap. 'Save as my bundle' keeps the current selection as your own bundle."
+               data-note-ar="باقات تخصص الدكتور (متابعة السكر، أول زيارة حمل، وظائف كلى…) بتضيف كل التحاليل بضغطة. «احفظها باقة ليّا» بيحفظ اللي إنت مختاره كباقة خاصة بيك."></div>
+          <div class="vn-ord-search">
+            <div class="t-input-wrap"><svg class="t-icon"><use href="#i-search"/></svg>
+              <input id="ordQ" class="t-input" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="ordMenu" placeholder="ابحث: تراكمي، صورة دم، lipid، سونار…" data-en-placeholder="Search: HbA1c, CBC, lipid, ultrasound…" aria-label="ابحث في التحاليل والأشعة" data-en-aria-label="Search tests and scans">
+            </div>
+            <ul class="t-menu" id="ordMenu" role="listbox" hidden></ul>
+          </div>
+          <div class="vn-ord-sel" id="ordSel"></div>
+          <div class="vn-ord-opts" id="ordOpts"></div>
+          <div class="vn-ord-foot" id="ordFoot"
+               data-note="The request is saved with the visit and appears at once in Lab & imaging tracking. Print it as its own letter, or tick 'On the prescription' to print it under the prescription."
+               data-note-ar="الطلب بيتحفظ مع الكشف وبيظهر على طول في «التحاليل والأشعة المطلوبة». اطبعه كورقة لوحده، أو علّم «على الروشتة» يطلع تحت الروشتة."></div>
+        </section>
 
         <!-- Diagnosis -->
-        <section class="t-card" aria-labelledby="dxT"
+        <section class="t-card vn-sec" id="dxSec" aria-labelledby="dxT"
                  data-note="Diagnosis: ICD-10 search is optional (Arabic or English words, or the code); free text is always allowed. Chronic conditions from the file and the specialty's common codes are one-click suggestions."
                  data-note-ar="التشخيص: بحث ICD-10 اختياري بالعربي أو الإنجليزي أو الكود، والكتابة الحرة مسموحة دايمًا. الأمراض المزمنة من الملف وأكواد التخصص اقتراحات بضغطة.">
           <div class="t-card-head"><h2 id="dxT" data-en="Diagnosis">التشخيص</h2><span class="t-faint t-small" data-en="ICD-10 optional">ICD-10 اختياري</span></div>
@@ -151,9 +245,7 @@
         </section>
 
         <!-- Services -->
-        <section class="t-card flush" aria-labelledby="svT"
-                 data-note="Services added here go straight onto this visit's bill at this branch's price (doctor + branch override, then the org price); reception sees 'Balance due' on the branch queue. The consult line came from check-in."
-                 data-note-ar="الخدمات اللي تضيفها هنا بتروح لفاتورة الزيارة بسعر الفرع ده (سعر الدكتور/الفرع ثم سعر المنشأة)، والاستقبال بيشوف «مطلوب تحصيل» في دور الفرع.">
+        <section class="t-card flush" aria-labelledby="svT">
           <div class="t-card-head"><h2 id="svT" data-en="Services → bill">الخدمات ← الفاتورة</h2>
             <div class="t-actions" id="svcPicks"></div>
           </div>
@@ -167,21 +259,20 @@
         </section>
 
         <!-- Rx -->
-        <section class="t-card" aria-labelledby="rxT">
+        <section class="t-card vn-sec" id="rxSec" aria-labelledby="rxT">
           <div class="t-card-head"><h2 id="rxT" data-en="Prescription">الروشتة</h2>
             <div class="t-actions">
               <a class="t-btn sm ghost" id="lnRx2" href="prescription-builder.html"><svg class="t-icon sm"><use href="#i-edit"/></svg><span data-en="Open builder">فتح الروشتة</span></a>
               <a class="t-btn sm" id="lnPrint" href="prescription-print.html"><svg class="t-icon sm"><use href="#i-print"/></svg><span data-en="Print Rx">طباعة</span></a>
             </div>
           </div>
+          <div class="vn-safety" id="rxSafety" aria-live="polite"></div>
           <div class="t-row tight mb-2" id="favPicks"></div>
           <div id="rxList"></div>
         </section>
 
         <!-- Follow-up -->
-        <section class="t-card" aria-labelledby="fuT"
-                 data-note="Follow-up in one click: the date comes from the org's free follow-up window and the doctor's own shifts in THIS branch (a doctor in two branches is booked back where he saw the patient). The whole note autosaves as a draft."
-                 data-note-ar="المتابعة بضغطة: التاريخ مقترح من مدة الاستشارة المجانية للمنشأة ومواعيد الدكتور في الفرع ده بالذات. والكشف كله بيتحفظ تلقائي.">
+        <section class="t-card vn-sec" id="fuSec" aria-labelledby="fuT">
           <div class="t-card-head"><h2 id="fuT" data-en="Follow-up">المتابعة</h2></div>
           <div class="t-row">
             <div class="t-seg" role="group" aria-label="المتابعة بعد" data-en-aria-label="Follow-up after" id="fuSeg"></div>
@@ -192,6 +283,17 @@
             <button class="t-btn" type="button" id="fuBook"></button>
           </div>
         </section>
+
+        <!-- Readings vs earlier visits (folded; opens by itself when a reading is out of range) -->
+        <details class="t-collapse vn-sec" id="vnVitalsBox">
+          <summary id="vnVitalsSum"></summary>
+          <div class="t-collapse-body" id="vnVitals"></div>
+        </details>
+
+        <!-- Specialty tools: one folded drawer per tool -->
+        <section class="t-card vn-sec" id="vnTools" aria-labelledby="vnToolsT"
+                 data-note="Specialty tools: the calculators of the visit doctor's specialty, already filled from this patient's readings, labs and file. Each sits in its own folded drawer; one with an alert opens by itself. Every tool shows its source."
+                 data-note-ar="أدوات التخصص: حاسبات تخصص دكتور الزيارة، متعبّية من قياسات المريض وتحاليله وملفه. كل أداة في درج مقفول لوحدها، واللي فيها إنذار بتفتح لوحدها. وكل أداة مكتوب مصدرها."></section>
       </div>
 
       <!-- Right: templates + summary -->
@@ -256,6 +358,7 @@
 <script src="../assets/calculators.js"></script>
 <script src="../assets/vitals-chart.js"></script>
 <script src="../assets/widgets.js"></script>
+<script src="../assets/visit-tools.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -263,6 +366,8 @@
   var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, K = window.TamargiClinical;
   var EN = function () { return C.lang === "en"; };
   var L = function (ar, en) { return EN() ? en : ar; };
+  /* Arabic count of hours: ساعة، ساعتين، ٣–١٠ ساعات، ١١ ساعة فأكتر */
+  function hrsAr(x) { return x === 1 ? "ساعة" : x === 2 ? "ساعتين" : x >= 3 && x <= 10 ? F.num(x, "ar") + " ساعات" : F.num(x, "ar") + " ساعة"; }
   var $ = function (id) { return document.getElementById(id); };
   var esc = K.esc;
   var money = function (n, cls) { return '<span class="t-money ' + (cls || "") + '">' + F.money(n) + '<span class="cur">' + L("ج.م", "EGP") + "</span></span>"; };
@@ -320,8 +425,18 @@
   function saveDraft() {
     if (!V || !S) return;
     K.saveDraft(V.appt.id, { rx: S.rx.map(function (x) { return x.line || K.rxLine(x.k, x); }).filter(Boolean), dx: S.dx.filter(function (c) { return K.icd[c]; }), fu: S.fu });
+    writeOrders();
   }
+  /* S/O/A/P start at two lines and grow with what is written */
+  function grow(ta) { ta.style.height = "auto"; ta.style.height = Math.max(ta.scrollHeight + 2, 40) + "px"; }
+  function growAll() { document.querySelectorAll("[data-soap]").forEach(grow); }
+  window.addEventListener("resize", function () { clearTimeout(growAll.t); growAll.t = setTimeout(growAll, 120); });
+  document.addEventListener("click", function (e) {
+    var q = e.target.closest("[data-qbundle]"); if (!q) return;
+    var b = document.querySelector('#ordBundles [data-bundle="' + q.getAttribute("data-qbundle") + '"]'); if (b) b.click();
+  });
   function dirty() {
+    growAll();
     saveDraft();
     var st = $("saveState"); st.classList.add("is-saving");
     $("saveTxt").textContent = L("بيتحفظ…", "Saving…");
@@ -329,8 +444,8 @@
     clearTimeout(saveT);
     saveT = setTimeout(function () {
       st.classList.remove("is-saving");
-      var d = new Date(), h = d.getHours(), t = (h % 12 || 12) + ":" + String(d.getMinutes()).padStart(2, "0");
-      var ar = "المسودة محفوظة " + t + (h < 12 ? " ص" : " م"), en = "Draft saved " + t + (h < 12 ? " am" : " pm");
+      var hh = D.now;   /* the demo clock, like the rest of the screens */
+      var ar = "المسودة محفوظة " + F.clock(hh, "ar"), en = "Draft saved " + F.clock(hh, "en");
       $("saveTxt").setAttribute("data-ar", ar); $("saveTxt").setAttribute("data-en", en);
       $("saveTxt").textContent = L(ar, en);
     }, 700);
@@ -347,33 +462,44 @@
   /* ---------- header, banner, last visit ---------- */
   function renderHead() {
     var v = V, a = v.appt, sp = D.specialties[v.sp], multi = D.branchesOf(v.org.id).length > 1;
-    $("vBanner").innerHTML = K.banner(v, C.lang, "<span>" + L("دور ", "Queue #") + F.num(a.queueNo || "—", C.lang) + " · " + esc(F.t(D.apptStatus[a.status], C.lang)) + "</span>");
-    $("vMeta").innerHTML = esc(L(v.doctor.shortAr, v.doctor.shortEn)) + ' <span class="t-spec-tag ' + sp.cls + '">' + esc(F.t(sp, C.lang)) + "</span> · " +
-      (multi ? '<span class="t-branch-tag">' + esc(L(v.branch.shortAr, v.branch.shortEn)) + "</span> · " : "") + esc(F.t(v.room, C.lang)) + " · " + K.dateText(a.date, C.lang);
-    var inList = PICK.list.some(function (x) { return x.id === a.id; });
-    $("visitPick").innerHTML = (inList ? "" : '<option value="' + a.id + '" selected>' + esc(L(v.patient.ar, v.patient.en)) + "</option>") + PICK.list.map(function (x) {
-      var p = D.patient(x.patient), d = D.doctor(x.doctor);
-      return '<option value="' + x.id + '"' + (x.id === a.id ? " selected" : "") + ">" + esc(x.room + " · " + L(d.shortAr, d.shortEn) + " · " + (EN() ? p.en : p.ar).split(" ").slice(0, 2).join(" ") + " · " + F.t(D.apptStatus[x.status], C.lang)) + "</option>";
-    }).join("");
+    var bn = Tamargi.patientBanner($("vBanner"), v.patient.id, { appt: a.id });
+    if (bn) { var facts = bn.querySelector(".t-banner-facts"); if (facts) facts.appendChild(el("span", null, L("دور ", "Queue #") + F.num(a.queueNo || "—", C.lang) + " · " + F.t(D.apptStatus[a.status], C.lang))); }
+    var meta = clearEl($("vMeta"));
+    meta.appendChild(document.createTextNode(L(v.doctor.shortAr, v.doctor.shortEn) + " "));
+    meta.appendChild(el("span", "t-spec-tag " + sp.cls, F.t(sp, C.lang)));
+    meta.appendChild(document.createTextNode(" · "));
+    if (multi) { meta.appendChild(el("span", "t-branch-tag", L(v.branch.shortAr, v.branch.shortEn))); meta.appendChild(document.createTextNode(" · ")); }
+    meta.appendChild(document.createTextNode(F.t(v.room, C.lang) + " · " + K.dateText(a.date, C.lang)));
+    var pick = clearEl($("visitPick")), inList = PICK.list.some(function (x) { return x.id === a.id; });
+    if (!inList) { var o0 = el("option", null, L(v.patient.ar, v.patient.en)); o0.value = a.id; pick.appendChild(o0); }
+    PICK.list.forEach(function (x) {
+      var p = D.patient(x.patient), d = D.doctor(x.doctor), op = el("option", null, x.room + " · " + L(d.shortAr, d.shortEn) + " · " + (EN() ? p.en : p.ar).split(" ").slice(0, 2).join(" ") + " · " + F.t(D.apptStatus[x.status], C.lang));
+      op.value = x.id; pick.appendChild(op);
+    });
+    pick.value = a.id;
     $("lnFile").href = "patient-file.html?p=" + encodeURIComponent(v.patient.id);
     ["lnRx", "lnRx2"].forEach(function (id) { $(id).href = link("prescription-builder.html"); });
     ["lnPrint", "lnPrint2"].forEach(function (id) { $(id).href = link("prescription-print.html"); });
 
-    var last = v.last, vt = vitals(v), html = "";
+    var last = v.last, vt = vitals(v), host = clearEl($("vLast"));
+    var s1 = el("span");
     if (last) {
       var ld = D.doctor(last.doctor), lb = D.branch(last.branch), ls = D.service(last.service);
-      html += "<span><b>" + L("آخر زيارة ", "Last visit ") + K.dateText(last.date, C.lang, false) + ":</b> " + esc(ls ? F.t(ls, C.lang) : "") + " · " + esc(L(ld.shortAr, ld.shortEn)) +
-        (multi ? ' <span class="t-branch-tag">' + esc(L(lb.shortAr, lb.shortEn)) + "</span>" : "") + "</span>";
-    } else html += "<span><b>" + L("أول زيارة في ملف " + esc(v.org.ar), "First visit in the " + esc(v.org.en) + " file") + "</b></span>";
-    if (v.hiddenHistory) html += '<span class="t-chip plain vn-hidden">' + L(F.num(v.hiddenHistory, "ar") + " زيارة مع دكاترة تانيين مخفية (إعداد «مرضاه بس»)", v.hiddenHistory + " visit(s) with other doctors hidden ('own patients only')") + "</span>";
-    html += "<span><b>" + L("النهارده:", "Today:") + "</b> " + (vt.bad ? '<span class="t-chip danger plain t-ltr">' + vt.bad + "</span> " : "") + '<span class="t-ltr">' + vt.rest + "</span></span>";
-    html += '<a class="t-end t-small" href="patient-file.html?p=' + encodeURIComponent(v.patient.id) + '">' + L("كل الزيارات (" + F.num(v.history.length, "ar") + ")", "All visits (" + v.history.length + ")") + "</a>";
-    $("vLast").innerHTML = html;
+      s1.appendChild(el("b", null, L("آخر زيارة ", "Last visit ") + K.dateText(last.date, C.lang, false) + ":"));
+      s1.appendChild(document.createTextNode(" " + (ls ? F.t(ls, C.lang) : "") + " · " + L(ld.shortAr, ld.shortEn) + " "));
+      if (multi) s1.appendChild(el("span", "t-branch-tag", L(lb.shortAr, lb.shortEn)));
+    } else s1.appendChild(el("b", null, L("أول زيارة في ملف " + v.org.ar, "First visit in the " + v.org.en + " file")));
+    host.appendChild(s1);
+    if (v.hiddenHistory) host.appendChild(el("span", "t-chip plain vn-hidden", L(F.num(v.hiddenHistory, "ar") + " زيارة مع دكاترة تانيين مخفية (إعداد «مرضاه بس»)", v.hiddenHistory + " visit(s) with other doctors hidden ('own patients only')")));
+    var s2 = el("span"); s2.appendChild(el("b", null, L("النهارده:", "Today:"))); s2.appendChild(document.createTextNode(" "));
+    if (vt.bad) { s2.appendChild(el("span", "t-chip danger plain t-ltr", vt.bad)); s2.appendChild(document.createTextNode(" ")); }
+    s2.appendChild(el("span", "t-ltr", vt.rest)); host.appendChild(s2);
+    var all = el("a", "t-end t-small", L("كل الزيارات (" + F.num(v.history.length, "ar") + ")", "All visits (" + v.history.length + ")")); all.href = "patient-file.html?p=" + encodeURIComponent(v.patient.id); host.appendChild(all);
   }
 
   /* ---------- readings block: this visit vs earlier ones (DOM API) ---------- */
   function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
-  function clearEl(x) { while (x.firstChild) x.removeChild(x.firstChild); }
+  function clearEl(x) { while (x.firstChild) x.removeChild(x.firstChild); return x; }
   function rangeFor(key, p) {
     var calc = window.TamargiCalc, g = D.ageOf(p), am = g ? g.totalMonths : 999, def = D.vitalDefs[key], r = null;
     try { r = calc && calc.vitalRange ? calc.vitalRange(key, { ageMonths: am, sex: p.sex, pregnant: !!p.pregnancy }) : null; } catch (e) { r = null; }
@@ -435,15 +561,37 @@
       host.appendChild(det);
     }
   }
-  /* ---------- specialty tools for this patient (DOM API) ---------- */
+  /* ---------- specialty tools for this patient: one folded drawer per tool, opened by itself on an alert (DOM API) ---------- */
+  var toolAlerts = 0;
   function renderTools() {
-    var host = $("vnTools"), W = window.TamargiWidgets; clearEl(host);
+    var host = $("vnTools"), W = window.TamargiWidgets, calc = window.TamargiCalc; clearEl(host); toolAlerts = 0;
     var head = el("div", "t-card-head"), h2 = el("h2", null, L("أدوات التخصص", "Specialty tools")); h2.id = "vnToolsT"; head.appendChild(h2);
     V.doctor.sp.forEach(function (s) { var x = D.specialties[s]; if (x) head.appendChild(el("span", "t-spec-tag " + x.cls, F.t(x, C.lang))); });
     var act = el("div", "t-actions"), all = el("a", "t-btn sm ghost", L("كل أدوات التخصص", "All specialty tools")); all.href = "specialty-tools.html?sp=" + encodeURIComponent(V.sp); act.appendChild(all); head.appendChild(act);
     host.appendChild(head);
-    var body = el("div"); host.appendChild(body);
-    if (W) W.mount(body, { placement: "visit", doctor: V.doctor.id, patient: V.patient.id, lang: C.lang });
+    var list = el("div", "vn-tools-list"); host.appendChild(list);
+    var ids = W ? W.idsFor(V.doctor.id, "visit") : [];
+    if (!ids.length) { list.appendChild(el("div", "t-empty-inline", L("مفيش أدوات لتخصص الدكتور ده في الكشف.", "No visit tools for this doctor's specialty."))); return; }
+    ids.forEach(function (id) {
+      var c = calc && calc.catalog ? calc.catalog[id] : null, card = null;
+      try { card = W.card(id, { patient: V.patient.id, doctor: V.doctor.id, lang: C.lang, placement: "visit" }); } catch (e) { card = null; }
+      var det = el("details", "t-collapse"), sum = el("summary"); sum.appendChild(el("span", "t-trunc", c ? F.t(c, C.lang) : id));
+      var bandEl = card ? card.querySelector(".t-widget-band") : null, alert = card ? card.querySelector(".t-widget-band.high, .t-widget-band.critical") : null;
+      if (bandEl) sum.appendChild(bandEl.cloneNode(true));
+      var body = el("div", "t-collapse-body"); if (card) body.appendChild(card);
+      /* a tool with an alert stays one line (its band + "افتح"), so the note keeps its room; one tap opens the full form */
+      if (alert) { det.classList.add("has-alert"); toolAlerts++; sum.appendChild(el("span", "t-chip danger plain vn-open", L("افتح", "Open"))); }
+      det.appendChild(sum); det.appendChild(body); list.appendChild(det);
+    });
+  }
+  function renderVitalsBox() {
+    renderVitals();
+    var vt = vitals(V), sum = clearEl($("vnVitalsSum")), box = $("vnVitalsBox");
+    sum.appendChild(el("span", null, L("القياسات", "Readings")));
+    if (vt.bad) sum.appendChild(el("span", "t-chip danger plain t-ltr", vt.bad));
+    else sum.appendChild(el("span", "t-small t-muted t-trunc t-ltr", vt.rest));
+    box.classList.toggle("has-alert", !!vt.bad);
+    if (vt.bad) box.open = true;
   }
 
   /* ---------- exam (specialty tab) ---------- */
@@ -472,6 +620,7 @@
   var lastTA = $("s");
   document.querySelectorAll("[data-soap]").forEach(function (ta) {
     ta.addEventListener("focus", function () { lastTA = ta; });
+    ta.addEventListener("input", function () { grow(ta); });
     ta.addEventListener("input", function () {
       dirty();
       var pos = ta.selectionStart, before = ta.value.slice(0, pos);
@@ -689,7 +838,7 @@
   function renderFu() {
     var fd = V.org.followupDays;
     $("fuSeg").innerHTML = fuOptions().map(function (d) {
-      var lab = d === 0 ? L("بدون", "None") : d === 7 ? L("أسبوع", "1 week") : d === 30 ? L("شهر", "1 month") : L(F.num(d, "ar") + " يوم", d + " days");
+      var lab = d === 0 ? L("بدون", "None") : d === 7 ? L("أسبوع", "1 week") : d === 30 ? L("شهر", "1 month") : L(F.count(d, "day", "ar"), d + " days");
       if (d === fd) lab += L(" (مجانية)", " (free)");
       return '<button type="button" aria-pressed="' + (S.fu === d) + '" data-fu="' + d + '">' + lab + "</button>";
     }).join("");
@@ -704,9 +853,305 @@
   });
   $("fuBook").addEventListener("click", function () { S.booked = true; renderFu(); Tamargi.toast(L("اتحجزت المتابعة: ", "Follow-up booked: ") + fuInfo(S.fu).date); });
 
+  /* =================== lab and imaging orders (DOM API) =================== */
+  var VT = window.TamargiVisitTools, LAB = VT.labStore(window.sessionStorage), O = null, DEF = {}, saveBundleOpen = false;
+  function emptyOrders() { return { tests: [], urgent: false, labKind: "in-house", labName: null, note: "", onRx: false, orderId: null, letterNo: null, sent: false }; }
+  function rawDraft() { try { var d = JSON.parse(window.sessionStorage.getItem(K.draftKey(V.appt.id)) || "null"); return d && typeof d === "object" ? d : {}; } catch (e) { return {}; } }
+  /* the visit draft keeps the orders next to rx / dx / fu (read by the lab request letter and the printout) */
+  function writeOrders() {
+    if (!V || !O) return;
+    try { var d = rawDraft(); d.orders = O.tests.length ? O : null; window.sessionStorage.setItem(K.draftKey(V.appt.id), JSON.stringify(d)); } catch (e) { /* private mode */ }
+  }
+  function loadOrders() {
+    var d = rawDraft(), o = emptyOrders();
+    if (d.orders && d.orders.tests instanceof Array) { Object.keys(o).forEach(function (k) { if (d.orders[k] != null) o[k] = d.orders[k]; }); o.tests = o.tests.filter(function (id) { return !!D.test(id); }); return o; }
+    var so = LAB.byAppt(V.appt.id);
+    if (so) return { tests: so.tests.map(function (x) { return x.test; }), urgent: !!so.urgent, labKind: so.lab.kind, labName: so.lab.name || null, note: so.note ? so.note.ar : "", onRx: !!so.onRx, orderId: so.id, letterNo: so.letterNo, sent: true };
+    return o;
+  }
+  /* one session lab order per visit, kept in step with the draft (shows at once in lab tracking) */
+  function syncOrder() {
+    if (!O.tests.length) { if (O.orderId) LAB.remove(O.orderId); O.orderId = null; O.letterNo = null; O.sent = false; writeOrders(); return; }
+    if (!O.orderId) { O.orderId = "so-" + V.appt.id; O.letterNo = D.docNo("LR", V.branch.id, VT.nextLetterSeq(LAB.merged(D.labOrders), V.branch.id)); }
+    var sum = VT.orderSummary(O.tests, D.testCatalog);
+    LAB.upsert(VT.makeOrder({ id: O.orderId, org: V.org.id, branch: V.branch.id, patient: V.patient.id, doctor: V.doctor.id, appointment: V.appt.id, date: D.today,
+      tests: O.tests, labKind: O.labKind, labName: O.labKind === "external" ? O.labName : null, note: O.note, urgent: O.urgent, fasting: sum.fasting, onRx: O.onRx, letterNo: O.letterNo, at: (LAB.byAppt(V.appt.id) || {}).at != null ? LAB.byAppt(V.appt.id).at : D.now }));
+    writeOrders();
+  }
+  function ordersChanged() { syncOrder(); renderOrders(); renderIndex(); dirty(); }
+  function addTests(ids, label) {
+    var r = VT.addTests(O.tests, ids); O.tests = r.list;
+    if (r.added) { O.sent = false; ordersChanged(); Tamargi.toast(K.esc(label ? L("اتضاف " + label + " (" + F.num(r.added, "ar") + ")", label + " added (" + r.added + ")") : L("اتضاف للطلب", "Added to the request"))); }
+    else Tamargi.toast(K.esc(L("موجود في الطلب", "Already in the request")));
+  }
+  function myBundles() { try { var a = JSON.parse(window.sessionStorage.getItem("tamargi.myBundles") || "[]"); return a instanceof Array ? a.filter(function (b) { return b && b.tests instanceof Array && typeof b.name === "string"; }) : []; } catch (e) { return []; } }
+  function saveMyBundles(a) { try { window.sessionStorage.setItem("tamargi.myBundles", JSON.stringify(a.slice(-12))); } catch (e) { /* private mode */ } }
+  function externalLabs() {
+    var out = [], seen = {};
+    D.labOrders.forEach(function (o) { if (o.lab.kind === "external" && o.lab.name && !seen[o.lab.name.ar]) { seen[o.lab.name.ar] = 1; out.push(o.lab.name); } });
+    return out;
+  }
+  function pick(label, pressed, attr, val) { var b = el("button", "t-pick", label); b.type = "button"; b.setAttribute(attr, val); if (pressed != null) b.setAttribute("aria-pressed", String(!!pressed)); return b; }
+  function seg(name, opts, cur) {
+    var g = el("div", "t-seg"); g.setAttribute("role", "group"); g.setAttribute("aria-label", name);
+    opts.forEach(function (o) { var b = el("button", null, o[1]); b.type = "button"; b.setAttribute(o[2], o[0]); b.setAttribute("aria-pressed", String(o[0] === cur)); g.appendChild(b); });
+    return g;
+  }
+  function field(label, ctrl) { var f = el("div", "t-field"), l = el("span", "t-label", label); f.appendChild(l); f.appendChild(ctrl); return f; }
+  function renderOrders() {
+    if (!V || !O) return;
+    var p = V.patient, sum = VT.orderSummary(O.tests, D.testCatalog);
+    $("ordCount").textContent = F.num(O.tests.length, C.lang);
+    /* due periodic tests (e.g. HbA1c every 3 months) */
+    var rem = clearEl($("ordRem"));
+    D.labRemindersOf(p.id, D.today).filter(function (r) { return r.status !== "ok" && O.tests.indexOf(r.test) === -1; }).forEach(function (r) {
+      var tc = D.test(r.test); if (!tc) return;
+      var b = el("button", "t-btn sm danger-ghost"); b.type = "button"; b.setAttribute("data-addtest", r.test); b.appendChild(Tamargi.icon("clock", "sm"));
+      b.appendChild(el("span", null, r.status === "overdue" ? L(F.t(tc, "ar") + " متأخر " + F.count(r.daysLate, "day", "ar") + " — ضيفه", tc.en + " overdue by " + F.count(r.daysLate, "day", "en") + " — add it") : L(F.t(tc, "ar") + " ميعاده قرّب — ضيفه", tc.en + " due soon — add it")));
+      rem.appendChild(b);
+    });
+    rem.hidden = !rem.firstChild;
+    /* bundles of the doctor's specialty + my own */
+    var bh = clearEl($("ordBundles")), sps = V.doctor.sp.concat([V.sp]);
+    /* the same bundles as one chip row right under P, so tests are ordered without leaving the note */
+    var qo = clearEl($("pQuickOrd"));
+    VT.bundlesFor(D.testBundles, sps).slice(0, 4).forEach(function (bd, i) {
+      if (!i) qo.appendChild(el("span", "t-small t-muted", L("تحاليل:", "Tests:")));
+      var full = bd.tests.every(function (x) { return O.tests.indexOf(x) > -1; });
+      var q = pick((full ? "✓ " : "+ ") + F.t(bd, C.lang), full, "data-qbundle", bd.id); q.title = bd.tests.map(function (x) { return F.t(D.test(x), C.lang); }).join(L("، ", ", ")); qo.appendChild(q);
+    });
+    if (qo.firstChild) { var more = el("a", "t-small", L("كل التحاليل والأشعة", "All tests & imaging")); more.href = "#ordSec"; qo.appendChild(more); }
+    bh.appendChild(el("span", "t-small t-muted", L("باقات:", "Bundles:")));
+    VT.bundlesFor(D.testBundles, sps).forEach(function (bd) {
+      var full = bd.tests.every(function (x) { return O.tests.indexOf(x) > -1; });
+      var b = pick((full ? "✓ " : "+ ") + F.t(bd, C.lang) + " (" + F.num(bd.tests.length, C.lang) + ")", full, "data-bundle", bd.id);
+      b.title = bd.tests.map(function (x) { return F.t(D.test(x), C.lang); }).join(L("، ", ", ")); bh.appendChild(b);
+    });
+    myBundles().filter(function (m) { return !m.doctor || m.doctor === V.doctor.id; }).forEach(function (m, i) {
+      var b = pick("★ " + m.name + " (" + F.num(m.tests.length, C.lang) + ")", null, "data-mybundle", String(i)); b.title = L("باقتك", "Your bundle"); bh.appendChild(b);
+    });
+    if (O.tests.length >= 2) {
+      if (saveBundleOpen) {
+        var w = el("span", "t-row tight"), inp = el("input", "t-input"); inp.id = "ordBName"; inp.style.width = "180px"; inp.style.height = "36px"; inp.placeholder = L("اسم الباقة", "Bundle name"); inp.setAttribute("aria-label", inp.placeholder);
+        var ok = el("button", "t-btn sm soft", L("احفظ", "Save")); ok.type = "button"; ok.id = "ordBSave"; w.appendChild(inp); w.appendChild(ok); bh.appendChild(w);
+      } else { var sb = el("button", "t-btn sm ghost", L("احفظها باقة ليّا", "Save as my bundle")); sb.type = "button"; sb.id = "ordBOpen"; bh.appendChild(sb); }
+    }
+    /* selected tests */
+    var sel = clearEl($("ordSel"));
+    if (!O.tests.length) sel.appendChild(el("div", "t-empty-inline", L("مفيش تحاليل أو أشعة لسه. اختار باقة أو ابحث فوق.", "No tests or scans yet. Pick a bundle or search above.")));
+    O.tests.forEach(function (id) {
+      var tc = D.test(id), row = el("div", "vn-ord-row"), g = el("div", "t-grow");
+      g.appendChild(el("span", null, F.t(tc, C.lang)));
+      g.appendChild(el("small", null, (tc.kind === "imaging" ? L("أشعة", "Imaging") : L("تحليل", "Lab")) + " · " + F.t(tc.sample, C.lang) + (tc.fasting ? " · " + L("صيام " + hrsAr(tc.fasting), tc.fasting + " h fasting") : "") + " · " + L("النتيجة عادة خلال " + hrsAr(tc.tatHours), "usually ready in " + tc.tatHours + " h")));
+      row.appendChild(g);
+      var rm = el("button", "t-btn icon ghost sm"); rm.type = "button"; rm.setAttribute("data-rmtest", id); rm.setAttribute("aria-label", L("شيل ", "Remove ") + F.t(tc, C.lang)); rm.title = rm.getAttribute("aria-label"); rm.appendChild(Tamargi.icon("close", "sm")); row.appendChild(rm);
+      sel.appendChild(row);
+    });
+    if (sum.fasting) { var fa = el("div", "t-alert warning"); fa.appendChild(Tamargi.icon("clock")); fa.appendChild(el("span", null, L("المريض يصوم " + F.num(sum.fasting, "ar") + " ساعات قبل السحب (مية بس).", "Patient fasts " + sum.fasting + " hours before the sample (water only)."))); sel.appendChild(fa); }
+    /* options: urgency, lab, note */
+    var opts = clearEl($("ordOpts"));
+    opts.appendChild(field(L("الأولوية", "Priority"), seg(L("الأولوية", "Priority"), [["normal", L("عادي", "Routine"), "data-urg"], ["urgent", L("مستعجل", "Urgent"), "data-urg"]], O.urgent ? "urgent" : "normal")));
+    var labBox = el("div", "t-stack"); labBox.style.gap = "var(--s-2)";
+    labBox.appendChild(seg(L("المعمل", "Lab"), [["in-house", C.orgRec.kind === "solo" ? L("معمل العيادة", "Clinic lab") : L("معمل المجمع", "Centre lab"), "data-labk"], ["external", L("معمل خارجي", "Outside lab"), "data-labk"]], O.labKind));
+    if (O.labKind === "external") {
+      var ls = el("select", "t-select"); ls.id = "ordLab"; ls.setAttribute("aria-label", L("اسم المعمل", "Lab name"));
+      var any = el("option", null, L("أي معمل المريض يختاره", "Any lab the patient chooses")); any.value = ""; ls.appendChild(any);
+      externalLabs().forEach(function (n) { var op = el("option", null, F.t(n, C.lang)); op.value = n.ar; ls.appendChild(op); });
+      ls.value = O.labName ? O.labName.ar : ""; labBox.appendChild(ls);
+    }
+    opts.appendChild(field(L("المعمل", "Lab"), labBox));
+    var note = el("input", "t-input"); note.id = "ordNote"; note.value = O.note || ""; note.placeholder = L("مثلًا: مريض سكر وقصور كلى، على مسيل دم", "e.g. diabetic with CKD, on an anticoagulant"); note.setAttribute("aria-label", L("ملاحظة للمعمل", "Note to the lab"));
+    opts.appendChild(field(L("ملاحظة للمعمل", "Note to the lab"), note));
+    /* footer: on Rx, print, send */
+    var ft = clearEl($("ordFoot"));
+    var chk = el("label", "t-check"), cb = el("input"); cb.type = "checkbox"; cb.id = "ordOnRx"; cb.checked = !!O.onRx; cb.disabled = !O.tests.length; chk.appendChild(cb); chk.appendChild(el("span", null, L("على الروشتة", "On the prescription"))); ft.appendChild(chk);
+    var st = el("span", "t-grow t-small t-muted");
+    if (O.tests.length) st.textContent = (O.letterNo ? O.letterNo + " · " : "") + (O.sent ? L("اتبعت للمعمل", "Sent to the lab") : L("محفوظ مع الكشف", "Saved with the visit"));
+    ft.appendChild(st);
+    var pr = el("a", "t-btn sm"); pr.href = "lab-request-print.html?appt=" + encodeURIComponent(V.appt.id); pr.id = "ordPrint"; pr.appendChild(Tamargi.icon("print", "sm")); pr.appendChild(el("span", null, L("اطبع الطلب", "Print request")));
+    if (!O.tests.length) { pr.setAttribute("aria-disabled", "true"); pr.classList.add("is-disabled"); pr.tabIndex = -1; }
+    ft.appendChild(pr);
+    var send = el("button", "t-btn sm soft"); send.type = "button"; send.id = "ordSend"; send.disabled = !O.tests.length || O.sent; send.appendChild(Tamargi.icon(O.sent ? "check" : "send", "sm")); send.appendChild(el("span", null, O.sent ? L("اتبعت", "Sent") : L("ابعت للمعمل", "Send to the lab")));
+    ft.appendChild(send);
+  }
+  var ordQ = $("ordQ"), ordMenu = $("ordMenu");
+  function ordSearch() {
+    var hits = VT.searchTests(D.testCatalog, ordQ.value, 8); clearEl(ordMenu);
+    if (!ordQ.value.trim()) { ordMenu.hidden = true; ordQ.setAttribute("aria-expanded", "false"); return; }
+    if (!hits.length) { var li0 = el("li", null, L("مفيش تحليل بالاسم ده. جرّب اسم تاني أو بالإنجليزي.", "No test by that name. Try another word or English.")); li0.setAttribute("aria-disabled", "true"); ordMenu.appendChild(li0); }
+    hits.forEach(function (tc, i) {
+      var li = el("li"); li.setAttribute("role", "option"); li.setAttribute("data-addtest", tc.id); if (i === 0) li.className = "is-active";
+      li.appendChild(Tamargi.icon(tc.kind === "imaging" ? "eye" : "flask", "sm")); li.appendChild(el("span", null, F.t(tc, C.lang)));
+      li.appendChild(el("small", null, (O.tests.indexOf(tc.id) > -1 ? L("موجود · ", "added · ") : "") + (tc.fasting ? L("صيام ", "fast ") + F.num(tc.fasting, C.lang) + L(" س", " h") : L("من غير صيام", "no fasting"))));
+      ordMenu.appendChild(li);
+    });
+    ordMenu.hidden = false; ordQ.setAttribute("aria-expanded", "true");
+  }
+  ordQ.addEventListener("input", ordSearch);
+  ordQ.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); var a = ordMenu.querySelector("[data-addtest]"); if (a) a.click(); }
+    if (e.key === "Escape") { ordMenu.hidden = true; ordQ.setAttribute("aria-expanded", "false"); }
+  });
+  document.addEventListener("click", function (e) { if (!e.target.closest(".vn-ord-search")) { ordMenu.hidden = true; ordQ.setAttribute("aria-expanded", "false"); } });
+  $("ordSec").addEventListener("click", function (e) {
+    if (!V || !O) return;
+    var b;
+    if ((b = e.target.closest("[data-addtest]"))) { addTests([b.getAttribute("data-addtest")], F.t(D.test(b.getAttribute("data-addtest")), C.lang)); if (b.closest("#ordMenu")) { ordQ.value = ""; ordMenu.hidden = true; ordQ.focus(); } return; }
+    if ((b = e.target.closest("[data-bundle]"))) { var bd = D.testBundles.filter(function (x) { return x.id === b.getAttribute("data-bundle"); })[0]; if (bd) addTests(bd.tests, F.t(bd, C.lang)); return; }
+    if ((b = e.target.closest("[data-mybundle]"))) { var mb = myBundles().filter(function (m) { return !m.doctor || m.doctor === V.doctor.id; })[+b.getAttribute("data-mybundle")]; if (mb) addTests(mb.tests, mb.name); return; }
+    if ((b = e.target.closest("[data-rmtest]"))) { O.tests.splice(O.tests.indexOf(b.getAttribute("data-rmtest")), 1); O.sent = false; ordersChanged(); return; }
+    if (e.target.closest("#ordBOpen")) { saveBundleOpen = true; renderOrders(); var bn = $("ordBName"); if (bn) bn.focus(); return; }
+    if (e.target.closest("#ordBSave")) {
+      var name = ($("ordBName").value || "").trim().slice(0, 40);
+      if (!name) { $("ordBName").classList.add("is-invalid"); $("ordBName").focus(); return; }
+      var a = myBundles(); a.push({ name: name, tests: O.tests.slice(), doctor: V.doctor.id }); saveMyBundles(a); saveBundleOpen = false; renderOrders();
+      Tamargi.toast(K.esc(L("اتحفظت باقة «" + name + "»", "Bundle '" + name + "' saved"))); return;
+    }
+    if ((b = e.target.closest("[data-urg]"))) { O.urgent = b.getAttribute("data-urg") === "urgent"; O.sent = false; ordersChanged(); return; }
+    if ((b = e.target.closest("[data-labk]"))) { O.labKind = b.getAttribute("data-labk"); if (O.labKind === "in-house") O.labName = null; O.sent = false; ordersChanged(); return; }
+    if ((b = e.target.closest("#ordPrint"))) { if (!O.tests.length) { e.preventDefault(); return; } syncOrder(); return; }
+    if (e.target.closest("#ordSend")) {
+      if (!O.tests.length) return;
+      O.sent = true; syncOrder();
+      Tamargi.net.enqueue({ kind: "visit", ar: "طلب تحاليل " + V.patient.ar.split(" ").slice(0, 2).join(" ") + " (" + F.num(O.tests.length, "ar") + ")", en: "Lab request " + V.patient.en.split(" ").slice(0, 2).join(" ") + " (" + O.tests.length + ")", screen: "visit-note", ref: O.orderId });
+      Tamargi.net.toast("الطلب اتبعت للمعمل وظاهر في التحاليل المطلوبة", "Request sent to the lab and listed in lab tracking");
+      renderOrders(); return;
+    }
+  });
+  $("ordSec").addEventListener("change", function (e) {
+    if (!V || !O) return;
+    if (e.target.id === "ordOnRx") { O.onRx = e.target.checked; ordersChanged(); Tamargi.toast(K.esc(O.onRx ? L("الطلب هيتطبع تحت الروشتة", "The request will print under the prescription") : L("الطلب هيتطبع لوحده", "The request will print on its own"))); return; }
+    if (e.target.id === "ordLab") { var n = externalLabs().filter(function (x) { return x.ar === e.target.value; })[0] || null; O.labName = n; O.sent = false; ordersChanged(); return; }
+    if (e.target.id === "ordNote") { O.note = e.target.value.slice(0, 200); O.sent = false; syncOrder(); dirty(); }
+  });
+
+  /* =================== dictation (Web Speech ar-EG, demo when not available) =================== */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, demoT = null, dictBuf = "";
+  function dictUI(on) {
+    var b = $("dictBtn"); b.classList.toggle("is-on", on); b.setAttribute("aria-pressed", String(on));
+    $("dictLbl").textContent = on ? L("بسمعك…", "Listening…") : L("املِ بصوتك", "Dictate"); $("dictStop").hidden = !on;
+  }
+  function showParsed() {
+    var r = VT.parseDictation(dictBuf), host = clearEl($("dictParsed")), any = false;
+    [["S", L("الشكوى", "Complaint")], ["O", L("الفحص", "Exam")], ["A", L("التقييم", "Assessment")], ["P", L("الخطة", "Plan")]].forEach(function (k) {
+      if (!r[k[0]]) return; any = true; host.appendChild(el("b", null, k[0])); host.appendChild(el("span", null, r[k[0]]));
+    });
+    host.hidden = !any; $("dictApply").disabled = !any;
+  }
+  function startDemo() {
+    var words = VT.demoDictation(V.pack, C.lang).split(" "), i = 0; dictBuf = ""; dictUI(true);
+    demoT = setInterval(function () { dictBuf += (i ? " " : "") + words[i++]; $("dictText").textContent = dictBuf; if (i >= words.length) stopDict(); }, 60);
+  }
+  function startDict() {
+    if (!V) return;
+    $("dictPanel").hidden = false; dictBuf = ""; $("dictText").textContent = ""; $("dictText").setAttribute("data-empty", L("اتكلم… الكلام هيظهر هنا", "Speak… the words show here"));
+    $("dictParsed").hidden = true; $("dictApply").disabled = true; dictUI(true);
+    if (SR) {
+      try {
+        rec = new SR(); rec.lang = EN() ? "en-US" : "ar-EG"; rec.continuous = true; rec.interimResults = true;
+        rec.onresult = function (e) { var fin = "", tmp = ""; for (var i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript + " "; else tmp += e.results[i][0].transcript; } dictBuf = (fin + tmp).trim(); $("dictText").textContent = dictBuf; };
+        rec.onerror = function () { var was = rec; rec = null; if (was && !dictBuf) { Tamargi.toast(K.esc(L("المايك مش متاح هنا، فهنكمّل بمثال تجريبي.", "The microphone is not available here, so a demo example is used."))); startDemo(); } else stopDict(); };
+        rec.onend = function () { if (rec) { rec = null; stopDict(); } };
+        rec.start(); return;
+      } catch (err) { rec = null; }
+    }
+    startDemo();
+  }
+  function stopDict() { if (demoT) { clearInterval(demoT); demoT = null; } if (rec) { var r = rec; rec = null; try { r.stop(); } catch (e) { /* already stopped */ } } dictUI(false); showParsed(); }
+  function cancelDict() { if (demoT) { clearInterval(demoT); demoT = null; } if (rec) { var r = rec; rec = null; try { r.abort(); } catch (e) { /* */ } } dictBuf = ""; dictUI(false); $("dictPanel").hidden = true; }
+  $("dictBtn").addEventListener("click", function () { if (rec || demoT) stopDict(); else startDict(); });
+  $("dictStop").addEventListener("click", stopDict);
+  $("dictCancel").addEventListener("click", cancelDict);
+  $("dictApply").addEventListener("click", function () {
+    var r = VT.parseDictation(dictBuf), n = 0;
+    [["S", "s"], ["O", "o"], ["A", "a"], ["P", "p"]].forEach(function (k) {
+      if (!r[k[0]]) return; var ta = $(k[1]); n++;
+      ta.value = !ta.value.trim() || ta.value === DEF[k[1]] ? r[k[0]] : ta.value.replace(/\s*$/, "") + "\n" + r[k[0]];
+    });
+    cancelDict(); dirty();
+    Tamargi.toast(K.esc(L("الكلام اتوزع على " + F.num(n, "ar") + " خانات — راجعه", "Sorted into " + n + " fields — please check")));
+  });
+
+  /* =================== repeat last visit (with undo) =================== */
+  var undoSnap = null;
+  function medsAr(n) { return n === 1 ? "دوا واحد مستمر" : n === 2 ? "دوايين مستمرين" : n <= 10 ? F.num(n, "ar") + " أدوية مستمرة" : F.num(n, "ar") + " دوا مستمر"; }
+  function lastVisitData() {
+    var p = V.patient, last = D.visitsOf(p.id).filter(function (x) { return x.date < V.appt.date && D.canRead(V.doctor.id, x.doctor); })[0];
+    if (!last) return null;
+    var meds = (p.activeMeds || []).filter(function (m) { return m.since <= last.date && (!m.until || m.until >= last.date); }).map(function (m) {
+      return { k: null, cont: true, line: { id: null, drug: m.brand + " " + m.strength, g: m.ingredient, dose: m.dose.ar, doseEn: m.dose.en, freq: "", dur: "مستمر", instr: "", cls: "", preg: false, cont: true, ovr: false } };
+    });
+    return { date: last.date, doctor: last.doctor, complaint: L("متابعة بعد زيارة ", "Follow-up after the visit of ") + K.dateText(last.date, C.lang, false) + ": " + F.t(last.dx, C.lang) + ".",
+      dxText: F.t(last.dx, C.lang), dx: VT.codesIn(last.dx.en).filter(function (c) { return K.icd[c]; }), plan: F.t(last.plan, C.lang), rx: meds };
+  }
+  $("repeatBtn").addEventListener("click", function () {
+    if (!V) return;
+    var last = lastVisitData();
+    if (!last) { Tamargi.toast(K.esc(L("مفيش زيارة قبل كده تقدر تشوفها للمريض ده.", "No earlier visit you can see for this patient."))); return; }
+    var cur = { S: $("s").value, O: $("o").value, A: $("a").value, P: $("p").value, dx: S.dx.slice(), rx: JSON.parse(JSON.stringify(S.rx)) };
+    var r = VT.repeatLast(cur, last);
+    undoSnap = r.snapshot;
+    $("s").value = r.draft.S; $("a").value = r.draft.A; $("p").value = r.draft.P;
+    S.dx = r.draft.dx.filter(function (c) { return !!icd(c); }); S.rx = r.draft.rx;
+    renderDx(); renderRx(); dirty();
+    var d = D.doctor(last.doctor);
+    $("repeatTxt").textContent = L("متكرر من زيارة " + K.dateText(last.date, "ar", false) + " مع " + d.shortAr + ": الشكوى والتشخيص والخطة" + (last.rx.length ? " و" + medsAr(last.rx.length) : "") + ". القياسات متنسختش.", "Repeated from the visit of " + K.dateText(last.date, "en", false) + " with " + d.shortEn + ": complaint, diagnosis, plan and " + last.rx.length + " regular medicines. Readings were not copied.");
+    $("repeatBar").hidden = false;
+  });
+  $("repeatUndo").addEventListener("click", function () {
+    if (!undoSnap) return;
+    $("s").value = undoSnap.S; $("o").value = undoSnap.O; $("a").value = undoSnap.A; $("p").value = undoSnap.P;
+    S.dx = undoSnap.dx; S.rx = undoSnap.rx; undoSnap = null; $("repeatBar").hidden = true;
+    renderDx(); renderRx(); dirty(); Tamargi.toast(K.esc(L("رجعت الملاحظة زي ما كانت", "The note is back as it was")));
+  });
+
+  /* =================== prescription safety (allergy, interactions, duplicates) =================== */
+  function renderSafety() {
+    var host = $("rxSafety"); if (!host) return; clearEl(host);
+    if (!window.TamargiRxSafety || !V || !S || !S.rx.length) return;
+    var lines = S.rx.map(function (x) { var d = x.k ? K.drug(x.k) : x.line; return { drugId: x.k || null, name: d ? d.drug : "", ingredient: d ? d.g : "" }; });
+    var res = [];
+    try { res = window.TamargiRxSafety.check({ lines: lines, patient: V.patient }) || []; } catch (e) { res = []; }
+    res.slice(0, 6).forEach(function (r) {
+      var box = el("div", "t-alert " + (r.level === "stop" ? "danger" : r.level === "warn" ? "warning" : "info")); box.appendChild(Tamargi.icon(r.level === "info" ? "info" : "alert"));
+      var sp = el("span", null, L(r.ar, r.en));
+      if (r.source && r.source.url) { sp.appendChild(document.createTextNode(" · ")); var a = el("a", null, r.source.label || L("المصدر", "Source")); a.href = r.source.url; a.target = "_blank"; a.rel = "noopener"; sp.appendChild(a); }
+      box.appendChild(sp); host.appendChild(box);
+    });
+  }
+  var renderRxBase = renderRx;
+  renderRx = function () { renderRxBase(); renderSafety(); renderIndex(); };
+
+  /* =================== section index =================== */
+  function renderIndex() {
+    var nav = $("vnIndex"); if (!nav || !V || !S) return; clearEl(nav);
+    var vt = vitals(V);
+    [["noteSec", L("الملاحظة", "Note")], ["ordSec", L("التحاليل والأشعة", "Orders"), O ? O.tests.length : 0], ["dxSec", L("التشخيص", "Diagnosis"), S.dx.length], ["rxSec", L("الروشتة", "Prescription"), S.rx.length],
+     ["fuSec", L("المتابعة", "Follow-up")], ["vnVitalsBox", L("القياسات", "Readings"), null, !!vt.bad], ["vnTools", L("الأدوات", "Tools"), null, toolAlerts > 0]].forEach(function (x) {
+      var a = el("a", x[3] ? "alert" : null); a.href = "#" + x[0]; a.setAttribute("data-jump", x[0]);
+      if (x[3]) a.appendChild(Tamargi.icon("alert", "sm"));
+      a.appendChild(el("span", null, x[1]));
+      if (x[2]) a.appendChild(el("span", "t-badge", F.num(x[2], C.lang)));
+      nav.appendChild(a);
+    });
+  }
+  $("vnIndex").addEventListener("click", function (e) {
+    var a = e.target.closest("[data-jump]"); if (!a) return;
+    e.preventDefault();
+    var t = $(a.getAttribute("data-jump")); if (!t) return;
+    if (t.tagName === "DETAILS") t.open = true;
+    t.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  });
+
   /* ---------- finish drawer ---------- */
   function openFinish() {
     if (!V) return;
+    if (C.role === "secretary") {
+      saveDraft();
+      Tamargi.net.enqueue({ kind: "visit", ar: "مسودة كشف " + V.patient.ar.split(" ").slice(0, 2).join(" ") + " لـ " + V.doctor.shortAr, en: "Visit draft " + V.patient.en.split(" ").slice(0, 2).join(" ") + " for " + V.doctor.shortEn, screen: "visit-note", ref: V.appt.id });
+      Tamargi.net.toast("المسودة اتبعتت لـ" + V.doctor.shortAr + " يراجعها ويقفلها", "Draft sent to " + V.doctor.shortEn + " to review and sign");
+      return;
+    }
     var t = svcTotal(), debt = V.patient.debt || 0, f = fuInfo(S.fu), fn = K.firstName(V.patient, C.lang), bn = L(V.branch.shortAr, V.branch.shortEn);
     $("fdBody").innerHTML =
       '<div class="t-alert success"><svg class="t-icon"><use href="#i-check"/></svg><span>' + L("الملاحظة محفوظة. بعد الإنهاء التعديل بيتسجل كإضافة بتاريخها.", "Note saved. After finishing, edits are logged as dated addenda.") + "</span></div>" +
@@ -721,6 +1166,12 @@
     $("finishDrawer").hidden = false;
   }
   $("finishBtn").addEventListener("click", function (e) { e.stopPropagation(); openFinish(); });
+  $("finishDrawer").addEventListener("click", function (e) {
+    var a = e.target.closest("a.t-btn"); if (!a || !V) return;
+    saveDraft(); if (O && O.tests.length) syncOrder();
+    Tamargi.net.enqueue({ kind: "visit", ar: "كشف " + V.patient.ar.split(" ").slice(0, 2).join(" ") + " · " + V.doctor.shortAr, en: "Visit " + V.patient.en.split(" ").slice(0, 2).join(" ") + " · " + V.doctor.shortEn, screen: "visit-note", ref: V.appt.id });
+    try { window.sessionStorage.setItem("tamargi.visitDone." + V.appt.id, "1"); } catch (err) { /* private mode */ }
+  });
 
   /* ---------- visit picker ---------- */
   $("visitPick").addEventListener("change", function (e) { want = e.target.value; render(C, "pick"); });
@@ -735,6 +1186,9 @@
     if (reason === "org" || reason === "branch") want = null;
     PICK = K.pickVisit(C, want);
     Tamargi.scopeNotice(PICK.requested ? { org: PICK.requested.org, branch: PICK.requested.branch, what: { ar: "الكشف ده", en: "This visit" } } : { needBranch: true, what: { ar: "الكشف", en: "The visit" } });
+    var sec = C.role === "secretary";
+    $("secNote").hidden = !sec;
+    $("finishLbl").textContent = sec ? L("ابعت المسودة للدكتور", "Send draft to the doctor") : L("إنهاء الكشف", "Finish visit");
     if (C.role === "reception") { V = null; showBody(false, "الكشف للأطباء بس", "Clinical notes are for clinicians", "دور الاستقبال مبيشوفش محتوى طبي في أي فرع (تاريخ الزيارة والدكتور والفرع والحالة بس).", "Receptionists see no clinical content at any branch: only visit date, doctor, branch and status."); return; }
     if (!PICK.appt) { V = null; showBody(false, "مفيش مريض في الكشف دلوقتي", "No patient in the room right now", "مفيش حد في الكشف أو منتظر في " + C.branchName + " النهارده.", "Nobody is in the room or waiting in " + C.branchName + " today."); return; }
     showBody(true);
@@ -747,11 +1201,16 @@
         if (dr.dx) S.dx = dr.dx.slice();
         if (dr.fu != null) S.fu = dr.fu;
       } else saveDraft();
-      var cc = CC[V.pack] || CC.im; $("s").value = L(cc[0], cc[1]); var vt0 = vitals(V); $("o").value = L("القياسات (التمريض): ", "Vitals (nurse): ") + (vt0.bad ? vt0.bad + " · " : "") + vt0.rest + L(". ", ". "); $("a").value = ""; $("p").value = "";
+      var cc = CC[V.pack] || CC.im; $("s").value = L(cc[0], cc[1]);
+      if (dr && dr.cc) $("s").value = L("الشكوى (كتبها التمريض): ", "Complaint (from the nurse): ") + dr.cc + "." + (dr.nurseNote ? L(" ملاحظة التمريض: ", " Nurse note: ") + dr.nurseNote : ""); var vt0 = vitals(V); $("o").value = L("القياسات (التمريض): ", "Vitals (nurse): ") + (vt0.bad ? vt0.bad + " · " : "") + vt0.rest + L(". ", ". "); $("a").value = ""; $("p").value = "";
+      DEF = { s: $("s").value, o: $("o").value, a: "", p: "" };
+      O = loadOrders(); undoSnap = null; $("repeatBar").hidden = true; cancelDict();
     } else V = K.visit(a);
-    renderHead(); renderVitals(); renderTools(); renderExam(); renderDx(); renderSvc(); renderFavPicks(); renderRx(); renderTplList(); renderFu(); renderTplPrev();
+    if (sec) $("secNoteT").textContent = L("إنتي بتجهزي مسودة الكشف لـ" + V.doctor.shortAr + ": الملاحظة والتحاليل ومسودة الروشتة. الدكتور هو اللي بيراجع ويوقّع ويقفل الكشف.", "You are preparing the visit draft for " + V.doctor.shortEn + ": note, orders and a draft prescription. The doctor reviews, signs and closes the visit.");
+    renderHead(); renderVitalsBox(); renderTools(); renderExam(); renderDx(); renderSvc(); renderFavPicks(); renderRx(); renderTplList(); renderFu(); renderTplPrev(); renderOrders(); renderIndex();
   }
-  Tamargi.onCtx(render); render(C, "init");
+  Tamargi.onCtx(function () { setTimeout(growAll, 0); });
+  Tamargi.onCtx(render); render(C, "init"); setTimeout(growAll, 0);
 })();
 </script>
 </body>

@@ -7,11 +7,15 @@
   <link rel="stylesheet" href="../assets/tamargi.css">
   <style>
     /* page-specific CSS: tokens only */
-    .ur-seats { display: flex; align-items: center; gap: var(--s-3); }
-    .ur-meter { width: 140px; height: 8px; border-radius: var(--r-pill); background: var(--surface-sunk); border: 1px solid var(--line); overflow: hidden; }
+    .ur-seats { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); }
+    .ur-seats b { font-variant-numeric: tabular-nums; }
+    .ur-meter { width: 140px; height: 8px; border-radius: var(--r-pill); background: var(--surface-sunk); border: 1px solid var(--line); overflow: hidden; margin-block-start: 4px; }
     .ur-meter > i { display: block; height: 100%; background: var(--primary); }
+    .ur-meter.full > i { background: var(--warning-fg); }
     .ur-roles { display: flex; flex-wrap: wrap; gap: 4px; }
-    .ur-role { display: inline-flex; align-items: center; height: 22px; padding-inline: 8px; border-radius: var(--r-xs); background: var(--primary-soft); color: var(--primary); font-size: var(--fs-xs); font-weight: var(--fw-m); }
+    .ur-role { display: inline-flex; align-items: center; height: 22px; padding-inline: 8px; border-radius: var(--r-xs); background: var(--primary-soft); color: var(--primary); font-size: var(--fs-xs); font-weight: var(--fw-m); white-space: nowrap; }
+    .ur-who { display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
+    .ur-who > div { min-width: 0; }
     .ur-cap-group + .ur-cap-group { margin-block-start: var(--s-4); }
     .ur-cap-group h4 { font-size: var(--fs-sm); color: var(--text-2); font-weight: var(--fw-sb); margin-block-end: var(--s-2); }
     .ur-cap { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: var(--s-2); align-items: center; padding: 6px 0; font-size: var(--fs-sm); border-block-end: 1px dashed var(--line); }
@@ -21,12 +25,27 @@
     .ur-cap small { font-size: var(--fs-xs); color: var(--text-3); }
     .ur-matrix th, .ur-matrix td { text-align: center; }
     .ur-matrix th:first-child, .ur-matrix td:first-child { text-align: start; }
-    .ur-yes { color: var(--success-fg); display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); }
-    .ur-no { color: var(--text-3); font-size: var(--fs-xs); }
-    .ur-who { display: flex; align-items: center; gap: var(--s-3); }
-    @media (max-width: 760px) { .ur-hide-sm { display: none; } }
-    .ur-br-table td { height: auto; padding-block: var(--s-2); }
-    .ur-br-table .t-pick { height: 26px; padding-inline: 10px; font-size: var(--fs-xs); }
+    .ur-matrix tr.is-money td:first-child { font-weight: var(--fw-sb); }
+    .ur-matrix tr.is-money { background: var(--accent-soft); }
+    .ur-yes { color: var(--success-fg); display: inline-flex; align-items: center; justify-content: center; }
+    .ur-no { color: var(--text-3); }
+    .ur-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--s-3); }
+    .ur-preset { border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s-4); background: var(--surface); display: flex; flex-direction: column; gap: var(--s-2); }
+    .ur-preset.hl { border-color: var(--primary-line); background: var(--primary-soft); }
+    .ur-preset h3 { font-size: var(--fs-md); margin: 0; }
+    .ur-preset ul { margin: 0; padding-inline-start: var(--s-5); font-size: var(--fs-sm); color: var(--text-2); }
+    .ur-rule-row { display: grid; grid-template-columns: minmax(0, 1fr) 130px 120px; gap: var(--s-3); align-items: center; padding-block: var(--s-2); border-block-end: 1px dashed var(--line); font-size: var(--fs-sm); }
+    .ur-rule-row .t-input { height: 36px; }
+    .ur-rule-row.is-ov .t-name { color: var(--primary); }
+    .ur-rule-row .t-name, .ur-rule-row .t-meta, .ur-lockline .t-name, .ur-lockline .t-meta { display: block; }
+    .ur-lockline .t-switch { margin-block-start: var(--s-2); }
+    .ur-pinbox { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: flex-end; padding: var(--s-3); border-radius: var(--r-sm); background: var(--surface-sunk); border: 1px solid var(--line); margin-block-start: var(--s-2); }
+    .ur-pinbox .t-input { width: 130px; letter-spacing: .3em; }
+    .ur-device { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; padding-block: var(--s-2); border-block-end: 1px dashed var(--line); }
+    .ur-lockline { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--s-3); align-items: start; padding-block: var(--s-3); border-block-end: 1px solid var(--line); }
+    .ur-warn { font-size: var(--fs-xs); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); background: var(--warning-bg); color: var(--warning-fg); border: 1px solid var(--warning-line, var(--line)); }
+    @media (max-width: 640px) { #ur-pin-body .t-avatar, #ur-users-body .t-avatar { display: none; } .ur-pinbox .t-input { width: 110px; } }
+    @media (max-width: 760px) { .ur-hide-sm { display: none; } .ur-rule-row { grid-template-columns: minmax(0, 1fr) 110px; } .ur-rule-row > :last-child { grid-column: 1 / -1; } .ur-lockline { grid-template-columns: 1fr; } }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -38,57 +57,127 @@
     <header class="t-screen-head">
       <div>
         <h1 data-en="Users & roles">المستخدمون والصلاحيات</h1>
-        <p class="t-sub mb-0" data-en="Who works in the clinic and what each person can do, in plain words.">مين بيشتغل في العيادة وكل واحد يقدر يعمل إيه، بكلام واضح.</p>
+        <p class="t-sub mb-0" data-en="Who works in the clinic, what each person can do, the doctors' percentages and how people sign in.">مين بيشتغل في العيادة، كل واحد يقدر يعمل إيه، نسب الدكاترة، وإزاي كل واحد بيدخل.</p>
       </div>
       <div class="t-actions">
-        <div class="ur-seats t-card" style="padding:var(--s-2) var(--s-3)"
-             data-note="Seats used vs plan, shown before inviting. Deactivated users free their seat and keep their history."
-             data-note-ar="المقاعد المستخدمة مقابل الباقة، ظاهرة قبل الدعوة. المستخدم الموقوف بيفضّي مقعده وتاريخه بيفضل.">
-          <div><div class="t-small"><b>5</b> <span data-en="of 6 seats">من ٦ مقاعد</span></div><div class="ur-meter" aria-hidden="true"><i style="width:83%"></i></div></div>
-          <a class="t-small" href="subscription-plan.html" data-en="Clinic plan">باقة العيادة</a>
-        </div>
-        <button class="t-btn primary" type="button" data-open="#ur-invite"><svg class="t-icon sm"><use href="#i-plus"/></svg><span data-en="Invite person">ضيف شخص</span><span class="t-kbd">I</span></button>
+        <div class="ur-seats t-card" id="ur-seats"
+             data-note="Seats count doctors only, against the plan. Reception, nurses, cashiers and assistants are unlimited, so inviting them never costs a seat."
+             data-note-ar="المقاعد بتعدّ الدكاترة بس قدام الباقة. الاستقبال والتمريض والخزنة والسكرتارية بلا حدود، فدعوتهم مش بتاخد مقعد."></div>
+        <button class="t-btn primary" type="button" id="ur-invite-btn"><svg class="t-icon sm"><use href="#i-plus"/></svg><span data-en="Invite person">ضيف شخص</span><span class="t-kbd">I</span></button>
       </div>
     </header>
 
-    <div class="t-tabs" role="tablist">
-      <button class="t-tab" role="tab" aria-selected="true" data-tab="users"><span data-en="People">الأشخاص</span> <span class="t-badge muted">6</span></button>
-      <button class="t-tab" role="tab" aria-selected="false" data-tab="roles" data-en="Role presets">الأدوار الجاهزة</button>
+    <!-- ================= STATE: users ================= -->
+    <div data-state="users">
+      <div class="t-tabs" role="tablist" aria-label="Sections" data-en-aria-label="Sections">
+        <button class="t-tab" role="tab" aria-selected="true" data-tab="people"><span data-en="People">الأشخاص</span> <span class="t-badge muted" id="ur-n-people">0</span></button>
+        <button class="t-tab" role="tab" aria-selected="false" data-tab="perms" data-en="Permissions">الصلاحيات</button>
+        <button class="t-tab" role="tab" aria-selected="false" data-tab="commission" data-en="Doctors' percentages">نسب الدكاترة</button>
+        <button class="t-tab" role="tab" aria-selected="false" data-tab="signin" data-en="Sign-in & devices">الدخول والأجهزة</button>
+      </div>
+
+      <!-- People -->
+      <section data-panel="people">
+        <div class="t-table-wrap">
+          <table class="t-table">
+            <thead><tr>
+              <th data-en="Person">الشخص</th>
+              <th data-en="Roles" data-note="Role presets per person (owner, branch manager, doctor, doctor's assistant, reception, cashier, nurse). One person can hold several, per branch: most solo clinics have one assistant who is reception and cashier at once." data-note-ar="أدوار جاهزة لكل شخص (مالك، مدير فرع، دكتور، سكرتارية دكتور، استقبال، خزنة، تمريض). الشخص ممكن ياخد أكتر من دور ولكل فرع: أغلب العيادات الفردية فيها مساعدة واحدة استقبال وخزنة مع بعض.">الأدوار</th>
+              <th class="ur-hide-sm" data-en="Branches">الفروع</th>
+              <th class="num ur-hide-sm" data-en="Max discount">أقصى خصم</th>
+              <th class="ur-hide-sm" data-en="Sign-in">الدخول</th>
+              <th data-en="Status">الحالة</th>
+              <th><span class="t-sr" data-en="Actions">إجراءات</span></th>
+            </tr></thead>
+            <tbody id="ur-users-body"></tbody>
+          </table>
+        </div>
+        <p class="t-hint mt-2" data-en="People are never deleted: their invoices, notes and cash closes stay signed with their name.">مفيش حد بيتمسح: فواتيره وكشوفاته وتقفيل خزنته بتفضل باسمه.</p>
+      </section>
+
+      <!-- Permissions -->
+      <section data-panel="perms" hidden>
+        <div class="t-table-wrap mb-4"
+             data-note="One permission matrix for every role, in plain words. Seeing doctors' revenue is its own permission: reception, nurses and the doctor's assistant never see it, and a doctor sees his own money only."
+             data-note-ar="جدول صلاحيات واحد لكل الأدوار بكلام بسيط. إن حد يشوف إيراد الدكاترة صلاحية لوحدها: الاستقبال والتمريض وسكرتارية الدكتور عمرهم ما يشوفوه، والدكتور بيشوف فلوسه هو بس.">
+          <table class="t-table ur-matrix"><thead id="ur-mx-head"></thead><tbody id="ur-mx-body"></tbody></table>
+        </div>
+        <h2 class="mb-2" style="font-size:var(--fs-lg)" data-en="Role presets">الأدوار الجاهزة</h2>
+        <div class="ur-presets" id="ur-presets"
+             data-note="The doctor's assistant preset: she drafts the visit note, prescription and letters for her own doctor; she cannot sign or print a prescription and never sees money. The doctor reviews and signs. Assign her to a doctor right here."
+             data-note-ar="دور سكرتارية الدكتور: بتكتب مسودة الكشف والروشتة والخطابات لدكتورها؛ مش بتوقّع ولا بتطبع روشتة ولا بتشوف فلوس. الدكتور بيراجع ويوقّع. اربطها بدكتورها من هنا."></div>
+      </section>
+
+      <!-- Doctors' percentages -->
+      <section data-panel="commission" hidden>
+        <div class="t-split aside-end">
+          <div class="t-card" data-note="Each doctor's percentage: one default for all his services, and a different percentage for any service (for example 60 % on consults and 50 % on procedures). It is taken from the net, after the discount and the consumables. Saving changes the reports and the month settlement straight away."
+               data-note-ar="نسبة كل دكتور: نسبة واحدة لكل خدماته، ونسبة مختلفة لأي خدمة (مثلًا ٦٠٪ على الكشف و٥٠٪ على الإجراءات). بتتحسب من الصافي بعد الخصم والخامات. الحفظ بيغيّر التقارير وتسوية الشهر على طول.">
+            <div class="t-card-head"><h2 data-en="Doctor's percentage">نسبة الدكتور</h2></div>
+            <div class="t-form-grid mb-4">
+              <div class="t-field"><label class="t-label" for="ur-cm-doc" data-en="Doctor">الدكتور</label><select id="ur-cm-doc" class="t-select"></select></div>
+              <div class="t-field"><label class="t-label" for="ur-cm-def" data-en="Default for all his services">النسبة لكل خدماته</label>
+                <div class="t-input-affix"><input id="ur-cm-def" class="t-input ltr" type="number" min="0" max="100" step="1" inputmode="numeric"><span class="t-affix">%</span></div>
+                <span class="t-hint" id="ur-cm-def-msg" data-en="From the net: price − discount − consumables.">من الصافي: السعر − الخصم − الخامات.</span></div>
+            </div>
+            <div id="ur-cm-owner" hidden></div>
+            <div id="ur-cm-rows"></div>
+            <div class="t-row mt-4">
+              <button class="t-btn ghost" type="button" id="ur-cm-reset" data-en="Back to the clinic's rule">رجّع لقاعدة العيادة</button>
+              <a class="t-btn" href="reports.html#commission" data-en="Open the report">افتح التقرير</a>
+              <button class="t-btn primary t-end" type="button" id="ur-cm-save"><span data-en="Save percentages">احفظ النسب</span><span class="t-kbd">Ctrl S</span></button>
+            </div>
+          </div>
+          <aside class="t-card sunk">
+            <div class="t-card-head"><h3 data-en="Effect on last month">أثرها على الشهر اللي فات</h3></div>
+            <div id="ur-cm-preview" class="t-stack"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Sign-in & devices -->
+      <section data-panel="signin" hidden>
+        <div class="t-card mb-4"
+             data-note="Mobile sign-in: the person types their mobile number and gets a one-time code on WhatsApp (or SMS if WhatsApp fails). Turn it on for people who check the clinic from home, such as the owner and the doctors. Every signed-in device is listed and can be signed out."
+             data-note-ar="الدخول بالموبايل: الشخص يكتب رقمه ويوصله كود لمرة واحدة على واتساب (أو رسالة لو الواتساب مجاش). شغّله للي بيتابع العيادة من البيت زي المالك والدكاترة. كل جهاز داخل ظاهر وتقدر تخرّجه.">
+          <div class="t-card-head"><h2 data-en="Sign in with a mobile code">الدخول بكود على الموبايل</h2></div>
+          <div class="t-table-wrap"><table class="t-table"><thead><tr><th data-en="Person">الشخص</th><th data-en="Mobile sign-in">يدخل بالموبايل</th><th class="ur-hide-sm" data-en="Devices signed in">الأجهزة الداخلة</th></tr></thead><tbody id="ur-otp-body"></tbody></table></div>
+        </div>
+        <div class="t-card"
+             data-note="The cash drawer works only from the reception computer (by device name) or only inside the clinic network (by IP range). Opened anywhere else, the cashier sees a clear message and the owner gets a note; nothing is collected from an unknown device."
+             data-note-ar="الخزنة تشتغل من كمبيوتر الاستقبال بس (باسم الجهاز) أو من شبكة العيادة بس (بنطاق IP). لو اتفتحت من مكان تاني الكاشير يشوف رسالة واضحة والمالك يوصله تنبيه، ومفيش تحصيل من جهاز مش معروف.">
+          <div class="t-card-head"><h2 data-en="Cash drawer only from this device">الخزنة من الجهاز ده بس</h2></div>
+          <div id="ur-lock-list"></div>
+        </div>
+      </section>
     </div>
 
-    <!-- ============ USERS ============ -->
-    <section data-panel="users">
-      <div class="t-table-wrap">
-        <table class="t-table">
-          <thead><tr>
-            <th data-en="Person">الشخص</th>
-            <th data-en="Roles" data-note="Five presets (owner, doctor, receptionist, cashier, nurse); one person can hold several. Most Egyptian solo clinics have one assistant who is receptionist and cashier at once." data-note-ar="٥ أدوار جاهزة، والشخص ممكن ياخد أكتر من دور. أغلب العيادات الفردية فيها مساعدة واحدة هي الاستقبال والخزنة مع بعض.">الأدوار</th>
-            <th class="ur-hide-sm" data-en="Branches">الفروع</th>
-            <th class="num ur-hide-sm" data-en="Max discount" data-note="Each person's discount cap is visible in the list, so the owner can audit it at a glance; discounts above it need his approval and appear on the owner dashboard." data-note-ar="حد الخصم لكل شخص ظاهر في القايمة عشان صاحب العيادة يراجعه بنظرة؛ الخصم الأعلى محتاج موافقته وبيظهر في لوحة المالك.">أقصى خصم</th>
-            <th class="ur-hide-sm" data-en="Last active">آخر نشاط</th>
-            <th data-en="Status">الحالة</th>
-            <th></th>
-          </tr></thead>
-          <tbody id="ur-users-body"></tbody>
-        </table>
+    <!-- ================= STATE: pin ================= -->
+    <div data-state="pin">
+      <div class="t-split aside-end">
+        <section class="t-card flush"
+                 data-note="Personal PIN for a shared reception computer: each person sets a 4 to 6 digit PIN. Switching user takes two taps and the PIN; nobody signs out, and every action is saved under the right name."
+                 data-note-ar="PIN شخصي لكمبيوتر الاستقبال المشترك: كل واحد ليه PIN من ٤ لـ ٦ أرقام. تبديل المستخدم ضغطتين والـ PIN، من غير ما حد يخرج، وكل حاجة بتتسجل باسم صاحبها.">
+          <div class="t-card-head"><h2 data-en="Personal PINs">الـ PIN الشخصي</h2>
+            <div class="t-actions"><button class="t-btn primary" type="button" id="ur-try-switch"><svg class="t-icon sm"><use href="#i-swap"/></svg><span data-en="Try switch user">جرّب تبديل المستخدم</span></button></div></div>
+          <div class="t-table-wrap" style="border:0;border-radius:0"><table class="t-table"><thead><tr><th data-en="Person">الشخص</th><th data-en="PIN">الـ PIN</th><th></th></tr></thead><tbody id="ur-pin-body"></tbody></table></div>
+        </section>
+        <aside class="t-stack">
+          <div class="t-card" data-note="The PIN policy in one card: length, simple PINs refused, and the lock after three wrong tries. A manager can reset a forgotten PIN; the person then sets a new one."
+               data-note-ar="سياسة الـ PIN في كارت واحد: الطول، ورفض الأرقام السهلة، والقفل بعد ٣ محاولات غلط. المدير يقدر يعمل reset للـ PIN اللي اتنسى، والشخص يعمل واحد جديد.">
+            <div class="t-card-head"><h3 data-en="PIN rules">قواعد الـ PIN</h3></div>
+            <ul class="t-small mb-0" style="padding-inline-start:var(--s-5);display:grid;gap:var(--s-2)">
+              <li data-en="4 to 6 digits.">من ٤ لـ ٦ أرقام.</li>
+              <li data-en="Not all the same digit (1111) and not a run (1234, 4321).">مش رقم واحد متكرر (١١١١) ولا أرقام ورا بعض (١٢٣٤، ٤٣٢١).</li>
+              <li data-en="3 wrong tries lock the switch for 30 seconds.">٣ محاولات غلط بتقفل التبديل ٣٠ ثانية.</li>
+              <li data-en="The screen locks itself after 5 minutes without use.">الشاشة بتقفل لوحدها بعد ٥ دقايق من غير استخدام.</li>
+            </ul>
+          </div>
+          <div class="t-card sunk"><p class="t-small mb-0" id="ur-pin-last" data-en="Nobody has switched on this computer yet.">لسه محدش بدّل على الجهاز ده.</p></div>
+          <p class="t-hint mb-0" data-en="In this demo the switch window accepts the demo PIN 1234 for everyone.">في العرض ده نافذة التبديل بتقبل PIN التجربة ١٢٣٤ للكل.</p>
+        </aside>
       </div>
-      <p class="t-hint mt-2" data-en="People are never deleted: their invoices, notes and cash closes stay signed with their name.">مفيش حد بيتمسح: فواتيره وكشوفاته وتقفيل خزنته بتفضل باسمه.</p>
-    </section>
-
-    <!-- ============ ROLE PRESETS ============ -->
-    <section data-panel="roles" hidden>
-      <div class="t-alert info mb-4"><svg class="t-icon"><use href="#i-info"/></svg><span data-en="Five fixed presets cover a clinic. One person can hold several (the receptionist is usually also the cashier). Fine-grained per-person overrides come later.">٥ أدوار جاهزة بتغطي العيادة. الشخص الواحد ممكن ياخد أكتر من دور (الاستقبال غالبًا هي الخزنة كمان). التعديل الدقيق لكل شخص لاحقًا.</span></div>
-      <div class="t-table-wrap" data-note="Capabilities in plain Arabic ('Can issue credit notes'), never page names."
-           data-note-ar="الصلاحيات بكلام عربي واضح ('تعمل مرتجع')، مش أسماء صفحات.">
-        <table class="t-table ur-matrix">
-          <thead><tr>
-            <th data-en="Can…">يقدر…</th>
-            <th data-en="Owner">صاحب العيادة</th><th data-en="Doctor">طبيب</th><th data-en="Receptionist">استقبال</th><th data-en="Cashier">خزنة</th><th data-en="Nurse">تمريض</th>
-          </tr></thead>
-          <tbody id="ur-matrix-body"></tbody>
-        </table>
-      </div>
-    </section>
+    </div>
 
   </div>
 </main>
@@ -97,59 +186,17 @@
 <div class="t-scrim" id="ur-drawer" hidden>
   <aside class="t-drawer" role="dialog" aria-modal="true" aria-labelledby="ur-dr-name">
     <div class="t-modal-head">
-      <span class="t-avatar" id="ur-dr-av">سر</span>
-      <div><h2 id="ur-dr-name" style="font-size:var(--fs-lg)">سارة رمضان علي</h2><div class="t-small t-muted t-ltr" id="ur-dr-mob">0100 000 1101</div></div>
+      <span class="t-avatar" id="ur-dr-av"></span>
+      <div><h2 id="ur-dr-name" style="font-size:var(--fs-lg)"></h2><div class="t-small t-muted t-ltr" id="ur-dr-mob"></div></div>
       <button class="t-btn icon ghost" type="button" data-close aria-label="Close" data-en-aria-label="Close" title="إغلاق" data-en-title="Close"><svg class="t-icon"><use href="#i-close"/></svg></button>
     </div>
-    <div class="t-modal-body t-stack lg">
-      <div class="t-field" data-note="Several roles per user (e.g. reception + cashier). Ticking a role updates the capability list below instantly, so the owner sees exactly what Sara can do before saving."
-           data-note-ar="أكتر من دور للشخص (زي استقبال + خزنة). أول ما تعلّم دور، قايمة الصلاحيات تحت بتتغير على طول، فصاحب العيادة يشوف سارة تقدر تعمل إيه بالظبط قبل الحفظ.">
-        <span class="t-label" data-en="Roles">الأدوار</span>
-        <div class="t-row tight" id="ur-dr-roles">
-          <button type="button" class="t-pick" data-role="owner" data-en="Owner">صاحب العيادة</button>
-          <button type="button" class="t-pick" data-role="doctor" data-en="Doctor">طبيب</button>
-          <button type="button" class="t-pick is-on" data-role="reception" data-en="Receptionist">استقبال</button>
-          <button type="button" class="t-pick is-on" data-role="cashier" data-en="Cashier">خزنة</button>
-          <button type="button" class="t-pick" data-role="nurse" data-en="Nurse">تمريض</button>
-        </div>
-      </div>
-
-      <div class="t-field" data-tier="2"
-           data-note="Roles are given PER BRANCH: Sara can be receptionist + cashier in one branch and have no access in another. Owner covers all branches automatically. One login (one mobile number) holds memberships in several organizations; inside each organization it holds roles per branch. For a one-branch clinic this collapses to one line."
-           data-note-ar="الأدوار بتتدي لكل فرع: سارة ممكن تبقى استقبال + خزنة في فرع ومن غير صلاحية في فرع تاني. المالك بيغطي كل الفروع تلقائي. حساب واحد (رقم موبايل واحد) ممكن يبقى عضو في كذا منشأة، وجوه كل منشأة ليه أدوار لكل فرع. للعيادة اللي فيها فرع واحد ده بيبقى سطر واحد.">
-        <span class="t-label"><span data-en="Roles per branch">الأدوار لكل فرع</span> <span class="t-tier">Tier 2</span></span>
-        <div id="ur-br"></div>
-      </div>
-
-      <div class="t-field" data-note="Max discount % per user. Above the cap the cashier asks the owner, who approves on his phone; the discount and approval are logged."
-           data-note-ar="أقصى خصم لكل مستخدم. فوق الحد الخزنة تطلب موافقة صاحب العيادة من موبايله، والخصم والموافقة بيتسجلوا.">
-        <label class="t-label" for="ur-dr-disc" data-en="Max discount she can give alone">أقصى خصم تديه لوحدها</label>
-        <div class="t-row tight">
-          <input id="ur-dr-disc" type="range" min="0" max="100" step="5" value="20" style="flex:1;accent-color:var(--primary)">
-          <div class="t-input-affix" style="width:110px"><input class="t-input ltr" id="ur-dr-disc-n" type="number" min="0" max="100" value="20"><span class="t-affix">%</span></div>
-        </div>
-        <span class="t-hint" id="ur-dr-disc-hint" data-en="Above 20%: asks Dr. Ahmed to approve. Tier discounts (relatives, colleagues) don't count against this.">فوق ٢٠٪: بتطلب موافقة د. أحمد. خصم الشرائح (أقارب، زملاء) مش محسوب من الحد ده.</span>
-      </div>
-
-      <div>
-        <h3 class="mb-2" style="font-size:var(--fs-md)" data-en="What she can do">تقدر تعمل إيه</h3>
-        <div id="ur-dr-caps"></div>
-      </div>
-
-      <div class="t-card sunk">
-        <h3 class="mb-2" style="font-size:var(--fs-sm)" data-en="Recent activity">آخر نشاط</h3>
-        <ul class="t-timeline">
-          <li><span class="t-small" data-en="Collected 300 EGP — Karim Mahmoud">حصّلت ٣٠٠ ج.م — كريم محمود</span><div class="t-when" data-en="Today 9:12 pm">النهارده ٩:١٢ م</div></li>
-          <li><span class="t-small" data-en="Discount 20% (relatives) — Youssef Ibrahim">خصم ٢٠٪ (أقارب) — يوسف إبراهيم</span><div class="t-when" data-en="Today 8:40 pm">النهارده ٨:٤٠ م</div></li>
-          <li class="muted"><span class="t-small" data-en="Closed evening shift — 20 EGP short">قفلت وردية المسا — عجز ٢٠ ج.م</span><div class="t-when" data-en="Yesterday 11:20 pm">امبارح ١١:٢٠ م</div></li>
-        </ul>
-        <a class="t-small" href="reports.html" data-en="Full activity log">سجل النشاط كامل</a>
-      </div>
-    </div>
+    <div class="t-modal-body t-stack lg" id="ur-dr-body"
+         data-note="Tick roles and the list of what this person can do changes straight away, so the owner sees exactly what they get before saving. The doctor's assistant is linked to her doctor."
+         data-note-ar="علّم على الأدوار وقايمة اللي الشخص يقدر يعمله بتتغير على طول، فالمالك يشوف بالظبط هياخد إيه قبل الحفظ. سكرتارية الدكتور بتترابط بدكتورها."></div>
     <div class="t-modal-foot" style="flex-wrap:wrap">
-      <button class="t-btn danger-ghost" type="button" data-close data-toast="سارة اتوقفت — المقعد فضي وتاريخها محفوظ" data-toast-en="Sara deactivated — seat freed, history kept" style="margin-inline-end:auto"><span data-en="Deactivate">إيقاف</span></button>
-      <button class="t-btn" type="button" data-toast="اتبعت لينك تغيير الباسورد في رسالة" data-toast-en="Password reset link sent by SMS"><svg class="t-icon sm"><use href="#i-lock"/></svg><span data-en="Reset password">إعادة الباسورد</span></button>
-      <button class="t-btn primary" type="button" data-close data-toast="اتحفظت صلاحيات سارة" data-toast-en="Sara's access saved"><span data-en="Save">احفظ</span><span class="t-kbd">Ctrl S</span></button>
+      <button class="t-btn danger-ghost" type="button" id="ur-dr-off" style="margin-inline-end:auto"><span data-en="Deactivate">إيقاف</span></button>
+      <button class="t-btn" type="button" data-close data-en="Cancel">إلغاء</button>
+      <button class="t-btn primary" type="button" id="ur-dr-save"><span data-en="Save">احفظ</span><span class="t-kbd">Ctrl S</span></button>
     </div>
   </aside>
 </div>
@@ -162,213 +209,495 @@
       <button class="t-btn icon ghost" type="button" data-close aria-label="Close" data-en-aria-label="Close" title="إغلاق" data-en-title="Close"><svg class="t-icon"><use href="#i-close"/></svg></button>
     </div>
     <div class="t-modal-body t-stack lg"
-         data-note="Invite = name + mobile + preset, one screen. They set their own password from the SMS link."
-         data-note-ar="الدعوة = اسم + موبايل + دور، شاشة واحدة. الشخص بيعمل الباسورد بنفسه من لينك الرسالة.">
+         data-note="Invite = name + mobile + role, one screen. They set their own password and PIN from the message link. Inviting a doctor shows whether a doctor seat is free."
+         data-note-ar="الدعوة = اسم + موبايل + دور، شاشة واحدة. الشخص بيعمل الباسورد والـ PIN بنفسه من لينك الرسالة. دعوة دكتور بتبيّن فيه مقعد دكتور فاضي ولا لأ.">
       <div class="t-form-grid">
-        <div class="t-field"><label class="t-label" for="ur-inv-name"><span data-en="Name">الاسم</span><span class="req">*</span></label><input id="ur-inv-name" class="t-input" placeholder="مثلًا: مي حسن" data-en-placeholder="e.g. Mai Hassan"></div>
-        <div class="t-field"><label class="t-label" for="ur-inv-mob"><span data-en="Mobile">الموبايل</span><span class="req">*</span></label><input id="ur-inv-mob" class="t-input ltr" inputmode="tel" placeholder="01xxxxxxxxx"></div>
-        <div class="t-field span-2"><span class="t-label" data-en="Role(s)">الدور</span>
-          <div class="t-row tight">
-            <button type="button" class="t-pick" data-en="Doctor">طبيب</button>
-            <button type="button" class="t-pick is-on" data-en="Receptionist">استقبال</button>
-            <button type="button" class="t-pick" data-en="Cashier">خزنة</button>
-            <button type="button" class="t-pick" data-en="Nurse">تمريض</button>
-          </div>
-          <span class="t-hint" data-en="Default max discount for receptionists: 10%. You can change it after they join.">أقصى خصم افتراضي للاستقبال: ١٠٪. تقدر تغيّره بعد ما ينضم.</span></div>
+        <div class="t-field"><label class="t-label" for="ur-inv-name"><span data-en="Name">الاسم</span><span class="req">*</span></label><input id="ur-inv-name" class="t-input" placeholder="مثلًا: مي حسن عبد الله" data-en-placeholder="e.g. Mai Hassan Abdallah" autocomplete="off"></div>
+        <div class="t-field"><label class="t-label" for="ur-inv-mob"><span data-en="Mobile">الموبايل</span><span class="req">*</span></label><input id="ur-inv-mob" class="t-input ltr" inputmode="tel" placeholder="01xxxxxxxxx" maxlength="11" autocomplete="off"></div>
+        <div class="t-field span-2"><span class="t-label" data-en="Role">الدور</span>
+          <div class="t-row tight" id="ur-inv-roles"></div>
+          <span class="t-hint" id="ur-inv-hint"></span></div>
       </div>
-      <div class="t-alert warning"><svg class="t-icon"><use href="#i-alert"/></svg><span data-en="This uses your last free seat (6 of 6). Need more? The polyclinic plan has 20.">ده آخر مقعد فاضي (٦ من ٦). محتاج أكتر؟ باقة المجمعات فيها ٢٠.</span></div>
+      <div id="ur-inv-seat"></div>
+      <p class="t-error mb-0" id="ur-inv-err" role="alert" hidden></p>
     </div>
     <div class="t-modal-foot">
-      <button class="t-btn" type="button" data-toast="اتنسخ لينك الدعوة" data-toast-en="Invite link copied"><svg class="t-icon sm"><use href="#i-copy"/></svg><span data-en="Copy link">انسخ اللينك</span></button>
-      <button class="t-btn primary" type="button" data-close data-toast="اتبعتت الدعوة في رسالة" data-toast-en="Invite sent by SMS"><svg class="t-icon sm flip"><use href="#i-send"/></svg><span data-en="Send invite">ابعت الدعوة</span><span class="t-kbd">Enter</span></button>
+      <button class="t-btn" type="button" data-close data-en="Cancel">إلغاء</button>
+      <button class="t-btn primary" type="button" id="ur-inv-send"><svg class="t-icon sm flip"><use href="#i-send"/></svg><span data-en="Send invite">ابعت الدعوة</span><span class="t-kbd">Enter</span></button>
     </div>
   </div>
 </div>
 
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/owner-metrics.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
-  var L = function () { return window.Tamargi && Tamargi.lang() === "en"; };
+  "use strict";
+  /* People, roles, permissions, commission rules, PIN, mobile sign-in and device locks all come from
+     Tamargi.data for the current org. Edits live for this session (commission rules also in
+     sessionStorage "tamargi.commission.overrides", read by the reports). */
+  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, MX = window.TamargiMetrics, NS = "http://www.w3.org/2000/svg";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  function setT(el, ar, en) { el.setAttribute("data-ar", ar); el.setAttribute("data-en", en); el.innerHTML = L() ? en : ar; }
-
-  /* capability catalogue: [groupAr, groupEn, [[ar, en, roles[]], ...]] */
-  var CAPS = [
-    ["الاستقبال والمواعيد", "Reception & appointments", [
-      ["تسجل مرضى وتعدّل بياناتهم", "Register patients and edit their details", ["owner", "reception", "doctor"]],
-      ["تحجز وتلغي مواعيد", "Book and cancel appointments", ["owner", "reception"]],
-      ["تدير الدور وتنادي المرضى", "Run the queue and call patients", ["owner", "reception", "doctor", "nurse"]],
-      ["ترد على رسائل المرضى", "Answer patient chats", ["owner", "reception"]]
-    ]],
-    ["الفلوس", "Money", [
-      ["تحصّل فلوس وتطبع إيصال", "Collect payments and print receipts", ["owner", "cashier"]],
-      ["تدي خصم لحد النسبة بتاعتها", "Give discounts up to her cap", ["owner", "cashier"]],
-      ["تعمل مرتجع (إشعار دائن)", "Issue credit notes (refunds)", ["owner"]],
-      ["تقفل الخزنة آخر الوردية", "Close the cash shift", ["owner", "cashier"]],
-      ["تفتح وردية اتقفلت", "Reopen a closed shift", ["owner"]],
-      ["تشوف دخل اليوم", "See today's income", ["owner"]]
-    ]],
-    ["الطبي", "Clinical", [
-      ["تكتب الكشف والروشتة", "Write visit notes and prescriptions", ["owner", "doctor"]],
-      ["تشوف التاريخ المرضي كامل", "See full medical history", ["owner", "doctor", "nurse"]],
-      ["تسجل العلامات الحيوية", "Enter vitals", ["doctor", "nurse"]],
-      ["تطبع روشتة اتكتبت قبل كده", "Reprint an issued prescription", ["owner", "doctor", "reception"]]
-    ]],
-    ["الإدارة", "Admin", [
-      ["تغيّر الأسعار والخدمات", "Change prices and services", ["owner"]],
-      ["تضيف وتوقف مستخدمين", "Add and deactivate users", ["owner"]],
-      ["تغيّر قواعد العيادة", "Change clinic rules", ["owner"]],
-      ["تشوف التقارير وسجل النشاط", "See reports and the activity log", ["owner"]]
-    ]]
-  ];
-  var ROLE = { owner: ["صاحب العيادة", "Owner"], doctor: ["طبيب", "Doctor"], reception: ["استقبال", "Receptionist"], cashier: ["خزنة", "Cashier"], nurse: ["تمريض", "Nurse"] };
-  var ORDER = ["owner", "doctor", "reception", "cashier", "nurse"];
-  var ok = '<svg class="t-icon"><use href="#i-check"/></svg>', no = '<svg class="t-icon"><use href="#i-close"/></svg>';
-
-  function renderCaps(roles) {
-    var h = "";
-    CAPS.forEach(function (g) {
-      h += '<div class="ur-cap-group"><h4 data-ar="' + g[0] + '" data-en="' + g[1] + '">' + (L() ? g[1] : g[0]) + "</h4>";
-      g[2].forEach(function (c) {
-        var from = c[2].filter(function (r) { return roles.indexOf(r) > -1; });
-        var on = from.length > 0;
-        var srcAr = on ? "من: " + from.map(function (r) { return ROLE[r][0]; }).join("، ") : "مش مسموح";
-        var srcEn = on ? "from: " + from.map(function (r) { return ROLE[r][1]; }).join(", ") : "not allowed";
-        h += '<div class="ur-cap ' + (on ? "on" : "off") + '">' + (on ? ok : no) +
-             '<span data-ar="' + c[0] + '" data-en="' + c[1] + '">' + (L() ? c[1] : c[0]) + "</span>" +
-             '<small data-ar="' + srcAr + '" data-en="' + srcEn + '">' + (L() ? srcEn : srcAr) + "</small></div>";
-      });
-      h += "</div>";
-    });
-    $("#ur-dr-caps").innerHTML = h;
+  function tx(a, e) { return C.lang === "en" ? e : a; }
+  function t(r) { return F.t(r, C.lang); }
+  function n(x) { return F.num(x, C.lang); }
+  function el(tag, cls, kids, attrs) {
+    var e = document.createElement(tag); if (cls) e.className = cls;
+    if (attrs) Object.keys(attrs).forEach(function (k) { if (attrs[k] != null) e.setAttribute(k, attrs[k]); });
+    (function add(list) { list.forEach(function (k) { if (Array.isArray(k)) add(k); else if (k != null && k !== false && k !== "") e.appendChild(typeof k === "object" ? k : document.createTextNode(String(k))); }); })(kids == null ? [] : [].concat(kids));
+    return e;
   }
-  function currentRoles() { return $$("#ur-dr-roles .t-pick.is-on").map(function (b) { return b.getAttribute("data-role"); }); }
+  function fill(host, nodes) { host.textContent = ""; [].concat(nodes).forEach(function (x) { if (x) host.appendChild(x); }); }
+  function ico(name, sm, extra) { var s = document.createElementNS(NS, "svg"), u = document.createElementNS(NS, "use"); s.setAttribute("class", "t-icon" + (sm ? " sm" : "") + (extra ? " " + extra : "")); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", "#i-" + name); s.appendChild(u); return s; }
+  function esc(v) { return String(v).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function toast(ar, en) { Tamargi.toast(esc(tx(ar, en))); }
+  function sw(checked, label, attrs) { var i = el("input", null, null, Object.assign({ type: "checkbox" }, attrs || {})); i.checked = !!checked; return el("label", "t-switch", [i, label ? el("span", null, label) : null]); }
 
-  function renderMatrix() {
-    var h = "";
-    CAPS.forEach(function (g) {
-      h += '<tr><td colspan="6" style="background:var(--surface-sunk);height:34px"><b class="t-small" data-ar="' + g[0] + '" data-en="' + g[1] + '">' + (L() ? g[1] : g[0]) + "</b></td></tr>";
-      g[2].forEach(function (c) {
-        h += '<tr><td data-ar="' + c[0] + '" data-en="' + c[1] + '">' + (L() ? c[1] : c[0]) + "</td>";
-        ORDER.forEach(function (r) {
-          h += "<td>" + (c[2].indexOf(r) > -1 ? '<span class="ur-yes">' + ok + '<span class="t-sr">yes</span></span>' : '<span class="ur-no" aria-label="no">—</span>') + "</td>";
-        });
-        h += "</tr>";
-      });
-    });
-    $("#ur-matrix-body").innerHTML = h;
-  }
-  renderMatrix();
-
-  /* tabs */
-  $$(".t-tab[data-tab]").forEach(function (t) {
-    t.addEventListener("click", function () {
-      var n = t.getAttribute("data-tab");
-      $$(".t-tab[data-tab]").forEach(function (x) { x.setAttribute("aria-selected", String(x === t)); });
-      $$("[data-panel]").forEach(function (p) { p.hidden = p.getAttribute("data-panel") !== n; });
-      Tamargi.setState(undefined);
-    });
-  });
-
-  /* users -> drawer. People and role grants: assets/demo-data.js (Tamargi.data.staff), current org only. */
-  var D = Tamargi.data, C = Tamargi.ctx;
+  var ROLE_ORDER = ["owner", "manager", "doctor", "secretary", "reception", "cashier", "nurse"];
+  function roleName(r) { return D.roles[r] ? t(D.roles[r]) : r; }
+  function members() { return D.staff.filter(function (m) { return m.org === C.org; }); }
   function rolesOf(m) { var r = []; m.grants.forEach(function (g) { if (r.indexOf(g.role) === -1) r.push(g.role); }); return r; }
-  function U(m) { return [D.memberName(m, "ar"), D.memberName(m, "en"), m.ini || (m.doctor ? D.doctor(m.doctor).ini : ""), m.phone || (m.doctor ? D.doctor(m.doctor).phone : ""), rolesOf(m), m.discountCap || 0]; }
-  var RL = { manager: ["مدير فرع", "Branch manager"] };
-  function roleLabel(r) { var x = ROLE[r] || RL[r]; return x ? '<span class="ur-role" data-ar="' + x[0] + '" data-en="' + x[1] + '">' + (L() ? x[1] : x[0]) + "</span>" : ""; }
-  function scopeLabel(m) {
-    if (m.grants.some(function (g) { return g.branches === "all"; })) return [L() ? "All branches" : "كل الفروع"];
+  function nameOf(m) { return D.memberName(m, C.lang); }
+  function iniOf(m) { return m.ini || (m.doctor && D.doctor(m.doctor) ? D.doctor(m.doctor).ini : nameOf(m).charAt(0)); }
+  function phoneOf(m) { return m.phone || (m.doctor && D.doctor(m.doctor) ? D.doctor(m.doctor).phone : ""); }
+  function docShort(id) { var d = D.doctor(id); return d ? (C.lang === "en" ? d.shortEn : d.shortAr) : ""; }
+  function bShort(id) { var b = D.branch(id); return b ? (C.lang === "en" ? b.shortEn : b.shortAr) : ""; }
+  function permsOf(roles) { var p = []; roles.forEach(function (r) { (D.rolePerms[r] || []).forEach(function (x) { if (p.indexOf(x) < 0) p.push(x); }); }); return p; }
+
+  /* ---------- seats (doctors vs plan; staff unlimited) ---------- */
+  function renderSeats() {
+    /* invited doctors take a doctor seat as soon as they are invited */
+    var seats = D.seatsOf(C.org), pend = members().filter(function (m) { return !m.doctor && m.status === "invited" && rolesOf(m).indexOf("doctor") > -1; }).length;
+    var s = MX.seatLine({ doctors: seats.doctors + pend, doctorLimit: seats.doctorLimit, staff: seats.staff - pend });
+    fill($("#ur-seats"), [el("div", null, [
+      el("div", "t-small", [el("b", null, n(s.used)), " ", tx((s.used === 1 ? "دكتور" : s.used === 2 ? "دكاترة" : "دكاترة") + " من " + n(s.limit) + " في الباقة", (s.used === 1 ? " doctor" : " doctors") + " of " + s.limit + " in the plan")]),
+      el("div", "ur-meter" + (s.full ? " full" : ""), el("i", null, null, { style: "width:" + s.pct + "%" }), { "aria-hidden": "true" }),
+      el("div", "t-hint", s.used > s.limit ? tx(n(s.used - s.limit) + " دكتور زيادة · " + n(seats.extraPrice) + " ج.م في الشهر لكل واحد", (s.used - s.limit) + " extra doctor(s) · " + seats.extraPrice + " EGP a month each")
+        : tx("الموظفين بلا حدود (" + n(s.staff) + " دلوقتي)", "Staff unlimited (" + s.staff + " now)"))]),
+      el("a", "t-small", tx("الباقة", "Plan"), { href: "subscription-plan.html" })]);
+  }
+
+  /* ---------- people ---------- */
+  function statusChip(m) {
+    var st = m.status || "active";
+    return st === "invited" ? el("span", "t-chip waiting", tx("مدعوّ", "Invited")) : st === "inactive" ? el("span", "t-chip done", tx("موقوف", "Deactivated")) : el("span", "t-chip paid", tx("نشط", "Active"));
+  }
+  function scopeTags(m) {
+    if (m.grants.some(function (g) { return g.branches === "all"; })) return [el("span", "t-branch-tag", tx("كل الفروع", "All branches"))];
     var b = []; m.grants.forEach(function (g) { g.branches.forEach(function (id) { if (b.indexOf(id) === -1) b.push(id); }); });
-    return b.map(function (id) { var x = D.branch(id); return L() ? x.shortEn : x.shortAr; });
+    return b.map(function (id) { return el("span", "t-branch-tag", bShort(id)); });
   }
-  var USERS = {}, curUser = null, preview = false;
   function renderUsers() {
-    var list = D.staff.filter(function (m) { return m.org === C.org; });
-    USERS = {}; list.forEach(function (m) { USERS[m.id] = U(m); });
-    $("#ur-users-body").innerHTML = list.map(function (m) {
-      var u = USERS[m.id], me = m.person === D.me, st = m.status || "active";
-      var name = (L() ? u[1] : u[0]) + (me ? (L() ? " (you)" : " (إنت)") : "");
-      var chip = st === "invited" ? '<span class="t-chip waiting">' + (L() ? "Invited" : "مدعوّ") + "</span>" : st === "inactive" ? '<span class="t-chip done">' + (L() ? "Deactivated" : "موقوف") + "</span>" : '<span class="t-chip paid">' + (L() ? "Active" : "نشط") + "</span>";
-      var act = st === "invited" ? '<button class="t-btn sm ghost" type="button" data-toast="اتبعتت الدعوة تاني لـ' + u[0] + '" data-toast-en="Invite re-sent to ' + u[1] + '">' + (L() ? "Resend invite" : "ابعت الدعوة تاني") + "</button>"
-              : st === "inactive" ? '<button class="t-btn sm ghost" type="button" data-toast="' + u[0] + ' رجع نشط" data-toast-en="' + u[1] + ' reactivated">' + (L() ? "Reactivate" : "تفعيل تاني") + "</button>"
-              : '<button class="t-btn sm ghost" type="button" data-user="' + m.id + '">' + (L() ? "Open" : "فتح") + "</button>";
-      return "<tr" + (st === "inactive" ? ' class="is-muted"' : m.id === curUser ? ' class="is-selected"' : "") + '><td><div class="ur-who"><span class="t-avatar sm">' + u[2] + '</span><div><span class="t-name">' + name + '</span><span class="t-meta t-ltr">' + u[3] + "</span></div></div></td>" +
-        '<td><div class="ur-roles">' + u[4].map(roleLabel).join("") + "</div></td>" +
-        '<td class="ur-hide-sm">' + scopeLabel(m).map(function (x) { return '<span class="t-branch-tag">' + x + "</span>"; }).join(" ") + "</td>" +
-        '<td class="num ur-hide-sm">' + (m.discountCap == null ? "—" : m.discountCap + "%") + "</td>" +
-        '<td class="ur-hide-sm"><span>' + (m.lastActive ? (L() ? m.lastActive.en : m.lastActive.ar) : "—") + "</span></td>" +
-        "<td>" + chip + '</td><td class="actions">' + act + "</td></tr>";
-    }).join("");
+    var list = members(), body = $("#ur-users-body"); body.textContent = "";
+    $("#ur-n-people").textContent = n(list.filter(function (m) { return m.status !== "inactive"; }).length);
+    list.forEach(function (m) {
+      var st = m.status || "active", me = m.person && m.person === D.me;
+      var act = st === "invited" ? el("button", "t-btn sm ghost", tx("ابعت الدعوة تاني", "Resend invite"), { type: "button", "data-resend": m.id })
+        : st === "inactive" ? el("button", "t-btn sm ghost", tx("تفعيل تاني", "Reactivate"), { type: "button", "data-reactivate": m.id })
+        : el("button", "t-btn sm ghost", tx("فتح", "Open"), { type: "button", "data-user": m.id });
+      var signin = [m.pin ? el("span", "t-chip plain", "PIN") : null, m.mobileLogin ? el("span", "t-chip plain info", tx("موبايل", "Mobile")) : null, m.deviceLock ? el("span", "t-chip plain", [ico("lock", true), tx("جهاز", "Device")]) : null];
+      body.appendChild(el("tr", st === "inactive" ? "is-muted" : null, [
+        el("td", null, el("div", "ur-who", [el("span", "t-avatar sm", iniOf(m)), el("div", null, [el("span", "t-name t-trunc", nameOf(m) + (me ? tx(" (إنت)", " (you)") : ""), { title: nameOf(m) }), el("span", "t-meta t-ltr", phoneOf(m))])])),
+        el("td", null, el("div", "ur-roles", rolesOf(m).map(function (r) { return el("span", "ur-role", roleName(r) + (r === "secretary" && m.assists ? tx(" · ", " · ") + docShort(m.assists) : "")); }))),
+        el("td", "ur-hide-sm", scopeTags(m)),
+        el("td", "num ur-hide-sm", m.discountCap == null ? "—" : n(m.discountCap) + tx("٪", "%")),
+        el("td", "ur-hide-sm", el("div", "ur-roles", signin)),
+        el("td", null, statusChip(m)), el("td", "actions", act)]));
+    });
   }
-  function setDisc(v) {
-    $("#ur-dr-disc").value = v; $("#ur-dr-disc-n").value = v;
-    setT($("#ur-dr-disc-hint"), "فوق " + v + "٪: بتطلب موافقة د. أحمد. خصم الشرائح (أقارب، زملاء) مش محسوب من الحد ده.",
-      "Above " + v + "%: asks Dr. Ahmed to approve. Tier discounts (relatives, colleagues) don't count against this.");
+
+  /* ---------- drawer ---------- */
+  var cur = null, draft = null;
+  var CAP_GROUPS = [
+    [tx("الفلوس", "Money"), ["revenue.own", "revenue.all", "refund", "discount.10", "discount.25", "discount.any", "cash.close", "expense.add"]],
+    [tx("الطبي", "Clinical"), ["rx.draft", "rx.sign", "visit.sign"]],
+    [tx("الإدارة", "Admin"), ["price.edit", "settings"]]
+  ];
+  function capsList(roles) {
+    var have = permsOf(roles);
+    return CAP_GROUPS.map(function (g) {
+      return el("div", "ur-cap-group", [el("h4", null, g[0]), g[1].map(function (p) {
+        var from = roles.filter(function (r) { return (D.rolePerms[r] || []).indexOf(p) > -1; }), on = have.indexOf(p) > -1;
+        return el("div", "ur-cap " + (on ? "on" : "off"), [ico(on ? "check" : "close"), el("span", null, t(D.permLabels[p])), el("small", null, on ? tx("من: ", "from: ") + from.map(roleName).join(tx("، ", ", ")) : tx("مش مسموح", "not allowed"))]);
+      })]);
+    });
   }
+  function drawerBody() {
+    var m = cur, host = $("#ur-dr-body");
+    var picks = el("div", "t-row tight", ROLE_ORDER.filter(function (r) { return r !== "owner" || rolesOf(m).indexOf("owner") > -1; }).map(function (r) {
+      return el("button", "t-pick" + (draft.roles.indexOf(r) > -1 ? " is-on" : ""), roleName(r), { type: "button", "data-role": r, "aria-pressed": String(draft.roles.indexOf(r) > -1) });
+    }));
+    var docs = D.doctorsOf(C.org);
+    var assist = null;
+    if (draft.roles.indexOf("secretary") > -1) {
+      var sel = el("select", "t-select", docs.map(function (d) { var o = el("option", null, docShort(d.id), { value: d.id }); if (d.id === draft.assists) o.selected = true; return o; }), { id: "ur-dr-assists" });
+      assist = el("div", "t-field", [el("label", "t-label", tx("سكرتارية لـ", "Assistant to"), { "for": "ur-dr-assists" }), sel,
+        el("span", "t-hint", tx("بتكتب مسودات لدكتورها بس، وهو اللي بيوقّع.", "She drafts for her own doctor only; he signs."))]);
+    }
+    var disc = el("input", "t-input ltr", null, { id: "ur-dr-disc", type: "number", min: "0", max: "100", step: "5", inputmode: "numeric" }); disc.value = draft.cap;
+    var pinRow = el("div", "t-row tight", [el("span", "t-chip " + (m.pin ? "paid" : "waiting"), m.pin ? tx("عامل PIN", "PIN set") : tx("لسه معملش PIN", "No PIN yet")),
+      el("a", "t-btn sm", tx("الـ PIN", "PIN"), { href: "#state=pin", "data-goto-pin": m.id })]);
+    var lock = rolesOf(m).indexOf("cashier") > -1 || draft.roles.indexOf("cashier") > -1
+      ? el("p", "t-small t-muted mb-0", [ico("lock", true), " ", m.deviceLock ? tx("الخزنة من ", "Cash drawer only from ") + t(m.deviceLock.label) + " (" + m.deviceLock.value + ")" : tx("الخزنة من أي جهاز", "Cash drawer from any device")]) : null;
+    fill(host, [
+      el("div", "t-field", [el("span", "t-label", tx("الأدوار", "Roles")), picks]),
+      assist,
+      el("div", "t-field", [el("label", "t-label", tx("أقصى خصم يديه لوحده", "Max discount they can give alone"), { "for": "ur-dr-disc" }),
+        el("div", "t-input-affix", [disc, el("span", "t-affix", "%")], { style: "max-width:160px" }),
+        el("span", "t-hint", tx("فوقه بيطلب موافقة المالك أو المدير، والخصم والموافقة بيتسجلوا.", "Above it the owner or manager approves; both are logged."))]),
+      el("div", "t-field", [el("span", "t-label", tx("الدخول", "Sign-in")), pinRow,
+        sw(draft.mobileLogin, tx("يدخل بكود على الموبايل (واتساب أو رسالة)", "Signs in with a mobile code (WhatsApp or SMS)"), { id: "ur-dr-otp" }), lock]),
+      el("div", null, [el("h3", "mb-2", tx("يقدر يعمل إيه", "What they can do"), { style: "font-size:var(--fs-md)" }), el("div", null, capsList(draft.roles))])
+    ]);
+  }
+  function openUser(id) {
+    cur = D.member(id); if (!cur) return;
+    draft = { roles: rolesOf(cur), assists: cur.assists || (D.doctorsOf(C.org)[0] || {}).id, cap: cur.discountCap || 0, mobileLogin: !!cur.mobileLogin };
+    $("#ur-dr-name").textContent = nameOf(cur); $("#ur-dr-av").textContent = iniOf(cur); $("#ur-dr-mob").textContent = phoneOf(cur);
+    $("#ur-dr-off").hidden = rolesOf(cur).indexOf("owner") > -1;
+    drawerBody(); $("#ur-drawer").hidden = false; Tamargi.setState("users");
+    var f = $("#ur-dr-body .t-pick"); if (f) f.focus();
+  }
+  function saveUser() {
+    if (!cur) return;
+    if (!draft.roles.length) { toast("اختار دور واحد على الأقل", "Pick at least one role"); return; }
+    var br = cur.grants[0] ? cur.grants[0].branches : "all";
+    cur.grants = draft.roles.map(function (r) { var g = cur.grants.filter(function (x) { return x.role === r; })[0]; return g || { role: r, branches: br }; });
+    cur.discountCap = Math.max(0, Math.min(100, +draft.cap || 0));
+    cur.mobileLogin = draft.mobileLogin;
+    if (draft.roles.indexOf("secretary") > -1) cur.assists = draft.assists; else delete cur.assists;
+    $("#ur-drawer").hidden = true;
+    toast("اتحفظت صلاحيات " + D.memberName(cur, "ar"), D.memberName(cur, "en") + "'s access saved");
+    renderAll();
+  }
+
+  /* ---------- permission matrix + presets ---------- */
+  function renderMatrix() {
+    var roles = ROLE_ORDER;
+    fill($("#ur-mx-head"), el("tr", null, [el("th", null, tx("يقدر…", "Can…"))].concat(roles.map(function (r) { return el("th", null, roleName(r)); }))));
+    var body = $("#ur-mx-body"); body.textContent = "";
+    D.perms.forEach(function (p) {
+      var money = p === "revenue.own" || p === "revenue.all";
+      body.appendChild(el("tr", money ? "is-money" : null, [el("td", null, t(D.permLabels[p]))].concat(roles.map(function (r) {
+        var on = D.can(r, p);
+        return el("td", null, on ? el("span", "ur-yes", [ico("check"), el("span", "t-sr", tx("أيوه", "yes"))]) : el("span", "ur-no", "—", { "aria-label": tx("لأ", "no") }));
+      }))));
+    });
+  }
+  var PRESET_TEXT = {
+    owner: [tx("كل حاجة، في كل الفروع", "Everything, in every branch")],
+    manager: [tx("إيراد الدكاترة والمرتجع والخصم لحد ٢٥٪", "Doctors' revenue, refunds and discounts up to 25%"), tx("مش بيغيّر إعدادات المنشأة", "Does not change organization settings")],
+    doctor: [tx("يكتب ويوقّع الكشف والروشتة", "Writes and signs visits and prescriptions"), tx("يشوف إيراده هو بس", "Sees his own revenue only")],
+    secretary: [tx("تكتب مسودة كشف وروشتة وخطابات لدكتورها", "Drafts visit notes, prescriptions and letters for her doctor"), tx("مش بتوقّع ولا بتطبع روشتة", "Cannot sign or print a prescription"), tx("مش بتشوف أي فلوس", "Sees no money at all")],
+    reception: [tx("الدور والحجز والتسجيل", "Queue, booking and registration"), tx("خصم لحد ١٠٪ وتقفيل الخزنة", "Discount up to 10% and cash close"), tx("مش بتشوف إيراد الدكاترة", "Does not see doctors' revenue")],
+    cashier: [tx("التحصيل والإيصالات وتقفيل الخزنة", "Collecting, receipts and cash close"), tx("مش بتشوف إيراد الدكاترة", "Does not see doctors' revenue")],
+    nurse: [tx("القياسات والتطعيمات", "Vitals and vaccinations"), tx("مش بتشوف فلوس", "Sees no money")]
+  };
+  function renderPresets() {
+    var host = $("#ur-presets"); host.textContent = "";
+    ROLE_ORDER.forEach(function (r) {
+      var kids = [el("h3", null, roleName(r)), el("ul", null, (PRESET_TEXT[r] || []).map(function (x) { return el("li", null, x); }))];
+      if (r === "secretary") {
+        var secs = members().filter(function (m) { return rolesOf(m).indexOf("secretary") > -1 && m.status !== "inactive"; });
+        kids.push(el("div", "t-stack", secs.length ? secs.map(function (m) { return el("span", "t-small", [el("b", null, nameOf(m)), tx(" سكرتارية ", " assists ") + (m.assists ? docShort(m.assists) : tx("— مش مربوطة", "— not linked"))]); })
+          : [el("span", "t-small t-muted", tx("مفيش سكرتارية لسه.", "No assistant yet."))]));
+        var people = members().filter(function (m) { return !m.doctor && rolesOf(m).indexOf("owner") < 0 && m.status !== "inactive"; });
+        var pSel = el("select", "t-select", people.map(function (m) { return el("option", null, nameOf(m), { value: m.id }); }), { id: "ur-sec-person", "aria-label": tx("الشخص", "Person") });
+        var dSel = el("select", "t-select", D.doctorsOf(C.org).map(function (d) { return el("option", null, docShort(d.id), { value: d.id }); }), { id: "ur-sec-doc", "aria-label": tx("الدكتور", "Doctor") });
+        kids.push(el("div", "t-stack", [pSel, dSel, el("button", "t-btn sm", tx("اعمله سكرتارية للدكتور ده", "Make them this doctor's assistant"), { type: "button", id: "ur-sec-assign" })]));
+      }
+      host.appendChild(el("div", "ur-preset" + (r === "secretary" ? " hl" : ""), kids));
+    });
+  }
+
+  /* ---------- doctors' percentages (commission rules) ---------- */
+  var OVK = "tamargi.commission.overrides";
+  function readOv() { try { var v = JSON.parse(sessionStorage.getItem(OVK) || "[]"); return Array.isArray(v) ? v.filter(MX.validOverride) : []; } catch (e) { return []; } }
+  function writeOv(list) { try { sessionStorage.setItem(OVK, JSON.stringify(list)); return true; } catch (e) { return false; } }
+  var BASE_RULES = D.commissionRules.slice();
+  D.commissionRules = MX.applyRuleOverrides(BASE_RULES, readOv());
+  var cmDoc = null, cmDraft = null;
+  function doctorServices(id) { var d = D.doctor(id); return D.services.filter(function (s) { return s.org === d.org && (!s.sp || d.sp.indexOf(s.sp) > -1); }); }
+  function ruleIsOwner(id) { var r = D.ruleFor(id, "*"); return D.commissionRules.some(function (x) { return x.doctor === id && x.owner; }); }
+  function loadDraft() {
+    var svcs = doctorServices(cmDoc), main = D.mainService(C.org, D.doctor(cmDoc).sp[0]);
+    var def = D.ruleFor(cmDoc, main ? main.id : "*");
+    var mine = D.commissionRules.filter(function (r) { return r.doctor === cmDoc && r.service === "*" && !r.kind; })[0];
+    cmDraft = { def: mine ? mine.pct : def ? def.pct : 0, services: {} };
+    svcs.forEach(function (s) { var r = D.ruleFor(cmDoc, s.id); cmDraft.services[s.id] = r ? r.pct : cmDraft.def; });
+  }
+  function draftRules() {
+    var ov = { org: C.org, doctor: cmDoc, defaultPct: cmDraft.def, services: {} };
+    Object.keys(cmDraft.services).forEach(function (k) { if (cmDraft.services[k] !== cmDraft.def) ov.services[k] = cmDraft.services[k]; });
+    return ov;
+  }
+  function renderCommission() {
+    var docs = D.doctorsOf(C.org);
+    if (!cmDoc || !docs.some(function (d) { return d.id === cmDoc; })) { cmDoc = (docs.filter(function (d) { return !ruleIsOwner(d.id); })[0] || docs[0] || {}).id; cmDraft = null; }
+    if (!cmDoc) return;
+    fill($("#ur-cm-doc"), docs.map(function (d) { var o = el("option", null, docShort(d.id) + " — " + t(D.specialties[d.sp[0]]), { value: d.id }); if (d.id === cmDoc) o.selected = true; return o; }));
+    var owner = ruleIsOwner(cmDoc);
+    $("#ur-cm-owner").hidden = !owner;
+    fill($("#ur-cm-owner"), owner ? el("div", "t-alert info", [ico("info"), el("span", null, tx("ده المالك: كل فلوس كشوفاته للعيادة، فمفيش نسبة.", "This is the owner: all his fees go to the clinic, so there is no percentage."))]) : []);
+    $("#ur-cm-def").disabled = owner; $("#ur-cm-save").disabled = owner; $("#ur-cm-reset").disabled = owner;
+    if (owner) { fill($("#ur-cm-rows"), []); $("#ur-cm-def").value = ""; renderPreview(); return; }
+    if (!cmDraft) loadDraft();
+    $("#ur-cm-def").value = cmDraft.def;
+    var rows = doctorServices(cmDoc).map(function (s) {
+      var v = cmDraft.services[s.id], isOv = v !== cmDraft.def;
+      var inp = el("input", "t-input ltr", null, { type: "number", min: "0", max: "100", step: "1", inputmode: "numeric", "data-cm-svc": s.id, "aria-label": tx("نسبة ", "Percentage for ") + t(s) }); inp.value = v;
+      var price = D.price(s.id, cmDoc, D.doctorBranches(cmDoc)[0]), mat = D.consumptionCost(s.id), net = Math.max(0, price - mat);
+      return el("div", "ur-rule-row" + (isOv ? " is-ov" : ""), [el("div", null, [el("span", "t-name", t(s)), el("span", "t-meta", isOv ? tx("نسبة خاصة بالخدمة دي", "Own percentage for this service") : tx("زي النسبة العامة", "Same as the default"))]),
+        el("div", "t-input-affix", [inp, el("span", "t-affix", "%")]),
+        el("span", "t-small t-muted", tx("من " + F.money(price) + (mat ? " − خامات " + F.money(mat) : "") + " ← " + F.money(Math.round(net * v / 100)) + " ج.م", "Of " + F.money(price) + (mat ? " − consumables " + F.money(mat) : "") + " → " + F.money(Math.round(net * v / 100)) + " EGP"))]);
+    });
+    fill($("#ur-cm-rows"), [el("h3", "mb-2", tx("نسبة مختلفة لخدمة معيّنة", "A different percentage for a service"), { style: "font-size:var(--fs-md)" })].concat(rows));
+    renderPreview();
+  }
+  function renderPreview() {
+    var inv = D.invoices.filter(function (i) { return i.doctor === cmDoc && i.date >= "2026-10-01" && i.date <= "2026-10-31"; });
+    var saved = D.commissionRules, next;
+    D.commissionRules = MX.applyRuleOverrides(BASE_RULES, readOv().filter(function (o) { return o.doctor !== cmDoc; }));
+    var now = MX.commissionReport(D, inv, "doctor").totals.doctorShare; next = now;
+    D.commissionRules = saved;
+    if (cmDraft && !ruleIsOwner(cmDoc)) {
+      D.commissionRules = MX.applyRuleOverrides(saved, [draftRules()]);
+      next = MX.commissionReport(D, inv, "doctor").totals.doctorShare;
+      D.commissionRules = saved;
+    }
+    var c = MX.compare(next, now);
+    fill($("#ur-cm-preview"), [
+      el("p", "t-small t-muted mb-0", tx("أكتوبر · " + n(inv.length) + " فاتورة لـ" + docShort(cmDoc), "October · " + inv.length + " invoices for " + docShort(cmDoc))),
+      el("div", "t-stat", [el("span", "t-stat-label", tx("بقاعدة العيادة", "With the clinic's rule")), el("span", "t-stat-value", F.money(now) + " " + tx("ج.م", "EGP"), { style: "font-size:var(--fs-xl)" })]),
+      el("div", "t-stat", [el("span", "t-stat-label", tx("بالنسب اللي على الشاشة", "With the percentages on screen")), el("span", "t-stat-value", F.money(next) + " " + tx("ج.م", "EGP"), { style: "font-size:var(--fs-xl)" }),
+        el("span", "t-delta " + (c.dir === "up" ? "up" : c.dir === "down" ? "down" : ""), c.dir === "same" ? tx("= من غير تغيير", "= no change") : c.arrow + " " + F.money(Math.abs(c.diff)) + tx(" ج.م", " EGP"))]),
+      el("p", "t-hint mb-0", tx("الفواتير القديمة اللي اتسوّت مش بتتغير؛ النسبة الجديدة بتسري على اللي لسه ماتسوّاش.", "Settled invoices keep their share; the new percentage applies to what is not settled yet."))
+    ]);
+  }
+  function saveCommission() {
+    if (!cmDraft || ruleIsOwner(cmDoc)) return;
+    var ov = draftRules();
+    if (!MX.validOverride(ov)) { toast("النسبة لازم تكون من ٠ لـ ١٠٠", "A percentage must be 0 to 100"); return; }
+    var list = readOv().filter(function (o) { return !(o.org === ov.org && o.doctor === ov.doctor); }); list.push(ov);
+    var ok = writeOv(list);
+    D.commissionRules = MX.applyRuleOverrides(BASE_RULES, list);
+    toast(ok ? "اتحفظت نسب " + D.doctor(cmDoc).shortAr + " — التقارير اتحدثت" : "اتحفظت للصفحة دي بس (المتصفح مش بيحفظ)", ok ? D.doctor(cmDoc).shortEn + "'s percentages saved. Reports updated." : "Saved for this page only (the browser does not store)");
+    loadDraft(); renderCommission();
+  }
+  function resetCommission() {
+    var list = readOv().filter(function (o) { return !(o.org === C.org && o.doctor === cmDoc); });
+    writeOv(list); D.commissionRules = MX.applyRuleOverrides(BASE_RULES, list);
+    loadDraft(); renderCommission(); toast("رجعت نسب " + D.doctor(cmDoc).shortAr + " لقاعدة العيادة", D.doctor(cmDoc).shortEn + " is back on the clinic's rule");
+  }
+
+  /* ---------- sign-in & devices ---------- */
+  function devicesOf(m) {
+    var out = [];
+    if (m.deviceLock) out.push({ id: m.id + "-pc", ic: "device", ar: t(m.deviceLock.label) + " · Chrome", en: t(m.deviceLock.label) + " · Chrome", when: m.lastActive || { ar: "النهارده", en: "Today" } });
+    else if (m.status !== "invited") out.push({ id: m.id + "-pc", ic: "device", ar: "كمبيوتر العيادة · Chrome", en: "Clinic computer · Chrome", when: m.lastActive || { ar: "النهارده", en: "Today" } });
+    if (m.mobileLogin) out.push({ id: m.id + "-ph", ic: "phone", ar: "موبايل أندرويد · تطبيق الويب", en: "Android phone · web app", when: { ar: "امبارح ١٠:٤٠ م", en: "Yesterday 10:40 pm" } });
+    return out.filter(function (d) { return removed.indexOf(d.id) < 0; });
+  }
+  var removed = [];
+  function renderSignin() {
+    var body = $("#ur-otp-body"); body.textContent = "";
+    members().filter(function (m) { return m.status !== "inactive"; }).forEach(function (m) {
+      var devs = devicesOf(m);
+      body.appendChild(el("tr", null, [el("td", null, [el("span", "t-name", nameOf(m)), el("span", "t-meta", rolesOf(m).map(roleName).join(tx("، ", ", ")))]),
+        el("td", null, sw(m.mobileLogin, m.mobileLogin ? tx("شغّال", "On") : tx("مقفول", "Off"), { "data-otp": m.id, "aria-label": tx("الدخول بالموبايل لـ", "Mobile sign-in for ") + nameOf(m) })),
+        el("td", "ur-hide-sm", devs.length ? devs.map(function (d) {
+          return el("div", "ur-device", [ico(d.ic, true), el("span", "t-small", [t(d), el("span", "t-meta", t(d.when))]), el("button", "t-btn sm ghost", tx("خرّجه", "Sign out"), { type: "button", "data-signout": d.id, "data-who": m.id })]);
+        }) : el("span", "t-small t-muted", tx("مفيش أجهزة", "No devices")))]));
+    });
+    /* device / IP lock for everyone who can collect money */
+    var host = $("#ur-lock-list"); host.textContent = "";
+    var cashiers = members().filter(function (m) { return m.status !== "inactive" && rolesOf(m).some(function (r) { return r === "cashier" || r === "reception"; }); });
+    if (!cashiers.length) { host.appendChild(el("p", "t-small t-muted", tx("مفيش حد بيحصّل فلوس في المنشأة دي.", "Nobody collects money in this organization."))); return; }
+    cashiers.forEach(function (m) {
+      var L = m.deviceLock, kind = L ? L.kind : "device";
+      var kindSel = el("select", "t-select", [el("option", null, tx("باسم الجهاز", "By device name"), { value: "device" }), el("option", null, tx("بنطاق شبكة العيادة (IP)", "By clinic network (IP range)"), { value: "ip" })], { "data-lock-kind": m.id, "aria-label": tx("طريقة القفل", "Lock by") });
+      kindSel.value = kind; kindSel.disabled = !L;
+      var val = el("input", "t-input ltr", null, { "data-lock-val": m.id, "aria-label": tx("الجهاز أو النطاق", "Device or range"), placeholder: kind === "ip" ? "192.168.1.0/24" : "RCP-TOR-01" }); val.value = L ? L.value : ""; val.disabled = !L;
+      host.appendChild(el("div", "ur-lockline", [
+        el("div", null, [el("span", "t-name", nameOf(m)), el("span", "t-meta", rolesOf(m).map(roleName).join(tx("، ", ", "))),
+          sw(!!L, tx("الخزنة من الجهاز ده بس", "Cash drawer from this device only"), { "data-lock": m.id })]),
+        el("div", "t-stack", [el("div", "t-row tight", [kindSel, val, el("button", "t-btn sm", tx("احفظ", "Save"), { type: "button", "data-lock-save": m.id, disabled: L ? null : "" })]),
+          L ? el("div", "ur-warn", tx("لو اتفتحت من جهاز تاني هتظهر: «الجهاز ده مش مسموح له بالخزنة. افتحها من " + (L.kind === "ip" ? "شبكة العيادة" : L.value) + " أو كلّم المدير.» والمالك يوصله تنبيه.",
+            "On any other device: 'This device is not allowed to use the cash drawer. Open it from " + (L.kind === "ip" ? "the clinic network" : L.value) + " or call the manager.' The owner gets a note.")) : el("span", "t-hint", tx("مقفول: الخزنة تشتغل من أي جهاز داخل بحساب الشخص ده.", "Off: the drawer works from any device this person signs in on."))])]));
+    });
+  }
+
+  /* ---------- PINs ---------- */
+  var pinOpen = null;
+  function renderPins() {
+    var body = $("#ur-pin-body"); body.textContent = "";
+    members().filter(function (m) { return m.status !== "inactive"; }).forEach(function (m) {
+      var row = el("tr", null, [el("td", null, el("div", "ur-who", [el("span", "t-avatar sm", iniOf(m)), el("div", null, [el("span", "t-name", nameOf(m)), el("span", "t-meta", rolesOf(m).map(roleName).join(tx("، ", ", ")))])])),
+        el("td", null, m.pin ? el("span", "t-chip paid", tx("متعمل", "Set")) : el("span", "t-chip waiting", m.status === "invited" ? tx("بعد ما يقبل الدعوة", "After accepting the invite") : tx("لسه", "Not set"))),
+        el("td", "actions", m.status === "invited" ? null : el("button", "t-btn sm" + (m.pin ? " ghost" : ""), m.pin ? tx("غيّر", "Change") : tx("اعمل PIN", "Set PIN"), { type: "button", "data-pin": m.id }))]);
+      body.appendChild(row);
+      if (pinOpen === m.id) {
+        var a = el("input", "t-input ltr", null, { type: "password", inputmode: "numeric", maxlength: "6", autocomplete: "off", id: "ur-pin-a", "aria-label": tx("الـ PIN الجديد", "New PIN") });
+        var b = el("input", "t-input ltr", null, { type: "password", inputmode: "numeric", maxlength: "6", autocomplete: "off", id: "ur-pin-b", "aria-label": tx("كرّر الـ PIN", "Repeat PIN") });
+        body.appendChild(el("tr", null, el("td", null, el("div", "ur-pinbox", [
+          el("div", "t-field", [el("label", "t-label", tx("PIN جديد", "New PIN"), { "for": "ur-pin-a" }), a]),
+          el("div", "t-field", [el("label", "t-label", tx("كرّره", "Repeat it"), { "for": "ur-pin-b" }), b]),
+          el("button", "t-btn primary", tx("احفظ الـ PIN", "Save PIN"), { type: "button", "data-pin-save": m.id }),
+          el("button", "t-btn ghost", tx("إلغاء", "Cancel"), { type: "button", "data-pin-cancel": "" }),
+          m.pin ? el("button", "t-btn ghost", tx("امسح الـ PIN (ينسى)", "Reset (forgotten)"), { type: "button", "data-pin-reset": m.id }) : null,
+          el("p", "t-error mb-0", "", { id: "ur-pin-err", role: "alert", style: "flex-basis:100%" })
+        ]), { colspan: "3" })));
+      }
+    });
+    var f = $("#ur-pin-a"); if (f) f.focus();
+  }
+  var PIN_MSG = { digits: ["أرقام بس", "Digits only"], length: ["من ٤ لـ ٦ أرقام", "4 to 6 digits"], repeat: ["مينفعش رقم واحد متكرر", "Not one repeated digit"], sequence: ["مينفعش أرقام ورا بعض", "Not a run of digits"] };
+  function savePin(id) {
+    var a = $("#ur-pin-a").value, b = $("#ur-pin-b").value, chk = MX.pinCheck(a), err = $("#ur-pin-err"), m = D.member(id);
+    if (!chk.ok) { err.textContent = tx(PIN_MSG[chk.reason][0], PIN_MSG[chk.reason][1]); $("#ur-pin-a").classList.add("is-invalid"); return; }
+    if (a !== b) { err.textContent = tx("الرقمين مش زي بعض", "The two PINs do not match"); $("#ur-pin-b").classList.add("is-invalid"); return; }
+    m.pin = true; pinOpen = null; renderPins(); renderUsers();
+    toast("اتحفظ الـ PIN بتاع " + D.memberName(m, "ar"), D.memberName(m, "en") + "'s PIN saved");
+  }
+
+  /* ---------- invite ---------- */
+  var invRole = "reception";
+  function renderInvite() {
+    fill($("#ur-inv-roles"), ["doctor", "secretary", "reception", "cashier", "nurse"].map(function (r) { return el("button", "t-pick" + (r === invRole ? " is-on" : ""), roleName(r), { type: "button", "data-inv-role": r, "aria-pressed": String(r === invRole) }); }));
+    var caps = { reception: 10, cashier: 10, nurse: 0, secretary: 0, doctor: 0 };
+    $("#ur-inv-hint").textContent = invRole === "secretary" ? tx("بتكتب مسودات لدكتورها بس ومش بتشوف فلوس. اربطها بالدكتور من الصلاحيات.", "Drafts for her doctor only and sees no money. Link her to the doctor in Permissions.")
+      : tx("أقصى خصم افتراضي: " + n(caps[invRole]) + "٪. تقدر تغيّره بعد ما ينضم.", "Default max discount: " + caps[invRole] + "%. You can change it after they join.");
+    var seats = D.seatsOf(C.org), pend = members().filter(function (m) { return !m.doctor && m.status === "invited" && rolesOf(m).indexOf("doctor") > -1; }).length;
+    var s = MX.seatLine({ doctors: seats.doctors + pend, doctorLimit: seats.doctorLimit, staff: seats.staff });
+    fill($("#ur-inv-seat"), invRole === "doctor"
+      ? el("div", "t-alert " + (s.full ? "warning" : "info"), [ico(s.full ? "alert" : "info"), el("span", null, s.full ? tx("كل مقاعد الدكاترة مستخدمة (" + n(s.used) + " من " + n(s.limit) + "). الدكتور الزيادة بـ" + n(D.seatsOf(C.org).extraPrice) + " ج.م في الشهر.", "All doctor seats are used (" + s.used + " of " + s.limit + "). An extra doctor is " + D.seatsOf(C.org).extraPrice + " EGP a month.")
+        : tx("فيه " + n(s.free) + " مقعد دكتور فاضي في الباقة.", s.free + " doctor seat(s) free in the plan."))])
+      : el("div", "t-alert success", [ico("check"), el("span", null, tx("الموظفين بلا حدود: الدعوة دي مش بتاخد مقعد.", "Staff are unlimited: this invite does not use a seat."))]));
+  }
+  function openInvite() { invRole = "reception"; $("#ur-inv-name").value = ""; $("#ur-inv-mob").value = ""; $("#ur-inv-err").hidden = true; renderInvite(); $("#ur-invite").hidden = false; $("#ur-inv-name").focus(); }
+  function sendInvite() {
+    var nm = $("#ur-inv-name").value.trim(), mob = $("#ur-inv-mob").value.replace(/\s/g, ""), err = $("#ur-inv-err");
+    $$("#ur-invite .is-invalid").forEach(function (x) { x.classList.remove("is-invalid"); });
+    if (nm.split(/\s+/).length < 2) { err.hidden = false; err.textContent = tx("اكتب الاسم الأول واسم العيلة على الأقل.", "Write at least the first and family name."); $("#ur-inv-name").classList.add("is-invalid"); $("#ur-inv-name").focus(); return; }
+    if (!/^01[0125]\d{8}$/.test(mob)) { err.hidden = false; err.textContent = tx("الموبايل ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.", "Mobile: 11 digits starting with 010, 011, 012 or 015."); $("#ur-inv-mob").classList.add("is-invalid"); $("#ur-inv-mob").focus(); return; }
+    var br = C.all ? "all" : [C.branch];
+    D.staff.push({ id: "m-new-" + Date.now(), org: C.org, ar: nm, en: nm, ini: nm.split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join(" "), phone: mob.replace(/^(\d{4})(\d{3})(\d{4})$/, "$1 $2 $3"),
+      grants: [{ role: invRole, branches: br }], discountCap: invRole === "reception" || invRole === "cashier" ? 10 : 0, status: "invited", pin: false, mobileLogin: false, deviceLock: null });
+    $("#ur-invite").hidden = true;
+    toast("اتبعتت الدعوة لـ" + nm + " في رسالة", "Invite sent to " + nm + " by SMS");
+    renderAll();
+  }
+
+  /* ---------- tabs ---------- */
+  function showTab(name) {
+    $$(".t-tab[data-tab]").forEach(function (x) { x.setAttribute("aria-selected", String(x.getAttribute("data-tab") === name)); });
+    $$("[data-panel]").forEach(function (p) { p.hidden = p.getAttribute("data-panel") !== name; });
+    Tamargi.setState("users");
+  }
+
+  /* ---------- events ---------- */
   document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("[data-user]"); if (!b) return;
-    curUser = b.getAttribute("data-user"); preview = false; renderBranches();
-    (function () {
-      var u = USERS[curUser]; if (!u) return;
-      setT($("#ur-dr-name"), u[0], u[1]); $("#ur-dr-av").textContent = u[2]; $("#ur-dr-mob").textContent = u[3];
-      $$("#ur-dr-roles .t-pick").forEach(function (p) { p.classList.toggle("is-on", u[4].indexOf(p.getAttribute("data-role")) > -1); });
-      setDisc(u[5]); renderCaps(u[4]);
-      $("#ur-drawer").hidden = false; Tamargi.setState(undefined);
-    })();
+    var b;
+    if ((b = e.target.closest(".t-tab[data-tab]"))) { showTab(b.getAttribute("data-tab")); return; }
+    if ((b = e.target.closest("[data-user]"))) { openUser(b.getAttribute("data-user")); return; }
+    if ((b = e.target.closest("[data-resend]"))) { var mr = D.member(b.getAttribute("data-resend")); toast("اتبعتت الدعوة تاني لـ" + D.memberName(mr, "ar"), "Invite re-sent to " + D.memberName(mr, "en")); return; }
+    if ((b = e.target.closest("[data-reactivate]"))) { var ma = D.member(b.getAttribute("data-reactivate")); ma.status = "active"; toast(D.memberName(ma, "ar") + " رجع نشط", D.memberName(ma, "en") + " reactivated"); renderAll(); return; }
+    if ((b = e.target.closest("#ur-dr-body [data-role]"))) {
+      var r = b.getAttribute("data-role"), i = draft.roles.indexOf(r);
+      if (r === "owner") { toast("دور المالك بيتغير من بيانات المنشأة بس", "The owner role changes only in the organization settings"); return; }
+      if (i > -1) draft.roles.splice(i, 1); else draft.roles.push(r);
+      drawerBody(); var back = $('#ur-dr-body [data-role="' + r + '"]'); if (back) back.focus(); return;
+    }
+    if ((b = e.target.closest("[data-goto-pin]"))) { e.preventDefault(); $("#ur-drawer").hidden = true; pinOpen = b.getAttribute("data-goto-pin"); Tamargi.setState("pin"); try { history.replaceState(null, "", "#state=pin"); } catch (x) {} renderPins(); return; }
+    if (e.target.closest("#ur-dr-save")) { saveUser(); return; }
+    if (e.target.closest("#ur-dr-off")) {
+      if (!cur) return; cur.status = "inactive"; $("#ur-drawer").hidden = true;
+      toast(D.memberName(cur, "ar") + " اتوقف — تاريخه محفوظ", D.memberName(cur, "en") + " deactivated — history kept"); renderAll(); return;
+    }
+    if (e.target.closest("#ur-invite-btn")) { openInvite(); return; }
+    if ((b = e.target.closest("[data-inv-role]"))) { invRole = b.getAttribute("data-inv-role"); renderInvite(); var bb = $('[data-inv-role="' + invRole + '"]'); if (bb) bb.focus(); return; }
+    if (e.target.closest("#ur-inv-send")) { sendInvite(); return; }
+    if (e.target.closest("#ur-sec-assign")) {
+      var p = D.member($("#ur-sec-person").value), d = $("#ur-sec-doc").value; if (!p || !d) return;
+      if (rolesOf(p).indexOf("secretary") < 0) p.grants.push({ role: "secretary", branches: p.grants[0] ? p.grants[0].branches : "all" });
+      p.assists = d; toast(D.memberName(p, "ar") + " بقت سكرتارية " + D.doctor(d).shortAr, D.memberName(p, "en") + " now assists " + D.doctor(d).shortEn); renderAll(); return;
+    }
+    if (e.target.closest("#ur-cm-save")) { saveCommission(); return; }
+    if (e.target.closest("#ur-cm-reset")) { resetCommission(); return; }
+    if ((b = e.target.closest("[data-signout]"))) { removed.push(b.getAttribute("data-signout")); var ms = D.member(b.getAttribute("data-who")); toast("خرج " + D.memberName(ms, "ar") + " من الجهاز ده", D.memberName(ms, "en") + " signed out of that device"); renderSignin(); return; }
+    if ((b = e.target.closest("[data-lock-save]"))) {
+      var ml = D.member(b.getAttribute("data-lock-save")), kind = $('[data-lock-kind="' + ml.id + '"]').value, v = $('[data-lock-val="' + ml.id + '"]').value.trim();
+      var ok = kind === "ip" ? /^(\d{1,3}\.){3}\d{1,3}\/(8|16|24|32)$/.test(v) && v.split("/")[0].split(".").every(function (x) { return +x <= 255; }) : /^[A-Za-z0-9-]{3,30}$/.test(v);
+      if (!ok) { $('[data-lock-val="' + ml.id + '"]').classList.add("is-invalid"); toast(kind === "ip" ? "اكتب النطاق كده: 192.168.1.0/24" : "اسم الجهاز حروف إنجليزي وأرقام وشرطة", kind === "ip" ? "Write the range like 192.168.1.0/24" : "Device name: letters, digits and dashes"); return; }
+      ml.deviceLock = { kind: kind, value: v, label: kind === "ip" ? { ar: "شبكة العيادة " + v, en: "Clinic network " + v } : { ar: "الجهاز " + v, en: "Device " + v } };
+      toast("الخزنة لـ" + D.memberName(ml, "ar") + " بقت من " + (kind === "ip" ? "شبكة العيادة بس" : v + " بس"), D.memberName(ml, "en") + "'s cash drawer now works " + (kind === "ip" ? "on the clinic network only" : "on " + v + " only")); renderSignin(); renderUsers(); return;
+    }
+    if ((b = e.target.closest("[data-pin]"))) { pinOpen = b.getAttribute("data-pin"); renderPins(); return; }
+    if (e.target.closest("[data-pin-cancel]")) { pinOpen = null; renderPins(); return; }
+    if ((b = e.target.closest("[data-pin-save]"))) { savePin(b.getAttribute("data-pin-save")); return; }
+    if ((b = e.target.closest("[data-pin-reset]"))) { var mp = D.member(b.getAttribute("data-pin-reset")); mp.pin = false; pinOpen = null; renderPins(); renderUsers(); toast("اتمسح الـ PIN — " + D.memberName(mp, "ar") + " هيعمل واحد جديد أول ما يدخل", "PIN cleared — " + D.memberName(mp, "en") + " sets a new one at next sign-in"); return; }
+    if (e.target.closest("#ur-try-switch")) {
+      Tamargi.switchUser({ title: { ar: "بدّل المستخدم", en: "Switch user" }, onDone: function (m) {
+        $("#ur-pin-last").textContent = tx("آخر تبديل: " + D.memberName(m, "ar") + " دخل دلوقتي على الجهاز ده.", "Last switch: " + D.memberName(m, "en") + " just signed in on this computer.");
+      } });
+      return;
+    }
   });
-  $$("#ur-dr-roles .t-pick").forEach(function (p) { p.addEventListener("click", function () { p.classList.toggle("is-on"); renderCaps(currentRoles()); }); });
-  $("#ur-dr-disc").addEventListener("input", function (e) { setDisc(e.target.value); });
-  $("#ur-dr-disc-n").addEventListener("input", function (e) { setDisc(Math.max(0, Math.min(100, +e.target.value || 0))); });
-  $$("#ur-invite .t-pick").forEach(function (p) { p.addEventListener("click", function () { p.classList.toggle("is-on"); }); });
+  document.addEventListener("input", function (e) {
+    var x = e.target;
+    if (x.id === "ur-dr-disc") { draft.cap = Math.max(0, Math.min(100, +x.value || 0)); return; }
+    if (x.id === "ur-cm-def") {
+      var v = Math.round(+x.value), ok = x.value !== "" && v >= 0 && v <= 100;
+      x.classList.toggle("is-invalid", !ok); if (!ok) return;
+      var old = cmDraft.def; Object.keys(cmDraft.services).forEach(function (k) { if (cmDraft.services[k] === old) cmDraft.services[k] = v; });
+      cmDraft.def = v; var pos = x.selectionStart; renderCommission(); var f = $("#ur-cm-def"); f.focus(); try { f.setSelectionRange(pos, pos); } catch (er) {} return;
+    }
+    if (x.hasAttribute && x.hasAttribute("data-cm-svc")) {
+      var sv = Math.round(+x.value), ok2 = x.value !== "" && sv >= 0 && sv <= 100;
+      x.classList.toggle("is-invalid", !ok2); if (!ok2) return;
+      cmDraft.services[x.getAttribute("data-cm-svc")] = sv; renderPreview();
+      var row = x.closest(".ur-rule-row"); if (row) row.classList.toggle("is-ov", sv !== cmDraft.def);
+    }
+  });
+  document.addEventListener("change", function (e) {
+    var x = e.target;
+    if (x.id === "ur-dr-otp") { draft.mobileLogin = x.checked; return; }
+    if (x.id === "ur-dr-assists") { draft.assists = x.value; return; }
+    if (x.id === "ur-cm-doc") { cmDoc = x.value; cmDraft = null; renderCommission(); return; }
+    if (x.hasAttribute("data-otp")) {
+      var m = D.member(x.getAttribute("data-otp")); m.mobileLogin = x.checked;
+      toast(x.checked ? D.memberName(m, "ar") + " يقدر يدخل بكود على الموبايل" : "اتقفل الدخول بالموبايل لـ" + D.memberName(m, "ar"), x.checked ? D.memberName(m, "en") + " can sign in with a mobile code" : "Mobile sign-in off for " + D.memberName(m, "en"));
+      renderSignin(); renderUsers(); var back = $('[data-otp="' + m.id + '"]'); if (back) back.focus(); return;
+    }
+    if (x.hasAttribute("data-lock")) {
+      var ml = D.member(x.getAttribute("data-lock"));
+      if (!x.checked) { ml.deviceLock = null; toast("الخزنة لـ" + D.memberName(ml, "ar") + " بقت من أي جهاز", D.memberName(ml, "en") + "'s cash drawer works from any device"); }
+      else ml.deviceLock = { kind: "device", value: "RCP-" + D.branchCode(C.all ? D.branchesOf(C.org)[0].id : C.branch) + "-01", label: { ar: "كمبيوتر الاستقبال", en: "Reception PC" } };
+      renderSignin(); renderUsers(); return;
+    }
+    if (x.hasAttribute("data-lock-kind")) { var vi = $('[data-lock-val="' + x.getAttribute("data-lock-kind") + '"]'); vi.placeholder = x.value === "ip" ? "192.168.1.0/24" : "RCP-TOR-01"; vi.value = ""; vi.focus(); }
+  });
   $$(".t-scrim").forEach(function (s) { s.addEventListener("click", function (e) { if (e.target === s) s.hidden = true; }); });
   document.addEventListener("keydown", function (e) {
     var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
-    if (!typing && (e.key === "i" || e.key === "I") && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); $("#ur-invite").hidden = false; $("#ur-inv-name").focus(); }
-  });
-  curUser = defaultUser();
-  renderCaps(["reception", "cashier"]);
-
-  /* ---------- Roles per branch (tenancy) ---------- */
-  var BR_ROLES = [["reception", "استقبال", "Reception"], ["cashier", "خزنة", "Cashier"], ["doctor", "طبيب", "Doctor"], ["nurse", "تمريض", "Nurse"], ["manager", "مدير فرع", "Branch manager"]];
-  /* solo org (1 branch): demo assignments for a 2-branch PREVIEW only. Multi-branch orgs read the real grants. */
-  var PER_BRANCH = { "m-s-ahmed": "owner", "m-s-noha": [["doctor"], []], "m-s-sara": [["reception", "cashier"], []], "m-s-menna": [[], ["reception"]] };
-  function grantsByBranch(id, brs) {
-    var m = D.member(id); if (!m) return [];
-    if (m.grants.some(function (g) { return g.role === "owner"; })) return "owner";
-    return brs.map(function (b) { return D.rolesIn(m, b.id); });
-  }
-  function renderBranches() {
-    var sc = Tamargi.scope ? Tamargi.scope() : { org: "selim" };
-    var org = (Tamargi.orgs || []).filter(function (o) { return o.id === sc.org; })[0];
-    var brs = org ? org.branches : [];
-    var host = $("#ur-br");
-    if (brs.length < 2 && !preview) {
-      host.innerHTML = '<p class="t-small t-muted mb-2">' + (L() ? "One branch: the roles above apply to it." : "فرع واحد: الأدوار اللي فوق بتنطبق عليه.") + '</p><button type="button" class="t-btn sm" id="ur-br-preview">' + (L() ? "Preview with 2 branches" : "معاينة بفرعين") + "</button>";
-      $("#ur-br-preview").addEventListener("click", function () { preview = true; renderBranches(); });
+    if (!typing && (e.key === "i" || e.key === "I") && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); openInvite(); return; }
+    if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) {
+      if (!$("#ur-drawer").hidden) { e.preventDefault(); saveUser(); }
+      else if (!$('[data-panel="commission"]').hidden) { e.preventDefault(); saveCommission(); }
       return;
     }
-    if (brs.length < 2) brs = ((Tamargi.orgs || []).filter(function (o) { return o.branches.length > 1; })[0] || { branches: [] }).branches;
-    var a = preview ? (PER_BRANCH[curUser] || [[], []]) : grantsByBranch(curUser, brs);
-    if (a === "owner") { host.innerHTML = '<div class="t-alert info"><svg class="t-icon"><use href="#i-info"/></svg><span>' + (L() ? "Owner: full access to all branches, and sees them combined." : "المالك: صلاحية كاملة على كل الفروع، وبيشوفهم مجمّعين.") + "</span></div>"; return; }
-    host.innerHTML = '<div class="t-table-wrap"><table class="t-table ur-br-table"><tbody>' + brs.map(function (b, i) {
-      var on = a[i] || [];
-      return '<tr><td style="white-space:nowrap"><span class="t-branch-tag"><svg class="t-icon"><use href="#i-pin"/></svg>' + (L() ? b.en : b.ar) + '</span></td><td><div class="t-row tight">' +
-        BR_ROLES.map(function (r) { return '<button type="button" class="t-pick' + (on.indexOf(r[0]) > -1 ? " is-on" : "") + '" aria-pressed="' + (on.indexOf(r[0]) > -1) + '">' + (L() ? r[2] : r[1]) + "</button>"; }).join("") +
-        (on.length ? "" : '<span class="t-small t-faint">' + (L() ? "no access" : "من غير صلاحية") + "</span>") + "</div></td></tr>";
-    }).join("") + "</tbody></table></div>" +
-      (preview ? '<p class="t-hint mt-2 mb-0">' + (L() ? "Preview with the polyclinic plan's sample branches." : "معاينة بفروع العينة من باقة المجمعات.") + "</p>" : '<p class="t-hint mt-2 mb-0">' + (L() ? "The branch switcher in the top bar only lists branches where this person has a role." : "مبدّل الفروع فوق بيعرض بس الفروع اللي الشخص ليه فيها دور.") + "</p>");
-    $$(".t-pick", host).forEach(function (p) { p.addEventListener("click", function () { p.classList.toggle("is-on"); p.setAttribute("aria-pressed", String(p.classList.contains("is-on"))); }); });
-  }
-  function defaultUser() {
-    var m = D.staff.filter(function (x) { return x.org === C.org && (x.status || "active") === "active" && rolesOf(x).indexOf("reception") > -1; })[0];
-    return m ? m.id : (D.staff.filter(function (x) { return x.org === C.org; })[0] || {}).id;
-  }
+    if (e.key === "Enter" && !$("#ur-invite").hidden && e.target.tagName === "INPUT") { e.preventDefault(); sendInvite(); return; }
+    if (e.key === "Enter" && e.target.id === "ur-pin-b") { e.preventDefault(); var s = $("[data-pin-save]"); if (s) s.click(); }
+    if (e.key === "Escape") { $$(".t-scrim").forEach(function (s) { s.hidden = true; }); }
+  });
+
+  function renderAll() { renderSeats(); renderUsers(); renderMatrix(); renderPresets(); renderCommission(); renderSignin(); renderPins(); }
   var lastOrg = C.org;
-  Tamargi.onCtx(function () { if (C.org !== lastOrg) { lastOrg = C.org; curUser = defaultUser(); preview = false; } renderUsers(); renderBranches(); });
-  renderUsers();
-  renderBranches();
+  Tamargi.onCtx(function () { if (C.org !== lastOrg) { lastOrg = C.org; cmDoc = null; cmDraft = null; pinOpen = null; } renderAll(); });
+  renderAll();
+  var tabM = location.hash.match(/tab=(\w+)/); if (tabM) showTab(tabM[1]);
 })();
 </script>
 </body>

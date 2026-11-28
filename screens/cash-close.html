@@ -6,353 +6,414 @@
   <title data-en="Cashier shift close — Tamargi">تقفيل الخزنة — تمرجي</title>
   <link rel="stylesheet" href="../assets/tamargi.css">
   <style>
-    /* scope notice: let its branch buttons wrap at phone width */
-    .cc-den { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s-2); }
-    .cc-den label { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: var(--s-2); padding: var(--s-2); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-sunk); }
-    .cc-note { font-family: var(--font-en); font-weight: var(--fw-sb); text-align: center; padding: 6px 4px; border-radius: var(--r-xs); background: var(--surface); border: 1px solid var(--line-strong); font-variant-numeric: tabular-nums; }
-    .cc-den .t-input { height: 32px; text-align: center; }
+    .cc-grid { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); align-items: start; }
+    @media (max-width: 900px) { .cc-grid { grid-template-columns: 1fr; } }
+    .cc-rows { display: flex; flex-direction: column; }
+    .cc-r { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-1) var(--s-3); align-items: center; padding: var(--s-3) var(--s-4); border-block-end: 1px solid var(--line); }
+    .cc-r:last-child { border-block-end: 0; }
+    .cc-r .t-meta { display: block; font-size: var(--fs-xs); color: var(--text-3); }
+    .cc-r .cc-v { text-align: end; font-variant-numeric: tabular-nums; }
+    .cc-r .t-input { width: 110px; text-align: end; }
+    .cc-math { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px var(--s-4); font-size: var(--fs-sm); margin: 0; }
+    .cc-math dt { color: var(--text-2); }
+    .cc-math dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
+    .cc-math .tot { border-block-start: 1px solid var(--line); padding-block-start: 6px; font-weight: var(--fw-b); color: var(--text); }
+    .cc-den { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s-2); }
+    .cc-den label { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: var(--s-2); padding: var(--s-2); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-sunk); }
+    .cc-note { font-family: var(--font-en); font-weight: var(--fw-sb); text-align: center; padding: 6px 4px; border-radius: var(--r-xs); background: var(--surface); border: 1px solid var(--line-strong); }
+    .cc-den .t-input { text-align: center; }
     .cc-den small { grid-column: 1 / -1; font-size: var(--fs-xs); color: var(--text-3); text-align: end; }
     .cc-diff { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); border-radius: var(--r-sm); font-weight: var(--fw-sb); }
     .cc-diff.ok { background: var(--success-bg); color: var(--success-fg); }
     .cc-diff.short { background: var(--danger-bg); color: var(--danger-fg); }
     .cc-diff.over { background: var(--warning-bg); color: var(--warning-fg); }
-    .cc-side { position: sticky; top: calc(var(--topbar-h) + var(--s-4)); }
-    @media (max-width: 860px) { .cc-side { position: static; } }
-    .cc-lock { display: flex; gap: var(--s-4); align-items: center; flex-wrap: wrap; }
-    .cc-owner { border-inline-start: 3px solid var(--primary); }
+    .cc-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s-3); align-items: end; padding: var(--s-3) var(--s-4); background: var(--surface-sunk); border-block-start: 1px solid var(--line); }
+    .cc-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: var(--r-xs); border: 1px solid var(--line); }
+    .cc-msg { white-space: pre-wrap; background: var(--success-bg); border: 1px solid var(--success-line); border-radius: var(--r-md); padding: var(--s-3); font-size: var(--fs-sm); color: var(--text); }
+    .cc-ho { width: 148mm; max-width: 100%; background: var(--n-0); color: var(--n-900); padding: 8mm; box-shadow: var(--e-2); font-size: 12.5px; display: flex; flex-direction: column; gap: 3mm; }
+    .cc-ho h2 { color: var(--brand-600); text-align: center; font-size: 16px; margin: 0; }
+    .cc-ho .rc { display: flex; justify-content: space-between; gap: 4mm; border-block-end: 1px dotted var(--n-200); padding-block: 1.5mm; }
+    .cc-ho .big { font-size: 22px; font-weight: 800; text-align: center; border: 1.5px solid var(--n-900); border-radius: 2mm; padding: 2mm; }
+    .cc-ho .sig { display: flex; justify-content: space-between; gap: 6mm; margin-block-start: 8mm; }
+    .cc-ho .sig span { flex: 1; border-block-start: 1px solid var(--n-400); padding-block-start: 1mm; text-align: center; color: var(--n-600); font-size: 11px; }
+    .cc-ltr { font-family: var(--font-en); direction: ltr; unicode-bidi: isolate; }
+    @media print { body * { visibility: hidden; } .cc-print, .cc-print * { visibility: visible; } .cc-print { position: absolute; inset: 0 auto auto 0; box-shadow: none; } }
+    @media (max-width: 1024px) { #screen .t-btn:not(.sm), #screen .t-input, #screen .t-select { min-height: 44px; } }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body data-screen="cash-close" data-org-default="nile">
 <main id="screen">
+  <span data-state="counting"></span><span data-state="closed"></span><span data-state="handover"></span>
   <div class="t-container">
-
     <header class="t-screen-head">
       <div>
-        <h1 data-en="Close the drawer">تقفيل الخزنة</h1>
+        <h1 id="cc-h1" data-en="Close the drawer">تقفيل الخزنة</h1>
         <p class="t-sub mb-0" id="cc-sub"></p>
       </div>
-      <div class="t-actions">
-        <span data-state="counting"><span class="t-chip waiting" data-en="Shift open · counting">الوردية مفتوحة · جاري العد</span></span>
-        <span data-state="closed"><span class="t-stamp"><svg class="t-icon sm"><use href="#i-lock"/></svg><span id="cc-closed-at"></span></span></span>
-        <a class="t-btn" href="reports.html"><svg class="t-icon sm"><use href="#i-download"/></svg><span data-en="Transactions list">قائمة الحركات</span></a>
-        <button class="t-btn" type="button" onclick="window.print()"><svg class="t-icon sm"><use href="#i-print"/></svg><span data-en="Print summary">طباعة الملخص</span></button>
-      </div>
+      <div class="t-actions" id="cc-actions"></div>
     </header>
-
-    <!-- Owner on "All branches": one row per branch drawer -->
-    <section class="t-card flush t-only-all mb-4" data-tier="2"
-             data-note="Each branch has its own drawer and its own shift. An owner on 'All branches' sees every drawer side by side (collected, cash expected, who is on shift); counting and closing always happen inside one branch."
-             data-note-ar="كل فرع ليه درج ووردية لوحده. المالك على «كل الفروع» بيشوف الأدراج جنب بعض؛ العد والتقفيل دايمًا جوه فرع واحد.">
-      <div class="t-card-head"><h2 data-en="Drawers by branch">الأدراج حسب الفرع</h2><span class="t-tier">Tier 2</span></div>
-      <div class="t-table-wrap" style="border:0;border-radius:0">
-        <table class="t-table">
-          <thead><tr><th data-en="Branch">الفرع</th><th data-en="On shift">في الوردية</th><th class="num" data-en="Payments">العمليات</th><th class="num" data-en="Collected">المُحصَّل</th><th class="num" data-en="Cash expected">الكاش المتوقع</th><th><span class="t-sr" data-en="Actions">إجراءات</span></th></tr></thead>
-          <tbody id="cc-allbr"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <div class="t-split aside-end">
-      <div class="t-stack lg">
-
-        <!-- Expected vs counted by method -->
-        <section class="t-card flush"
-                 data-note="Expected totals by payment method come from collected payments only (Collect, not printing), so the number is trustworthy. Cash, card and InstaPay are counted; 'deposit used' is shown but not counted because no money moved today. Only this branch's invoices count."
-                 data-note-ar="المتوقع لكل طريقة دفع محسوب من التحصيل بس (مش الطباعة) ولفواتير الفرع ده بس. الكاش والكارت وإنستاباي بيتعدّوا؛ «من الرصيد» ظاهر بس مش بيتعد.">
-          <div class="t-card-head"><h2 data-en="Expected vs counted">المتوقع مقابل الفعلي</h2><div class="t-actions" id="cc-brtag"></div></div>
-          <div class="t-table-wrap" style="border:0;border-radius:0">
-            <table class="t-table">
-              <thead><tr><th data-en="Method">الطريقة</th><th class="num" data-en="Payments">العمليات</th><th class="num" data-en="Expected">المتوقع</th><th class="num" data-en="Counted">الفعلي</th><th class="num" data-en="Difference">الفرق</th></tr></thead>
-              <tbody id="cc-methods"></tbody>
-              <tfoot><tr><td data-en="Total collected today (excl. float)">إجمالي المُحصَّل النهارده (من غير الفكّة)</td><td class="num" id="cc-foot-n"></td><td class="num"><span class="t-money" id="cc-foot-t"></span></td><td></td><td></td></tr></tfoot>
-            </table>
-          </div>
-        </section>
-
-        <!-- Denomination counter -->
-        <section class="t-card" data-state="counting"
-                 data-note="Denomination counter: type how many of each note; the total and the difference update live. It works the same way as counting by note on paper."
-                 data-note-ar="عدّاد الفئات: اكتب عدد كل ورقة؛ الإجمالي والفرق بيتحدثوا لحظيًا. نفس طريقة العد على الورق.">
-          <div class="t-card-head">
-            <h2 data-en="Count the cash">عدّ الكاش</h2>
-            <div class="t-actions"><span class="t-small t-muted" data-en="Counted">الفعلي</span> <b class="t-money lg" id="cc-total">0</b></div>
-          </div>
-          <div class="cc-den" id="cc-den">
-            <label><span class="cc-note">200</span><input class="t-input ltr" inputmode="numeric" value="0" data-den="200" aria-label="200 EGP notes"><small>0</small></label>
-            <label><span class="cc-note">100</span><input class="t-input ltr" inputmode="numeric" value="0" data-den="100" aria-label="100 EGP notes"><small>0</small></label>
-            <label><span class="cc-note">50</span><input class="t-input ltr" inputmode="numeric" value="0" data-den="50" aria-label="50 EGP notes"><small>0</small></label>
-            <label><span class="cc-note">20</span><input class="t-input ltr" inputmode="numeric" value="0" data-den="20" aria-label="20 EGP notes"><small>0</small></label>
-            <label><span class="cc-note">10</span><input class="t-input ltr" inputmode="numeric" value="0" data-den="10" aria-label="10 EGP notes"><small>0</small></label>
-            <label><span class="cc-note">5</span><input class="t-input ltr" inputmode="numeric" value="0" data-den="5" aria-label="5 EGP notes"><small>0</small></label>
-            <label><span class="cc-note" data-en="Coins">فكّة معدن</span><input class="t-input ltr" inputmode="decimal" value="0" data-den="1" aria-label="Coins total in EGP"><small data-en="EGP total">إجمالي بالجنيه</small></label>
-          </div>
-        </section>
-
-        <!-- Money movements -->
-        <section class="t-card flush"
-                 data-note="Everything the owner asks about, with reasons: debts created, refunds (credit notes), free follow-ups at list value and every discount with its reason and who gave it."
-                 data-note-ar="كل اللي المالك بيسأل عنه بأسبابه: مديونيات، مرتجعات، متابعات مجانية، وكل خصم بسببه ومين اداه.">
-          <div class="t-card-head"><h2 data-en="Money in and out, with reasons">الداخل والخارج بالأسباب</h2></div>
-          <div class="t-card-body">
-            <div class="t-grid c2 mb-4" id="cc-moves"></div>
-          </div>
-          <div class="t-table-wrap" style="border:0;border-radius:0;border-block-start:1px solid var(--line)">
-            <table class="t-table">
-              <thead><tr><th data-en="Invoice">الفاتورة</th><th data-en="Patient">المريض</th><th data-en="Reason">السبب</th><th data-en="By">بواسطة</th><th class="num" data-en="Discount">الخصم</th></tr></thead>
-              <tbody id="cc-disc"></tbody>
-            </table>
-          </div>
-        </section>
-      </div>
-
-      <!-- Close panel -->
-      <aside class="t-stack cc-side">
-        <section class="t-card" data-state="counting">
-          <div class="t-card-head"><h2 data-en="Result">النتيجة</h2></div>
-          <div class="cc-diff short" id="cc-diff"
-               data-note="Over/short is shown in words and colour (short = red, over = amber, balanced = green). Any difference needs a note before the shift can close; the note goes to the owner with the summary."
-               data-note-ar="الزيادة/العجز بالكلام واللون. أي فرق محتاج ملاحظة قبل التقفيل وبتروح للمالك مع الملخص.">
-            <span id="cc-diff-l"></span><span class="t-money"><span id="cc-diff-v">0</span> <span data-en="EGP">ج.م</span></span>
-          </div>
-          <div class="t-field mt-4" id="cc-note-f">
-            <label class="t-label" for="cc-note"><span data-en="Explain the difference">اشرح الفرق</span><span class="req">*</span></label>
-            <textarea id="cc-note" class="t-textarea" style="min-height:72px" placeholder="مثال: فكّة ١٠ ج.م اديتها لمريض ونسيت أسجلها" data-en-placeholder="e.g. gave 10 EGP change and forgot to record it"></textarea>
-            <span class="t-error" id="cc-note-err" hidden data-en="A note is required when counted ≠ expected.">الملاحظة مطلوبة لما الفعلي ≠ المتوقع.</span>
-          </div>
-          <div class="t-field mt-4">
-            <label class="t-label" for="cc-next" data-en="Leave as float for tomorrow">فكّة للوردية الجاية</label>
-            <div class="t-input-affix"><input id="cc-next" class="t-input ltr" value="500" inputmode="decimal"><span class="t-affix" data-en="EGP">ج.م</span></div>
-            <span class="t-hint" id="cc-rest"></span>
-          </div>
-          <button class="t-btn primary block lg mt-4" type="button" id="cc-close"
-                  data-note="Close shift locks every payment in it: no more collecting or crediting on this shift. Reopening needs the owner's PIN and a reason, and is logged."
-                  data-note-ar="تقفيل الوردية بيقفل كل المدفوعات فيها. إعادة الفتح محتاجة رقم المالك السري وسبب وبتتسجل.">
-            <svg class="t-icon"><use href="#i-lock"/></svg><span data-en="Close shift">تقفيل الوردية</span><span class="t-kbd">F10</span>
-          </button>
-          <p class="t-hint mt-2 mb-0" style="text-align:center" data-en="After closing, new payments open a new shift automatically.">بعد التقفيل، أي تحصيل جديد بيفتح وردية جديدة لوحده.</p>
-        </section>
-
-        <section class="t-card" data-state="closed">
-          <div class="cc-lock mb-4">
-            <span class="t-stamp"><svg class="t-icon sm"><use href="#i-lock"/></svg><span data-en="Closed · locked">مقفولة</span></span>
-            <span class="t-small t-muted" id="cc-closed-by"></span>
-          </div>
-          <dl class="t-totals mb-4" id="cc-closed-tot"></dl>
-          <p class="t-small t-muted" id="cc-closed-note"></p>
-          <button class="t-btn block" type="button" data-open="#cc-reopen"><svg class="t-icon sm"><use href="#i-lock"/></svg><span data-en="Reopen (owner only)">إعادة فتح (المالك فقط)</span></button>
-        </section>
-
-        <section class="t-card sunk cc-owner"
-                 data-note="The same summary is pushed to the owner dashboard the moment the shift closes, answering 'where is today's money?' on the owner's phone at 11 pm. With two branches the owner gets one line per branch drawer."
-                 data-note-ar="نفس الملخص بيوصل لوحة المالك أول ما الوردية تتقفل. لو في فرعين المالك بيوصله سطر لكل درج.">
-          <h3 class="mb-2" data-en="What the owner sees">اللي المالك بيشوفه</h3>
-          <p class="t-small mb-2" id="cc-owner-line"></p>
-          <span data-state="counting" class="t-small t-faint" data-en="Sent when you close the shift.">بيتبعت لما تقفل الوردية.</span>
-          <span data-state="closed" class="t-small"><span class="t-chip paid" id="cc-sent"></span> <a href="owner-dashboard.html" data-en="Open owner dashboard">فتح لوحة المالك</a></span>
-        </section>
-      </aside>
-    </div>
-  </div>
-
-  <!-- Reopen (owner) -->
-  <div class="t-scrim" id="cc-reopen" hidden>
-    <div class="t-modal" role="dialog" aria-labelledby="cc-ro-h">
-      <div class="t-modal-head">
-        <h2 id="cc-ro-h"></h2>
-        <button class="t-btn icon ghost" type="button" data-close aria-label="Close" title="Close"><svg class="t-icon"><use href="#i-close"/></svg></button>
-      </div>
-      <div class="t-modal-body t-stack">
-        <p class="t-muted mb-0" data-en="Only the owner can reopen a closed shift. The original close stays in the log next to the new one.">المالك بس يقدر يعيد فتح وردية مقفولة. التقفيل الأصلي بيفضل في السجل جنب الجديد.</p>
-        <div class="t-field">
-          <label class="t-label" for="cc-ro-r"><span data-en="Reason">السبب</span><span class="req">*</span></label>
-          <input id="cc-ro-r" class="t-input" placeholder="مثال: كارت اتسجل كاش بالغلط" data-en-placeholder="e.g. a card payment was recorded as cash">
-        </div>
-        <div class="t-field">
-          <label class="t-label" for="cc-ro-p" data-en="Owner PIN">الرقم السري للمالك</label>
-          <input id="cc-ro-p" class="t-input ltr" type="password" inputmode="numeric" maxlength="4" placeholder="••••" style="max-width:140px;letter-spacing:.3em">
-        </div>
-      </div>
-      <div class="t-modal-foot">
-        <button class="t-btn" type="button" data-close data-en="Cancel">إلغاء</button>
-        <button class="t-btn danger" type="button" id="cc-ro-ok" data-en="Reopen shift">إعادة فتح</button>
-      </div>
-    </div>
+    <div id="cc-app"></div>
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/money.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
   "use strict";
-  /* One drawer per branch. Expected amounts = today's invoices of that branch in assets/demo-data.js. */
-  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, tx = Tamargi.tx;
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var f = function (n) { return Number(n).toLocaleString("en-US"); };
-  var FLOAT = 500, DEMO_SHORT = 10;   /* the demo count is 10 EGP short so the note flow shows */
-  var ICON = { cash: "cash", card: "card", instapay: "phone", wallet: "wallet" };
-  var X = {};
-  function T(rec) { return F.t(rec, C.lang); }
+  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, M = window.TamargiMoney;
+  function tx(ar, en) { return C.lang === "en" ? en : ar; }
+  function T(r) { return F.t(r, C.lang); }
   function N(n) { return F.num(n, C.lang); }
-  function member(role, br) { return D.staff.filter(function (m) { return m.org === C.org && m.status !== "inactive" && D.rolesIn(m, br).indexOf(role) > -1; })[0] || null; }
+  function fm(n) { return F.money(M.r2(n)); }
+  function $(s) { return document.querySelector(s); }
+  function add(n, c) { if (c == null || c === false) return; if (Array.isArray(c)) { c.forEach(function (x) { add(n, x); }); return; } n.appendChild(typeof c === "object" ? c : document.createTextNode(String(c))); }
+  function h(tag, p) {
+    var n = document.createElement(tag);
+    if (p) Object.keys(p).forEach(function (k) { var v = p[k]; if (v == null || v === false) return; if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else if (k.indexOf("on") === 0) n.addEventListener(k.slice(2), v); else if (k === "value" || k === "checked" || k === "disabled" || k === "hidden" || k === "selected") n[k] = v; else n.setAttribute(k, v === true ? "" : v); });
+    for (var i = 2; i < arguments.length; i++) add(n, arguments[i]);
+    return n;
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
+  function ico(name, cls) { return Tamargi.icon(name, cls == null ? "sm" : cls); }
+  function egp(n, cls) { return h("span", { "class": "t-money" + (cls ? " " + cls : "") }, fm(n), h("span", { "class": "cur", text: tx(" ج.م", " EGP") })); }
+  function curState() { var s = "counting"; ["counting", "closed", "handover"].forEach(function (k) { var n = document.querySelector('main > [data-state="' + k + '"]'); if (n && !n.hidden) s = k; }); return s; }
   function bshort(b) { return C.lang === "en" ? b.shortEn : b.shortAr; }
+  function mname(id) { var m = id ? D.member(id) : null; return m ? D.memberName(m, C.lang) : "—"; }
+  function memberWith(role, br) { return D.staff.filter(function (m) { return m.org === C.org && m.status !== "inactive" && D.rolesIn(m, br).indexOf(role) > -1; })[0] || null; }
+  var FLOAT = 500, DENOMS = [200, 100, 50, 20, 10, 5, 1];
+  var METH = { cash: ["كاش", "Cash", "cash"], card: ["فيزا", "Card", "card"], instapay: ["إنستاباي", "InstaPay", "phone"], wallet: ["محفظة", "Wallet", "wallet"] };
 
-  /* figures for one branch drawer today */
+  /* what this session added: per branch */
+  var ADD = {}, COUNT = {}, NOTE = {}, OTHER = {}, LAST_HO = null;
+  function bag(br) { return ADD[br] = ADD[br] || { expenses: [], advances: [], handovers: [], salaries: [] }; }
+  var CLOSED = {};
+  try { var cl = JSON.parse(sessionStorage.getItem("tamargi.closed") || "{}"); if (cl && typeof cl === "object" && !Array.isArray(cl)) Object.keys(cl).forEach(function (k) { if (/^[\w-]+\|\d{4}-\d{2}-\d{2}$/.test(k) && cl[k] === true) CLOSED[k] = true; }); } catch (e) { /* none */ }
+  function saveClosed() { try { sessionStorage.setItem("tamargi.closed", JSON.stringify(CLOSED)); } catch (e) { /* page only */ } }
+
+  function pickBranch() { var brs = D.scopeBranches(C), ok = brs.filter(function (b) { return C.allowed.indexOf(b) > -1; }); return C.all ? (ok[0] || brs[0]) : C.branch; }
+
+  /* ---------- the drawer for one branch, today ---------- */
   function drawer(br) {
-    var inv = D.invoices.filter(function (i) { return i.org === C.org && i.branch === br && i.date === D.today; });
-    var by = { cash: { n: 0, t: 0 }, card: { n: 0, t: 0 }, instapay: { n: 0, t: 0 }, wallet: { n: 0, t: 0 } }, n = 0, t = 0;
-    var cnCash = D.invoices.filter(function (i) { return i.org === C.org && i.branch === br && i.creditNote && i.date === D.today; });
-    inv.forEach(function (i) { if (i.paid > 0) { by[i.method].n++; by[i.method].t += i.paid; n++; t += i.paid; } });
-    var refunds = cnCash.reduce(function (s, i) { return s + i.creditNote.amount; }, 0);
-    var discounts = [], free = [], debt = [];
-    inv.forEach(function (i) {
-      i.lines.forEach(function (l) {
-        if (l.discount) discounts.push({ inv: i, line: l });
-        if (l.price === 0) free.push({ inv: i, line: l, value: D.price(l.service, i.doctor, i.branch) });
-      });
-      if (i.paid < i.total) debt.push(i);
+    var inv = D.invoices.filter(function (i) { return i.org === C.org && i.branch === br && i.date === D.today && i.status !== "void"; });
+    var by = { cash: 0, card: 0, instapay: 0, wallet: 0, deposit: 0 }, n = { cash: 0, card: 0, instapay: 0, wallet: 0, deposit: 0 };
+    inv.forEach(function (i) { (i.payments || []).forEach(function (p) { by[p.method] = (by[p.method] || 0) + p.amount; n[p.method] = (n[p.method] || 0) + 1; }); });
+    var refunds = [];
+    D.invoices.forEach(function (i) { if (i.org !== C.org || i.branch !== br) return; (i.refunds || []).forEach(function (r) { if (r.at === D.today && r.method === "cash") refunds.push({ amount: r.amount, cn: r.cn, inv: i }); }); });
+    var b = bag(br);
+    var expenses = D.expenses.filter(function (e) { return e.org === C.org && e.branch === br && e.date === D.today; }).concat(b.expenses);
+    var advances = D.advances.filter(function (a) { return a.org === C.org && a.branch === br && a.date === D.today; }).concat(b.advances);
+    var handovers = D.doctorPayouts.filter(function (p) { return p.org === C.org && p.branch === br && p.date === D.today; }).concat(b.handovers);
+    var cashOut = function (l) { return l.filter(function (x) { return (x.method || "cash") === "cash"; }); };
+    var calc = M.expectedDrawer({ float: FLOAT, cashIn: by.cash, refunds: refunds, expenses: cashOut(expenses), advances: cashOut(advances), handovers: cashOut(handovers), salaries: b.salaries });
+    var card = M.cardNet(by.card, (D.settings[C.org] || {}).cardFeePct);
+    var discounts = inv.filter(function (i) { return i.discount; }), debt = inv.filter(function (i) { return i.paid < i.total - (i.payerShare || 0); });
+    return { br: br, b: D.branch(br), inv: inv, by: by, n: n, refunds: refunds, expenses: expenses, advances: advances, handovers: handovers, salaries: b.salaries, calc: calc, card: card,
+      discounts: discounts, debt: debt, cashier: memberWith("cashier", br) || memberWith("reception", br), owner: memberWith("owner", br), collected: by.cash + by.card + by.instapay + by.wallet };
+  }
+  /* per doctor, today, in this branch */
+  function doctors(X) {
+    var map = {};
+    X.inv.forEach(function (i) {
+      var s = D.doctorShare(i), m = map[i.doctor] = map[i.doctor] || { id: i.doctor, gross: 0, share: 0, clinic: 0, paid: 0, owner: false, visits: 0 };
+      m.gross += i.total; m.share += s.doctor; m.clinic += s.clinic; m.owner = m.owner || s.owner; m.visits++;
     });
-    return { br: br, inv: inv, by: by, n: n, t: t, refunds: refunds, cns: cnCash, discounts: discounts, free: free, debt: debt,
-      cashExp: FLOAT + by.cash.t - refunds, cashier: member("cashier", br) };
+    X.handovers.forEach(function (p) { var m = map[p.doctor]; if (m) m.paid += p.amount; });
+    return Object.keys(map).map(function (k) { var m = map[k]; m.due = M.r2(m.share - m.paid); return m; }).sort(function (a, b) { return b.gross - a.gross; });
   }
+  function counted(X) { var c = COUNT[X.br]; if (!c) { c = COUNT[X.br] = {}; var left = Math.max(0, X.calc.expected - 10); DENOMS.forEach(function (d) { if (d === 1) { c[1] = left; left = 0; return; } var k = Math.floor(left / d); if (d === 200) k = Math.max(0, k - 2); c[d] = k; left -= k * d; }); } return c; }
 
-  function pickBranch() {
-    var brs = D.scopeBranches(C), ok = brs.filter(function (b) { return C.allowed.indexOf(b) > -1; });
-    return C.all ? (ok[0] || brs[0]) : C.branch;
-  }
-  function fillCount(amount) {
-    var left = Math.max(0, amount);
-    $$("#cc-den input").forEach(function (i) {
-      var d = +i.getAttribute("data-den");
-      if (d === 1) { i.value = left; left = 0; return; }
-      var k = Math.floor(left / d); if (d === 200) k = Math.max(0, k - 2); /* keep some 100s, like a real drawer */
-      i.value = k; left -= k * d;
-    });
-  }
-
+  var X = null;
   function render() {
     Tamargi.scopeNotice({ needBranch: true, what: { ar: "تقفيل الخزنة", en: "Closing the drawer" } });
     X = drawer(pickBranch());
-    var b = D.branch(X.br), cashierAr = X.cashier ? D.memberName(X.cashier, "ar") : "—", cashierEn = X.cashier ? D.memberName(X.cashier, "en") : "—";
-    var multi = D.branchesOf(C.org).length > 1, owner = member("owner", X.br);
-    X.cashierName = tx(cashierAr, cashierEn); X.owner = owner ? D.memberName(owner, C.lang) : tx("المالك", "the owner");
-    var day = F.day(D.dayIndex(D.today), C.lang), dmy = C.lang === "en" ? "14 Nov" : "١٤ نوفمبر";
-    $("#cc-sub").textContent = tx("وردية ", "Shift of ") + X.cashierName + (multi ? tx(" · فرع ", " · ") + bshort(b) + tx("", " branch") : "") +
-      tx(" · فتحت ", " · opened ") + day + " " + dmy + " " + F.hour(b.hours.from, C.lang) + tx(" · فكّة البداية " + N(FLOAT) + " ج.م", " · float " + FLOAT + " EGP");
-    $("#cc-brtag").innerHTML = multi ? '<span class="t-branch-tag"><svg class="t-icon"><use href="#i-building"/></svg>' + T(b) + "</span>" : "";
+    var st = curState(), multi = D.branchesOf(C.org).length > 1, closed = !!CLOSED[X.br + "|" + D.today];
+    if (st === "counting" && closed) { Tamargi.setState("closed"); return; }
+    $("#cc-h1").textContent = st === "handover" ? tx("تسليم الدكتور نصيبه", "Hand the doctor his share") : tx("تقفيل الخزنة", "Close the drawer");
+    $("#cc-sub").textContent = tx("وردية ", "Shift of ") + mname(X.cashier && X.cashier.id) + (multi ? " · " + bshort(X.b) : "") + " · " + F.day(D.dayIndex(D.today), C.lang) + " " + F.dayMonth(D.today, C.lang) + tx(" · فكّة البداية ", " · float ") + fm(FLOAT);
+    var acts = clear($("#cc-actions"));
+    acts.appendChild(st === "closed" ? h("span", { "class": "t-chip done" }, ico("lock"), tx("الوردية مقفولة", "Shift closed")) : h("span", { "class": "t-chip waiting", text: tx("الوردية مفتوحة", "Shift open") }));
+    if (st !== "handover") acts.appendChild(h("button", { "class": "t-btn", type: "button", "data-set-state": "handover" }, ico("users"), h("span", { text: tx("تسليم دكتور", "Pay a doctor") })));
+    else acts.appendChild(h("button", { "class": "t-btn", type: "button", "data-set-state": closed ? "closed" : "counting" }, h("span", { text: tx("رجوع للتقفيل", "Back to the close") })));
+    acts.appendChild(h("a", { "class": "t-btn ghost", href: "commission-settlement.html?org=" + C.org + "#state=month" }, h("span", { text: tx("تسوية الشهر", "Month settlement") })));
+    var app = clear($("#cc-app"));
+    if (C.all) app.appendChild(allBranches());
+    if (st === "handover") { app.appendChild(handover()); return; }
+    var main = h("div", { "class": "t-stack lg" }), side = h("aside", { "class": "t-stack" });
+    add(main, [methods(), st === "counting" ? countCard() : null, expensesCard(st), staffCard(st), reasonsCard()]);
+    add(side, st === "closed" ? [closedCard(), doctorsCard(), summaryCard()] : [resultCard(), mathCard()]);
+    app.appendChild(h("div", { "class": "cc-grid" }, main, side));
+  }
 
-    /* methods table */
-    var rows = '<tr><td><span class="t-name"><svg class="t-icon sm"><use href="#i-cash"/></svg> <span>' + tx("كاش في الدرج", "Cash in drawer") + '</span></span><span class="t-meta">' +
-      tx("فكّة " + N(FLOAT) + " + كاش داخل " + N(f(X.by.cash.t)) + (X.refunds ? " − مرتجع " + N(f(X.refunds)) : ""), "Float " + FLOAT + " + cash in " + f(X.by.cash.t) + (X.refunds ? " − refunds " + f(X.refunds) : "")) + "</span></td>" +
-      '<td class="num">' + X.by.cash.n + '</td><td class="num"><span class="t-money">' + f(X.cashExp) + "</span></td>" +
-      '<td class="num"><span class="t-money" id="cc-cash-counted">0</span><span class="t-meta">' + tx("من العدّاد تحت", "from counter below") + "</span></td>" +
-      '<td class="num"><span class="t-money" id="cc-cash-diff">0</span></td></tr>';
+  function allBranches() {
+    var tb = h("div", { "class": "cc-rows" });
+    D.scopeBranches(C).forEach(function (id) {
+      var d = drawer(id);
+      tb.appendChild(h("div", { "class": "cc-r" }, h("div", null, h("b", { text: T(d.b) }), h("span", { "class": "t-meta", text: mname(d.cashier && d.cashier.id) + tx(" · المحصّل ", " · collected ") + fm(d.collected) + tx(" · الكاش المتوقع ", " · cash expected ") + fm(d.calc.expected) })),
+        h("button", { "class": "t-btn sm", type: "button", "data-scope-branch": id, text: tx("افتح الدرج", "Open drawer") })));
+    });
+    return h("section", { "class": "t-card flush mb-4", "data-note": "Each branch has its own drawer and shift. On “All branches” the owner sees them side by side; counting and closing always happen inside one branch.", "data-note-ar": "كل فرع ليه درج ووردية. على «كل الفروع» المالك بيشوف الأدراج جنب بعض؛ العد والتقفيل دايمًا جوه فرع واحد." },
+      h("div", { "class": "t-card-head" }, h("h2", { text: tx("الأدراج حسب الفرع", "Drawers by branch") })), tb);
+  }
+  function methods() {
+    var rows = h("div", { "class": "cc-rows" }), st = curState();
+    rows.appendChild(h("div", { "class": "cc-r" }, h("div", null, h("span", { "class": "t-name" }, ico("cash"), " ", tx("كاش في الدرج", "Cash in the drawer")), h("span", { "class": "t-meta", text: N(X.n.cash) + tx(" عملية · داخل ", " payments · in ") + fm(X.by.cash) })), h("div", { "class": "cc-v" }, egp(X.calc.expected), h("span", { "class": "t-meta", text: tx("المتوقع", "expected") }))));
+    var o = OTHER[X.br] = OTHER[X.br] || {};
     ["card", "instapay", "wallet"].forEach(function (m) {
-      var e = X.by[m]; if (!e.n && m === "wallet") return;
-      var hint = m === "card" ? tx("قارن بإيصال تسوية الماكينة", "Match against the POS settlement slip") : m === "instapay" ? tx("قارن بتطبيق بنك المنشأة", "Match against the organization's bank app") : tx("قارن بتطبيق المحفظة", "Match against the wallet app");
-      rows += '<tr><td><span class="t-name"><svg class="t-icon sm"><use href="#i-' + ICON[m] + '"/></svg> <span>' + T(D.payMethods[m]) + '</span></span><span class="t-meta">' + hint + "</span></td>" +
-        '<td class="num">' + e.n + '</td><td class="num"><span class="t-money">' + f(e.t) + "</span></td>" +
-        '<td class="num"><input class="t-input ltr cc-other-in" style="height:32px;width:96px" value="' + e.t + '" aria-label="' + D.payMethods[m].en + ' counted" data-cc-other="' + e.t + '"><span class="t-money cc-other-closed">' + f(e.t) + "</span></td>" +
-        '<td class="num"><span class="t-money" data-cc-od>0</span></td></tr>';
+      if (!X.by[m] && m === "wallet") return;
+      var val = o[m] != null ? o[m] : X.by[m];
+      var inp = st === "counting" ? h("input", { "class": "t-input ltr", inputmode: "decimal", value: String(val), "aria-label": tx(METH[m][0] + " الفعلي", METH[m][1] + " counted"), oninput: function () { o[m] = parseFloat(inp.value) || 0; result(); } }) : egp(val);
+      var meta = m === "card" ? h("span", { "class": "t-meta", "data-note": "Card payments are shown net of the machine fee (the clinic setting), so the owner sees what really reaches the bank.", "data-note-ar": "الفيزا بتظهر بعد عمولة الماكينة (من إعدادات العيادة)، فالمالك يشوف اللي بيوصل البنك فعلًا." },
+          tx("إجمالي " + fm(X.card.gross) + " − عمولة الماكينة " + F.pct(X.card.feePct, "ar") + " (" + fm(X.card.fee) + ") = الصافي " + fm(X.card.net), "Gross " + fm(X.card.gross) + " − machine fee " + X.card.feePct + "% (" + fm(X.card.fee) + ") = net " + fm(X.card.net)))
+        : h("span", { "class": "t-meta", text: m === "instapay" ? tx("قارن بتطبيق البنك · كل عملية برقمها", "Match against the bank app · each with its ref.") : tx("قارن بتطبيق المحفظة", "Match against the wallet app") });
+      rows.appendChild(h("div", { "class": "cc-r" }, h("div", null, h("span", { "class": "t-name" }, ico(METH[m][2]), " ", tx(METH[m][0], METH[m][1]), " · ", N(X.n[m])), meta), h("div", { "class": "cc-v" }, inp, h("span", { "class": "t-meta", text: tx("المتوقع ", "expected ") + fm(X.by[m]) }))));
     });
-    rows += '<tr class="is-muted"><td><span class="t-name"><svg class="t-icon sm"><use href="#i-wallet"/></svg> <span>' + tx("مدفوع من الأرصدة المقدمة", "Paid from deposits") + '</span></span><span class="t-meta">' +
-      tx("مش بيتعد: الفلوس اتاخدت قبل كده", "Not counted: money was taken on earlier days") + '</span></td><td class="num">0</td><td class="num"><span class="t-money">0</span></td><td class="num">—</td><td class="num">—</td></tr>';
-    $("#cc-methods").innerHTML = rows;
-    $("#cc-foot-n").textContent = X.n; $("#cc-foot-t").textContent = f(X.t);
-
-    /* money in and out */
-    var freeVal = X.free.reduce(function (s, x) { return s + x.value; }, 0), discVal = X.discounts.reduce(function (s, x) { return s + x.line.discount; }, 0);
-    var debtVal = X.debt.reduce(function (s, i) { return s + i.total - i.paid; }, 0);
-    $("#cc-moves").innerHTML = '<dl class="t-totals">' +
-      "<dt>" + tx("فواتير اتحصّلت (كاش)", "Invoices collected (cash)") + '</dt><dd><span class="t-money">' + f(X.by.cash.t) + "</span></dd>" +
-      "<dt>" + tx("فواتير اتحصّلت (غير كاش)", "Invoices collected (non-cash)") + '</dt><dd><span class="t-money">' + f(X.t - X.by.cash.t) + "</span></dd>" +
-      "<dt>" + tx("مرتجع كاش · ", "Cash refunds · ") + N(X.cns.length) + '</dt><dd><span class="t-money debt">' + (X.refunds ? "−" + f(X.refunds) : "0") + "</span></dd></dl>" +
-      '<dl class="t-totals">' +
-      "<dt>" + tx("مديونية جديدة النهارده · " + N(X.debt.length) + " فواتير", "New debt created today · " + X.debt.length + " invoices") + '</dt><dd><span class="t-money debt">' + f(debtVal) + "</span></dd>" +
-      "<dt>" + tx("متابعات مجانية · " + N(X.free.length) + " (بالسعر الأصلي)", "Free follow-ups · " + X.free.length + " (list value)") + '</dt><dd><span class="t-money">' + f(freeVal) + "</span></dd>" +
-      "<dt>" + tx("خصومات · ", "Discounts given · ") + N(X.discounts.length) + '</dt><dd><span class="t-money">' + f(discVal) + "</span></dd></dl>";
-    $("#cc-disc").innerHTML = X.discounts.length ? X.discounts.map(function (x) {
-      var p = D.patient(x.inv.patient);
-      return '<tr><td class="t-ltr">' + x.inv.no + "</td><td>" + T(p) + "</td><td>" + tx("بند «" + x.line.ar + "» ضمن زيارة إجراء", "“" + x.line.en + "” waived within a procedure visit") + "</td><td>" + D.memberName(D.member(x.inv.cashier), C.lang).split(" ")[0] + '</td><td class="num">' + f(x.line.discount) + "</td></tr>";
-    }).join("") : '<tr><td colspan="5" class="t-muted">' + tx("مفيش خصومات النهارده في الفرع ده.", "No discounts today in this branch.") + "</td></tr>";
-
-    /* all-branches comparison (owner) */
-    $("#cc-allbr").innerHTML = D.scopeBranches(C).map(function (id) {
-      var d = drawer(id), bb = D.branch(id);
-      return "<tr><td><span class=\"t-name\">" + T(bb) + "</span></td><td>" + (d.cashier ? D.memberName(d.cashier, C.lang) : "—") + '</td><td class="num">' + d.n + '</td><td class="num"><span class="t-money">' + f(d.t) + '</span></td><td class="num"><span class="t-money">' + f(d.cashExp) +
-        '</span></td><td class="actions"><button class="t-btn sm" type="button" data-scope-branch="' + id + '">' + tx("افتح الدرج", "Open drawer") + "</button></td></tr>";
-    }).join("");
-
-    $("#cc-ro-h").textContent = tx("إعادة فتح وردية " + cashierAr + "؟", "Reopen " + cashierEn + "'s shift?");
-    var closeAt = F.hour(b.hours.to + 1 / 12, C.lang);
-    $("#cc-closed-at").textContent = tx("اتقفلت " + closeAt + " · مقفولة", "Closed " + closeAt + " · locked");
-    $("#cc-closed-by").innerHTML = '<span class="t-ltr">' + F.date(D.today) + "</span> " + closeAt + " · " + X.cashierName;
-    $("#cc-sent").textContent = tx("اتبعت " + closeAt, "Sent " + closeAt);
-    X.closeAt = closeAt;
-    fillCount(X.cashExp - DEMO_SHORT);
-    calc();
+    if (X.by.deposit) rows.appendChild(h("div", { "class": "cc-r" }, h("div", null, h("span", { "class": "t-name", text: tx("مدفوع من الأرصدة المقدمة", "Paid from deposits") }), h("span", { "class": "t-meta", text: tx("مش بيتعد: الفلوس اتاخدت قبل كده", "Not counted: money was taken earlier") })), h("span", { "class": "cc-v" }, egp(X.by.deposit))));
+    return h("section", { "class": "t-card flush", "data-note": "Expected totals by payment method come from collected payments only (Collect, not printing) for this branch.", "data-note-ar": "المتوقع لكل طريقة دفع محسوب من التحصيل بس (مش الطباعة) ولفواتير الفرع ده بس." },
+      h("div", { "class": "t-card-head" }, h("h2", { text: tx("المتوقع مقابل الفعلي", "Expected vs counted") }), h("span", { "class": "t-small t-muted", text: tx("المحصّل النهارده ", "Collected today ") + fm(X.collected) })), rows);
+  }
+  function mathCard() {
+    var c = X.calc, dl = h("dl", { "class": "cc-math" });
+    function r(a, b, cls) { dl.appendChild(h("dt", { "class": cls || null, text: a })); dl.appendChild(h("dd", { "class": cls || null, text: b })); }
+    r(tx("فكّة البداية", "Opening float"), fm(c.float)); r(tx("+ كاش داخل", "+ cash in"), fm(c.cashIn));
+    if (c.refunds) r(tx("− مرتجع كاش", "− cash refunds"), fm(c.refunds));
+    r(tx("− مصروفات كاش", "− cash expenses"), fm(c.expenses)); r(tx("− سلف", "− advances"), fm(c.advances)); r(tx("− اتسلّم للدكاترة", "− paid to doctors"), fm(c.handovers));
+    if (c.salaries) r(tx("− مرتبات من الدرج", "− salaries from the drawer"), fm(c.salaries));
+    r(tx("= الكاش المتوقع في الدرج", "= cash expected in the drawer"), fm(c.expected), "tot");
+    return h("section", { "class": "t-card", "data-note": "How the expected cash is worked out: float plus cash in, minus refunds, expenses, staff advances, doctor handovers and salaries paid from the drawer.", "data-note-ar": "الكاش المتوقع بيتحسب إزاي: الفكّة + الكاش الداخل − المرتجع − المصروفات − السلف − اللي اتسلّم للدكاترة − المرتبات من الدرج." },
+      h("div", { "class": "t-card-head" }, h("h3", { text: tx("حساب الدرج", "Drawer maths") })), dl);
+  }
+  function countCard() {
+    var c = counted(X), grid = h("div", { "class": "cc-den", id: "cc-den" });
+    DENOMS.forEach(function (d) {
+      var inp = h("input", { "class": "t-input ltr", inputmode: "numeric", value: String(c[d] || 0), "aria-label": d === 1 ? tx("فكّة معدن بالجنيه", "Coins in EGP") : tx("عدد ورق " + d, d + " EGP notes"), oninput: function () { c[d] = parseFloat(inp.value) || 0; small.textContent = fm(d === 1 ? c[d] : c[d] * d); result(); } });
+      var small = h("small", { text: fm(d === 1 ? c[d] : c[d] * d) });
+      grid.appendChild(h("label", null, h("span", { "class": "cc-note", text: d === 1 ? tx("معدن", "Coins") : String(d) }), inp, small));
+    });
+    return h("section", { "class": "t-card", "data-note": "Denomination counter: type how many of each note; the total and the difference update live.", "data-note-ar": "عدّاد الفئات: اكتب عدد كل ورقة؛ الإجمالي والفرق بيتحدثوا لحظيًا." },
+      h("div", { "class": "t-card-head" }, h("h2", { text: tx("عدّ الكاش", "Count the cash") }), h("b", { "class": "t-money lg", id: "cc-total" })), grid);
+  }
+  function resultCard() {
+    var note = h("textarea", { "class": "t-textarea", id: "cc-note", style: "min-height:72px", placeholder: tx("مثال: فكّة ١٠ ج.م اديتها لمريض ونسيت أسجلها", "e.g. gave 10 EGP change and forgot to record it"), oninput: function () { NOTE[X.br] = note.value; $("#cc-note-err").hidden = true; } });
+    note.value = NOTE[X.br] || "";
+    return h("section", { "class": "t-card" }, h("div", { "class": "t-card-head" }, h("h2", { text: tx("النتيجة", "Result") })),
+      h("div", { "class": "cc-diff", id: "cc-diff", "data-note": "Over or short in words and colour. Any difference needs a note before the shift can close; the note goes to the owner with the summary.", "data-note-ar": "الزيادة أو العجز بالكلام واللون. أي فرق محتاج ملاحظة قبل التقفيل، والملاحظة بتروح للمالك مع الملخص." }),
+      h("div", { "class": "t-field mt-4" }, h("label", { "class": "t-label", "for": "cc-note" }, tx("اشرح الفرق", "Explain the difference"), h("span", { "class": "req", text: "*" })), note, h("span", { "class": "t-error", id: "cc-note-err", hidden: true, text: tx("الملاحظة مطلوبة لما الفعلي مش زي المتوقع.", "A note is required when counted differs from expected.") })),
+      h("div", { "class": "t-actionbar" }, h("span", { "class": "t-grow t-small t-muted", text: tx("بعد التقفيل أي تحصيل بيفتح وردية جديدة.", "After closing, a new payment opens a new shift.") }),
+        h("button", { "class": "t-btn primary lg", type: "button", id: "cc-close", onclick: closeShift, "data-note": "Close shift locks every payment in it. Works offline too: the close is saved on the device and sent when the internet is back.", "data-note-ar": "تقفيل الوردية بيقفل كل المدفوعات فيها. بيشتغل من غير نت كمان: بيتحفظ على الجهاز ويتبعت لما النت يرجع." }, ico("lock", ""), h("span", { text: tx("قفّل الوردية", "Close shift") }), h("span", { "class": "t-kbd", text: "F10" }))));
+  }
+  function countedTotal() { return M.denomTotal(counted(X)); }
+  function result() {
+    var t = countedTotal(), d = M.drawerDiff(t, X.calc.expected), box = $("#cc-diff"), tot = $("#cc-total");
+    if (tot) tot.textContent = fm(t);
+    if (!box) return d;
+    box.className = "cc-diff " + d.kind; clear(box);
+    add(box, [h("span", { text: d.kind === "ok" ? tx("مظبوط", "Balanced") : d.kind === "short" ? tx("عجز", "Short") : tx("زيادة", "Over") }), egp(Math.abs(d.diff))]);
+    return d;
+  }
+  function closeShift() {
+    if (C.all) { Tamargi.toast(tx("اختار فرع الأول: كل درج بيتقفل لوحده", "Pick a branch first: each drawer closes on its own")); return; }
+    if (!Tamargi.can("cash.close")) { Tamargi.switchUser({ title: { ar: "مين هيقفل الخزنة؟", en: "Who is closing the drawer?" }, onDone: function () { render(); } }); return; }
+    var d = result(), oth = OTHER[X.br] || {}, odiff = ["card", "instapay", "wallet"].some(function (m) { return oth[m] != null && oth[m] !== X.by[m]; });
+    if ((d.diff !== 0 || odiff) && !(NOTE[X.br] || "").trim()) { $("#cc-note-err").hidden = false; $("#cc-note").focus(); return; }
+    CLOSED[X.br + "|" + D.today] = true; saveClosed();
+    Tamargi.net.enqueue({ kind: "cashclose", ar: "تقفيل خزنة " + X.b.shortAr + " — " + fm(X.collected) + " ج.م", en: "Drawer close " + X.b.shortEn + " — " + fm(X.collected) + " EGP", screen: "cash-close", ref: X.br + "-" + D.today });
+    Tamargi.setState("closed");
+    Tamargi.net.toast("الوردية اتقفلت — الملخص جاهز يتبعت للمالك", "Shift closed — the summary is ready to send to the owner");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function calc() {
-    var t = 0;
-    $$("#cc-den input").forEach(function (i) {
-      var d = +i.getAttribute("data-den"), n = parseFloat(i.value) || 0, v = d === 1 ? n : d * n;
-      t += v; if (d !== 1) $("small", i.parentNode).textContent = f(v);
+  /* ---------- expenses ---------- */
+  function expensesCard(st) {
+    var rows = h("div", { "class": "cc-rows" });
+    if (!X.expenses.length) rows.appendChild(h("p", { "class": "t-muted", style: "padding:var(--s-4)", text: tx("مفيش مصروفات النهارده.", "No expenses today.") }));
+    var byCat = {};
+    X.expenses.forEach(function (e) {
+      var cat = D.expenseCats.filter(function (c) { return c.id === e.cat; })[0];
+      byCat[e.cat] = (byCat[e.cat] || 0) + e.amount;
+      rows.appendChild(h("div", { "class": "cc-r" }, h("div", { style: "min-width:0;display:flex;gap:var(--s-3);align-items:center" }, e.photo ? h("img", { "class": "cc-thumb", src: e.photo, alt: tx("صورة الإيصال", "Receipt photo") }) : null,
+        h("div", { style: "min-width:0" }, h("span", { "class": "t-name t-clamp2", text: T(e.note) }), h("span", { "class": "t-meta", text: (cat ? T(cat) : "") + " · " + mname(e.by) + (e.method !== "cash" ? " · " + tx(METH[e.method][0], METH[e.method][1]) + tx(" (مش من الدرج)", " (not from the drawer)") : "") }))),
+        h("span", { "class": "cc-v" }, h("span", { "class": "t-money debt", text: "− " + fm(e.amount) }))));
     });
-    $("#cc-total").textContent = f(t);
-    $("#cc-cash-counted").textContent = f(t);
-    var diff = t - X.cashExp, box = $("#cc-diff");
-    $("#cc-cash-diff").textContent = (diff > 0 ? "+" : "") + f(diff);
-    $("#cc-cash-diff").className = "t-money" + (diff < 0 ? " debt" : "");
-    box.className = "cc-diff " + (diff === 0 ? "ok" : diff < 0 ? "short" : "over");
-    $("#cc-diff-l").textContent = diff === 0 ? tx("مظبوط", "Balanced") : diff < 0 ? tx("عجز", "Short (missing)") : tx("زيادة", "Over (extra)");
-    $("#cc-diff-v").textContent = f(Math.abs(diff));
-    var odiff = false;
-    $$("[data-cc-other]").forEach(function (i, k) {
-      var d = (parseFloat(i.value) || 0) - (+i.getAttribute("data-cc-other")); if (d) odiff = true;
-      var od = $$("[data-cc-od]")[k]; od.textContent = (d > 0 ? "+" : "") + f(d); od.className = "t-money" + (d < 0 ? " debt" : "");
-      i.parentNode.querySelector(".cc-other-closed").textContent = f(parseFloat(i.value) || 0);
-    });
-    var next = parseFloat($("#cc-next").value) || 0, hand = Math.max(0, t - next);
-    $("#cc-rest").textContent = tx("الباقي (" + N(f(hand)) + ") يتسلم لـ" + X.owner + ".", "The rest (" + f(hand) + ") goes to " + X.owner + ".");
-    var note = $("#cc-note").value.trim();
-    $("#cc-closed-tot").innerHTML = "<dt>" + tx("الكاش المتوقع", "Cash expected") + "</dt><dd>" + f(X.cashExp) + "</dd><dt>" + tx("الكاش الفعلي", "Cash counted") + "</dt><dd>" + f(t) + "</dd>" +
-      "<dt>" + (diff === 0 ? tx("الفرق", "Difference") : diff < 0 ? tx("عجز", "Short") : tx("زيادة", "Over")) + '</dt><dd><span class="t-money' + (diff < 0 ? " debt" : "") + '">' + (diff > 0 ? "+" : "") + f(diff) + "</span></dd>" +
-      "<dt>" + tx("اتسلم للمالك", "Handed to owner") + "</dt><dd>" + f(hand) + "</dd><dt>" + tx("فكّة متروكة", "Float left") + "</dt><dd>" + f(next) + "</dd>";
-    $("#cc-closed-note").textContent = note ? tx("الملاحظة: «" + note + "»", "Note: “" + note + "”") : "";
-    var parts = ["cash", "card", "instapay", "wallet"].filter(function (m) { return X.by[m].t; }).map(function (m) { return T(D.payMethods[m]) + " " + f(m === "cash" ? X.by.cash.t - X.refunds : X.by[m].t); });
-    var dsum = X.discounts.reduce(function (s, x) { return s + x.line.discount; }, 0);
-    $("#cc-owner-line").textContent = tx("«تقفيل وردية " + X.cashierName + (D.branchesOf(C.org).length > 1 ? " (" + bshort(D.branch(X.br)) + ")" : "") + ": " + f(X.t) + " اتحصّل (" + parts.join(" · ") + ")" +
-        (diff ? (diff < 0 ? "، عجز " : "، زيادة ") + f(Math.abs(diff)) + " بملاحظة" : "، الدرج مظبوط") + "، " + N(X.discounts.length) + " خصومات = " + f(dsum) + ".»",
-      "“" + X.cashierName + " closed" + (D.branchesOf(C.org).length > 1 ? " (" + bshort(D.branch(X.br)) + ")" : "") + ": " + f(X.t) + " collected (" + parts.join(" · ") + ")" +
-        (diff ? (diff < 0 ? ", short " : ", over ") + f(Math.abs(diff)) + " with note" : ", drawer balanced") + ", " + X.discounts.length + " discounts = " + f(dsum) + ".”");
-    return diff !== 0 || odiff;
-  }
-  /* counted card/InstaPay inputs only while counting */
-  function syncClosedCells() { var closed = !$('[data-state="counting"]').hidden ? false : true; $$(".cc-other-in").forEach(function (i) { i.hidden = closed; }); $$(".cc-other-closed").forEach(function (s) { s.hidden = !closed; }); }
-  document.addEventListener("input", function (e) {
-    if (e.target.closest("#cc-den") || e.target.hasAttribute("data-cc-other") || e.target.id === "cc-next" || e.target.id === "cc-note") calc();
-    if (e.target.id === "cc-note") $("#cc-note-err").hidden = true;
-  });
-  function close() {
-    if (calc() && !$("#cc-note").value.trim()) { $("#cc-note-err").hidden = false; $("#cc-note").focus(); return; }
-    if (C.all) { Tamargi.toast(tx("اختار فرع الأول — كل درج بيتقفل لوحده", "Pick a branch first — each drawer closes on its own")); return; }
-    Tamargi.setState("closed"); syncClosedCells(); window.scrollTo({ top: 0, behavior: "smooth" });
-    Tamargi.toast(tx("الوردية اتقفلت — الملخص اتبعت لـ" + X.owner, "Shift closed and locked — summary sent to " + X.owner));
-  }
-  document.addEventListener("click", function (e) {
-    if (e.target.closest("#cc-close")) close();
-    if (e.target.closest("[data-set-state]")) setTimeout(syncClosedCells, 0);
-    if (e.target.closest("#cc-ro-ok")) {
-      if (!$("#cc-ro-r").value.trim() || ($("#cc-ro-p").value || "").length < 4) { $("#cc-ro-r").classList.toggle("is-invalid", !$("#cc-ro-r").value.trim()); $("#cc-ro-p").classList.add("is-invalid"); return; }
-      $("#cc-reopen").hidden = true; Tamargi.setState("counting"); syncClosedCells();
-      Tamargi.toast(tx(X.owner + " أعاد فتح الوردية — اتسجل", "Shift reopened by " + X.owner + " — logged"));
+    var form = null;
+    if (st === "counting") {
+      var cat = h("select", { "class": "t-select", "aria-label": tx("البند", "Category") }); D.expenseCats.forEach(function (c) { cat.appendChild(h("option", { value: c.id, text: T(c) })); });
+      var amt = h("input", { "class": "t-input ltr", inputmode: "decimal", placeholder: "0", "aria-label": tx("المبلغ", "Amount") });
+      var meth = h("select", { "class": "t-select", "aria-label": tx("اتدفع إزاي", "Paid by") }, h("option", { value: "cash", text: tx("كاش من الدرج", "Cash from the drawer") }), h("option", { value: "instapay", text: tx("إنستاباي (مش من الدرج)", "InstaPay (not from the drawer)") }));
+      var note = h("input", { "class": "t-input", placeholder: tx("اتصرف في إيه", "What it was for"), "aria-label": tx("البيان", "Details") });
+      var file = h("input", { type: "file", accept: "image/*", capture: "environment", "class": "t-input", "aria-label": tx("صورة الإيصال (اختياري)", "Receipt photo (optional)") });
+      var err = h("p", { "class": "t-error mb-0", hidden: true, role: "alert" });
+      form = h("div", { "class": "cc-form" },
+        h("div", { "class": "t-field" }, h("span", { "class": "t-label", text: tx("البند", "Category") }), cat), h("div", { "class": "t-field" }, h("span", { "class": "t-label", text: tx("المبلغ", "Amount") }), amt),
+        h("div", { "class": "t-field" }, h("span", { "class": "t-label", text: tx("اتدفع", "Paid") }), meth), h("div", { "class": "t-field" }, h("span", { "class": "t-label", text: tx("البيان", "Details") }), note),
+        h("div", { "class": "t-field" }, h("span", { "class": "t-label", text: tx("صورة الإيصال (اختياري)", "Receipt photo (optional)") }), file),
+        h("button", { "class": "t-btn primary", type: "button", onclick: function () {
+          if (!Tamargi.can("expense.add")) { Tamargi.switchUser({ title: { ar: "مين بيسجل المصروف؟", en: "Who is adding the expense?" }, onDone: render }); return; }
+          var a = parseFloat(amt.value); if (!(a > 0)) { err.hidden = false; err.textContent = tx("اكتب المبلغ.", "Type the amount."); amt.focus(); return; }
+          if (!note.value.trim()) { err.hidden = false; err.textContent = tx("اكتب اتصرف في إيه.", "Write what it was for."); note.focus(); return; }
+          var f = file.files && file.files[0], photo = f && /^image\//.test(f.type) ? URL.createObjectURL(f) : null;
+          var txt = note.value.trim().slice(0, 80);
+          bag(X.br).expenses.push({ id: "ex-new-" + Date.now(), org: C.org, branch: X.br, date: D.today, cat: cat.value, amount: a, method: meth.value, note: { ar: txt, en: txt }, by: C.user, photo: photo });
+          Tamargi.net.enqueue({ kind: "cashclose", ar: "مصروف " + fm(a) + " ج.م", en: "Expense " + fm(a) + " EGP", screen: "cash-close", ref: X.br });
+          render(); Tamargi.net.toast("المصروف اتسجل واتخصم من الكاش المتوقع", "Expense recorded and taken off the expected cash");
+        } }, ico("plus", ""), h("span", { text: tx("سجّل مصروف", "Add expense") })), err);
     }
-  });
-  document.addEventListener("keydown", function (e) { if (e.key === "F10") { e.preventDefault(); if (!$("#cc-close").closest("[hidden]")) close(); } });
-  Tamargi.onCtx(function () { render(); syncClosedCells(); }); render(); syncClosedCells();
+    var total = X.expenses.reduce(function (s, e) { return s + e.amount; }, 0);
+    var chips = h("div", { "class": "t-row tight", style: "padding:0 var(--s-4) var(--s-3)" });
+    Object.keys(byCat).forEach(function (k) { var c = D.expenseCats.filter(function (x) { return x.id === k; })[0]; chips.appendChild(h("span", { "class": "t-chip", text: (c ? T(c) : k) + " " + fm(byCat[k]) })); });
+    return h("section", { "class": "t-card flush", "data-note": "Daily expenses by category (supplies, cleaning, hospitality…), with an optional photo of the paper receipt kept on the device. Cash expenses come off the expected drawer.", "data-note-ar": "مصروفات اليوم بالبند (مستلزمات، نظافة، ضيافة…) مع صورة الإيصال الورقي اختياري بتتحفظ على الجهاز. مصروفات الكاش بتتخصم من الدرج المتوقع." },
+      h("div", { "class": "t-card-head" }, h("h2", { text: tx("المصروفات", "Expenses") }), h("span", { "class": "t-money debt", text: "− " + fm(total) })), Object.keys(byCat).length ? chips : null, rows, form);
+  }
+
+  /* ---------- advances & salaries ---------- */
+  function staffCard(st) {
+    var rows = h("div", { "class": "cc-rows" }), month = D.today.slice(0, 7);
+    X.advances.forEach(function (a) { rows.appendChild(h("div", { "class": "cc-r" }, h("div", null, h("span", { "class": "t-name", text: tx("سلفة — ", "Advance — ") + mname(a.staff) }), h("span", { "class": "t-meta", text: T(a.note) + tx(" · تتخصم من مرتب ", " · deducted from the ") + T(D.months[+a.deductMonth.slice(5, 7) - 1]) + tx("", " salary") })), h("span", { "class": "cc-v" }, h("span", { "class": "t-money debt", text: "− " + fm(a.amount) })))); });
+    X.salaries.forEach(function (s) { rows.appendChild(h("div", { "class": "cc-r" }, h("div", null, h("span", { "class": "t-name", text: tx("مرتب — ", "Salary — ") + mname(s.staff) }), h("span", { "class": "t-meta", text: tx("اتصرف من الدرج", "Paid from the drawer") })), h("span", { "class": "cc-v" }, h("span", { "class": "t-money debt", text: "− " + fm(s.amount) })))); });
+    var staff = D.staff.filter(function (m) { return m.org === C.org && !m.doctor && m.status !== "inactive" && m.status !== "invited" && D.rolesIn(m, X.br).length; });
+    var sal = h("div", { "class": "cc-rows" });
+    staff.forEach(function (m) {
+      var s = D.salaries.filter(function (x) { return x.staff === m.id; })[0]; if (!s) return;
+      var advs = D.advances.concat(bag(X.br).advances).filter(function (a) { return a.staff === m.id && a.deductMonth === month; });
+      var paidNow = X.salaries.some(function (x) { return x.staff === m.id; }), net = M.netSalary(s.monthly, advs);
+      sal.appendChild(h("div", { "class": "cc-r" }, h("div", { style: "min-width:0" }, h("span", { "class": "t-name t-trunc", text: mname(m.id) }),
+        h("span", { "class": "t-meta", text: tx("المرتب ", "Salary ") + fm(s.monthly) + (advs.length ? tx(" − سلف ", " − advances ") + fm(M.sum(advs)) : "") + tx(" = يقبض ", " = takes ") + fm(net) + tx(" يوم ١ ", " on 1 ") + T(D.months[(+month.slice(5, 7)) % 12]) + (s.fromDrawer ? tx(" · من الدرج", " · from the drawer") : tx(" · تحويل بنكي", " · bank transfer")) })),
+        st === "counting" && !paidNow ? h("button", { "class": "t-btn sm", type: "button", onclick: function () {
+          if (!Tamargi.can("cash.close")) { Tamargi.toast(tx("صرف المرتب محتاج صلاحية الخزنة", "Paying a salary needs drawer rights")); return; }
+          bag(X.br).salaries.push({ staff: m.id, amount: net, method: "cash" });
+          Tamargi.net.enqueue({ kind: "cashclose", ar: "مرتب " + D.memberName(m, "ar") + " من الدرج", en: "Salary " + D.memberName(m, "en") + " from the drawer", screen: "cash-close", ref: m.id });
+          render(); Tamargi.net.toast("اتصرف " + fm(net) + " من الدرج والسلف اتخصمت", "Paid " + fm(net) + " from the drawer, advances deducted");
+        } }, h("span", { text: tx("اصرفه من الدرج", "Pay from drawer") })) : paidNow ? h("span", { "class": "t-chip paid", text: tx("اتصرف", "Paid") }) : h("span")));
+    });
+    var form = null;
+    if (st === "counting") {
+      var who = h("select", { "class": "t-select", "aria-label": tx("الموظف", "Staff member") }); staff.forEach(function (m) { who.appendChild(h("option", { value: m.id, text: D.memberName(m, C.lang) })); });
+      var amt = h("input", { "class": "t-input ltr", inputmode: "decimal", placeholder: "0", "aria-label": tx("المبلغ", "Amount") }), why = h("input", { "class": "t-input", placeholder: tx("السبب (اختياري)", "Reason (optional)"), "aria-label": tx("السبب", "Reason") });
+      form = h("div", { "class": "cc-form" }, h("div", { "class": "t-field" }, h("span", { "class": "t-label", text: tx("الموظف", "Staff") }), who), h("div", { "class": "t-field" }, h("span", { "class": "t-label", text: tx("السلفة", "Advance") }), amt), h("div", { "class": "t-field" }, h("span", { "class": "t-label", text: tx("السبب", "Reason") }), why),
+        h("button", { "class": "t-btn", type: "button", onclick: function () {
+          var a = parseFloat(amt.value); if (!(a > 0)) { amt.classList.add("is-invalid"); amt.focus(); return; }
+          var t = why.value.trim().slice(0, 60) || tx("سلفة", "Advance");
+          bag(X.br).advances.push({ id: "adv-new-" + Date.now(), org: C.org, branch: X.br, staff: who.value, date: D.today, amount: a, method: "cash", note: { ar: t, en: t }, deductMonth: month, by: C.user });
+          Tamargi.net.enqueue({ kind: "cashclose", ar: "سلفة " + fm(a) + " ج.م", en: "Advance " + fm(a) + " EGP", screen: "cash-close", ref: who.value });
+          render(); Tamargi.net.toast("السلفة اتسجلت وهتتخصم من مرتب الشهر", "Advance recorded; deducted from this month's salary");
+        } }, ico("plus"), h("span", { text: tx("سجّل سلفة", "Add advance") })));
+    }
+    return h("section", { "class": "t-card flush", "data-note": "Staff advances taken from the drawer today (they reduce the expected cash and are deducted on pay day) and this month's salaries: monthly pay minus advances, paid from the drawer or by transfer.", "data-note-ar": "سلف الموظفين من الدرج النهارده (بتقلل الكاش المتوقع وبتتخصم يوم القبض) ومرتبات الشهر: المرتب ناقص السلف، من الدرج أو تحويل." },
+      h("div", { "class": "t-card-head" }, h("h2", { text: tx("السلف والمرتبات", "Advances and salaries") })), rows, form,
+      h("details", { "class": "t-collapse" }, h("summary", { text: tx("مرتبات الشهر (" + N(sal.children.length) + ")", "This month's salaries (" + sal.children.length + ")") }), h("div", { "class": "t-collapse-body" }, sal)));
+  }
+  function reasonsCard() {
+    var dsum = X.discounts.reduce(function (s, i) { return s + i.discount.amount; }, 0), debt = X.debt.reduce(function (s, i) { return s + Math.max(0, i.total - (i.payerShare || 0) - i.paid); }, 0);
+    var rows = h("div", { "class": "cc-rows" });
+    X.discounts.forEach(function (i) { rows.appendChild(h("div", { "class": "cc-r" }, h("div", null, h("span", { "class": "cc-ltr", text: i.no }), h("span", { "class": "t-meta", text: T(D.patient(i.patient)) + " · " + T(i.discount.reason) + " · " + mname(i.discount.by) })), h("span", { "class": "cc-v", text: fm(i.discount.amount) }))); });
+    return h("section", { "class": "t-card flush", "data-note": "What the owner asks about, with reasons: debt created today, discounts with who gave them and why, and refunds.", "data-note-ar": "اللي المالك بيسأل عنه بأسبابه: الديون الجديدة، والخصومات مين اداها وليه، والمرتجعات." },
+      h("div", { "class": "t-card-head" }, h("h2", { text: tx("الخصومات والديون", "Discounts and debts") })),
+      h("div", { "class": "t-row", style: "padding:var(--s-3) var(--s-4)" }, h("span", { "class": "t-chip unpaid", text: tx("ديون جديدة ", "New debt ") + fm(debt) + " (" + N(X.debt.length) + ")" }), h("span", { "class": "t-chip", text: tx("خصومات ", "Discounts ") + fm(dsum) + " (" + N(X.discounts.length) + ")" }), X.refunds.length ? h("span", { "class": "t-chip credit", text: tx("مرتجع كاش ", "Cash refunds ") + fm(X.calc.refunds) }) : null), rows);
+  }
+
+  /* ---------- closed ---------- */
+  function closedCard() {
+    var t = countedTotal(), d = M.drawerDiff(t, X.calc.expected), dl = h("dl", { "class": "cc-math" });
+    function r(a, b, cls) { dl.appendChild(h("dt", { "class": cls || null, text: a })); dl.appendChild(h("dd", { "class": cls || null, text: b })); }
+    r(tx("الكاش المتوقع", "Cash expected"), fm(X.calc.expected)); r(tx("الكاش الفعلي", "Cash counted"), fm(t));
+    r(d.kind === "ok" ? tx("الفرق", "Difference") : d.kind === "short" ? tx("عجز", "Short") : tx("زيادة", "Over"), (d.diff > 0 ? "+" : "") + fm(d.diff), "tot");
+    r(tx("فكّة للوردية الجاية", "Float for the next shift"), fm(FLOAT)); r(tx("يتسلّم للمالك", "To the owner"), fm(Math.max(0, t - FLOAT)));
+    return h("section", { "class": "t-card" }, h("div", { "class": "t-row mb-4" }, h("span", { "class": "t-chip done" }, ico("lock"), tx("مقفولة", "Closed")), h("span", { "class": "t-small t-muted", text: F.clock(D.now + 4, C.lang) + " · " + mname(C.user) })), dl,
+      NOTE[X.br] ? h("p", { "class": "t-small t-muted mt-2", text: tx("الملاحظة: ", "Note: ") + NOTE[X.br] }) : null,
+      h("button", { "class": "t-btn block mt-4", type: "button", onclick: reopen }, ico("lock"), h("span", { text: tx("إعادة فتح (المالك بس)", "Reopen (owner only)") })));
+  }
+  function reopen() {
+    function go() { delete CLOSED[X.br + "|" + D.today]; saveClosed(); Tamargi.setState("counting"); Tamargi.toast(tx("الوردية اتفتحت تاني — اتسجل", "Shift reopened — logged")); }
+    if (Tamargi.role() === "owner" || Tamargi.role() === "all") { go(); return; }
+    Tamargi.switchUser({ title: { ar: "المالك يعيد فتح الوردية", en: "Owner reopens the shift" }, onDone: function () { if (Tamargi.role() === "owner") go(); else Tamargi.toast(tx("المالك بس يقدر يعيد الفتح", "Only the owner can reopen")); } });
+  }
+  function doctorsCard() {
+    if (!Tamargi.can("revenue.all")) return h("section", { "class": "t-card sunk" }, h("p", { "class": "t-small t-muted mb-0", text: tx("نصيب الدكاترة بيظهر للمالك والمدير بس.", "Doctors' shares are shown to the owner and the manager only.") }));
+    var rows = h("div", { "class": "cc-rows" });
+    doctors(X).forEach(function (m) {
+      var d = D.doctor(m.id);
+      rows.appendChild(h("div", { "class": "cc-r" }, h("div", { style: "min-width:0" }, h("span", { "class": "t-name t-trunc", text: C.lang === "en" ? d.shortEn : d.shortAr }),
+        h("span", { "class": "t-meta", text: m.owner ? tx("صاحب العيادة · الإيراد ", "Owner · revenue ") + fm(m.gross) : tx("إيراد ", "Revenue ") + fm(m.gross) + tx(" · نصيبه ", " · share ") + fm(m.share) + tx(" · استلم ", " · paid ") + fm(m.paid) })),
+        m.owner ? h("span") : h("span", { "class": "cc-v" }, egp(m.due, m.due > 0 ? "debt" : ""), h("span", { "class": "t-meta", text: tx("باقي له", "due") }))));
+    });
+    return h("section", { "class": "t-card flush", "data-note": "After the close: each doctor's revenue today, his share by the commission rules, what was already handed to him and what is still due. Owner and manager only.", "data-note-ar": "بعد التقفيل: إيراد كل دكتور النهارده ونصيبه حسب قواعد النسبة واللي استلمه والباقي له. للمالك والمدير بس." },
+      h("div", { "class": "t-card-head" }, h("h3", { text: tx("نصيب الدكاترة النهارده", "Doctors' shares today") }), h("button", { "class": "t-btn sm", type: "button", "data-set-state": "handover", text: tx("سلّم دكتور", "Pay a doctor") })), rows);
+  }
+  function summaryData() {
+    var t = countedTotal(), d = M.drawerDiff(t, X.calc.expected), oth = OTHER[X.br] || {};
+    return { org: D.org(C.org).ar, branch: D.branchesOf(C.org).length > 1 ? X.b.shortAr : "", date: F.date(D.today), cashier: X.cashier ? D.memberName(X.cashier, "ar") : "",
+      cash: X.by.cash, card: M.cardNet(oth.card != null ? oth.card : X.by.card, (D.settings[C.org] || {}).cardFeePct), instapay: oth.instapay != null ? oth.instapay : X.by.instapay, wallet: oth.wallet != null ? oth.wallet : X.by.wallet,
+      expenses: X.calc.expenses, advances: X.calc.advances, handovers: X.calc.handovers, expected: X.calc.expected, counted: t, diff: d.diff,
+      doctors: doctors(X).filter(function (m) { return !m.owner; }).map(function (m) { return { name: D.doctor(m.id).shortAr, share: m.share, paid: m.paid, due: m.due }; }) };
+  }
+  function summaryCard() {
+    var txt = M.ownerSummary(summaryData(), "ar"), owner = X.owner || D.staff.filter(function (m) { return m.org === C.org && m.grants.some(function (g) { return g.role === "owner"; }); })[0];
+    return h("section", { "class": "t-card", "data-note": "Instant WhatsApp summary to the owner: cash, card net of the fee, InstaPay, expenses, advances, the drawer difference and each doctor's share. The text is built from the same numbers as this screen.", "data-note-ar": "ملخص واتساب فوري للمالك: الكاش والفيزا بعد العمولة وإنستاباي والمصروفات والسلف وفرق الدرج ونصيب كل دكتور. النص مبني من نفس أرقام الشاشة." },
+      h("div", { "class": "t-card-head" }, h("h3", { text: tx("ملخص للمالك", "Owner summary") })),
+      h("div", { "class": "cc-msg", dir: "rtl", lang: "ar", text: txt }),
+      h("button", { "class": "t-btn primary block mt-4", type: "button", onclick: function () {
+        if (!Tamargi.net.online()) { Tamargi.net.enqueue({ kind: "message", ar: "ملخص التقفيل للمالك", en: "Close summary to the owner", screen: "cash-close", ref: X.br }); Tamargi.toast(tx("واتساب محتاج نت: الملخص مستني وهيتبعت أول ما يرجع", "WhatsApp needs the internet: the summary waits and goes out when it is back")); return; }
+        window.open(M.waLink(owner ? owner.phone : "", txt), "_blank", "noopener");
+      } }, ico("whatsapp-line", ""), h("span", { text: tx("ابعت الملخص للمالك", "Send the summary to the owner") })),
+      h("a", { "class": "t-small", href: "owner-dashboard.html?org=" + C.org, text: tx("لوحة المالك", "Owner dashboard") }));
+  }
+
+  /* ---------- handover ---------- */
+  function handover() {
+    var list = doctors(X).filter(function (m) { return !m.owner; }).sort(function (a, b) { return b.due - a.due; });
+    var wrap = h("div", { "class": "cc-grid" });
+    if (!list.length) { wrap.appendChild(h("div", { "class": "t-empty" }, h("h3", { text: tx("مفيش دكاترة بنسبة اشتغلوا النهارده في الفرع ده", "No commission doctors worked here today") }))); return wrap; }
+    var pick = h("select", { "class": "t-select", id: "ho-doc", "aria-label": tx("الدكتور", "Doctor") });
+    list.forEach(function (m) { var d = D.doctor(m.id); pick.appendChild(h("option", { value: m.id, text: (C.lang === "en" ? d.shortEn : d.shortAr) + " · " + tx("باقي له ", "due ") + fm(m.due) })); });
+    var amt = h("input", { "class": "t-input ltr", id: "ho-amt", inputmode: "decimal" });
+    var info = h("div", { "class": "t-alert info" }), err = h("p", { "class": "t-error mb-0", hidden: true, role: "alert" });
+    function sync() { var m = list.filter(function (x) { return x.id === pick.value; })[0]; amt.value = String(Math.max(0, Math.min(m.due, X.calc.expected))); clear(info).appendChild(h("span", { text: tx("النصيب من فواتير النهارده " + fm(m.share) + " · استلم " + fm(m.paid) + " · الكاش في الدرج " + fm(X.calc.expected), "His share of today's invoices " + fm(m.share) + " · already paid " + fm(m.paid) + " · cash in drawer " + fm(X.calc.expected)) })); }
+    var wantDoc = (location.search.match(/[?&]d=([\w-]+)/) || [])[1];
+    if (wantDoc && list.some(function (m) { return m.id === wantDoc; })) pick.value = wantDoc;
+    pick.addEventListener("change", sync);
+    var form = h("section", { "class": "t-card", "data-note": "Hand the doctor his cash share at the end of the day: the amount defaults to his share of today's invoices, it comes out of the drawer, and a numbered handover receipt (HO-…) is printed for both to sign.", "data-note-ar": "سلّم الدكتور نصيبه كاش آخر اليوم: المبلغ الافتراضي نصيبه من فواتير النهارده، بيخرج من الدرج، وبيطلع إيصال تسليم مرقم (HO-…) يتوقع من الاتنين." },
+      h("div", { "class": "t-card-head" }, h("h2", { text: tx("تسليم نقدية لدكتور", "Cash handover to a doctor") })),
+      h("div", { "class": "t-form-grid" }, h("div", { "class": "t-field" }, h("label", { "class": "t-label", "for": "ho-doc", text: tx("الدكتور", "Doctor") }), pick),
+        h("div", { "class": "t-field" }, h("label", { "class": "t-label", "for": "ho-amt", text: tx("المبلغ", "Amount") }), h("div", { "class": "t-input-affix" }, amt, h("span", { "class": "t-affix", text: tx("ج.م", "EGP") })))),
+      h("div", { "class": "mt-4" }, info), err,
+      h("div", { "class": "t-actionbar" }, h("span", { "class": "t-grow t-small t-muted", text: tx("بيتخصم من الدرج ويتحسب في تسوية الشهر", "Comes off the drawer and counts in the month's settlement") }),
+        h("button", { "class": "t-btn primary lg", type: "button", id: "ho-ok", onclick: function () {
+          var a = parseFloat(amt.value) || 0, m = list.filter(function (x) { return x.id === pick.value; })[0];
+          if (a <= 0) { err.hidden = false; err.textContent = tx("اكتب المبلغ.", "Type the amount."); return; }
+          if (a > X.calc.expected) { err.hidden = false; err.textContent = tx("المبلغ أكبر من الكاش اللي في الدرج.", "More than the cash in the drawer."); return; }
+          if (!Tamargi.can("cash.close")) { Tamargi.switchUser({ title: { ar: "مين بيسلّم؟", en: "Who is handing over?" }, onDone: render }); return; }
+          var pre = D.series("HO", X.br), seq = bag(X.br).handovers.length + 1; D.doctorPayouts.forEach(function (p) { if (p.no && p.no.indexOf(pre) === 0) seq = Math.max(seq, (+p.no.slice(pre.length) || 0) + bag(X.br).handovers.length + 1); });
+          var rec = { id: "ho-new-" + Date.now(), org: C.org, branch: X.br, doctor: m.id, date: D.today, amount: a, method: "cash", by: C.user, no: D.docNo("HO", X.br, seq), period: { from: D.today, to: D.today } };
+          bag(X.br).handovers.push(rec); LAST_HO = rec;
+          Tamargi.net.enqueue({ kind: "cashclose", ar: "تسليم " + D.doctor(m.id).shortAr + " " + fm(a) + " ج.م — " + rec.no, en: "Handover " + D.doctor(m.id).shortEn + " " + fm(a) + " EGP — " + rec.no, screen: "cash-close", ref: rec.no });
+          render(); Tamargi.net.toast("اتسلّم " + fm(a) + " ج.م — إيصال " + rec.no, "Handed over " + fm(a) + " EGP — receipt " + rec.no);
+        } }, ico("check", ""), h("span", { text: tx("سلّم واطبع الإيصال", "Hand over and print") }))));
+    wrap.appendChild(form);
+    var side = h("aside", { "class": "t-stack" });
+    if (LAST_HO && LAST_HO.branch === X.br) {
+      var r = LAST_HO, d = D.doctor(r.doctor), o = D.org(C.org);
+      side.appendChild(h("div", { "class": "cc-ho cc-print" }, h("h2", { text: o.ar }), h("div", { style: "text-align:center;color:var(--n-600)", text: tx("إيصال تسليم نقدية لطبيب", "Doctor cash handover receipt") }),
+        h("div", { "class": "rc" }, h("span", { text: tx("رقم الإيصال", "Receipt no.") }), h("b", { "class": "cc-ltr", text: r.no })),
+        h("div", { "class": "rc" }, h("span", { text: tx("التاريخ", "Date") }), h("span", { text: F.dayMonth(r.date, C.lang) + " " + r.date.slice(0, 4) + " · " + F.clock(D.now + 3.5, C.lang) })),
+        h("div", { "class": "rc" }, h("span", { text: tx("الطبيب", "Doctor") }), h("b", { text: C.lang === "en" ? d.en || d.shortEn : d.ar || d.shortAr })),
+        h("div", { "class": "rc" }, h("span", { text: tx("الفرع", "Branch") }), h("span", { text: T(X.b) })),
+        h("div", { "class": "big", text: fm(r.amount) + tx(" ج.م كاش", " EGP cash") }),
+        h("div", { "class": "rc" }, h("span", { text: tx("عن", "For") }), h("span", { text: tx("النصيب من فواتير ", "Share of invoices of ") + F.dayMonth(r.date, C.lang) })),
+        h("div", { "class": "sig" }, h("span", { text: tx("توقيع الطبيب بالاستلام", "Doctor's signature") }), h("span", { text: tx("توقيع المسلِّم", "Handed over by") + " — " + mname(r.by) }))));
+      side.appendChild(h("button", { "class": "t-btn primary block", type: "button", onclick: function () { window.print(); } }, ico("print", ""), h("span", { text: tx("اطبع الإيصال", "Print the receipt") })));
+    } else side.appendChild(h("section", { "class": "t-card sunk" }, h("p", { "class": "t-small t-muted mb-0", text: tx("بعد التسليم إيصال التسليم بيظهر هنا للطباعة والتوقيع.", "After the handover the receipt appears here to print and sign.") })));
+    side.appendChild(mathCard());
+    wrap.appendChild(side);
+    setTimeout(sync, 0);
+    return wrap;
+  }
+
+  document.querySelectorAll("main > [data-state]").forEach(function (n) { new MutationObserver(function () { clearTimeout(render.t); render.t = setTimeout(function () { render(); result(); }, 0); }).observe(n, { attributes: true, attributeFilter: ["hidden"] }); });
+  document.addEventListener("keydown", function (e) { if (e.key === "F10") { var b = $("#cc-close"); if (b) { e.preventDefault(); b.click(); } } });
+  Tamargi.net.onChange(function () { render(); result(); });
+  Tamargi.onCtx(function () { render(); result(); }); render(); result();
 })();
 </script>
 </body>

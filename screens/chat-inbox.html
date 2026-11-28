@@ -3,41 +3,74 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-en="Patient chat inbox — Tamargi">رسائل المرضى — تمرجي</title>
+  <title data-en="Patient messages — Tamargi">رسائل المرضى — تمرجي</title>
   <link rel="stylesheet" href="../assets/tamargi.css">
   <style>
     /* chat-inbox: page-specific, tokens only */
+    .ci-head-tools { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+    .ci-chan-live { display: inline-flex; align-items: center; gap: 6px; }
     .ci-grid { align-items: start; }
     .ci-list { display: flex; flex-direction: column; min-height: 0; }
-    .ci-list .t-seg { margin: var(--s-3); display: flex; }
-    .ci-list .t-seg button { flex: 1; padding-inline: 6px; }
-    .ci-convs { list-style: none; margin: 0; padding: 0 var(--s-2) var(--s-2); overflow-y: auto; max-height: calc(100vh - 260px); }
-    .ci-conv { display: grid; grid-template-columns: auto 1fr auto; gap: 2px var(--s-3); padding: var(--s-3); border-radius: var(--r-sm); cursor: pointer; border: 1px solid transparent; }
+    .ci-channels { display: flex; margin: var(--s-3) var(--s-3) 0; }
+    .ci-channels button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding-inline: 6px; }
+    .ci-filters { display: flex; flex-wrap: wrap; gap: 6px; padding: var(--s-3); border-block-end: 1px solid var(--line); }
+    .ci-filters .t-pick { min-height: 36px; font-size: var(--fs-xs); }
+    .ci-filters .t-pick[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: var(--fw-sb); }
+    .ci-convs { list-style: none; margin: 0; padding: var(--s-2); overflow-y: auto; max-height: calc(100vh - 300px); min-height: 160px; }
+    .ci-conv { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px var(--s-3); padding: var(--s-3); border-radius: var(--r-sm); cursor: pointer; border: 1px solid transparent; }
     .ci-conv:hover { background: var(--surface-hover); }
     .ci-conv[aria-selected="true"] { background: var(--primary-soft); border-color: var(--primary-line); }
-    .ci-conv .ci-who { font-weight: var(--fw-m); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .ci-conv .ci-last { grid-column: 2 / 4; font-size: var(--fs-xs); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .ci-conv .ci-time { font-size: var(--fs-xs); color: var(--text-3); font-family: var(--font-en); direction: ltr; }
-    .ci-conv .ci-st { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .ci-conv:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-    .ci-thread .t-card-head h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ci-conv .t-avatar { position: relative; }
+    .ci-conv .ci-ch { position: absolute; inset-block-end: -3px; inset-inline-end: -3px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); color: var(--text-2); }
+    .ci-conv .ci-ch.wa { color: var(--success-fg); }
+    .ci-conv .ci-ch .t-icon { width: 11px; height: 11px; }
+    .ci-who { font-weight: var(--fw-m); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ci-last { grid-column: 2 / 4; font-size: var(--fs-xs); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ci-time { font-size: var(--fs-xs); color: var(--text-3); white-space: nowrap; }
+    .ci-st { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    .ci-st .t-chip { height: 22px; font-size: 11px; }
     .ci-conv.is-unread .ci-who { font-weight: var(--fw-b); }
-    .ci-thread { display: flex; flex-direction: column; height: calc(100vh - 210px); min-height: 520px; }
-    .ci-msgs { flex: 1; display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-5); overflow-y: auto; background: var(--surface-sunk); }
-    .ci-msg { max-width: 78%; padding: var(--s-2) var(--s-3); border-radius: var(--r-md); font-size: var(--fs-md); line-height: var(--lh); border: 1px solid var(--line); background: var(--surface); }
+    .ci-conv.is-fresh { animation: none; }
+    @media (prefers-reduced-motion: no-preference) { .ci-conv.is-fresh { animation: ci-flash 1.4s var(--ease) 1; } @keyframes ci-flash { 0% { background: var(--success-bg); } 100% { background: transparent; } } }
+
+    .ci-thread { display: flex; flex-direction: column; height: calc(100vh - 200px); min-height: 560px; }
+    .ci-th-head { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); align-items: center; padding: var(--s-3) var(--s-4); border-block-end: 1px solid var(--line); }
+    .ci-th-head h2 { font-size: var(--fs-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; }
+    .ci-th-who { flex: 1 1 200px; min-width: 0; }
+    .ci-th-tools { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; width: 100%; }
+    .ci-th-tools .t-select { height: 36px; width: auto; max-width: 220px; font-size: var(--fs-sm); }
+    .ci-th-tools label { font-size: var(--fs-xs); color: var(--text-2); }
+    .ci-msgs { flex: 1; display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-4); overflow-y: auto; background: var(--surface-sunk); }
+    .ci-msg { max-width: 78%; padding: var(--s-2) var(--s-3); border-radius: var(--r-md); font-size: var(--fs-md); line-height: var(--lh); border: 1px solid var(--line); background: var(--surface); white-space: pre-line; overflow-wrap: anywhere; }
     .ci-msg.in { align-self: flex-start; border-start-start-radius: var(--r-xs); }
     .ci-msg.out { align-self: flex-end; background: var(--primary-soft); border-color: var(--primary-line); border-start-end-radius: var(--r-xs); }
-    .ci-msg small { display: block; margin-block-start: 4px; font-size: var(--fs-xs); color: var(--text-3); }
-    .ci-sys { align-self: center; font-size: var(--fs-xs); color: var(--text-3); background: var(--surface); border: 1px dashed var(--line); border-radius: var(--r-pill); padding: 2px 12px; }
+    .ci-msgs.wa .ci-msg.out { background: var(--success-bg); border-color: var(--success-line); }
+    .ci-msg small { display: flex; gap: 4px; align-items: center; justify-content: flex-end; margin-block-start: 4px; font-size: var(--fs-xs); color: var(--text-3); }
+    .ci-msg small.pending { color: var(--warning-fg); font-weight: var(--fw-m); }
+    .ci-msg .from { display: block; font-size: var(--fs-xs); font-weight: var(--fw-sb); color: var(--accent); margin-block-end: 2px; }
+    .ci-sys { align-self: center; font-size: var(--fs-xs); color: var(--text-3); background: var(--surface); border: 1px dashed var(--line); border-radius: var(--r-pill); padding: 2px 12px; text-align: center; max-width: 92%; }
+    .ci-esc { align-self: stretch; border: 1px solid var(--warning-line); background: var(--warning-bg); border-radius: var(--r-md); padding: var(--s-3); display: flex; flex-direction: column; gap: var(--s-2); font-size: var(--fs-sm); color: var(--text); }
+    .ci-esc.done { border-color: var(--success-line); background: var(--success-bg); }
+    .ci-esc b { display: flex; align-items: center; gap: 6px; }
+    .ci-esc .reply { padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--line); }
     .ci-quick { display: flex; gap: var(--s-2); flex-wrap: wrap; padding: var(--s-3) var(--s-4) 0; }
-    .ci-compose { display: grid; grid-template-columns: 1fr auto; gap: var(--s-2); align-items: end; padding: var(--s-3) var(--s-4) var(--s-4); }
+    .ci-quick .t-pick { min-height: 36px; }
+    .ci-compose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2); align-items: end; padding: var(--s-3) var(--s-4) var(--s-4); }
     .ci-compose .t-textarea { min-height: 56px; }
+    .ci-compose-btns { display: flex; flex-direction: column; gap: var(--s-1); }
+    .ci-net { margin: var(--s-3) var(--s-4) 0; }
     .ci-slots { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+    .ci-slots .t-pick { min-height: 40px; }
     .ci-slots .t-pick[disabled] { opacity: .45; text-decoration: line-through; cursor: not-allowed; }
     .ci-tpl { font-size: var(--fs-sm); line-height: 1.9; padding: var(--s-3); border: 1px dashed var(--line-strong); border-radius: var(--r-sm); background: var(--surface-sunk); }
     .ci-tok { display: inline-flex; align-items: center; height: 22px; padding-inline: 8px; border-radius: var(--r-pill); background: var(--info-bg); color: var(--info-fg); font-size: var(--fs-xs); font-weight: var(--fw-m); }
-    .ci-channel { display: inline-flex; align-items: center; gap: 6px; }
-    @media (max-width: 860px) { .ci-convs { max-height: 280px; } .ci-thread { height: auto; min-height: 480px; } .ci-msg { max-width: 92%; } }
+    .ci-vt { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ci-vt .t-pick[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: var(--fw-sb); }
+    .ci-pt-host .t-pbanner { position: static; margin: 0; }
+    @media (max-width: 1440px) and (min-width: 861px) { #ci-layout { grid-template-columns: 300px minmax(0, 1fr); } #ci-layout > aside { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; } }
+    @media (max-width: 860px) { .ci-convs { max-height: 300px; } .ci-thread { height: auto; min-height: 520px; } .ci-msg { max-width: 92%; } .ci-msgs { max-height: 60vh; } }
+    @media (max-width: 480px) { .ci-compose { grid-template-columns: 1fr; } .ci-compose-btns { flex-direction: row; } .ci-compose-btns .t-btn { flex: 1; } .ci-th-tools .t-select { max-width: 100%; flex: 1; } }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -45,96 +78,94 @@
 <body data-screen="chat-inbox" data-org-default="selim">
 <main id="screen">
   <div class="t-container">
+    <span data-state="inbox" hidden></span><span data-state="escalated" hidden></span>
 
     <header class="t-screen-head">
       <div>
         <h1 data-en="Patient messages">رسائل المرضى</h1>
-        <p class="t-sub mb-0" data-en="Chats from the clinic's web page. Reply, find the patient and book, all in one conversation.">الرسائل اللي جاية من صفحة العيادة على النت. ردّ، اعرف المريض، واحجز من نفس المحادثة.</p>
+        <p class="t-sub mb-0" data-en="The clinic's WhatsApp and the clinic page chat in one inbox. Reply, find the patient, book, or send a medical question to the doctor.">واتساب العيادة وشات صفحة العيادة في صندوق واحد. ردّ، اعرف المريض، احجز، أو حوّل السؤال الطبي للدكتور.</p>
       </div>
-      <div class="t-actions ci-channel"
-           data-note="Channels: web chat from the clinic page is live in the first release. WhatsApp will land in this same inbox later."
-           data-note-ar="القنوات: شات صفحة العيادة شغال في النسخة الأولى. واتساب هييجي بعدين في نفس الصندوق.">
-        <span class="t-chip inroom"><span data-en="Web chat · live">شات الموقع · شغال</span></span>
-        <span class="t-chip booked" title="Later" data-en="WhatsApp · later">واتساب · لاحقًا</span>
-        <a class="t-btn" href="clinic-web-page.html"><svg class="t-icon sm"><use href="#i-globe"/></svg><span data-en="Clinic page">صفحة العيادة</span></a>
+      <div class="t-actions ci-head-tools"
+           data-note="Both channels are live: WhatsApp (the clinic's number) comes first, the web chat from the clinic page second. A sound plays for a new message when it is switched on."
+           data-note-ar="القناتين شغالين: واتساب (رقم العيادة) الأول، وشات صفحة العيادة التاني. وفيه صوت للرسالة الجديدة لو شغّلته.">
+        <span class="t-chip inroom ci-chan-live"><svg class="t-icon sm"><use href="#i-whatsapp-line"/></svg><span data-en="WhatsApp · connected">واتساب · متصل</span></span>
+        <span class="t-chip plain ci-chan-live"><svg class="t-icon sm"><use href="#i-globe"/></svg><span data-en="Web chat · live">شات الموقع · شغال</span></span>
+        <label class="t-switch"><input type="checkbox" id="ci-sound"><span data-en="Sound for new messages">صوت للرسايل الجديدة</span></label>
+        <button class="t-btn sm" type="button" id="ci-sim"><svg class="t-icon sm"><use href="#i-bell"/></svg><span data-en="Try a new message">جرّب رسالة جديدة</span></button>
+        <a class="t-btn sm ghost" href="clinic-web-page.html"><svg class="t-icon sm"><use href="#i-globe"/></svg><span data-en="Clinic page">صفحة العيادة</span></a>
       </div>
     </header>
 
-    <!-- ===== STATE: inbox ===== -->
-    <div class="t-split three ci-grid" data-state="inbox">
-
+    <div class="t-split three ci-grid" id="ci-layout">
       <!-- Conversation list -->
-      <section class="t-card flush ci-list" aria-label="Conversations" data-en-aria-label="Conversations">
-        <div class="t-seg" role="group" id="ci-filter"
-             data-note="Each conversation has a text status — New (not answered), Answered, Booked — plus an unread count. Filters let reception clear 'New' first. Status is a word, never colour alone."
-             data-note-ar="كل محادثة ليها حالة مكتوبة — جديدة، اتردّ عليها، اتحجزت — وعدد غير المقروء. الفلتر بيخلي الاستقبال يخلّص الجديد الأول.">
-          <button type="button" aria-pressed="true" data-f="all"><span data-en="All">الكل</span> <span data-count="all"></span></button>
-          <button type="button" aria-pressed="false" data-f="new"><span data-en="New">جديدة</span> <span data-count="new"></span></button>
-          <button type="button" aria-pressed="false" data-f="answered"><span data-en="Answered">اتردّ</span></button>
-          <button type="button" aria-pressed="false" data-f="booked"><span data-en="Booked">اتحجز</span></button>
-        </div>
-        <ul class="ci-convs" id="ci-convs" role="listbox" aria-label="Conversations" data-en-aria-label="Conversations"
-            data-note="Polyclinic: each branch has its own page link, so every chat lands in that branch's inbox. Reception sees its branch only; the owner under 'All branches' sees every chat with a branch tag. A solo clinic never sees a branch tag."
-            data-note-ar="المجمع: لكل فرع لينك صفحة، فكل محادثة بتنزل في صندوق الفرع بتاعها. الاستقبال بيشوف فرعه بس؛ والمالك في «كل الفروع» بيشوف الكل وعلى كل محادثة اسم الفرع. العيادة الفردية مفيهاش اسم فرع خالص."></ul>
+      <section class="t-card flush ci-list" aria-label="المحادثات" data-en-aria-label="Conversations">
+        <div class="t-seg ci-channels" role="group" id="ci-channels" aria-label="القناة" data-en-aria-label="Channel"
+             data-note="Channel tabs: WhatsApp first, then the web chat, or both together. Each conversation shows its channel on the avatar."
+             data-note-ar="تابات القنوات: واتساب الأول، وبعدين شات الموقع، أو الاتنين مع بعض. كل محادثة عليها علامة قناتها."></div>
+        <div class="ci-filters" role="group" id="ci-filter" aria-label="فلتر" data-en-aria-label="Filter"
+             data-note="Filters: new (not answered), my chats (assigned to the person signed in), sent to the doctor, booked. Status is a word, never colour alone."
+             data-note-ar="الفلاتر: الجديدة (لسه محدش رد)، محادثاتي (المسؤول عنها اللي فاتح الشاشة)، المحوّلة للدكتور، اللي اتحجزت. الحالة مكتوبة، مش لون بس."></div>
+        <ul class="ci-convs" id="ci-convs" role="listbox" aria-label="المحادثات" data-en-aria-label="Conversations"
+            data-note="Polyclinic: each branch has its own WhatsApp number and page link, so every chat lands in that branch's inbox. The owner under 'All branches' sees every chat with a branch tag."
+            data-note-ar="المجمع: لكل فرع رقم واتساب ولينك صفحة، فكل محادثة بتنزل في صندوق الفرع بتاعها. والمالك في «كل الفروع» بيشوف الكل وعلى كل محادثة اسم الفرع."></ul>
       </section>
 
       <!-- Thread -->
       <section class="t-card flush ci-thread" aria-labelledby="ci-th-name">
-        <div class="t-card-head">
-          <span class="t-avatar sm" id="ci-th-ini"></span>
-          <div class="t-grow" style="min-width:0">
-            <h2 id="ci-th-name"></h2>
-            <span class="t-small t-muted" id="ci-th-sub"></span>
-          </div>
-          <span class="t-chip info" id="ci-th-status"></span>
+        <div class="ci-th-head" id="ci-th-head">
+          <span class="t-avatar sm" id="ci-th-ini" aria-hidden="true"></span>
+          <div class="ci-th-who"><h2 id="ci-th-name"></h2><span class="t-small t-muted" id="ci-th-sub"></span></div>
+          <span id="ci-th-status"></span>
+          <div class="ci-th-tools" id="ci-th-tools"
+               data-note="Assign the chat to a staff member (the owner then sees it under 'my chats'), send a medical question to the doctor with a note, or open the same conversation in WhatsApp."
+               data-note-ar="خلّي المحادثة مسؤولية حد من الفريق (وتظهر عنده في «محادثاتي»)، أو حوّل السؤال الطبي للدكتور بملاحظة، أو افتح نفس المحادثة على واتساب."></div>
         </div>
         <div class="ci-msgs" id="ci-msgs" aria-live="polite"></div>
-        <div class="ci-quick"
-             data-note="Quick replies answer the four questions patients ask most (hours, fee, location, follow-up rule) in one click; the text comes from Clinic profile & rules, so fees and hours are never retyped wrong."
-             data-note-ar="ردود جاهزة على أكتر ٤ أسئلة (المواعيد، السعر، العنوان، المتابعة) بضغطة؛ الكلام جاي من إعدادات العيادة فمفيش سعر أو ميعاد يتكتب غلط.">
-          <button class="t-pick" type="button" data-reply="hours"><svg class="t-icon sm"><use href="#i-clock"/></svg><span data-en="Hours">المواعيد</span></button>
-          <button class="t-pick" type="button" data-reply="fees"><svg class="t-icon sm"><use href="#i-tag"/></svg><span data-en="Fees">سعر الكشف</span></button>
-          <button class="t-pick" type="button" data-reply="loc"><svg class="t-icon sm"><use href="#i-globe"/></svg><span data-en="Location">العنوان</span></button>
-          <button class="t-pick" type="button" data-reply="fu"><svg class="t-icon sm"><use href="#i-check"/></svg><span data-en="Free follow-up rule">المتابعة المجانية</span></button>
-        </div>
+        <div class="t-alert warning ci-net" id="ci-net" role="status" hidden><svg class="t-icon"><use href="#i-wifi-off"/></svg><span data-en="No internet: replies are saved here and sent to WhatsApp as soon as the connection is back.">مفيش نت: الردود بتتحفظ هنا وبتتبعت على واتساب أول ما النت يرجع.</span></div>
+        <div class="ci-quick" id="ci-quick"
+             data-note="Quick replies answer the questions patients ask most (hours, fee, location, follow-up rule) in one click; the text comes from the clinic's settings, so fees and hours are never retyped wrong."
+             data-note-ar="ردود جاهزة على أكتر الأسئلة (المواعيد، السعر، العنوان، المتابعة) بضغطة؛ الكلام جاي من إعدادات العيادة فمفيش سعر أو ميعاد يتكتب غلط."></div>
         <div class="ci-compose">
           <label class="t-sr" for="ci-text" data-en="Reply">الرد</label>
-          <textarea class="t-textarea" id="ci-text" placeholder="اكتب ردّك…  (Enter للإرسال، Shift+Enter لسطر جديد)" data-en-placeholder="Type a reply…  (Enter to send, Shift+Enter for a new line)"></textarea>
-          <button class="t-btn" type="button" id="ci-send"><svg class="t-icon sm flip"><use href="#i-send"/></svg><span data-en="Send">إرسال</span></button>
+          <textarea class="t-textarea" id="ci-text" placeholder="اكتب ردّك… (Enter للإرسال، Shift+Enter لسطر جديد)" data-en-placeholder="Type a reply… (Enter to send, Shift+Enter for a new line)"></textarea>
+          <div class="ci-compose-btns">
+            <button class="t-btn primary" type="button" id="ci-send"><svg class="t-icon sm flip"><use href="#i-send"/></svg><span data-en="Send">إرسال</span></button>
+          </div>
         </div>
       </section>
 
-      <!-- Side panel: patient, slots, book -->
+      <!-- Side panel: patient, slots, template -->
       <aside class="t-stack">
         <section class="t-card"
-                 data-note="The mobile is matched against the organization's patient files and guardian phones (one file per organization, whatever branch the chat came from). The card shows the free follow-up window from the last visit with that doctor, balances and allergies. No match → 'Create provisional patient' keyed on the mobile, completed at check-in (journey J2)."
-                 data-note-ar="الموبايل بيتطابق مع ملفات مرضى المنشأة وأرقام أولياء الأمور (ملف واحد للمنشأة كلها، مهما كان الفرع اللي جت منه المحادثة). الكارت بيبين المتابعة المجانية من آخر كشف مع الدكتور، والحساب، والحساسية. مفيش تطابق ← «ملف مبدئي» بالموبايل يكمل يوم الحضور.">
+                 data-note="The mobile is matched against the organization's patient files and guardian phones (one file per organization). The strip shows allergies, chronic conditions, the follow-up price window and the balance. No match: create a provisional file on the mobile, completed at check-in."
+                 data-note-ar="الموبايل بيتطابق مع ملفات مرضى المنشأة وأرقام أولياء الأمور (ملف واحد للمنشأة). الشريط بيبين الحساسية والأمراض المزمنة وفترة المتابعة والحساب. مفيش تطابق: ملف مبدئي بالموبايل يكمل يوم الحضور.">
           <div class="t-card-head"><h3 data-en="Patient">المريض</h3><span class="t-chip arrived plain" id="ci-pt-match"></span></div>
-          <div id="ci-pt"></div>
+          <div id="ci-pt" class="ci-pt-host"></div>
         </section>
 
-        <section class="t-card"
-                 data-note="Free slots already respect the doctor's hours in THIS branch, split shifts, patients per slot and leaves: a doctor's leave is shown, full slots are struck through. A doctor who also works in another branch only offers this branch's days. Visit type and fee come from the follow-up window and the branch price list, so 'is it free?' is answered by the system."
-                 data-note-ar="المواعيد الفاضية بتحترم ساعات الطبيب في الفرع ده، والفترتين، وعدد المرضى في الميعاد، والإجازات: الإجازة ظاهرة والمليان متشطب. الدكتور اللي شغال في فرعين بيظهر بأيام الفرع ده بس. نوع الزيارة والسعر من مدة المتابعة وأسعار الفرع.">
+        <section class="t-card" id="ci-book-card"
+                 data-note="Book from the chat: the visit type sets the slot length, and the free times respect the doctor's hours in this branch, booking limits and leaves. The fee follows the follow-up window."
+                 data-note-ar="احجز من المحادثة: نوع الزيارة بيحدد طول الميعاد، والمواعيد الفاضية بتحترم ساعات الدكتور في الفرع ده والحد الأقصى والإجازات. والسعر حسب فترة المتابعة.">
           <div class="t-card-head"><h3 data-en="Free slots">مواعيد فاضية</h3><span class="t-chip plain" id="ci-slot-branch" hidden></span></div>
           <div class="t-stack">
-            <div class="t-field"><label class="t-label" for="ci-doc" data-en="Doctor">الطبيب</label><select class="t-select" id="ci-doc"></select></div>
+            <div class="t-field"><label class="t-label" for="ci-doc" data-en="Doctor">الدكتور</label><select class="t-select" id="ci-doc"></select></div>
+            <div class="ci-vt" id="ci-vt" role="group" aria-label="نوع الزيارة" data-en-aria-label="Visit type"></div>
             <div class="t-tabs mb-0" role="tablist" id="ci-days"></div>
             <div class="ci-slots" id="ci-slots"></div>
             <div class="t-small" id="ci-visit"></div>
             <button class="t-btn primary block" type="button" id="ci-book"><svg class="t-icon sm"><use href="#i-calendar"/></svg><span id="ci-book-l"></span><span class="t-kbd">Ctrl Enter</span></button>
-            <a class="t-small" href="appointment-book.html" data-en="More options (duration, notes) →">خيارات أكتر (المدة، ملاحظات) ←</a>
+            <a class="t-small" href="appointment-book.html" id="ci-more" data-en="More options (duration, notes) →">خيارات أكتر (المدة، ملاحظات) ←</a>
           </div>
         </section>
 
         <section class="t-card"
-                 data-note="The confirmation is sent from a template whose merge fields are readable labelled chips. Each sent message shows its status (sent / seen). In a polyclinic the address and room are the booked branch's."
-                 data-note-ar="رسالة التأكيد من قالب حقوله ظاهرة كبطاقات بأسماء عربي. كل رسالة بتبين حالتها (اتبعتت / اتشافت). في المجمع العنوان والغرفة بتوع الفرع اللي اتحجز فيه.">
+                 data-note="The confirmation is sent from a template whose merge fields are readable labelled chips. Each sent message shows its status (sent, read, waiting for internet)."
+                 data-note-ar="رسالة التأكيد من قالب حقوله ظاهرة كبطاقات بأسماء عربي. كل رسالة بتبين حالتها (اتبعتت، اتقرت، مستنية النت).">
           <div class="t-card-head"><h3 data-en="Booking confirmation message">رسالة تأكيد الحجز</h3><div class="t-actions"><a class="t-btn sm ghost" href="settings-templates.html"><svg class="t-icon sm"><use href="#i-edit"/></svg><span data-en="Edit">تعديل</span></a></div></div>
-          <div class="ci-tpl" data-en="You are booked for a &lt;span class=&quot;ci-tok&quot;&gt;Visit type&lt;/span&gt; for &lt;span class=&quot;ci-tok&quot;&gt;Patient name&lt;/span&gt; with &lt;span class=&quot;ci-tok&quot;&gt;Doctor&lt;/span&gt; on &lt;span class=&quot;ci-tok&quot;&gt;Day&lt;/span&gt; at &lt;span class=&quot;ci-tok&quot;&gt;Time&lt;/span&gt;. Address: &lt;span class=&quot;ci-tok&quot;&gt;Branch address&lt;/span&gt;. Your queue number is given when you arrive. Reply to this message to cancel.">
-            اتحجزلك <span class="ci-tok">نوع الزيارة</span> لـ <span class="ci-tok">اسم المريض</span> مع <span class="ci-tok">الطبيب</span> يوم <span class="ci-tok">اليوم</span> الساعة <span class="ci-tok">الساعة</span>. العنوان: <span class="ci-tok">عنوان الفرع</span>. رقمك في الدور هيتحدد لما توصل. للإلغاء ردّ على الرسالة دي.
+          <div class="ci-tpl" data-en="You are booked for a &lt;span class=&quot;ci-tok&quot;&gt;Visit type&lt;/span&gt; for &lt;span class=&quot;ci-tok&quot;&gt;Patient name&lt;/span&gt; with &lt;span class=&quot;ci-tok&quot;&gt;Doctor&lt;/span&gt; on &lt;span class=&quot;ci-tok&quot;&gt;Day&lt;/span&gt; at &lt;span class=&quot;ci-tok&quot;&gt;Time&lt;/span&gt;. Address: &lt;span class=&quot;ci-tok&quot;&gt;Branch address&lt;/span&gt;. Reply to this message to cancel.">
+            اتحجزلك <span class="ci-tok">نوع الزيارة</span> لـ <span class="ci-tok">اسم المريض</span> مع <span class="ci-tok">الدكتور</span> يوم <span class="ci-tok">اليوم</span> الساعة <span class="ci-tok">الساعة</span>. العنوان: <span class="ci-tok">عنوان الفرع</span>. للإلغاء ردّ على الرسالة دي.
           </div>
-          <p class="t-hint mt-2 mb-0" data-en="Sent in Arabic; the English version is used if the visitor wrote in English.">بتتبعت بالعربي، والنسخة الإنجليزي لو الزائر كتب بالإنجليزي.</p>
+          <p class="t-hint mt-2 mb-0" data-en="Sent in Arabic; the English version is used if the patient wrote in English.">بتتبعت بالعربي، والنسخة الإنجليزي لو المريض كتب بالإنجليزي.</p>
         </section>
       </aside>
     </div>
@@ -144,347 +175,560 @@
       <div class="t-empty">
         <div class="t-empty-art"><svg class="t-icon"><use href="#i-chat"/></svg></div>
         <h3 data-en="No messages yet">مفيش رسايل لسه</h3>
-        <p data-en="Patients write here from your clinic's web page. Share the page link on Facebook and on the clinic sign so they can ask and book.">المرضى بيكتبوا هنا من صفحة العيادة على النت. شارك الرابط على فيسبوك وعلى يافطة العيادة عشان يسألوا ويحجزوا.</p>
-        <div class="t-row tight">
-          <button class="t-btn primary" type="button" id="ci-copy-link" data-toast="الرابط اتنسخ: tamargi.app/dr-ahmed-selim" data-toast-en="Link copied: tamargi.app/dr-ahmed-selim"><svg class="t-icon sm"><use href="#i-copy"/></svg><span data-en="Copy page link">نسخ رابط الصفحة</span></button>
+        <p data-en="Patients write here on the clinic's WhatsApp or from the clinic's web page. Put the WhatsApp number and the page link on the clinic sign and on Facebook.">المرضى بيكتبوا هنا على واتساب العيادة أو من صفحة العيادة على النت. حط رقم الواتساب ولينك الصفحة على يافطة العيادة وعلى فيسبوك.</p>
+        <div class="t-row tight" style="justify-content:center">
+          <button class="t-btn primary" type="button" id="ci-copy-link"><svg class="t-icon sm"><use href="#i-copy"/></svg><span data-en="Copy page link">نسخ رابط الصفحة</span></button>
           <a class="t-btn" href="clinic-web-page.html"><span data-en="Preview clinic page">معاينة صفحة العيادة</span></a>
         </div>
       </div>
     </section>
   </div>
 </main>
+
+<!-- Send to the doctor -->
+<div class="t-scrim" id="ci-esc-modal" hidden>
+  <div class="t-modal" role="dialog" aria-modal="true" aria-labelledby="ci-esc-h">
+    <div class="t-modal-head">
+      <h2 id="ci-esc-h" data-en="Send to the doctor">حوّل للدكتور</h2>
+      <button class="t-btn icon ghost" type="button" data-close aria-label="إغلاق" data-en-aria-label="Close" title="إغلاق" data-en-title="Close"><svg class="t-icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="t-modal-body t-stack">
+      <p class="t-small t-muted mb-0" data-en="Medical questions go to the doctor, not answered by reception. The doctor sees the chat with your note and replies; you send the reply to the patient.">الأسئلة الطبية بتروح للدكتور، الاستقبال مابيردش عليها. الدكتور بيشوف المحادثة وملاحظتك ويرد، وانت تبعت رده للمريض.</p>
+      <div class="t-field"><label class="t-label" for="ci-esc-doc" data-en="Doctor">الدكتور</label><select class="t-select" id="ci-esc-doc"></select></div>
+      <div class="t-field"><label class="t-label" for="ci-esc-note" data-en="Note for the doctor">ملاحظة للدكتور</label><textarea class="t-textarea" id="ci-esc-note" maxlength="300"></textarea><span class="t-error" id="ci-esc-e"></span></div>
+    </div>
+    <div class="t-modal-foot">
+      <button class="t-btn" type="button" data-close data-en="Cancel">إلغاء</button>
+      <button class="t-btn primary" type="button" id="ci-esc-go"><svg class="t-icon sm"><use href="#i-send"/></svg><span data-en="Send to the doctor">حوّل للدكتور</span></button>
+    </div>
+  </div>
+</div>
+
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/queue-logic.js"></script>
+<script src="../assets/messages-data.js"></script>
+<script src="../assets/signup.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
   "use strict";
-  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt;
+  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, M = window.TamargiMessages, S = window.TamargiSignup;
   var $ = function (id) { return document.getElementById(id); };
   function L() { return C.lang === "en"; }
   function tx(o) { return F.t(o, C.lang); }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  var MON = { ar: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
-              en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] };
+  function tt(a, e) { return L() ? e : a; }
+  function n(x) { return F.num(x, C.lang); }
+  /* text that reaches a toast is escaped (names come from patients typing on the public page) */
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (ch) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]; }); }
+  function say(s) { T.toast(esc(s)); }
+  var QS = window.TamargiQueue ? window.TamargiQueue.store : null;
+  /* the patient's live booking on a day (from the calendar data, including this session's bookings) */
+  function bookingOn(pid, date) {
+    if (!pid) return null;
+    return D.appointments.filter(function (a) { return a.patient === pid && a.date === date && /^(booked|confirmed|arrived|waiting|called|inroom)$/.test(a.status); })[0] || null;
+  }
 
-  /* ---------- Conversations (page-local demo: web chats per org + branch; people come from TamargiData) ----------
-     msgs: [dir, ar, en, hour]. Tokens: {doc} doctor, {sp} specialty, {branch} branch, {first} patient first name,
-     {tmr} doctor's hours tomorrow in that branch. appt = the appointment a "booked" chat produced. */
-  var CONVS = [
-    { id: "c1", org: "selim", branch: "main", patient: "s-p2", doctor: "s-ahmed", st: "new", unread: 2, t: 19.7,
-      msgs: [["in", "السلام عليكم، كان عندي استشارة النهارده مع {doc} واضطريت أمشي قبل دوري.", "Hello, I had a follow-up with {doc} today but had to leave before my turn.", 19.67],
-             ["in", "ينفع بكرة؟ وهل المتابعة لسه مجانية؟", "Can I come tomorrow? Is the follow-up still free?", 19.7]] },
-    { id: "c2", org: "selim", branch: "main", phone: "0100 000 0931", st: "new", unread: 1, t: 19.08,
-      msgs: [["in", "العيادة فين بالظبط؟ أنا في طلخا", "Where exactly is the clinic? I'm in Talkha", 19.08]] },
-    { id: "c3", org: "selim", branch: "main", patient: "s-p4", doctor: "s-ahmed", st: "new", unread: 1, t: 18.52,
-      msgs: [["in", "بكام كشف ال{sp} عند {doc}؟", "How much is a {sp} consult with {doc}?", 18.52]] },
-    { id: "c4", org: "selim", branch: "main", patient: "s-p7", doctor: "s-ahmed", st: "answered", t: 18.83,
-      msgs: [["in", "الدكتور موجود بكرة الصبح؟", "Is the doctor in tomorrow morning?", 18.7], ["out", "أيوه، {doc} موجود بكرة {tmr}.", "Yes, {doc} is in tomorrow {tmr}.", 18.75], ["in", "تمام شكرًا، هعدّي بكرة", "Great, thanks. I'll come tomorrow", 18.83]] },
-    { id: "c5", org: "selim", branch: "main", patient: "s-p6", doctor: "s-ahmed", st: "booked", appt: "s-a12", t: 13.08,
-      msgs: [["in", "عايز أحجز كشف مع {doc} بكرة لو فيه مكان", "I'd like a consult with {doc} tomorrow if there's room", 13]] },
-    { id: "c6", org: "selim", branch: "main", patient: "s-p1", doctor: "s-noha", st: "answered", t: null,
-      msgs: [["in", "هو فيه دكتورة {sp} في العيادة؟", "Is there a {sp} doctor at the clinic?", 20], ["out", "أيوه، {doc} ({sp}) موجودة السبت والأربع.", "Yes, {doc} ({sp}) is in on Saturday and Wednesday.", 20.1]] },
-    { id: "c7", org: "selim", branch: "main", patient: "s-p13", doctor: "s-noha", st: "new", unread: 1, t: 16.4,
-      msgs: [["in", "عايزة ألغي ميعادي يوم ٢١ مع {doc}، هكلمكم أحجز تاني", "I'd like to cancel my appointment on the 21st with {doc}, I'll call to rebook", 16.4]] },
-    { id: "c8", org: "selim", branch: "main", patient: "s-p12", doctor: "s-ahmed", st: "answered", t: 15.1,
-      msgs: [["in", "معلش مقدرتش آجي النهارده، الضغط كان عالي الصبح ١٦٠", "Sorry I couldn't come today, my BP was high this morning, 160", 15], ["out", "سلامتك. لو فيه صداع شديد أو زغللة روح طوارئ فورًا. نحجزلك بكرة مع {doc}؟", "Get well. If you have a severe headache or blurred vision go to the emergency room now. Shall we book you with {doc} tomorrow?", 15.1]] },
+  /* ---------- DOM helpers (createElement + textContent only) ---------- */
+  function el(tag, cls, kids, attrs) {
+    var e = document.createElement(tag); if (cls) e.className = cls;
+    if (attrs) Object.keys(attrs).forEach(function (k) { var v = attrs[k]; if (v == null || v === false) return; if (k === "on") return; e.setAttribute(k, v === true ? "" : String(v)); });
+    (function add(list) { list.forEach(function (k) { if (Array.isArray(k)) add(k); else if (k != null && k !== false && k !== "") e.appendChild(typeof k === "object" ? k : document.createTextNode(String(k))); }); })(kids == null ? [] : [].concat(kids));
+    return e;
+  }
+  function fill(host, nodes) { host.textContent = ""; [].concat(nodes == null ? [] : nodes).forEach(function (x) { if (x != null && x !== false && x !== "") host.appendChild(typeof x === "object" ? x : document.createTextNode(String(x))); }); return host; }
+  function ic(name, cls) { return T.icon(name, cls || "sm"); }
 
-    { id: "n1", org: "nile", branch: "tor", patient: "n-p14", doctor: "n-marwa", st: "new", unread: 2, t: 19.7,
-      msgs: [["in", "السلام عليكم، أنا والدة {first}. {doc} كشفت عليها النهارده وقالت نرجع للمتابعة بعد أسبوع.", "Hello, I'm {first}'s mother. {doc} saw her today and asked us to come back in a week.", 19.67],
-             ["in", "ينفع الأسبوع الجاي؟ وهل المتابعة بفلوس؟", "Is next week OK? Is the follow-up paid?", 19.7]] },
-    { id: "n2", org: "nile", branch: "tor", phone: "0100 000 0932", st: "new", unread: 1, t: 19.1,
-      msgs: [["in", "فرع {branch} فين بالظبط؟", "Where exactly is the {branch} branch?", 19.1]] },
-    { id: "n3", org: "nile", branch: "tor", patient: "n-p18", doctor: "n-karim", st: "new", unread: 1, t: 18.6,
-      msgs: [["in", "بكام كشف ال{sp} عند {doc}؟", "How much is an {sp} consult with {doc}?", 18.6]] },
-    { id: "n4", org: "nile", branch: "tor", patient: "n-p1", doctor: "n-karim", st: "booked", appt: "n-a15", t: 12.4,
-      msgs: [["in", "عايزة أحجز مع دكتور {sp} النهارده بالليل", "I'd like an {sp} appointment tonight", 12.3]] },
-    { id: "n5", org: "nile", branch: "tor", patient: "n-p15", doctor: "n-marwa", st: "answered", t: 16.2,
-      msgs: [["in", "فيه دكتورة أطفال في الفرع؟", "Is there a paediatrician at this branch?", 16], ["out", "أيوه، {doc} ({sp}) موجودة بكرة {tmr}.", "Yes, {doc} ({sp}) is in tomorrow {tmr}.", 16.1], ["in", "تمام شكرًا", "Great, thanks", 16.2]] },
-    { id: "n6", org: "nile", branch: "gam", patient: "n-p8", doctor: "n-heba", st: "new", unread: 1, t: 19.4,
-      msgs: [["in", "ينفع أعمل سونار مع الكشف الجاي عند {doc}؟", "Can I have an ultrasound at my next visit with {doc}?", 19.4]] },
-    { id: "n7", org: "nile", branch: "gam", patient: "n-p16", doctor: "n-yasser", st: "booked", appt: "n-a22", t: 11.2,
-      msgs: [["in", "ضرسي واجعني، ينفع النهارده؟", "My tooth hurts, can I come today?", 11.1]] },
-    { id: "n8", org: "nile", branch: "gam", patient: "n-p20", doctor: "n-heba", st: "answered", t: 17.2,
-      msgs: [["in", "معلش مقدرتش آجي النهارده", "Sorry, I couldn't make it today", 17], ["out", "ولا يهمك، تحبي نحجزلك ميعاد تاني مع {doc}؟", "No problem. Shall we book you another time with {doc}?", 17.2]] },
-    { id: "n9", org: "nile", branch: "tor", patient: "n-p27", doctor: "n-hossam", st: "new", unread: 1, t: 16.8,
-      msgs: [["in", "أنا محجوز حقن ركبة يوم ٢١، ينفع أأجله أسبوع؟ عندي سفر", "I'm booked for a knee injection on the 21st, can I push it a week? I'm travelling", 16.8]] },
-    { id: "n10", org: "nile", branch: "gam", patient: "n-p10", doctor: "n-sara", st: "new", unread: 2, t: 15.9,
-      msgs: [["in", "عملت السكر التراكمي في معمل برة وطلع ٧٫٢", "I did the HbA1c at an outside lab, it came back 7.2", 15.85], ["in", "أبعت صورة الورقة هنا ولا أجيبها معايا؟", "Shall I send a photo of the sheet here or bring it?", 15.9]] },
-    { id: "n11", org: "nile", branch: "tor", phone: "0100 000 0935", st: "answered", t: 13.4,
-      msgs: [["in", "دفعت جلسة الليزر امبارح والجهاز كان عطلان، الفلوس هترجع إزاي؟", "I paid for a laser session yesterday and the device was down. How do I get my money back?", 13.2], ["out", "آسفين جدًا. الخزنة هتعملك مرتجع بنفس طريقة الدفع لما تيجي، أو نحجزلك الجلسة مجانًا.", "We're very sorry. The cashier will refund you the same way you paid, or we can rebook the session free.", 13.4]] },
-
-    { id: "m1", org: "mona", branch: "msh", patient: "m-p1", doctor: "m-mona", st: "new", unread: 2, t: 19.5,
-      msgs: [["in", "السلام عليكم، أنا والد {first}. عنده ٣ أسابيع ولونه لسه أصفر شوية.", "Hello, I'm {first}'s father. He is 3 weeks old and still a little yellow.", 19.45],
-             ["in", "نيجي بكرة ولا نستنى ميعاد المتابعة؟", "Should we come tomorrow or wait for the follow-up?", 19.5]] },
-    { id: "m2", org: "mona", branch: "msh", phone: "0100 000 0933", st: "new", unread: 1, t: 18.9,
-      msgs: [["in", "بكام كشف الأطفال؟ وفيه تطعيمات في العيادة؟", "How much is a children's consult? Do you give vaccines?", 18.9]] },
-    { id: "m3", org: "mona", branch: "msh", patient: "m-p11", doctor: "m-mona", st: "booked", appt: "m-a12", t: 12.1,
-      msgs: [["in", "معلش {first} مجاش امبارح، ينفع نحجز بكرة؟", "Sorry, {first} missed yesterday. Can we book tomorrow?", 12]] },
-    { id: "m4", org: "mona", branch: "msh", patient: "m-p6", doctor: "m-mona", st: "answered", t: 15.4,
-      msgs: [["in", "نتيجة الهيموجلوبين طلعت ١٢٫١، نكمّل الحديد؟", "Haemoglobin came back 12.1, should she continue the iron?", 15.2], ["out", "الحمد لله اتحسنت. {doc} قالت توقفه وتكمّل أكل غني بالحديد.", "Good news. {doc} says stop the iron and keep an iron-rich diet.", 15.4]] },
-    { id: "m5", org: "mona", branch: "msh", patient: "m-p2", doctor: "m-mona", st: "new", unread: 1, t: 17.3,
-      msgs: [["in", "{first} بقت ترضع أحسن الحمد لله بعد اللبن الصناعي. نوزنها إمتى تاني؟", "{first} is feeding better on the formula. When should we weigh her again?", 17.3]] },
-    { id: "m6", org: "mona", branch: "msh", phone: "0100 000 0934", st: "answered", t: 14.2,
-      msgs: [["in", "عندكم تطعيم الروتا؟ ابني عنده شهرين", "Do you have the rotavirus vaccine? My son is two months old", 14], ["out", "أيوه متوفر، تعالى في مواعيد {doc} وهاتوا كارت التطعيمات.", "Yes, it's in stock. Come during {doc}'s hours and bring the vaccination card.", 14.2]] }
-  ];
-  var st = { conv: null, filter: "all", doc: null, day: null, slot: null, sent: {} };
+  /* ---------- state ---------- */
+  var CONVS = M.convs.map(function (c) { var x = JSON.parse(JSON.stringify(c)); x.sent = []; return x; });
+  var askedConv = (location.search.match(/[?&]c=([\w-]+)/) || [])[1] || null;
+  var st = { conv: askedConv, channel: askedConv ? "all" : "whatsapp", filter: "all", doc: null, vt: "new", day: null, slot: null, clock: D.now + 0.3, fresh: null };
+  var sound = false; try { sound = localStorage.getItem("tamargi.chat.sound") === "1"; } catch (e) { /* ignore */ }
+  function pageState() { return (location.hash.match(/state=([\w-]+)/) || [])[1] || "inbox"; }
 
   /* ---------- helpers ---------- */
-  function pad(n) { return (n < 10 ? "0" : "") + n; }
-  function toDate(iso) { var p = iso.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
-  function addDays(iso, n) { var d = toDate(iso); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
-  function dayMonth(iso) { var d = toDate(iso); return L() ? d.getDate() + " " + MON.en[d.getMonth()] : F.num(d.getDate(), "ar") + " " + MON.ar[d.getMonth()]; }
+  function clock(h, lang) { return F.clock(h, lang || C.lang); }
   function relDay(iso, lang) {
     var en = (lang || C.lang) === "en";
     if (iso === D.today) return en ? "today" : "النهارده";
-    if (iso === addDays(D.today, 1)) return en ? "tomorrow" : "بكرة";
+    if (iso === D.addDays(D.today, 1)) return en ? "tomorrow" : "بكرة";
     return F.day(D.dayIndex(iso), en ? "en" : "ar");
   }
-  function hr(h, lang) { return F.hour(h, lang || C.lang); }
   function multi() { return D.branchesOf(C.org).length > 1; }
-  function bShort(id, lang) { var b = D.branch(id); return (lang || C.lang) === "en" ? b.shortEn : b.shortAr; }
+  function bShort(id, lang) { var b = D.branch(id); return b ? ((lang || C.lang) === "en" ? b.shortEn : b.shortAr) : ""; }
   function dShort(d, lang) { return (lang || C.lang) === "en" ? d.shortEn : d.shortAr; }
   function first(p, lang) { return ((lang || C.lang) === "en" ? p.en : p.ar).split(" ")[0]; }
-  function initials(name) { var w = name.replace(/^(د\.|Dr\.)\s*/, "").split(" "); return (w[0] || "").charAt(0) + " " + (w[1] || "").charAt(0); }
+  function initials(name) { var w = String(name).replace(/^(د\.|Dr\.)\s*/, "").split(" "); return (w[0] || "").charAt(0) + " " + (w[1] || "").charAt(0); }
   function shiftsOn(docId, bId, day) { return D.shifts.filter(function (s) { return s.doctor === docId && s.branch === bId && s.days.indexOf(day) > -1; }).sort(function (a, b) { return a.from - b.from; }); }
-  function onLeave(docId, iso) { var l = D.leaveAt(docId, iso); return !!(l && !l.hours); }   /* full-day leaves from D.leaves */
+  function onLeave(docId, iso) { var l = D.leaveAt(docId, iso); return !!(l && !l.hours); }
   function docsIn(bId) { return D.doctors.filter(function (d) { return d.org === C.org && D.doctorBranches(d.id).indexOf(bId) > -1; }); }
   function fuDays(doc) {
     var f = D.services.filter(function (s) { return s.org === doc.org && s.kind === "followup" && doc.sp.indexOf(s.sp) > -1 && s.freeWithinDays; })[0];
     return f ? f.freeWithinDays : D.org(doc.org).followupDays;
   }
-  /* free follow-up end with this doctor: last finished visit + window, else the file's open window if they saw this doctor */
-  function freeUntil(p, doc) {
-    if (!p) return null;
-    var hist = D.patientAppointments(p.id).filter(function (a) { return a.doctor === doc.id && a.status !== "cancelled" && a.status !== "noshow"; });
-    var done = hist.filter(function (a) { return a.status === "done"; })[0];
-    if (done) return addDays(done.date, fuDays(doc));
-    return p.followupUntil && hist.length ? p.followupUntil : null;
-  }
-  function consult(doc, bId) { var s = D.mainService(doc.org, doc.sp[0]); return s ? { svc: s, price: D.price(s.id, doc.id, bId) } : null; }
-  function money(n, lang) { return F.money(n) + ((lang || C.lang) === "en" ? " EGP" : " ج.م"); }
-  function fill(text, c, lang) {
+  function money(x, lang) { return F.money(x) + ((lang || C.lang) === "en" ? " EGP" : " ج.م"); }
+  function tok(text, c, lang) {
     lang = lang || C.lang;
     var doc = c.doctor ? D.doctor(c.doctor) : null, p = c.patient ? D.patient(c.patient) : null;
-    var tm = addDays(D.today, 1), sh = doc ? shiftsOn(doc.id, c.branch, D.dayIndex(tm)) : [];
-    return text.replace(/\{doc\}/g, doc ? dShort(doc, lang) : "")
+    var sh = doc ? shiftsOn(doc.id, c.branch, D.dayIndex(D.addDays(D.today, 1))) : [];
+    return String(text).replace(/\{doc\}/g, doc ? dShort(doc, lang) : "")
       .replace(/\{sp\}/g, doc ? F.t(D.specialties[doc.sp[0]], lang) : "")
       .replace(/\{branch\}/g, bShort(c.branch, lang))
       .replace(/\{first\}/g, p ? first(p, lang) : "")
       .replace(/\{tmr\}/g, sh.map(function (s) { return F.range(s.from, s.to, lang); }).join(" / "));
   }
-  function convName(c) { return c.patient ? tx(D.patient(c.patient)) : c.phone; }
-  function scoped() { return CONVS.filter(function (c) { return D.inScope(c, C); }); }
-  function statusOf(c) {
-    if (c.st === "booked") {
-      var a = c.bookedAppt || D.by("appointments", c.appt);
-      var when = relDay(a.date) + " " + hr(a.from);
-      return { cls: "t-chip paid", txt: (L() ? "Booked · " : "اتحجز · ") + when };
+  function convName(c) { return c.patient ? tx(D.patient(c.patient)) : c.name ? tx(c.name) : c.phone; }
+  function phoneOf(c) { var p = c.patient ? D.patient(c.patient) : null; return p ? p.phone : c.phone; }
+  function staffName(id) { var m = D.staff.filter(function (x) { return x.id === id; })[0]; if (!m) return ""; if (m.doctor) { var d = D.doctor(m.doctor); return d ? dShort(d) : ""; } return (L() ? (m.en || m.ar) : m.ar).split(" ").slice(0, 2).join(" "); }
+  function branchStaff(bId) {
+    return D.staff.filter(function (m) { return m.org === C.org && m.status !== "inactive" && m.grants.some(function (g) { return (g.branches === "all" || g.branches.indexOf(bId) > -1) && ["reception", "cashier", "manager", "secretary", "owner", "nurse"].indexOf(g.role) > -1; }); });
+  }
+  function me() { return C.user || null; }
+
+  /* conversations built from the data: the vaccine reminder thread and online-booking confirmations */
+  function vaccineMsgs(c, lang) {
+    var p = D.patient(c.patient), en = lang === "en";
+    var today = (D.vaccinations || []).filter(function (v) { return v.patient === p.id && v.date === D.today; }).map(function (v) { return D.vaccineDose(v.dose); }).filter(Boolean);
+    var next = (D.vaccineStatus(p.id, D.today) || []).filter(function (x) { return x.status !== "given" && !x.optional; });
+    var due = next.length ? next[0].due : null, group = next.filter(function (x) { return x.due === due; });
+    var nm = first(p, lang), mom = p.guardian ? F.t(p.guardian, lang).replace(/\s*\(.*\)$/, "") : "";
+    var given = today.map(function (d) { return F.t(d, lang); }).join(en ? ", " : "، ");
+    var nextTxt = group.map(function (d) { return F.t(d, lang).split(" — ")[0]; }).join(en ? ", " : "، ");
+    var dueTxt = due ? F.dateLong(due, lang, { year: true }) : "";
+    return [
+      ["out", en ? "Hello " + (mom ? mom.split(" ")[0] : "") + ", " + nm + " had " + (given || "her vaccine") + " today ✓\nNext: " + nextTxt + " on " + dueTxt + ". We'll remind you two days before.\nThe vaccination card: tamargi.app/v/" + p.fileNo
+        : "أهلًا يا أم " + nm + "، " + nm + " خدت النهارده " + (given || "التطعيم") + " ✓\nالتطعيم الجاي: " + nextTxt + " يوم " + dueTxt + ". هنفكّرك قبلها بيومين.\nكارت التطعيم: tamargi.app/v/" + p.fileNo, 17.35, "read"],
+      ["in", en ? "Thank you, doctor. Will she need the card with her?" : "شكرًا يا دكتورة. أجيب الكارت معايا المرة الجاية؟", 17.38],
+      ["out", en ? "Yes please, bring the paper card too so we stamp it." : "أيوه ياريت، وهاتي الكارت الورق كمان عشان نختمه.", 17.4, "read"]
+    ];
+  }
+  function confirmText(c, doc, date, from, svcId, lang, extra) {
+    var en = lang === "en", p = c.patient ? D.patient(c.patient) : null, b = D.branch(c.branch), svc = D.service(svcId);
+    var who = p ? (en ? p.en : p.ar).split(" ").slice(0, 2).join(" ") : (c.name ? F.t(c.name, lang) : c.phone);
+    var day = relDay(date, lang) + " " + F.dayMonth(date, lang);
+    var addr = (en ? b.addressEn : b.addressAr) + (multi() ? (en ? " (" + b.shortEn + " branch)" : " (فرع " + b.shortAr + ")") : "");
+    var svcTxt = extra && extra.svcText ? F.t(extra.svcText, lang) : svc ? F.t(svc, lang) : "";
+    return en ? "Booked: " + svcTxt + " for " + who + " with " + doc.shortEn + ", " + day + " at " + clock(from, "en") + ". Address: " + addr + ". Reply to cancel."
+      : "اتحجزلك " + svcTxt + " لـ " + who + " مع " + doc.shortAr + " يوم " + day + " الساعة " + clock(from, "ar") + ". العنوان: " + addr + ". للإلغاء ردّ على الرسالة دي.";
+  }
+  function webBookingMsgs(c, lang) {
+    var en = lang === "en", a = D.by("appointments", c.appt); if (!a) return [];
+    var doc = D.doctor(a.doctor), out = [["sys", en ? "Booked on the clinic page · mobile confirmed by code" : "حجز من صفحة العيادة · الموبايل اتأكد بكود", (c.t || 17) - 0.05],
+      ["out", confirmText(c, doc, a.date, a.from, a.service, lang), (c.t || 17) - 0.03, "read"]];
+    if (a.deposit) out.push(["out", en ? "Deposit " + money(a.deposit.amount, "en") + " received by " + (a.deposit.method === "instapay" ? "InstaPay" : a.deposit.method) + " (" + a.deposit.ref + "). It comes off the fee and is refunded if you cancel 24 hours before."
+      : "العربون " + money(a.deposit.amount, "ar") + " وصل " + (a.deposit.method === "instapay" ? "بإنستاباي" : "") + " (" + a.deposit.ref + "). بيتخصم من الكشف، وبيرجع لو لغيت قبلها بـ ٢٤ ساعة.", (c.t || 17) - 0.02, "read"]);
+    out.push(["in", en ? "Thanks, see you then" : "تمام شكرًا، هاجي في الميعاد", c.t || 17]);
+    return out;
+  }
+  /* bookings made on the public page in this session (clinic-web-page hand-off) */
+  function liveBookings() {
+    var list = S && S.loadBookings ? S.loadBookings() : [];
+    return list.filter(function (b) { return b.org === C.org && b.status === "confirmed" && D.doctor(b.doctor); }).map(function (b, i) {
+      var id = "wb-" + (b.id || i), have = CONVS.filter(function (x) { return x.id === id; })[0];
+      if (have) return have;
+      var c = { id: id, org: b.org, branch: b.branch, channel: "whatsapp", phone: S.formatMobile(b.mobile), name: { ar: b.name, en: b.name }, doctor: b.doctor, st: "booked", unread: 0, t: b.h || D.now, assignedTo: null, kind: "weblive", booking: b, sent: [] };
+      CONVS.unshift(c); return c;
+    });
+  }
+  function msgsOf(c, lang) {
+    if (c.kind === "vaccine") return vaccineMsgs(c, lang);
+    if (c.kind === "webbooking") return webBookingMsgs(c, lang);
+    if (c.kind === "weblive") {
+      var b = c.booking, doc = D.doctor(b.doctor), en = lang === "en";
+      var o = [["sys", en ? "Booked on the clinic page · mobile confirmed by code" : "حجز من صفحة العيادة · الموبايل اتأكد بكود", c.t - 0.02],
+        ["out", confirmText(c, doc, b.date, b.from, null, lang, { svcText: D.visitType(b.visitType) || { ar: "كشف", en: "Visit" } }) + (b.queueTxt ? "\n" + F.t(b.queueTxt, lang) : ""), c.t, "sent"]];
+      if (b.deposit) o.push(["out", en ? "A deposit of " + money(b.deposit, "en") + " is needed to keep the booking (cash or InstaPay at the clinic)." : "محتاجين عربون " + money(b.deposit, "ar") + " عشان الحجز يتثبت (كاش أو إنستاباي في العيادة).", c.t, "sent"]);
+      return o;
     }
-    return c.st === "new" ? { cls: "t-chip info", txt: L() ? "New" : "جديدة" } : { cls: "t-chip done", txt: L() ? "Answered" : "اتردّ عليها" };
+    return c.msgs.map(function (m) { return [m[0], tok(lang === "en" ? m[2] : m[1], c, lang), m[3], m[0] === "out" ? "read" : null]; });
+  }
+  function scoped() { liveBookings(); return CONVS.filter(function (c) { return D.inScope(c, C); }); }
+  function isUnread(c) { return c.unread && !c.sent.length; }
+  function matches(c) {
+    if (st.channel !== "all" && c.channel !== st.channel) return false;
+    if (st.filter === "new") return c.st === "new";
+    if (st.filter === "mine") return !!me() && c.assignedTo === me();
+    if (st.filter === "escalated") return !!c.escalated;
+    if (st.filter === "booked") return c.st === "booked";
+    return true;
+  }
+  function statusChip(c) {
+    if (c.escalated && !(c.escalated.reply && c.escalated.sentToPatient)) return el("span", "t-chip " + (c.escalated.reply ? "ready" : "urgent"), c.escalated.reply ? tt("الدكتور رد", "Doctor replied") : tt("مستني رد الدكتور", "Waiting for the doctor"));
+    if (c.st === "booked") {
+      var a = c.booking ? { date: c.booking.date, from: c.booking.from } : c.bookedAppt || D.by("appointments", c.appt);
+      return el("span", "t-chip paid", tt("اتحجز · ", "Booked · ") + (a ? relDay(a.date) + " " + clock(a.from) : ""));
+    }
+    return c.st === "new" ? el("span", "t-chip info", tt("جديدة", "New")) : el("span", "t-chip done", tt("اتردّ عليها", "Answered"));
   }
   function lastLine(c) {
-    var extra = st.sent[c.id] || [];
-    if (extra.length) { var m = extra[extra.length - 1]; return (L() ? "You: " : "أنتِ: ") + (L() ? m.en : m.ar); }
-    if (c.st === "booked") { var a = D.by("appointments", c.appt), d = D.doctor(a.doctor); return (L() ? "You: booked " : "أنتِ: اتحجز ") + relDay(a.date) + " " + hr(a.from) + (L() ? " with " : " مع ") + dShort(d); }
-    var m2 = c.msgs[c.msgs.length - 1];
-    return (m2[0] === "out" ? (L() ? "You: " : "أنتِ: ") : "") + fill(L() ? m2[2] : m2[1], c);
+    if (c.sent.length) { var m = c.sent[c.sent.length - 1]; return tt("انت: ", "You: ") + (L() ? m.en : m.ar); }
+    var ms = msgsOf(c, C.lang).filter(function (x) { return x[0] !== "sys"; }), m2 = ms[ms.length - 1];
+    return m2 ? (m2[0] === "out" ? tt("انت: ", "You: ") : "") + m2[1].split("\n")[0] : "";
   }
+  function nowTxt() { st.clock = Math.min(23.9, st.clock + 1 / 60); return st.clock; }
 
   /* ---------- list ---------- */
+  function renderChannels(list) {
+    var cnt = function (ch) { return list.filter(function (c) { return ch === "all" || c.channel === ch; }).length; };
+    fill($("ci-channels"), [["whatsapp", "whatsapp-line", "واتساب", "WhatsApp"], ["web", "globe", "شات الموقع", "Web chat"], ["all", "chat", "الكل", "All"]].map(function (x) {
+      var unread = list.filter(function (c) { return (x[0] === "all" || c.channel === x[0]) && isUnread(c); }).length;
+      return el("button", null, [ic(x[1]), el("span", null, tt(x[2], x[3])), unread ? el("span", "t-badge", n(unread), { "aria-label": tt(n(unread) + " مش مقروءة", unread + " unread") }) : null], { type: "button", "data-ch": x[0], "aria-pressed": String(st.channel === x[0]), title: tt(n(cnt(x[0])) + " محادثة", cnt(x[0]) + " chats") });
+    }));
+  }
+  function renderFilters(list) {
+    var base = list.filter(function (c) { return st.channel === "all" || c.channel === st.channel; });
+    var mine = me() ? base.filter(function (c) { return c.assignedTo === me(); }).length : 0;
+    var F2 = [["all", "الكل", "All", base.length], ["new", "جديدة", "New", base.filter(function (c) { return c.st === "new"; }).length],
+      ["mine", "محادثاتي", "My chats", mine], ["escalated", "محوّلة للدكتور", "Sent to doctor", base.filter(function (c) { return !!c.escalated; }).length],
+      ["booked", "اتحجز", "Booked", base.filter(function (c) { return c.st === "booked"; }).length]];
+    fill($("ci-filter"), F2.map(function (f) {
+      return el("button", "t-pick", [tt(f[1], f[2]), " ", el("span", "t-muted", n(f[3]))], { type: "button", "data-f": f[0], "aria-pressed": String(st.filter === f[0]), title: f[0] === "mine" && me() ? tt("المسؤول: ", "Assigned to: ") + staffName(me()) : null });
+    }));
+  }
   function renderList() {
-    var list = scoped();
-    $("ci-convs").innerHTML = list.length ? list.map(function (c) {
-      var s = statusOf(c), unread = c.st === "new" && c.unread && !(st.sent[c.id] || []).length;
-      return '<li class="ci-conv' + (unread ? " is-unread" : "") + '" role="option" tabindex="0" aria-selected="' + (c.id === st.conv) + '" data-s="' + c.st + '" data-id="' + c.id + '"' + (st.filter !== "all" && c.st !== st.filter ? " hidden" : "") + ">" +
-        '<span class="t-avatar sm">' + esc(c.patient ? initials(D.patient(c.patient).ar) : "؟") + "</span>" +
-        '<span class="ci-who' + (c.patient ? "" : " t-ltr") + '">' + esc(convName(c)) + "</span>" +
-        '<span class="ci-time">' + (c.t == null ? (L() ? "Yesterday" : "امبارح") : esc(F.hour(c.t, "en").toUpperCase())) + "</span>" +
-        '<span class="ci-last">' + esc(lastLine(c)) + "</span>" +
-        '<span class="ci-st"><span class="' + s.cls + '">' + esc(s.txt) + "</span>" + (unread ? '<span class="t-badge">' + c.unread + "</span>" : "") +
-        (multi() ? '<span class="t-chip plain">' + esc(bShort(c.branch)) + "</span>" : "") + "</span></li>";
-    }).join("") : '<li class="t-muted t-small" style="padding:var(--s-4)">' + (L() ? "No chats for this branch yet." : "مفيش محادثات للفرع ده لسه.") + "</li>";
-    var nNew = list.filter(function (c) { return c.st === "new"; }).length;
-    document.querySelector('[data-count="all"]').textContent = F.num(list.length, C.lang);
-    document.querySelector('[data-count="new"]').textContent = F.num(nNew, C.lang);
-    Array.prototype.forEach.call(document.querySelectorAll("#ci-filter [data-f]"), function (x) { x.setAttribute("aria-pressed", String(x.getAttribute("data-f") === st.filter)); });
+    var list = scoped(), shown = list.filter(matches);
+    renderChannels(list); renderFilters(list);
+    fill($("ci-convs"), shown.length ? shown.map(function (c) {
+      var unread = isUnread(c), wa = c.channel === "whatsapp", p = c.patient ? D.patient(c.patient) : null;
+      return el("li", "ci-conv" + (unread ? " is-unread" : "") + (st.fresh === c.id ? " is-fresh" : ""), [
+        el("span", "t-avatar sm", [p ? initials(p.ar) : "؟", el("span", "ci-ch" + (wa ? " wa" : ""), ic(wa ? "whatsapp-line" : "globe"), { "aria-hidden": "true" })]),
+        el("span", "ci-who" + (p || c.name ? "" : " t-ltr"), convName(c), { title: convName(c) }),
+        el("span", "ci-time", c.t == null ? tt("امبارح", "Yesterday") : clock(c.t)),
+        el("span", "ci-last", lastLine(c)),
+        el("span", "ci-st", [statusChip(c), unread ? el("span", "t-badge", n(c.unread), { "aria-label": tt(n(c.unread) + " مش مقروءة", c.unread + " unread") }) : null,
+          c.assignedTo ? el("span", "t-chip plain", staffName(c.assignedTo)) : null,
+          multi() ? el("span", "t-chip plain", bShort(c.branch)) : null])
+      ], { role: "option", tabindex: "0", "aria-selected": String(c.id === st.conv), "data-id": c.id });
+    }) : el("li", "t-muted t-small", st.filter === "mine" ? tt("مفيش محادثات مسؤوليتك دلوقتي.", "No chats assigned to you right now.") : tt("مفيش محادثات هنا.", "No chats here."), { style: "padding:var(--s-4)" }));
   }
 
-  /* ---------- thread + side panel ---------- */
+  /* ---------- thread ---------- */
+  function cur() { return CONVS.filter(function (x) { return x.id === st.conv; })[0]; }
+  function bubble(dir, text, h, status, from) {
+    var small = null;
+    if (dir === "out") {
+      var stt = status === "pending" ? [ic("clock"), tt("مستنية النت", "Waiting for internet")] : status === "read" ? [clock(h), " ✓✓ ", tt("اتقرت", "read")] : [clock(h), " ✓ ", tt("اتبعتت", "sent")];
+      small = el("small", status === "pending" ? "pending" : null, stt);
+    } else small = el("small", null, clock(h));
+    return el("div", "ci-msg " + dir, [from ? el("span", "from", from) : null, text, small]);
+  }
   function renderThread() {
-    var c = CONVS.filter(function (x) { return x.id === st.conv; })[0];
-    var has = !!c; ["ci-th-status"].forEach(function (id) { $(id).hidden = !has; });
-    if (!c) { $("ci-th-name").textContent = L() ? "No conversation selected" : "مفيش محادثة مختارة"; $("ci-th-sub").textContent = ""; $("ci-th-ini").textContent = "—"; $("ci-msgs").innerHTML = ""; $("ci-pt").innerHTML = ""; $("ci-pt-match").hidden = true; return; }
-    var p = c.patient ? D.patient(c.patient) : null, phone = p ? p.phone : c.phone;
+    var c = cur(), msgs = $("ci-msgs");
+    $("ci-th-head").hidden = !c;
+    if (!c) { fill(msgs, el("p", "t-muted", tt("اختار محادثة من القايمة.", "Pick a conversation from the list."))); fill($("ci-pt"), null); $("ci-pt-match").hidden = true; fill($("ci-quick"), null); return; }
+    var p = c.patient ? D.patient(c.patient) : null, wa = c.channel === "whatsapp";
     $("ci-th-ini").textContent = p ? initials(p.ar) : "؟";
-    $("ci-th-name").textContent = convName(c);
-    $("ci-th-sub").innerHTML = '<span class="t-ltr">' + esc(phone) + "</span> · " + esc(L() ? "via web chat · " + (multi() ? bShort(c.branch) + " branch page" : "clinic page") : "من شات " + (multi() ? "صفحة فرع " + bShort(c.branch) : "صفحة العيادة"));
-    var s = statusOf(c); $("ci-th-status").className = s.cls; $("ci-th-status").textContent = s.txt;
+    $("ci-th-name").textContent = convName(c); $("ci-th-name").title = convName(c);
+    fill($("ci-th-sub"), [el("span", "t-ltr", phoneOf(c)), " · ", wa ? tt("واتساب العيادة", "Clinic WhatsApp") : tt("شات صفحة العيادة", "Clinic page chat"), multi() ? tt(" · فرع ", " · ") + bShort(c.branch) + tt("", " branch") : ""]);
+    fill($("ci-th-status"), statusChip(c));
 
-    var m0 = c.msgs[0][3], sys = '<span class="ci-sys">' + esc(p ? (L() ? "Visitor gave name and mobile on the page · " : "الزائر كتب الاسم والموبايل في الصفحة · ") + hr(m0 - 0.05) : (L() ? "Visitor gave a mobile only · no file matched · " : "الزائر كتب الموبايل بس · مفيش ملف مطابق · ") + hr(m0 - 0.02)) + "</span>";
-    var out = c.msgs.map(function (m) { return '<div class="ci-msg ' + m[0] + '">' + esc(fill(L() ? m[2] : m[1], c)) + "<small>" + esc(F.hour(m[3], "en").toUpperCase()) + (m[0] === "out" ? (L() ? " · seen" : " · اتشافت") : "") + "</small></div>"; }).join("");
-    if (c.st === "booked" && c.appt) {
+    /* tools: assign + escalate + open in WhatsApp */
+    var sel = el("select", "t-select", [el("option", null, tt("مش متحددة", "Unassigned"), { value: "" })].concat(branchStaff(c.branch).map(function (m) {
+      return el("option", null, staffName(m.id) + (m.id === me() ? tt(" (انت)", " (you)") : ""), { value: m.id });
+    })), { id: "ci-assign" });
+    sel.value = c.assignedTo || "";
+    var waText = c.sent.length ? (L() ? c.sent[c.sent.length - 1].en : c.sent[c.sent.length - 1].ar) : "";
+    var waHref = "https://wa.me/2" + String(phoneOf(c)).replace(/\D/g, "") + (waText ? "?text=" + encodeURIComponent(waText) : "");
+    fill($("ci-th-tools"), [el("label", null, tt("المسؤول", "Owner"), { "for": "ci-assign" }), sel,
+      el("button", "t-btn sm", [ic("stethoscope"), el("span", null, c.escalated ? tt("اتحوّلت للدكتور", "Sent to the doctor") : tt("حوّل للدكتور", "Send to the doctor"))], { type: "button", id: "ci-esc-open", disabled: c.escalated ? true : null }),
+      wa ? el("a", "t-btn sm ghost", [ic("whatsapp-line"), el("span", null, tt("افتح في واتساب", "Open in WhatsApp"))], { href: waHref, target: "_blank", rel: "noopener" }) : null]);
+
+    /* messages */
+    msgs.classList.toggle("wa", wa);
+    var nodes = [];
+    var ms = msgsOf(c, C.lang);
+    if (!c.kind) nodes.push(el("span", "ci-sys", p ? tt(wa ? "اتعرف بالموبايل من ملف المريض · " : "الزائر كتب الاسم والموبايل في الصفحة · ", wa ? "Matched by mobile to the patient file · " : "Visitor gave name and mobile on the page · ") + clock((ms[0] ? ms[0][2] : 12) - 0.05)
+      : tt("رقم مش متسجل · مفيش ملف مطابق · ", "Unknown number · no file matched · ") + clock((ms[0] ? ms[0][2] : 12) - 0.02)));
+    ms.forEach(function (m) { nodes.push(m[0] === "sys" ? el("span", "ci-sys", m[1] + " · " + clock(m[2])) : bubble(m[0], m[1], m[2], m[3])); });
+    if (c.st === "booked" && c.appt && !c.kind) {
       var a = D.by("appointments", c.appt);
-      out += '<div class="ci-msg out">' + esc(confirmText(c, D.doctor(a.doctor), a.date, a.from, a.room, a.service, C.lang)) + "<small>" + esc(F.hour(c.t, "en").toUpperCase()) + (L() ? " · seen · confirmation" : " · اتشافت · تأكيد") + "</small></div>";
+      if (a) nodes.push(bubble("out", confirmText(c, D.doctor(a.doctor), a.date, a.from, a.service, C.lang), c.t || 12, "read"));
     }
-    (st.sent[c.id] || []).forEach(function (m) { out += '<div class="ci-msg out">' + esc(L() ? m.en : m.ar) + "<small>" + esc(m.time) + " · " + esc(L() ? m.stEn : m.stAr) + "</small></div>"; });
-    $("ci-msgs").innerHTML = sys + out;
-    $("ci-msgs").scrollTop = $("ci-msgs").scrollHeight;
+    if (c.escalated) nodes.push(escCard(c));
+    c.sent.forEach(function (m) { nodes.push(bubble("out", L() ? m.en : m.ar, m.h, m.status, m.fromDoc ? tt("رد ", "Reply from ") + m.fromDoc : null)); });
+    fill(msgs, nodes);
+    msgs.scrollTop = msgs.scrollHeight;
+    $("ci-net").hidden = !(T.net && !T.net.online());
+
+    /* quick replies */
+    var Q = [["hours", "clock", "المواعيد", "Hours"], ["fees", "tag", "سعر الكشف", "Fees"], ["loc", "pin", "العنوان والخريطة", "Location & map"], ["fu", "check", "المتابعة المجانية", "Free follow-up rule"]];
+    if (c.kind === "vaccine") Q.unshift(["vax", "syringe", "تذكير التطعيم", "Vaccine reminder"]);
+    fill($("ci-quick"), Q.map(function (q) { return el("button", "t-pick", [ic(q[1]), el("span", null, tt(q[2], q[3]))], { type: "button", "data-reply": q[0] }); }));
 
     /* patient card */
     var match = $("ci-pt-match"); match.hidden = false;
     if (!p) {
-      match.className = "t-chip plain"; match.textContent = L() ? "No match" : "مش متسجل";
-      $("ci-pt").innerHTML = '<p class="t-small t-muted">' + esc(L() ? "No patient file in " + tx(D.org(C.org)) + " has this mobile." : "مفيش ملف في " + tx(D.org(C.org)) + " بالموبايل ده.") + "</p>" +
-        '<button class="t-btn sm" type="button" data-toast="اتعمل ملف مبدئي بالموبايل — يكمل يوم الحضور" data-toast-en="Provisional patient created on this mobile — completed at check-in">' + (L() ? "Create provisional patient" : "ملف مبدئي بالموبايل") + "</button>";
+      match.className = "t-chip plain"; match.textContent = tt("مش متسجل", "No match");
+      fill($("ci-pt"), [el("p", "t-small t-muted", tt("مفيش ملف في " + tx(D.org(C.org)) + " بالموبايل ده.", "No patient file in " + tx(D.org(C.org)) + " has this mobile.")),
+        el("a", "t-btn sm", tt("ملف مبدئي بالموبايل", "Create provisional patient"), { href: "patient-quick-register.html#state=new" })]);
       return;
     }
-    match.className = "t-chip arrived plain"; match.textContent = L() ? "Matched by mobile" : "اتعرف بالموبايل";
-    var doc = c.doctor ? D.doctor(c.doctor) : null, fu = doc ? freeUntil(p, doc) : null;
-    var age = L() ? p.age + " yrs · " + (p.sex === "F" ? "F" : "M") + " · file" : F.num(p.age, "ar") + (p.age < 11 ? " سنين" : " سنة") + " · " + (p.sex === "F" ? "أنثى" : "ذكر") + " · ملف";
-    var chips = "";
-    if (fu && fu >= D.today) chips += '<span class="t-balance followup">' + esc((L() ? "Free follow-up with " : "متابعة مجانية مع ") + dShort(doc) + (L() ? " until " : " حتى ") + dayMonth(fu)) + "</span>";
-    if (p.debt) chips += '<span class="t-balance debt">' + esc((L() ? "Owes " : "عليه ") + money(p.debt)) + "</span>";
-    if (p.deposit) chips += '<span class="t-balance deposit">' + esc((L() ? "Credit " : "رصيد ") + money(p.deposit)) + "</span>";
-    chips += p.allergies.length ? '<span class="t-allergy">' + esc((L() ? "Allergy: " : "حساسية: ") + p.allergies.map(tx).join(L() ? ", " : "، ")) + "</span>" : '<span class="t-allergy none">' + (L() ? "No known allergies" : "لا حساسية معروفة") + "</span>";
-    $("ci-pt").innerHTML = '<div class="t-row tight"><span class="t-avatar">' + esc(initials(p.ar)) + '</span><div class="t-grow" style="min-width:0"><b>' + esc(tx(p)) + "</b>" +
-      '<div class="t-small t-muted">' + esc(age) + ' <span class="t-ltr">' + esc(p.fileNo) + "</span>" + (p.child ? " · " + (L() ? "guardian's phone" : "رقم ولي الأمر") : "") + "</div>" +
-      (multi() ? '<div class="t-small t-muted">' + esc(L() ? "Registered at " + bShort(p.regBranch) + " · one file for all branches" : "متسجل في فرع " + bShort(p.regBranch) + " · ملف واحد لكل الفروع") + "</div>" : "") +
-      '</div></div><div class="t-row tight mt-2">' + chips + "</div>" +
-      '<div class="t-row tight mt-4"><a class="t-btn sm" href="patient-file.html">' + (L() ? "Open file" : "فتح الملف") + "</a>" +
-      (p.child ? '<button class="t-btn sm ghost" type="button" data-toast="اتعمل ملف مبدئي بالموبايل — يكمل يوم الحضور" data-toast-en="Provisional patient created on this mobile — completed at check-in">' + (L() ? "Another child? New provisional" : "طفل تاني؟ ملف مبدئي") + "</button>" : "") + "</div>";
+    match.className = "t-chip arrived plain"; match.textContent = tt("اتعرف بالموبايل", "Matched by mobile");
+    var host = el("div");
+    fill($("ci-pt"), [host, el("div", "t-row tight mt-2", [el("a", "t-btn sm", tt("فتح الملف", "Open file"), { href: "patient-file.html?org=" + C.org + "&p=" + p.id }),
+      c.kind === "vaccine" ? el("a", "t-btn sm ghost", [ic("syringe"), tt("كارت التطعيم", "Vaccination card")], { href: "vaccination-card.html?org=" + C.org + "&p=" + p.id + "#state=card" }) : null])]);
+    if (T.patientBanner) T.patientBanner(host, p.id, { compact: true, doctor: c.doctor || null });
+  }
+  function escCard(c) {
+    var e = c.escalated, doc = D.doctor(e.doctor), done = !!e.reply;
+    var kids = [el("b", null, [ic("stethoscope"), tt("اتحوّلت لـ ", "Sent to ") + (doc ? dShort(doc) : "") + tt(" الساعة ", " at ") + clock(e.at) + (e.by ? tt(" · من ", " · by ") + staffName(e.by) : "")]),
+      el("span", null, tt("الملاحظة: ", "Note: ") + tx(e.note))];
+    if (done) {
+      kids.push(el("div", "reply", [el("span", "from", tt("رد ", "Reply from ") + (doc ? dShort(doc) : "") + " · " + clock(e.reply.at)), tx(e.reply)]));
+      kids.push(e.sentToPatient ? el("span", "t-small", [ic("check"), tt("اتبعت للمريض", "Sent to the patient")])
+        : el("button", "t-btn sm primary", [ic("send"), tt("ابعت رد الدكتور للمريض", "Send the doctor's reply to the patient")], { type: "button", id: "ci-esc-send" }));
+    } else {
+      kids.push(el("span", "t-small", [ic("clock"), tt(" الدكتور بيشوفها بين الكشوفات، والرد هيظهر هنا.", " The doctor sees it between patients; the reply appears here.")]));
+      kids.push(el("button", "t-btn sm ghost", tt("الدكتور رد (تجربة)", "Doctor replied (demo)"), { type: "button", id: "ci-esc-demo" }));
+    }
+    return el("div", "ci-esc" + (done ? " done" : ""), kids, { role: "note" });
   }
 
-  /* ---------- slots ---------- */
-  var STEP = 1 / 3;   /* 20-minute slots */
-  function slotsFor(docId, bId, iso) {
-    var sh = shiftsOn(docId, bId, D.dayIndex(iso)), out = [];
+  /* ---------- slots (book from the chat) ---------- */
+  function vtMin(docId, vt) { var v = (D.visitTypesFor(docId) || []).filter(function (x) { return x.id === vt; })[0]; return v ? v.min : 20; }
+  function slotsFor(docId, bId, iso, minutes) {
+    var sh = shiftsOn(docId, bId, D.dayIndex(iso)), out = [], step = minutes / 60;
     var taken = D.appointments.filter(function (a) { return a.doctor === docId && a.date === iso && a.status !== "cancelled"; });
     sh.forEach(function (s) {
-      for (var h = s.from; h + STEP <= s.to + 1e-6; h += STEP) {
+      for (var h = s.from; h + step <= s.to + 1e-6; h += step) {
         var hh = Math.round(h * 60) / 60;
         if (iso === D.today && hh < D.now + 0.25) continue;
-        var full = taken.some(function (a) { return a.from < hh + STEP - 1e-6 && a.from + a.dur / 60 > hh + 1e-6; });
+        var full = taken.some(function (a) { return a.from < hh + step - 1e-6 && a.from + (a.dur || 20) / 60 > hh + 1e-6; });
         out.push({ h: hh, full: full });
       }
     });
     return out.slice(0, 12);
   }
+  function freeUntil(p, doc) {
+    if (!p || !doc || !D.followupFee) return null;
+    var f = D.followupFee(p.id, doc.id, D.today); return f && f.kind !== "full" ? f : null;
+  }
   function renderSlots() {
-    var c = CONVS.filter(function (x) { return x.id === st.conv; })[0];
-    var card = $("ci-book").closest(".t-card");
+    var c = cur(), card = $("ci-book-card");
     if (!c) { card.hidden = true; return; } card.hidden = false;
     var docs = docsIn(c.branch);
     if (!st.doc || !docs.some(function (d) { return d.id === st.doc; })) { st.doc = c.doctor || (docs[0] && docs[0].id); st.day = null; }
-    if (st.day == null) st.day = [1, 0, 2, 3].filter(function (i) { var d = addDays(D.today, i); return !onLeave(st.doc, d) && slotsFor(st.doc, c.branch, d).some(function (x) { return !x.full; }); })[0] || 1;
-    var sb = $("ci-slot-branch"); sb.hidden = !multi(); sb.textContent = multi() ? (L() ? "Branch: " : "فرع ") + bShort(c.branch) : "";
-    $("ci-doc").innerHTML = docs.map(function (d) { return '<option value="' + d.id + '"' + (d.id === st.doc ? " selected" : "") + ">" + esc(dShort(d) + " · " + tx(D.specialties[d.sp[0]])) + "</option>"; }).join("");
-    var tabs = ""; for (var i = 0; i < 4; i++) { var iso = addDays(D.today, i); tabs += '<button class="t-tab" role="tab" type="button" aria-selected="' + (i === st.day) + '" data-day="' + i + '">' + esc(i === 0 ? (L() ? "Today" : "النهارده") : F.day(D.dayIndex(iso), C.lang) + " " + F.num(toDate(iso).getDate(), C.lang)) + "</button>"; }
-    $("ci-days").innerHTML = tabs;
-
-    var doc = D.doctor(st.doc), date = addDays(D.today, st.day), box = $("ci-slots"), list = slotsFor(st.doc, c.branch, date);
-    var b = D.branch(c.branch);
+    var vts = (D.visitTypesFor(st.doc) || []).filter(function (v) { return v.id === "new" || v.id === "followup"; });
+    if (!vts.some(function (v) { return v.id === st.vt; })) st.vt = "new";
+    var mins = vtMin(st.doc, st.vt);
+    if (st.day == null) { var okDays = [0, 1, 2, 3].filter(function (i) { var d = D.addDays(D.today, i); return !onLeave(st.doc, d) && slotsFor(st.doc, c.branch, d, mins).some(function (x) { return !x.full; }); }); st.day = okDays.length ? okDays[0] : 1; }
+    var sb = $("ci-slot-branch"); sb.hidden = !multi(); sb.textContent = multi() ? tt("فرع ", "Branch: ") + bShort(c.branch) : "";
+    var dsel = $("ci-doc"); fill(dsel, docs.map(function (d) { return el("option", null, dShort(d) + " · " + tx(D.specialties[d.sp[0]]), { value: d.id }); })); dsel.value = st.doc;
+    fill($("ci-vt"), vts.map(function (v) { return el("button", "t-pick", tx(v) + " · " + (L() ? vtMin(st.doc, v.id) + " min" : n(vtMin(st.doc, v.id)) + " د"), { type: "button", "data-vt": v.id, "aria-pressed": String(v.id === st.vt) }); }));
+    var tabs = []; for (var i = 0; i < 4; i++) { var iso = D.addDays(D.today, i); tabs.push(el("button", "t-tab", i === 0 ? tt("النهارده", "Today") : F.day(D.dayIndex(iso), C.lang) + " " + n(+iso.slice(8)), { role: "tab", type: "button", "aria-selected": String(i === st.day), "data-day": i })); }
+    fill($("ci-days"), tabs);
+    var doc = D.doctor(st.doc), date = D.addDays(D.today, st.day), box = $("ci-slots"), list = slotsFor(st.doc, c.branch, date, mins), b = D.branch(c.branch);
     if (onLeave(st.doc, date)) {
-      box.innerHTML = '<div class="t-alert warning w-full"><svg class="t-icon"><use href="#i-alert"/></svg><span>' + esc(L() ? dShort(doc) + " is on leave on " + F.day(D.dayIndex(date), "en") + " " + dayMonth(date) + ". Pick another day." : dShort(doc) + " إجازة يوم " + F.day(D.dayIndex(date), "ar") + " " + dayMonth(date) + ". اختار يوم تاني.") + "</span></div>";
+      fill(box, el("div", "t-alert warning w-full", [ic("alert", ""), el("span", null, tt(dShort(doc) + " إجازة يوم " + F.dayMonth(date, "ar") + ". اختار يوم تاني.", dShort(doc) + " is on leave on " + F.dayMonth(date, "en") + ". Pick another day."))]));
       st.slot = null;
     } else if (!list.length) {
       var other = D.shifts.filter(function (s) { return s.doctor === st.doc && s.branch !== c.branch && s.days.indexOf(D.dayIndex(date)) > -1; })[0];
-      var why = b.closedDays.indexOf(D.dayIndex(date)) > -1 ? (L() ? "The branch is closed this day." : "الفرع مقفول اليوم ده.")
-        : other ? (L() ? "That day " + dShort(doc) + " works at " + bShort(other.branch) + ", not here." : "اليوم ده " + dShort(doc) + " في فرع " + bShort(other.branch) + "، مش هنا.")
-        : (L() ? "No free time this day." : "مفيش وقت فاضي اليوم ده.");
-      box.innerHTML = '<div class="t-alert w-full"><svg class="t-icon"><use href="#i-alert"/></svg><span>' + esc(why) + "</span></div>";
+      var why = b.closedDays.indexOf(D.dayIndex(date)) > -1 ? tt("الفرع مقفول اليوم ده.", "The branch is closed this day.")
+        : other ? tt("اليوم ده " + dShort(doc) + " في فرع " + bShort(other.branch) + "، مش هنا.", "That day " + dShort(doc) + " works at " + bShort(other.branch) + ", not here.") : tt("مفيش وقت فاضي اليوم ده.", "No free time this day.");
+      fill(box, el("div", "t-alert w-full", [ic("alert", ""), el("span", null, why)]));
       st.slot = null;
     } else {
       if (!list.some(function (s) { return s.h === st.slot && !s.full; })) st.slot = (list.filter(function (s) { return !s.full; })[0] || { h: null }).h;
-      box.innerHTML = list.map(function (s) {
-        return '<button class="t-pick' + (s.h === st.slot ? " is-on" : "") + '" type="button" data-slot="' + s.h + '"' + (s.full ? ' disabled title="' + (L() ? "Full" : "محجوز") + '"' : "") + '><span class="t-ltr">' + esc(F.hour(s.h, "en").toUpperCase()) + "</span></button>";
-      }).join("");
+      fill(box, list.map(function (s) { return el("button", "t-pick" + (s.h === st.slot ? " is-on" : ""), clock(s.h), { type: "button", "data-slot": s.h, disabled: s.full ? true : null, title: s.full ? tt("محجوز", "Full") : null, "aria-pressed": String(s.h === st.slot) }); }));
     }
-    var p = c.patient ? D.patient(c.patient) : null, fu = freeUntil(p, doc), cs = consult(doc, c.branch), isFu = !!(fu && fu >= date);
-    var sh = shiftsOn(st.doc, c.branch, D.dayIndex(date))[0], room = sh ? D.room(sh.room) : null;
-    $("ci-visit").innerHTML = (isFu ? '<span class="t-chip free">' + esc(L() ? "Free follow-up · 0 EGP" : "متابعة مجانية · ٠ ج.م") + '</span> <span class="t-faint">' + esc((L() ? "free until " : "مجانية لحد ") + dayMonth(fu)) + "</span>"
-      : '<span class="t-chip info">' + esc((L() ? "New consult · " : "كشف جديد · ") + (cs ? money(cs.price) : "")) + '</span> <span class="t-faint">' + esc(p ? (L() ? "no open follow-up with " : "مفيش متابعة مفتوحة مع ") + dShort(doc) : (L() ? "new patient" : "مريض جديد")) + "</span>") +
-      (room ? '<div class="t-faint mt-1">' + esc(tx(room) + (multi() ? " · " + (L() ? bShort(c.branch) + " branch" : "فرع " + bShort(c.branch)) : "")) + "</div>" : "");
-    $("ci-book").disabled = st.slot == null || c.st === "booked" && !!c.bookedAppt;
-    $("ci-book-l").textContent = st.slot != null ? (L() ? "Book " + relDay(date) + " " + F.hour(st.slot, "en") : "احجز " + relDay(date) + " " + F.hour(st.slot, "ar")) : (L() ? "Pick a slot" : "اختار ميعاد");
+    var p = c.patient ? D.patient(c.patient) : null, fu = freeUntil(p, doc), cs = D.mainService(doc.org, doc.sp[0]), price = cs ? D.price(cs.id, doc.id, c.branch) : null;
+    var visit = $("ci-visit");
+    if (st.vt === "followup" && fu) fill(visit, [el("span", "t-chip free", fu.kind === "free" ? tt("متابعة مجانية · 0 ج.م", "Free follow-up · 0 EGP") : tt("متابعة بنص السعر · ", "Reduced follow-up · ") + money(fu.fee)), " ", el("span", "t-faint", tt("لحد ", "until ") + F.dayMonth(fu.until, C.lang))]);
+    else fill(visit, [el("span", "t-chip info", tx(D.visitType(st.vt)) + (price != null && st.vt === "new" ? " · " + money(price) : "")), " ", el("span", "t-faint", p ? (fu ? tt("ليه متابعة لحد ", "follow-up window until ") + F.dayMonth(fu.until, C.lang) : tt("مفيش متابعة مفتوحة مع ", "no open follow-up with ") + dShort(doc)) : tt("مريض جديد", "new patient"))]);
+    var have = p ? bookingOn(p.id, date) : null;
+    if (have) visit.appendChild(el("div", "t-alert warning mt-2", [ic("alert", ""), el("span", null, tt((p.sex === "F" ? "عندها" : "عنده") + " حجز " + relDay(date) + " " + clock(have.from) + " مع " + dShort(D.doctor(have.doctor)) + ". غيّر الميعاد من «خيارات أكتر» بدل حجز تاني.", "Already booked " + relDay(date) + " " + clock(have.from) + " with " + dShort(D.doctor(have.doctor)) + ". Move it from “More options” instead of booking twice."))]));
+    $("ci-book").disabled = st.slot == null || !!have || (c.st === "booked" && !!c.bookedAppt);
+    var more = $("ci-more");
+    if (more) more.href = "appointment-book.html?" + ["org=" + encodeURIComponent(C.org), "branch=" + encodeURIComponent(c.branch || C.branch)].concat(p ? ["p=" + encodeURIComponent(p.id)] : []).concat(doc ? ["d=" + encodeURIComponent(doc.id)] : []).concat(have ? ["move=" + encodeURIComponent(have.id)] : []).join("&");
+    $("ci-book-l").textContent = st.slot != null ? tt("احجز " + relDay(date) + " " + clock(st.slot), "Book " + relDay(date) + " " + clock(st.slot)) : tt("اختار ميعاد", "Pick a slot");
   }
 
-  function confirmText(c, doc, date, from, roomId, svcId, lang) {
-    var en = lang === "en", p = c.patient ? D.patient(c.patient) : null, b = D.branch(c.branch), svc = D.service(svcId), room = D.room(roomId);
-    var who = p ? (en ? p.en : p.ar).split(" ").slice(0, 2).join(" ") : c.phone;
-    var rd = relDay(date, lang), day = (en ? (date === D.today || date === addDays(D.today, 1) ? rd + ", " : "on " + rd + " ") : rd + " ") + (en ? toDate(date).getDate() + " " + MON.en[toDate(date).getMonth()] : F.num(toDate(date).getDate(), "ar") + " " + MON.ar[toDate(date).getMonth()]);
-    var addr = (en ? b.addressEn : b.addressAr) + (multi() ? (en ? " (" + b.shortEn + " branch)" : " (فرع " + b.shortAr + ")") : "");
-    return en ? "Booked: " + F.t(svc, "en") + " for " + who + " with " + doc.shortEn + " " + day + " at " + F.hour(from, "en") + (room ? ", " + room.en : "") + ". Address: " + addr + ". Your queue number is given on arrival. Reply to cancel."
-      : "اتحجزلك " + F.t(svc, "ar") + " لـ " + who + " مع " + doc.shortAr + " يوم " + day + " الساعة " + F.hour(from, "ar") + (room ? "، " + room.ar : "") + ". العنوان: " + addr + ". رقمك في الدور هيتحدد لما توصل. للإلغاء ردّ على الرسالة دي.";
+  /* ---------- render ---------- */
+  function applyPageState() {
+    var s = pageState();
+    $("ci-layout").hidden = s === "empty";
+    if (s === "escalated" && st.filter !== "escalated" && !st.userFilter) { st.filter = "escalated"; st.channel = "all"; st.conv = null; }
   }
-
   function render() {
-    var list = scoped();
-    if (!list.some(function (c) { return c.id === st.conv; })) { st.conv = list[0] ? list[0].id : null; st.doc = null; st.slot = null; }
+    applyPageState();
+    var list = scoped().filter(matches);
+    if (!list.some(function (c) { return c.id === st.conv; })) { st.conv = list[0] ? list[0].id : null; st.doc = null; st.slot = null; st.day = null; }
     renderList(); renderThread(); renderSlots();
-    var slug = D.org(C.org).en.toLowerCase().replace(/\b(clinic|centre|center)\b/g, "").replace(/^dr\.\s*/, "dr ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    var cp = $("ci-copy-link"); if (cp) { cp.setAttribute("data-toast", "الرابط اتنسخ: tamargi.app/" + slug); cp.setAttribute("data-toast-en", "Link copied: tamargi.app/" + slug); }
+  }
+
+  /* ---------- sound (WebAudio beep) ---------- */
+  var actx = null;
+  function beep() {
+    if (!sound) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      actx = actx || new AC(); if (actx.state === "suspended") actx.resume();
+      var t0 = actx.currentTime;
+      [[880, 0], [1175, 0.16]].forEach(function (x) {
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = "sine"; o.frequency.value = x[0];
+        g.gain.setValueAtTime(0.0001, t0 + x[1]); g.gain.exponentialRampToValueAtTime(0.18, t0 + x[1] + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + x[1] + 0.14);
+        o.connect(g); g.connect(actx.destination); o.start(t0 + x[1]); o.stop(t0 + x[1] + 0.16);
+      });
+    } catch (e) { /* audio blocked: the toast still shows */ }
   }
 
   /* ---------- actions ---------- */
-  function cur() { return CONVS.filter(function (x) { return x.id === st.conv; })[0]; }
-  function nowTxt() { var n = (st.clock = (st.clock || 19.75) + 1 / 60); return F.hour(n, "en").toUpperCase(); }
-  function push(c, ar, en, stAr, stEn) { (st.sent[c.id] = st.sent[c.id] || []).push({ ar: ar, en: en, time: nowTxt(), stAr: stAr, stEn: stEn }); }
-  function send() {
-    var c = cur(), t = $("ci-text").value.trim(); if (!t || !c) return;
-    push(c, t, t, "اتبعتت", "sent"); $("ci-text").value = "";
+  function push(c, ar, en, extra) {
+    var online = !(T.net && !T.net.online()), h = nowTxt();
+    var m = { ar: ar, en: en, h: h, status: online ? "sent" : "pending" };
+    if (extra) Object.keys(extra).forEach(function (k) { m[k] = extra[k]; });
+    c.sent.push(m);
+    if (T.net) T.net.enqueue({ kind: "message", ar: tt("رسالة لـ ", "Message to ") + convName(c), en: "Message to " + convName(c), screen: "chat-inbox", ref: c.id });
     if (c.st === "new") c.st = "answered";
-    renderList(); renderThread();
+    c.unread = 0; c.t = h;
+    return m;
+  }
+  function send() {
+    var c = cur(), v = $("ci-text").value.trim(); if (!v || !c) return;
+    var m = push(c, v, v); $("ci-text").value = "";
+    if (m.status === "pending") T.net.toast("الرد اتحفظ", "Reply saved");
+    render();
   }
   function quick(kind) {
     var c = cur(); if (!c) return;
-    var b = D.branch(c.branch), docs = docsIn(c.branch), doc = c.doctor ? D.doctor(c.doctor) : docs[0], p = c.patient ? D.patient(c.patient) : null, lang = C.lang, en = lang === "en";
-    var t;
-    if (kind === "hours") {
-      var closed = b.closedDays.map(function (d) { return F.day(d, lang); }).join(en ? ", " : " و");
-      t = (multi() ? (en ? "Our " + b.shortEn + " branch" : "فرع " + b.shortAr) : (en ? "The clinic" : "العيادة")) + (en ? " is open " + F.range(b.hours.from, b.hours.to, lang) + ", closed " + closed + ". " : " شغال من " + F.range(b.hours.from, b.hours.to, lang) + "، و" + closed + " إجازة. ") +
-        docs.map(function (d) {
-          var g = {}; D.shifts.filter(function (s) { return s.doctor === d.id && s.branch === b.id; }).forEach(function (s) { var k = s.from + "-" + s.to; (g[k] = g[k] || { s: s, days: [] }).days = g[k].days.concat(s.days); });
-          return dShort(d, lang) + " (" + F.t(D.specialties[d.sp[0]], lang) + "): " + Object.keys(g).map(function (k) { return g[k].days.sort().map(function (x) { return F.day(x, lang); }).join(en ? "/" : "/") + " " + F.range(g[k].s.from, g[k].s.to, lang); }).join(en ? "; " : "؛ ");
-        }).join(en ? ". " : ". ") + ".";
+    var b = D.branch(c.branch), docs = docsIn(c.branch), doc = c.doctor ? D.doctor(c.doctor) : docs[0], p = c.patient ? D.patient(c.patient) : null, lang = C.lang, en = lang === "en", txt;
+    if (kind === "vax") { txt = vaccineMsgs(c, lang)[0][1]; }
+    else if (kind === "hours") {
+      txt = docs.map(function (d) {
+        var g = {}; D.shifts.filter(function (s) { return s.doctor === d.id && s.branch === b.id; }).forEach(function (s) { var k = s.from + "-" + s.to; (g[k] = g[k] || { s: s, days: [] }).days = g[k].days.concat(s.days); });
+        return dShort(d, lang) + " (" + F.t(D.specialties[d.sp[0]], lang) + "): " + Object.keys(g).map(function (k) { return g[k].days.sort().map(function (x) { return F.day(x, lang); }).join("/") + " " + F.range(g[k].s.from, g[k].s.to, lang); }).join(en ? "; " : "؛ ");
+      }).join(en ? ". " : ". ") + (b.closedDays.length ? (en ? ". Closed " : ". إجازة ") + b.closedDays.map(function (d) { return F.day(d, lang); }).join(en ? ", " : " و") + "." : ".");
     } else if (kind === "fees") {
-      t = docs.map(function (d) { var cs = consult(d, b.id); return cs ? dShort(d, lang) + ": " + F.t(cs.svc, lang) + " " + money(cs.price, lang) : ""; }).filter(Boolean).join(en ? ", " : "، ") + (en ? ". Pay cash or InstaPay at the clinic." : ". الدفع كاش أو إنستاباي في العيادة.");
+      txt = docs.map(function (d) { var cs = D.mainService(d.org, d.sp[0]); return cs ? dShort(d, lang) + ": " + F.t(cs, lang) + " " + money(D.price(cs.id, d.id, b.id), lang) : ""; }).filter(Boolean).join(en ? ", " : "، ") + (en ? ". Pay cash or InstaPay at the clinic." : ". الدفع كاش أو إنستاباي في العيادة.");
     } else if (kind === "loc") {
-      var slug = D.org(C.org).en.toLowerCase().replace(/\b(clinic|centre|center)\b/g, "").replace(/^dr\.\s*/, "dr ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      t = (en ? b.addressEn + (b.addressEn.indexOf(b.city.en) > -1 ? "" : ", " + b.city.en) : b.addressAr + (b.addressAr.indexOf(b.city.ar) > -1 ? "" : "، " + b.city.ar)) + (en ? ". Map: " : ". خريطة: ") + "tamargi.app/" + slug + (multi() ? "/" + b.shortEn.toLowerCase() : "") + "/map";
+      txt = (en ? b.addressEn : b.addressAr) + (en ? ". Map: " : ". الخريطة: ") + (b.map || "");
     } else {
-      var n = fuDays(doc), fu = freeUntil(p, doc);
-      t = en ? "Follow-up with " + doc.shortEn + " is free within " + n + " days of the consult." + (fu && fu >= D.today ? " " + first(p, "en") + "'s free follow-up runs until " + toDate(fu).getDate() + " " + MON.en[toDate(fu).getMonth()] + "." : "")
-        : "المتابعة مع " + doc.shortAr + " مجانية خلال " + F.count(n, "day", "ar") + " من الكشف." + (fu && fu >= D.today ? " متابعة " + first(p, "ar") + " المجانية لحد " + F.num(toDate(fu).getDate(), "ar") + " " + MON.ar[toDate(fu).getMonth()] + "." : "");
+      var k = fuDays(doc), fu = freeUntil(p, doc);
+      txt = en ? "Follow-up with " + doc.shortEn + " is free within " + k + " days of the consult." + (fu ? " " + first(p, "en") + "'s window runs until " + F.dayMonth(fu.until, "en") + "." : "")
+        : "المتابعة مع " + doc.shortAr + " مجانية خلال " + F.count(k, "day", "ar") + " من الكشف." + (fu ? " متابعة " + first(p, "ar") + " لحد " + F.dayMonth(fu.until, "ar") + "." : "");
     }
-    var ta = $("ci-text"); ta.value = (ta.value ? ta.value + "\n" : "") + t; ta.focus();
+    var ta = $("ci-text"); ta.value = (ta.value ? ta.value + "\n" : "") + txt; ta.focus();
   }
   function book() {
     var c = cur(); if (!c || st.slot == null || $("ci-book").disabled) return;
-    var doc = D.doctor(st.doc), date = addDays(D.today, st.day), p = c.patient ? D.patient(c.patient) : null, fu = freeUntil(p, doc);
-    var isFu = !!(fu && fu >= date), sh = shiftsOn(doc.id, c.branch, D.dayIndex(date))[0];
-    var svc = isFu ? (D.services.filter(function (s) { return s.org === doc.org && s.kind === "followup" && s.sp === doc.sp[0]; })[0] || D.mainService(doc.org, doc.sp[0])) : D.mainService(doc.org, doc.sp[0]);
-    var ar = confirmText(c, doc, date, st.slot, sh && sh.room, svc.id, "ar"), en = confirmText(c, doc, date, st.slot, sh && sh.room, svc.id, "en");
-    if (isFu) { ar = ar.replace(F.t(svc, "ar"), "متابعة مجانية"); en = en.replace(F.t(svc, "en"), "free follow-up"); }
-    push(c, ar, en, "اتبعتت · تأكيد", "sent · confirmation");
+    var doc = D.doctor(st.doc), date = D.addDays(D.today, st.day), p = c.patient ? D.patient(c.patient) : null, fu = freeUntil(p, doc);
+    var isFu = st.vt === "followup", svc = isFu ? (D.services.filter(function (s) { return s.org === doc.org && s.kind === "followup" && s.sp === doc.sp[0]; })[0] || D.mainService(doc.org, doc.sp[0])) : D.mainService(doc.org, doc.sp[0]);
+    var ar = confirmText(c, doc, date, st.slot, svc.id, "ar"), en = confirmText(c, doc, date, st.slot, svc.id, "en");
+    if (isFu && fu && fu.kind === "free") { ar = ar.replace(F.t(svc, "ar"), "متابعة مجانية"); en = en.replace(F.t(svc, "en"), "free follow-up"); }
+    if (p && bookingOn(p.id, date)) return;
+    var m = push(c, ar, en);
+    /* the booking goes where the calendar and the queue read it */
+    if (QS && p) QS.addAppt({ id: "x-b-" + Date.now().toString(36), org: doc.org, branch: c.branch || C.branch, room: null, doctor: doc.id, patient: p.id, date: date, from: st.slot, dur: 15, service: svc.id, status: "booked", source: c.channel === "whatsapp" ? "whatsapp" : "online", visitType: st.vt, priority: "normal", note: null, deposit: null });
     c.st = "booked"; c.bookedAppt = { date: date, from: st.slot, doctor: doc.id }; c.appt = null;
-    T.toast(L() ? "Booked and confirmation sent — added to the " + (multi() ? bShort(c.branch) + " " : "") + "appointments calendar" : "اتحجز واتبعتت رسالة التأكيد — اتضاف لجدول مواعيد " + (multi() ? "فرع " + bShort(c.branch) : "العيادة"));
+    if (T.net) T.net.enqueue({ kind: "booking", ar: "حجز " + (p ? p.ar : c.phone) + " مع " + doc.shortAr, en: "Booking for " + (p ? p.en : c.phone) + " with " + doc.shortEn, screen: "appointments-calendar", ref: c.id });
+    var msg = tt("اتحجز " + relDay(date) + " " + clock(st.slot) + " واتضاف لجدول المواعيد", "Booked " + relDay(date) + " " + clock(st.slot) + " and added to the calendar");
+    if (m.status === "pending") T.net.toast(msg + tt("، والتأكيد مستني النت", "; the confirmation waits for the internet"), msg); else say(msg + tt(" · التأكيد اتبعت", " · confirmation sent"));
     render();
-    $("ci-book").disabled = true; $("ci-book-l").textContent = L() ? "Booked ✓" : "اتحجز ✓";
   }
+  function openEsc() {
+    var c = cur(); if (!c || c.escalated) return;
+    var docs = docsIn(c.branch), sel = $("ci-esc-doc");
+    fill(sel, docs.map(function (d) { return el("option", null, dShort(d) + " · " + tx(D.specialties[d.sp[0]]), { value: d.id }); }));
+    sel.value = c.doctor && docs.some(function (d) { return d.id === c.doctor; }) ? c.doctor : (docs[0] && docs[0].id);
+    var ms = msgsOf(c, C.lang).filter(function (m) { return m[0] === "in"; });
+    $("ci-esc-note").value = ms.length ? ms[ms.length - 1][1] : "";
+    $("ci-esc-e").textContent = "";
+    $("ci-esc-modal").hidden = false; $("ci-esc-note").focus();
+  }
+  function doEsc() {
+    var c = cur(), note = $("ci-esc-note").value.trim();
+    if (note.length < 3) { $("ci-esc-e").textContent = tt("اكتب ملاحظة قصيرة للدكتور", "Write a short note for the doctor"); $("ci-esc-note").focus(); return; }
+    var docId = $("ci-esc-doc").value, doc = D.doctor(docId);
+    c.escalated = { doctor: docId, at: nowTxt(), by: me(), note: { ar: note, en: note }, reply: null };
+    if (c.st === "new") c.st = "answered";
+    $("ci-esc-modal").hidden = true;
+    say(tt("اتحوّلت لـ " + dShort(doc) + ". الرد هيوصلك هنا.", "Sent to " + dShort(doc) + ". The reply comes back here."));
+    var id = c.id;
+    setTimeout(function () { docReplies(id); }, 2600);
+    render();
+  }
+  function docReplies(id) {
+    var c = CONVS.filter(function (x) { return x.id === id; })[0]; if (!c || !c.escalated || c.escalated.reply) return;
+    c.escalated.reply = { ar: M.doctorReply.ar, en: M.doctorReply.en, at: nowTxt() };
+    beep();
+    var doc = D.doctor(c.escalated.doctor);
+    say(tt(dShort(doc) + " رد على " + convName(c), dShort(doc) + " replied about " + convName(c)));
+    render();
+  }
+  function sendEscReply() {
+    var c = cur(); if (!c || !c.escalated || !c.escalated.reply) return;
+    var doc = D.doctor(c.escalated.doctor), r = c.escalated.reply;
+    push(c, r.ar, r.en, { fromDoc: dShort(doc) });
+    c.escalated.sentToPatient = true;
+    render();
+  }
+  function simulate() {
+    var inc = M.incoming[C.org]; if (!inc) return;
+    var b = C.branch && C.branch !== "all" ? C.branch : D.branchesOf(C.org)[0].id;
+    Tamargi.toast(tt("هتوصل رسالة تجريبية كمان ثانية…", "A test message arrives in a second…"));
+    setTimeout(function () {
+      var id = "sim-" + C.org, c = CONVS.filter(function (x) { return x.id === id; })[0], h = nowTxt();
+      if (!c) { c = { id: id, org: C.org, branch: b, channel: inc.channel, phone: inc.phone, st: "new", unread: 0, t: h, assignedTo: null, msgs: [], sent: [] }; CONVS.unshift(c); }
+      c.msgs.push(["in", inc.ar, inc.en, h]); c.unread = (c.unread || 0) + 1; c.st = "new"; c.t = h;
+      CONVS.splice(CONVS.indexOf(c), 1); CONVS.unshift(c);
+      st.fresh = c.id; beep();
+      say(tt("رسالة جديدة على واتساب من ", "New WhatsApp message from ") + inc.phone);
+      render();
+      setTimeout(function () { st.fresh = null; }, 1500);
+    }, 1200);
+  }
+
+  /* ---------- events ---------- */
   document.addEventListener("click", function (e) {
     var b;
     if ((b = e.target.closest("[data-reply]"))) { quick(b.getAttribute("data-reply")); return; }
     if ((b = e.target.closest("#ci-send"))) { send(); return; }
     if ((b = e.target.closest("#ci-days [data-day]"))) { st.day = +b.getAttribute("data-day"); renderSlots(); return; }
     if ((b = e.target.closest("[data-slot]"))) { st.slot = +b.getAttribute("data-slot"); renderSlots(); return; }
+    if ((b = e.target.closest("[data-vt]"))) { st.vt = b.getAttribute("data-vt"); st.day = null; st.slot = null; renderSlots(); return; }
     if ((b = e.target.closest("#ci-book"))) { book(); return; }
-    if ((b = e.target.closest("#ci-filter [data-f]"))) { st.filter = b.getAttribute("data-f"); renderList(); return; }
-    if ((b = e.target.closest(".ci-conv[data-id]"))) { if (b.getAttribute("data-id") !== st.conv) { st.conv = b.getAttribute("data-id"); st.doc = null; st.slot = null; st.day = null; $("ci-text").value = ""; render(); } }
+    if ((b = e.target.closest("[data-ch]"))) { st.channel = b.getAttribute("data-ch"); st.userFilter = true; render(); var f = document.querySelector('[data-ch="' + st.channel + '"]'); if (f) f.focus(); return; }
+    if ((b = e.target.closest("#ci-filter [data-f]"))) { st.filter = b.getAttribute("data-f"); st.userFilter = true; render(); var g = document.querySelector('#ci-filter [data-f="' + st.filter + '"]'); if (g) g.focus(); return; }
+    if ((b = e.target.closest("#ci-esc-open"))) { openEsc(); return; }
+    if ((b = e.target.closest("#ci-esc-go"))) { doEsc(); return; }
+    if ((b = e.target.closest("#ci-esc-send"))) { sendEscReply(); return; }
+    if ((b = e.target.closest("#ci-esc-demo"))) { docReplies(st.conv); return; }
+    if ((b = e.target.closest("#ci-sim"))) { simulate(); return; }
+    if ((b = e.target.closest("#ci-copy-link"))) {
+      var slug = D.org(C.org).en.toLowerCase().replace(/\b(clinic|centre|center)\b/g, "").replace(/^dr\.\s*/, "dr ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      try { navigator.clipboard.writeText("https://tamargi.app/" + slug); } catch (err) { /* ignore */ }
+      say(tt("الرابط اتنسخ: tamargi.app/", "Link copied: tamargi.app/") + slug); return;
+    }
+    if ((b = e.target.closest("[data-set-state]"))) { st.userFilter = false; st.filter = b.getAttribute("data-set-state") === "escalated" ? "escalated" : "all"; if (st.filter === "all") st.channel = "whatsapp"; setTimeout(render, 0); return; }
+    if ((b = e.target.closest(".ci-conv[data-id]"))) {
+      if (b.getAttribute("data-id") !== st.conv) { st.conv = b.getAttribute("data-id"); st.doc = null; st.slot = null; st.day = null; st.vt = "new"; $("ci-text").value = ""; var c = cur(); if (c) c.unread = 0; render(); }
+    }
+  });
+  document.addEventListener("change", function (e) {
+    if (e.target.id === "ci-assign") {
+      var c = cur(); if (!c) return; c.assignedTo = e.target.value || null;
+      say(c.assignedTo ? tt("المحادثة بقت مسؤولية ", "Chat assigned to ") + staffName(c.assignedTo) : tt("المحادثة من غير مسؤول", "Chat unassigned"));
+      render(); var a = $("ci-assign"); if (a) a.focus();
+    }
+  });
+  $("ci-sound").addEventListener("change", function () {
+    sound = this.checked; try { localStorage.setItem("tamargi.chat.sound", sound ? "1" : "0"); } catch (e) { /* ignore */ }
+    if (sound) { beep(); say(tt("الصوت شغال للرسايل الجديدة", "Sound on for new messages")); } else say(tt("الصوت مقفول", "Sound off"));
   });
   $("ci-convs").addEventListener("keydown", function (e) { var li = e.target.closest(".ci-conv"); if (li && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); li.click(); } });
   $("ci-doc").addEventListener("change", function () { st.doc = this.value; st.slot = null; st.day = null; renderSlots(); });
   $("ci-text").addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey) { e.preventDefault(); send(); } });
-  window.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); book(); } });
+  window.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); book(); }
+    if (e.key === "Escape" && !$("ci-esc-modal").hidden) $("ci-esc-modal").hidden = true;
+  });
+  $("ci-esc-modal").addEventListener("click", function (e) { if (e.target === this || e.target.closest("[data-close]")) this.hidden = true; });
+  window.addEventListener("hashchange", render);
+  if (T.net && T.net.onChange) T.net.onChange(function () {
+    if (T.net.online()) CONVS.forEach(function (c) { c.sent.forEach(function (m) { if (m.status === "pending") m.status = "sent"; }); });
+    render();
+  });
+  $("ci-sound").checked = sound;
   T.onCtx(render);
   render();
 })();

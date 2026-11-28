@@ -168,6 +168,7 @@
 
   --ease: cubic-bezier(.2,.7,.2,1);
   --dur: 160ms;
+  --fab-safe: 0px;      /* the Feedback / Feature-guide buttons live in the top bar at every width, so no room is kept under the page */
 
   color-scheme: light;
 }
@@ -1153,3 +1154,173 @@ html.t-fb-open { overflow: hidden; }
 
 .t-public .t-spec { margin: var(--s-3) max(var(--s-4), calc((100% - 1200px) / 2)); }
 .t-public .t-main > .t-container { padding: var(--s-6) var(--s-4) var(--s-12); }
+
+/* ---------- 29. Connection status, offline mode and sync (shell.js: Tamargi.net) ---------- */
+.t-net-wrap { position: relative; display: inline-flex; }
+.t-net-pill { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding-inline: 10px; border-radius: var(--r-pill); border: 1px solid var(--success-line); background: var(--success-bg); color: var(--success-fg); font: inherit; font-size: var(--fs-xs); font-weight: var(--fw-sb); white-space: nowrap; cursor: pointer; }
+.t-net-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.t-net-pill.offline { border-color: var(--warning-line); background: var(--warning-bg); color: var(--warning-fg); }
+.t-net-pill.syncing { border-color: var(--info-line); background: var(--info-bg); color: var(--info-fg); }
+.t-net-pill.syncing::before { animation: t-pulse 1.1s var(--ease) infinite; }
+.t-net-pill .t-net-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding-inline: 5px; border-radius: var(--r-pill); background: var(--surface); color: var(--text); font-size: 11px; }
+.t-net-menu { position: absolute; top: calc(100% + 6px); inset-inline-end: 0; z-index: 55; width: min(320px, calc(100vw - 24px)); padding: var(--s-3); display: flex; flex-direction: column; gap: var(--s-2); background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--e-3); font-size: var(--fs-sm); font-weight: var(--fw-r); }
+.t-net-menu[hidden] { display: none; }
+.t-net-menu .t-net-msg { margin: 0; color: var(--text-2); }
+.t-net-menu .t-btn { justify-content: flex-start; width: 100%; min-height: 40px; }
+.t-net-menu label.t-net-toggle { display: flex; align-items: center; gap: var(--s-2); min-height: 40px; cursor: pointer; }
+.t-offline-strip { position: sticky; top: var(--topbar-h); z-index: 39; grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-3); padding: var(--s-2) var(--s-4); background: var(--warning-bg); color: var(--warning-fg); border-block-end: 1px solid var(--warning-line); font-size: var(--fs-sm); font-weight: var(--fw-m); }
+.t-offline-strip[hidden] { display: none; }
+.t-offline-strip:not([hidden]) { margin-block-end: var(--s-4); }
+/* keyboard shortcut chips only where there is a keyboard */
+@media (max-width: 1024px), (pointer: coarse) { .t-kbd { display: none !important; } .t-input-wrap:has(> .t-kbd) > .t-input { padding-inline-end: var(--s-3); } }
+.t-offline-strip .t-btn { margin-inline-start: auto; }
+.t-chip.pending-sync { background: var(--warning-bg); color: var(--warning-fg); border-color: var(--warning-line); }
+.t-chip.synced { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-line); }
+.t-toast .t-toast-sub { display: block; font-size: var(--fs-xs); opacity: .85; }
+
+/* ---------- 30. The Feedback and Feature-guide buttons never cover actions; sticky action bar ----------
+   At every width they are icon buttons in the top bar (.t-topbar-fabs), on app pages, the hub and the public site;
+   at 640 px and below they sit in a "more" menu. Nothing floats over the side nav, filters or page buttons. */
+.t-notes-fab, .t-fb-fab { display: none !important; }
+@media (min-width: 1025px) { body:not(.t-public) .t-main { padding-block-end: var(--s-6); } }
+.t-actionbar { position: sticky; bottom: 0; z-index: 25; display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-3) var(--s-4); padding-block-end: calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); margin-block-start: var(--s-4); background: var(--surface); border-block-start: 1px solid var(--line); box-shadow: 0 -8px 16px -12px rgba(23,32,54,.3); }
+.t-actionbar .t-grow { flex: 1; min-width: 0; }
+.t-actionbar .t-btn { min-height: 44px; }
+@media (min-width: 1025px) { .t-actionbar { bottom: var(--fab-safe); border-radius: var(--r-md); border: 1px solid var(--line); } }
+.t-topbar-fabs { display: inline-flex; align-items: center; gap: var(--s-1); position: relative; }
+body:not(.t-public) .t-notes-panel { inset-block: calc(var(--topbar-h) + 8px) auto; inset-inline: auto var(--s-4); max-height: calc(100vh - var(--topbar-h) - 24px); }
+.t-public .t-notes-panel { inset-block: 72px auto; inset-inline: auto var(--s-4); max-height: calc(100vh - 96px); }
+.t-topbar-fabs .t-btn.icon { width: 36px; height: 36px; }
+.t-topbar-fabs .t-btn.notes-on { background: var(--note-bg); color: var(--note); border-color: var(--note); }
+.t-topbar-fabs .t-more-menu { position: absolute; top: calc(100% + 6px); inset-inline-end: 0; z-index: 55; min-width: 210px; }
+.t-topbar-fabs .t-more-menu[hidden] { display: none; }
+.t-topbar-fabs .t-more-menu button { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-height: 44px; padding: 0 var(--s-3); border: 0; background: none; font: inherit; font-size: var(--fs-sm); color: var(--text); cursor: pointer; border-radius: var(--r-sm); text-align: start; }
+.t-topbar-fabs .t-more-menu button:hover { background: var(--surface-hover); }
+.t-topbar-fabs [data-fab-more] { display: none; }
+.t-topbar-fabs .t-more-sm { display: none; }
+@media (max-width: 640px) {
+  .t-topbar-fabs .t-more-menu .t-more-sm { display: flex; }
+  .t-topbar-tools > [data-shell-lang], .t-topbar-tools > [data-shell-theme], .t-public-tools > [data-shell-lang], .t-public-tools > [data-shell-theme] { display: none; }
+  .t-topbar-fabs [data-fab-direct] { display: none; }
+  .t-topbar-fabs [data-fab-more] { display: inline-flex; }
+  .t-net-pill .t-net-label { display: none; }
+  .t-net-pill { padding-inline: 8px; }
+}
+@media (max-width: 420px) {
+  .t-topbar #t-role { max-width: 72px; }
+  .t-topbar .t-branch-pill { max-width: 27vw; }
+  .t-net-pill { padding-inline: 6px; height: 30px; }
+  .t-topbar-fabs .t-btn.icon { width: 32px; height: 32px; }
+}
+@media print { .t-net-wrap, .t-offline-strip, .t-topbar-fabs, .t-actionbar { display: none !important; } }
+
+/* ---------- 31. Patient banner extras (Tamargi.patientBanner) ---------- */
+.t-pbanner { position: static; margin: 0 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--e-1); padding: var(--s-3) var(--s-4); }
+.t-pbanner.sticky { position: sticky; top: var(--topbar-h); z-index: 30; }
+.t-pbanner.compact { padding: var(--s-2) var(--s-3); gap: var(--s-2) var(--s-3); }
+.t-pbanner .t-banner-id > div { min-width: 0; }
+.t-pbanner .t-banner-name { max-width: min(420px, 60vw); }
+.t-pbanner .t-banner-facts a { color: var(--primary); text-decoration: none; font-weight: var(--fw-m); }
+.t-pbanner .t-banner-facts a:hover { text-decoration: underline; }
+.t-cond { display: inline-flex; align-items: center; height: 28px; padding-inline: 10px; border-radius: var(--r-xs); background: var(--info-bg); color: var(--info-fg); font-size: var(--fs-sm); font-weight: var(--fw-m); white-space: nowrap; }
+.t-meds-count { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding-inline: 10px; border-radius: var(--r-xs); background: var(--surface-sunk); color: var(--text-2); border: 1px solid var(--line); font-size: var(--fs-sm); white-space: nowrap; }
+.t-payer-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding-inline: 10px; border-radius: var(--r-xs); background: var(--tag-6-bg); color: var(--tag-6-fg); font-size: var(--fs-sm); font-weight: var(--fw-m); white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.t-debt-dot { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding-inline: 10px; border-radius: var(--r-xs); background: var(--warning-bg); color: var(--warning-fg); font-size: var(--fs-sm); font-weight: var(--fw-m); }
+.t-debt-dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+@media (max-width: 640px) { .t-pbanner .t-banner-alerts { margin-inline-start: 0; } .t-pbanner .t-banner-name { max-width: 70vw; } }
+
+/* ---------- 32. Status chips for queue, orders, packages, claims ---------- */
+.t-chip.late        { background: var(--warning-bg); color: var(--warning-fg); border-color: var(--warning-line); }
+.t-chip.urgent      { background: var(--danger-bg); color: var(--danger-fg); border-color: var(--danger-line); font-weight: var(--fw-sb); }
+.t-chip.priority    { background: var(--tag-7-bg); color: var(--tag-7-fg); border-color: color-mix(in srgb, var(--tag-7-fg) 35%, transparent); }
+.t-chip.skipped     { background: var(--surface-sunk); color: var(--text-2); border-color: var(--line-strong); border-style: dashed; }
+.t-chip.transferred { background: var(--tag-6-bg); color: var(--tag-6-fg); border-color: color-mix(in srgb, var(--tag-6-fg) 35%, transparent); }
+.t-chip.frozen      { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-line); }
+.t-chip.ordered     { background: transparent; color: var(--text-2); border-color: var(--line-strong); }
+.t-chip.sample      { background: var(--waiting-bg); color: var(--waiting-fg); border-color: var(--waiting-line); }
+.t-chip.ready       { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-line); font-weight: var(--fw-sb); }
+.t-chip.reviewed    { background: var(--done-bg); color: var(--done-fg); border-color: var(--done-line); }
+.t-chip.claim-pending  { background: var(--warning-bg); color: var(--warning-fg); border-color: var(--warning-line); }
+.t-chip.claim-paid     { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-line); }
+.t-chip.claim-rejected { background: var(--danger-bg); color: var(--danger-fg); border-color: var(--danger-line); }
+
+/* Critical vital: red tile + icon + text (never colour alone) */
+.t-vital-alert { display: flex; align-items: flex-start; flex-wrap: wrap; gap: var(--s-3); padding: var(--s-3) var(--s-4); border: 2px solid var(--danger); border-radius: var(--r-md); background: var(--danger-bg); color: var(--danger-fg); }
+.t-vital-alert .t-icon { flex: none; width: 24px; height: 24px; }
+.t-vital-alert b { display: block; font-size: var(--fs-md); }
+.t-vital-alert .t-btn { margin-inline-start: auto; }
+
+/* ---------- 33. Helpers: truncation, drawers, drag handle, dictation, QR, time select, PIN ---------- */
+.t-trunc { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t-clamp2 { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.t-collapse { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.t-collapse + .t-collapse { margin-block-start: var(--s-2); }
+.t-collapse > summary { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: var(--s-2) var(--s-4); cursor: pointer; font-weight: var(--fw-sb); list-style: none; }
+.t-collapse > summary::-webkit-details-marker { display: none; }
+.t-collapse > summary::after { content: ""; margin-inline-start: auto; width: 8px; height: 8px; border-inline-end: 2px solid var(--text-3); border-block-end: 2px solid var(--text-3); transform: rotate(45deg); transition: transform var(--dur) var(--ease); }
+.t-collapse[open] > summary::after { transform: rotate(-135deg); }
+.t-collapse > .t-collapse-body { padding: 0 var(--s-4) var(--s-4); }
+.t-collapse.has-alert > summary { color: var(--danger-fg); }
+.t-drag-handle { display: inline-grid; place-items: center; width: 28px; min-height: 36px; border: 0; background: none; color: var(--text-3); cursor: grab; border-radius: var(--r-xs); }
+.t-drag-handle::before { content: ""; width: 10px; height: 16px; background: radial-gradient(circle, currentColor 1.5px, transparent 1.6px) 0 0 / 5px 5px; }
+.t-drag-handle:focus-visible { outline: 2px solid var(--focus); }
+.is-dragging { opacity: .55; }
+.t-dictate { position: relative; display: inline-flex; align-items: center; gap: var(--s-2); }
+.t-dictate.is-on::before { content: ""; position: absolute; inset: -4px; border-radius: var(--r-pill); border: 2px solid var(--danger); animation: t-dictate 1.2s var(--ease) infinite; pointer-events: none; }
+@keyframes t-dictate { 0% { opacity: .9; transform: scale(.96); } 100% { opacity: 0; transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .t-dictate.is-on::before { animation: none; opacity: 1; } .t-net-pill.syncing::before { animation: none; } }
+.t-qr { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; color: var(--n-900); font-size: 10px; }
+.t-qr svg { display: block; }
+.t-qr-bg { fill: var(--n-0); }
+.t-qr-fg { fill: currentColor; }
+.t-time-select { width: auto; min-width: 112px; }
+.t-pin-pad { display: grid; grid-template-columns: repeat(3, 64px); gap: var(--s-2); justify-content: center; direction: ltr; }
+.t-pin-pad button { height: 56px; border-radius: var(--r-md); border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-xl); font-weight: var(--fw-sb); cursor: pointer; }
+.t-pin-pad button:hover { background: var(--surface-hover); }
+.t-pin-pad button:disabled { opacity: .45; cursor: not-allowed; }
+.t-pin-dots { display: flex; justify-content: center; gap: var(--s-3); margin-block: var(--s-3); direction: ltr; }
+.t-pin-dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line-strong); }
+.t-pin-dots i.on { background: var(--primary); border-color: var(--primary); }
+.t-user-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s-2); }
+.t-user-list button { display: flex; align-items: center; gap: var(--s-2); min-height: 52px; padding: var(--s-2); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-sm); text-align: start; cursor: pointer; min-width: 0; }
+.t-user-list button span { min-width: 0; }
+.t-user-list button[aria-pressed="true"] { border: 2px solid var(--primary); background: var(--primary-soft); }
+.t-user-chip { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; }
+.t-user-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- 34. Letters: lab request, sick leave, referral (A5, shares the letterhead) ---------- */
+.t-letter { width: 148mm; max-width: 100%; min-height: 210mm; padding: 12mm 12mm 10mm; display: flex; flex-direction: column; gap: 3mm; background: var(--n-0); color: var(--n-900); box-shadow: var(--e-2); font-family: var(--font-ar); font-size: 12.5px; line-height: 1.6; }
+.t-letter h2 { font-size: 16px; text-align: center; margin: 2mm 0; color: var(--brand-600); }
+.t-letter .t-letter-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2mm 6mm; font-size: 11.5px; color: var(--n-600); }
+.t-letter .t-letter-body { flex: 1; }
+.t-letter table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.t-letter th, .t-letter td { text-align: start; padding: 1.5mm 2mm; border-block-end: 1px solid var(--n-200); }
+.t-letter-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 6mm; margin-block-start: auto; padding-block-start: 3mm; border-block-start: 1px solid var(--n-200); }
+.t-stamp { display: inline-flex; flex-direction: column; align-items: center; gap: 2mm; min-width: 36mm; color: var(--brand-600); font-size: 10.5px; text-align: center; }
+.t-stamp svg { width: 30mm; height: 30mm; }
+.t-stamp .t-sign { width: 36mm; height: 12mm; border-block-end: 1px solid var(--n-400); }
+.t-stamp .t-sign svg { width: 100%; height: 100%; }
+@media print { .t-letter { box-shadow: none; } }
+
+/* ---------- 35. New specialty tags ---------- */
+.t-spec-tag.neuro { background: var(--tag-7-bg); color: var(--tag-7-fg); border-color: color-mix(in srgb, var(--tag-7-fg) 35%, transparent); }
+.t-spec-tag.uro { background: var(--tag-5-bg); color: var(--tag-5-fg); border-color: color-mix(in srgb, var(--tag-5-fg) 35%, transparent); }
+.t-spec-tag.physio { background: var(--tag-4-bg); color: var(--tag-4-fg); border-color: color-mix(in srgb, var(--tag-4-fg) 35%, transparent); }
+.t-spec-tag.surg { background: var(--tag-3-bg); color: var(--tag-3-fg); border-color: color-mix(in srgb, var(--tag-3-fg) 35%, transparent); }
+.t-spec-tag.vasc { background: var(--tag-1-bg); color: var(--tag-1-fg); border-color: color-mix(in srgb, var(--tag-1-fg) 35%, transparent); }
+.t-spec-tag.gp { background: var(--tag-8-bg); color: var(--tag-8-fg); border-color: color-mix(in srgb, var(--tag-8-fg) 35%, transparent); }
+.t-spec-tag.onco { background: var(--tag-2-bg); color: var(--tag-2-fg); border-color: color-mix(in srgb, var(--tag-2-fg) 35%, transparent); }
+
+/* Tablets (641-1100 px): the top bar keeps every control inside the width */
+.t-branch-pill .t-scope-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1100px) and (min-width: 641px) {
+  .t-topbar .t-trial-pill { display: none; }
+  .t-net-pill .t-net-label { display: none; }
+  .t-topbar-tools > [data-shell-lang] span { display: none; }
+  .t-topbar-tools > [data-shell-lang] { width: var(--ctl-h); padding: 0; justify-content: center; }
+  .t-topbar #t-role { max-width: 108px; }
+  .t-topbar .t-scope-txt b { max-width: min(16vw, 108px); }
+  .t-topbar .t-branch-pill { max-width: min(22vw, 140px); }
+}
+
+

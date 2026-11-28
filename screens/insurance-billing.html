@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Companies & insurance — Tamargi">الشركات والتأمين — تمرجي</title>
+  <link rel="stylesheet" href="../assets/tamargi.css">
+  <style>
+    .ib-tabs { margin-block-end: var(--s-4); }
+    .ib-payers { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s-4); }
+    .ib-payer { display: flex; flex-direction: column; gap: var(--s-2); }
+    .ib-payer .t-card-head h3 { min-width: 0; }
+    .ib-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+    .ib-facts div { background: var(--surface-sunk); border-radius: var(--r-sm); padding: var(--s-2) var(--s-3); }
+    .ib-facts b { display: block; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+    .ib-facts span { font-size: var(--fs-xs); color: var(--text-3); }
+    .ib-bar { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: end; }
+    .ib-bar .t-field { min-width: 170px; flex: 1; }
+    .ib-tot { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-2); }
+    @media (max-width: 760px) { .ib-tot { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .ib-tot div { background: var(--surface-sunk); border-radius: var(--r-sm); padding: var(--s-2) var(--s-3); }
+    .ib-tot b { display: block; font-variant-numeric: tabular-nums; }
+    .ib-tot span { font-size: var(--fs-xs); color: var(--text-3); }
+    .ib-rows { display: flex; flex-direction: column; }
+    .ib-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) 110px 80px 80px 140px; gap: var(--s-2) var(--s-3); align-items: center; padding: var(--s-3) var(--s-4); border-block-end: 1px solid var(--line); font-size: var(--fs-sm); }
+    .ib-row.head { background: var(--surface-sunk); color: var(--text-2); font-size: var(--fs-xs); font-weight: var(--fw-m); }
+    .ib-row .n { text-align: end; font-variant-numeric: tabular-nums; }
+    .ib-row.is-rej { background: var(--danger-bg); }
+    @media (max-width: 760px) {
+      .ib-row { grid-template-columns: minmax(0, 1fr) auto; }
+      .ib-row.head { display: none; }
+      .ib-row > :nth-child(2) { grid-column: 1 / -1; order: -1; }
+      .ib-row .n::before { content: attr(data-l) " "; color: var(--text-3); font-size: var(--fs-xs); }
+    }
+    .ib-row > .t-chip { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; justify-self: start; }
+    .ib-ltr { font-family: var(--font-en); direction: ltr; unicode-bidi: isolate; }
+    .ib-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--s-2); max-height: 220px; overflow: auto; padding: var(--s-2); border: 1px solid var(--line); border-radius: var(--r-sm); }
+    @media (max-width: 1024px) { #screen .t-btn:not(.sm), #screen .t-select, #screen .t-input { min-height: 44px; } }
+  </style>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body data-screen="insurance-billing" data-org-default="nile">
+<main id="screen">
+  <span data-state="contracts"></span><span data-state="claims"></span>
+  <div class="t-container">
+    <header class="t-screen-head">
+      <div>
+        <h1 data-en="Companies & insurance">الشركات والتأمين</h1>
+        <p class="t-sub mb-0" data-en="Company, syndicate and insurance contracts, and each month's claim until it is paid.">عقود الشركات والنقابات والتأمين، ومطالبة كل شهر لحد ما تتحصّل.</p>
+      </div>
+      <div class="t-actions" id="ib-actions"></div>
+    </header>
+    <div id="app"></div>
+  </div>
+</main>
+<script src="../assets/demo-data.js"></script>
+<script src="../assets/money.js"></script>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, M = window.TamargiMoney;
+  function tx(ar, en) { return C.lang === "en" ? en : ar; }
+  function T(r) { return F.t(r, C.lang); }
+  function N(n) { return F.num(n, C.lang); }
+  function fm(n) { return F.money(M.r2(n)); }
+  function $(s) { return document.querySelector(s); }
+  function add(n, c) { if (c == null || c === false) return; if (Array.isArray(c)) { c.forEach(function (x) { add(n, x); }); return; } n.appendChild(typeof c === "object" ? c : document.createTextNode(String(c))); }
+  function h(tag, p) {
+    var n = document.createElement(tag);
+    if (p) Object.keys(p).forEach(function (k) { var v = p[k]; if (v == null || v === false) return; if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else if (k.indexOf("on") === 0) n.addEventListener(k.slice(2), v); else if (k === "value" || k === "checked" || k === "disabled" || k === "selected" || k === "hidden") n[k] = v; else n.setAttribute(k, v === true ? "" : v); });
+    for (var i = 2; i < arguments.length; i++) add(n, arguments[i]);
+    return n;
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
+  function ico(name, cls) { return Tamargi.icon(name, cls == null ? "sm" : cls); }
+  function curState() { var p = document.querySelector('main > [data-state="claims"]'); return p && !p.hidden ? "claims" : "contracts"; }
+  function monthLabel(ym) { return T(D.months[+ym.slice(5, 7) - 1]) + " " + ym.slice(0, 4); }
+  function modal(o) {
+    var scrim = h("div", { "class": "t-scrim" }), box = h("div", { "class": "t-modal", role: "dialog", "aria-modal": "true", "aria-label": o.title });
+    var close = function () { document.removeEventListener("keydown", onKey, true); scrim.remove(); };
+    var onKey = function (e) { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+    box.appendChild(h("div", { "class": "t-modal-head" }, h("h2", { text: o.title }), h("button", { "class": "t-btn icon ghost", type: "button", "aria-label": tx("إغلاق", "Close"), title: tx("إغلاق", "Close"), onclick: close }, ico("close", ""))));
+    box.appendChild(h("div", { "class": "t-modal-body t-stack" }, o.body));
+    box.appendChild(h("div", { "class": "t-modal-foot" }, h("button", { "class": "t-btn", type: "button", text: tx("إلغاء", "Cancel"), onclick: close }), h("button", { "class": "t-btn " + (o.danger ? "danger" : "primary"), type: "button", text: o.ok, onclick: function () { if (o.onOk() !== false) close(); } })));
+    scrim.appendChild(box); document.body.appendChild(scrim);
+    scrim.addEventListener("click", function (e) { if (e.target === scrim) close(); });
+    document.addEventListener("keydown", onKey, true);
+    var f = box.querySelector(".t-modal-body input, .t-modal-body select"); if (f) f.focus();
+  }
+  var askedClaim = (location.search.match(/[?&]claim=([\w-]+)/) || [])[1] || null;
+  var S = { month: null, payer: "" };
+  var LOG = [];
+  /* payer invoices collected at the cashier in this session join that month's draft claim (a new draft if there is none) */
+  D.sessionInvoices().forEach(function (si) {
+    var i = D.by("invoices", si.id) || si, pr = i.payer ? D.payer(i.payer) : null;
+    if (!pr || !(i.payerShare > 0) || i.status === "void") return;
+    var ym = i.date.slice(0, 7), c = D.claims.filter(function (x) { return x.payer === pr.id && x.month === ym; })[0];
+    if (!c) { c = { id: "CL-" + pr.id.split("-")[2].toUpperCase() + "-" + ym.replace("-", ""), org: pr.org, branch: null, payer: pr.id, month: ym, invoices: [], total: 0, status: "draft", submittedOn: null, paidOn: null, paidAmount: 0, rejected: [] }; D.claims.push(c); }
+    if (c.status !== "draft" || c.invoices.indexOf(i.id) > -1) return;
+    c.invoices.push(i.id); c.total = M.r2(c.total + i.payerShare); i.claim = c.id;
+  });
+  function payers() { return D.payers.filter(function (p) { return p.org === C.org; }); }
+  function canEdit() { return Tamargi.can("settings") || Tamargi.can("revenue.all"); }
+
+  /* ---------- contracts ---------- */
+  function contracts() {
+    var wrap = h("div", { "class": "t-stack lg" }), grid = h("div", { "class": "ib-payers", "data-note": "Each payer's contract: cover % (what the payer pays), contract discount %, its price list, which services need prior approval, whether the member card is required and the claim cycle. Checkout applies these by itself.", "data-note-ar": "عقد كل جهة: نسبة التغطية (اللي الجهة بتدفعه) وخصم التعاقد وقايمة الأسعار والخدمات اللي محتاجة موافقة مسبقة ولازم الكارنيه ولا لأ ودورة المطالبة. التحصيل بيطبقها لوحده." });
+    var list = payers();
+    if (!list.length) grid.appendChild(h("div", { "class": "t-empty" }, h("h3", { text: tx("مفيش تعاقدات لسه", "No contracts yet") })));
+    list.forEach(function (pr) {
+      var patients = D.patients.filter(function (p) { return p.payer && p.payer.id === pr.id; }).length;
+      var pl = D.priceLists.filter(function (l) { return l.id === pr.priceList; })[0];
+      grid.appendChild(h("section", { "class": "t-card ib-payer" },
+        h("div", { "class": "t-card-head" }, h("h3", { "class": "t-clamp2", title: T(pr), text: T(pr) }), h("span", { "class": "t-chip info", text: T(D.payerKinds[pr.kind]) })),
+        h("div", { "class": "ib-facts" }, h("div", null, h("b", { text: F.pct(pr.coverPct, C.lang) }), h("span", { text: tx("تغطية", "Cover") })), h("div", null, h("b", { text: F.pct(pr.discountPct, C.lang) }), h("span", { text: tx("خصم", "Discount") })), h("div", null, h("b", { text: N(patients) }), h("span", { text: tx("مريض", "Patients") }))),
+        h("p", { "class": "t-small mb-0", text: tx("الأسعار: ", "Prices: ") + (pl ? T(pl) : tx("العادية", "Normal")) + (pr.needsApproval.length ? tx(" · موافقة مسبقة لـ ", " · prior approval for ") + pr.needsApproval.map(function (x) { return x === "imaging" ? tx("الأشعة", "imaging") : T(D.service(x) || { ar: x, en: x }); }).join(tx("، ", ", ")) : "") + (pr.cardRequired ? tx(" · الكارنيه إجباري", " · member card required") : "") }),
+        pr.contact ? h("p", { "class": "t-small t-muted mb-0", text: T(pr.contact) }) : null,
+        h("div", { "class": "t-row tight mt-2" }, canEdit() ? h("button", { "class": "t-btn sm", type: "button", onclick: function () { editPayer(pr); } }, ico("edit"), h("span", { text: tx("عدّل العقد", "Edit contract") })) : null,
+          pr.coverPct ? h("button", { "class": "t-btn sm ghost", type: "button", onclick: function () { S.payer = pr.id; S.month = null; Tamargi.setState("claims"); } }, h("span", { text: tx("المطالبات", "Claims") })) : null)));
+    });
+    if (LOG.length) wrap.appendChild(h("div", { "class": "t-alert info" }, ico("info", ""), h("span", { text: LOG[LOG.length - 1] })));
+    wrap.appendChild(grid);
+    return wrap;
+  }
+  function editPayer(pr) {
+    var isNew = !pr;
+    pr = pr || { id: "pay-new-" + Date.now(), org: C.org, kind: "corporate", ar: "", en: "", coverPct: 0, discountPct: 10, priceList: "normal", needsApproval: [], cardRequired: true, claimCycle: "monthly", contact: null, contract: null };
+    var name = h("input", { "class": "t-input", id: "pe-n", value: pr.ar, placeholder: tx("اسم الجهة", "Payer name") });
+    var kind = h("select", { "class": "t-select", id: "pe-k" }); Object.keys(D.payerKinds).forEach(function (k) { kind.appendChild(h("option", { value: k, selected: k === pr.kind, text: T(D.payerKinds[k]) })); });
+    var cover = h("input", { "class": "t-input ltr", id: "pe-c", inputmode: "numeric", value: String(pr.coverPct) }), disc = h("input", { "class": "t-input ltr", id: "pe-d", inputmode: "numeric", value: String(pr.discountPct) });
+    var plist = h("select", { "class": "t-select", id: "pe-p" }); D.priceLists.filter(function (l) { return l.kind === "base" || l.kind === "payer"; }).forEach(function (l) { plist.appendChild(h("option", { value: l.id, selected: l.id === pr.priceList, text: T(l) })); });
+    var appr = h("div", { "class": "ib-checks" });
+    [{ id: "imaging", ar: "كل الأشعة والسونار", en: "All imaging and ultrasound" }].concat(D.services.filter(function (s) { return s.org === C.org && (s.kind === "procedure" || s.kind === "test"); }).slice(0, 14)).forEach(function (s) {
+      appr.appendChild(h("label", { "class": "t-check" }, h("input", { type: "checkbox", value: s.id, checked: pr.needsApproval.indexOf(s.id) > -1 }), h("span", { "class": "t-trunc", text: T(s) })));
+    });
+    var card = h("input", { type: "checkbox", checked: pr.cardRequired });
+    var cycle = h("select", { "class": "t-select", id: "pe-y" }, h("option", { value: "monthly", text: tx("شهري", "Monthly"), selected: pr.claimCycle === "monthly" }), h("option", { value: "quarterly", text: tx("كل ٣ شهور", "Quarterly"), selected: pr.claimCycle === "quarterly" }));
+    var err = h("p", { "class": "t-error mb-0", hidden: true, role: "alert" });
+    modal({ title: isNew ? tx("جهة جديدة", "New payer") : tx("عقد ", "Contract — ") + T(pr), ok: tx("احفظ العقد", "Save contract"),
+      body: [h("div", { "class": "t-form-grid" },
+        h("div", { "class": "t-field span-2" }, h("label", { "class": "t-label", "for": "pe-n", text: tx("اسم الجهة", "Payer name") }), name),
+        h("div", { "class": "t-field" }, h("label", { "class": "t-label", "for": "pe-k", text: tx("النوع", "Type") }), kind),
+        h("div", { "class": "t-field" }, h("label", { "class": "t-label", "for": "pe-p", text: tx("قايمة الأسعار", "Price list") }), plist),
+        h("div", { "class": "t-field" }, h("label", { "class": "t-label", "for": "pe-c", text: tx("الجهة بتغطي ٪", "Payer covers %") }), cover),
+        h("div", { "class": "t-field" }, h("label", { "class": "t-label", "for": "pe-d", text: tx("خصم التعاقد ٪", "Contract discount %") }), disc),
+        h("div", { "class": "t-field" }, h("label", { "class": "t-label", "for": "pe-y", text: tx("دورة المطالبة", "Claim cycle") }), cycle)),
+        h("label", { "class": "t-check" }, card, h("span", { text: tx("الكارنيه إجباري في التحصيل", "Member card required at checkout") })),
+        h("div", { "class": "t-field" }, h("span", { "class": "t-label", text: tx("محتاج موافقة مسبقة", "Needs prior approval") }), appr), err],
+      onOk: function () {
+        var c = parseFloat(cover.value), d = parseFloat(disc.value);
+        if (!name.value.trim()) { err.hidden = false; err.textContent = tx("اكتب اسم الجهة.", "Type the payer's name."); return false; }
+        if (!(c >= 0 && c <= 100) || !(d >= 0 && d <= 100)) { err.hidden = false; err.textContent = tx("النسب من ٠ لـ ١٠٠.", "Percentages go from 0 to 100."); return false; }
+        var nm = name.value.trim().slice(0, 90);
+        pr.ar = nm; if (isNew || !pr.en) pr.en = nm; pr.kind = kind.value; pr.coverPct = c; pr.discountPct = d; pr.priceList = plist.value; pr.cardRequired = card.checked; pr.claimCycle = cycle.value;
+        pr.needsApproval = Array.prototype.filter.call(appr.querySelectorAll("input"), function (x) { return x.checked; }).map(function (x) { return x.value; });
+        if (isNew) D.payers.push(pr);
+        var who = Tamargi.user();
+        LOG.push(tx("اتعدل عقد «" + nm + "» بواسطة " + (who ? D.memberName(who, "ar") : "") + ": تغطية " + c + "٪، خصم " + d + "٪.", "Contract “" + nm + "” updated by " + (who ? D.memberName(who, "en") : "") + ": cover " + c + "%, discount " + d + "%."));
+        paint(); Tamargi.toast(tx("العقد اتحفظ، والتحصيل هيطبقه من دلوقتي", "Contract saved; checkout applies it from now on"));
+      } });
+  }
+
+  /* ---------- claims ---------- */
+  function monthsWithClaims() { var m = {}; D.claims.forEach(function (c) { if (c.org === C.org) m[c.month] = 1; }); return Object.keys(m).sort().reverse(); }
+  function claimsView() {
+    var wrap = h("div", { "class": "t-stack lg" }), months = monthsWithClaims();
+    if (askedClaim) { var ac = D.claim(askedClaim); if (ac && ac.org === C.org) { S.month = ac.month; S.payer = ac.payer; } askedClaim = null; }
+    if (!S.month || months.indexOf(S.month) === -1) S.month = months.indexOf("2026-10") > -1 ? "2026-10" : months[0];
+    var ms = h("select", { "class": "t-select", id: "ib-m", onchange: function () { S.month = ms.value; paint(); } });
+    months.forEach(function (m) { ms.appendChild(h("option", { value: m, selected: m === S.month, text: monthLabel(m) + (m === D.today.slice(0, 7) ? tx(" (الشهر ده)", " (this month)") : "") })); });
+    var ps = h("select", { "class": "t-select", id: "ib-p", onchange: function () { S.payer = ps.value; paint(); } }, h("option", { value: "", text: tx("كل الجهات", "All payers") }));
+    payers().filter(function (p) { return p.coverPct > 0; }).forEach(function (p) { ps.appendChild(h("option", { value: p.id, selected: p.id === S.payer, text: T(p) })); });
+    wrap.appendChild(h("section", { "class": "t-card" }, h("div", { "class": "ib-bar" }, h("div", { "class": "t-field" }, h("label", { "class": "t-label", "for": "ib-m", text: tx("الشهر", "Month") }), ms), h("div", { "class": "t-field" }, h("label", { "class": "t-label", "for": "ib-p", text: tx("الجهة", "Payer") }), ps))));
+    var list = D.claims.filter(function (c) { return c.org === C.org && c.month === S.month && (!S.payer || c.payer === S.payer); });
+    if (!list.length) wrap.appendChild(h("div", { "class": "t-empty" }, h("h3", { text: tx("مفيش مطالبات للشهر ده", "No claims for this month") })));
+    list.forEach(function (c) { wrap.appendChild(claimCard(c)); });
+    return wrap;
+  }
+  function chipOf(st) { return st === "paid" ? "claim-paid" : st === "rejected" ? "claim-rejected" : st === "partly" ? "claim-paid" : "claim-pending"; }
+  function claimCard(c) {
+    var pr = D.payer(c.payer), invs = c.invoices.map(function (id) { return D.by("invoices", id); }).filter(Boolean), t = M.claimTotals(invs, c);
+    var rej = {}; (c.rejected || []).forEach(function (r) { rej[r.invoice] = r; });
+    var rows = h("div", { "class": "ib-rows" }, h("div", { "class": "ib-row head" }, h("span", { text: tx("التاريخ", "Date") }), h("span", { text: tx("المريض والخدمة", "Patient and service") }), h("span", { text: tx("الكارنيه / الموافقة", "Member / approval") }), h("span", { "class": "n", text: tx("الإجمالي", "Total") }), h("span", { "class": "n", text: tx("على الجهة", "Payer") }), h("span", { text: tx("الحالة", "Status") })));
+    invs.forEach(function (i) {
+      var p = D.patient(i.patient), r = rej[i.id];
+      rows.appendChild(h("div", { "class": "ib-row" + (r ? " is-rej" : "") }, h("span", { "class": "ib-ltr", text: i.date.slice(8, 10) + "/" + i.date.slice(5, 7) }),
+        h("div", { style: "min-width:0" }, h("a", { href: "invoice-detail.html?org=" + i.org + "&branch=" + i.branch + "&inv=" + encodeURIComponent(i.id) + "#state=corporate", text: T(p) }), h("span", { "class": "t-small t-muted t-clamp2", style: "display:block", text: i.lines.map(T).join(" + ") + " · " + i.no })),
+        h("span", { "class": "t-small" }, h("span", { "class": "ib-ltr", text: i.memberNo || "—" }), i.approval ? h("span", { "class": "ib-ltr", style: "display:block", text: i.approval.no }) : null),
+        h("span", { "class": "n", "data-l": tx("الإجمالي", "Total"), text: fm(i.total) }), h("span", { "class": "n", "data-l": tx("على الجهة", "Payer"), text: fm(i.payerShare || 0) }),
+        r ? h("span", { "class": "t-chip claim-rejected", title: T(r.reason), text: tx("اترفضت: ", "Rejected: ") + T(r.reason) }) : h("span", { "class": "t-chip " + (c.status === "paid" || c.status === "partly" ? "claim-paid" : "claim-pending"), text: c.status === "paid" || c.status === "partly" ? tx("مقبولة", "Accepted") : tx("مستنية", "Pending") })));
+    });
+    var acts = h("div", { "class": "t-row tight" });
+    acts.appendChild(h("button", { "class": "t-btn sm", type: "button", onclick: function () { exportCsv(c, invs); } }, ico("download"), h("span", { text: tx("صدّر CSV", "Export CSV") })));
+    if (c.status === "draft") acts.appendChild(h("button", { "class": "t-btn sm primary", type: "button", onclick: function () {
+      c.status = "submitted"; c.submittedOn = D.today; c.total = t.payer;
+      Tamargi.net.enqueue({ kind: "message", ar: "مطالبة " + c.id + " اتبعتت", en: "Claim " + c.id + " submitted", screen: "insurance-billing", ref: c.id });
+      paint(); Tamargi.net.toast("المطالبة اتبعتت للجهة — " + fm(t.payer) + " ج.م", "Claim submitted to the payer — " + fm(t.payer) + " EGP");
+    } }, ico("send"), h("span", { text: tx("ابعت المطالبة", "Submit claim") })));
+    if (c.status === "submitted") {
+      acts.appendChild(h("button", { "class": "t-btn sm primary", type: "button", onclick: function () { c.status = "paid"; c.paidOn = D.today; c.paidAmount = t.payer - t.rejected; paint(); Tamargi.toast(tx("اتسجلت كمدفوعة بالكامل", "Marked as fully paid")); } }, h("span", { text: tx("اتدفعت كلها", "Fully paid") })));
+      acts.appendChild(h("button", { "class": "t-btn sm", type: "button", onclick: function () { partly(c, invs, t); } }, h("span", { text: tx("اتدفع جزء / رفض فواتير", "Part paid / reject invoices") })));
+      acts.appendChild(h("button", { "class": "t-btn sm danger-ghost", type: "button", onclick: function () { rejectAll(c, invs); } }, h("span", { text: tx("اترفضت", "Rejected") })));
+    }
+    if ((c.rejected || []).length && c.status !== "draft") acts.appendChild(h("button", { "class": "t-btn sm ghost", type: "button", onclick: function () {
+      var next = D.claims.filter(function (x) { return x.payer === c.payer && x.status === "draft"; })[0];
+      if (next) { c.rejected.forEach(function (r) { if (next.invoices.indexOf(r.invoice) === -1) next.invoices.push(r.invoice); }); }
+      Tamargi.toast(next ? tx("الفواتير المرفوضة اتنقلت لمطالبة " + monthLabel(next.month) + " بعد التصحيح", "Rejected invoices moved to the " + monthLabel(next.month) + " claim after correction") : tx("مفيش مطالبة مفتوحة للجهة دي", "No open claim for this payer"));
+    } }, h("span", { text: tx("صحّح وضيفها للمطالبة الجاية", "Fix and add to the next claim") })));
+    return h("section", { "class": "t-card flush", "data-note": "The month's claim per payer: every invoice with member and approval numbers, totals, and the claim's life: submit, then paid in full, part-paid with rejected invoices and their reasons, or rejected. Export as CSV for the payer's portal or e-mail.", "data-note-ar": "مطالبة الشهر لكل جهة: كل فاتورة برقم الكارنيه والموافقة، والإجماليات، ومشوار المطالبة: تتبعت، وبعدين اتدفعت كلها أو جزء مع الفواتير المرفوضة وأسبابها أو اترفضت. صدّرها CSV لموقع الجهة أو الإيميل." },
+      h("div", { "class": "t-card-head" }, h("div", { style: "min-width:0" }, h("h2", { "class": "t-clamp2", text: T(pr) }), h("span", { "class": "t-small t-muted" }, h("span", { "class": "ib-ltr", text: c.id }), " · " + monthLabel(c.month) + (c.submittedOn ? tx(" · اتبعتت ", " · submitted ") + F.dayMonth(c.submittedOn, C.lang) : "") + (c.paidOn ? tx(" · اتدفعت ", " · paid ") + F.dayMonth(c.paidOn, C.lang) : ""))),
+        h("span", { "class": "t-chip " + chipOf(c.status), text: T(D.claimStatus[c.status]) })),
+      h("div", { "class": "ib-tot", style: "padding:var(--s-3) var(--s-4)" },
+        h("div", null, h("b", { text: N(t.count) }), h("span", { text: tx("فاتورة · " + N(t.approved) + " بموافقة", "invoices · " + t.approved + " approved") })),
+        h("div", null, h("b", { text: fm(t.payer) }), h("span", { text: tx("على الجهة", "Claimed") })),
+        h("div", null, h("b", { text: fm(t.paid) }), h("span", { text: tx("اتحصّل", "Received") })),
+        h("div", null, h("b", { text: fm(t.rejected) }), h("span", { text: tx("مرفوض", "Rejected") })),
+        h("div", null, h("b", { text: fm(t.outstanding) }), h("span", { text: tx("لسه", "Outstanding") }))),
+      h("div", { style: "padding:0 var(--s-4) var(--s-3)" }, acts), rows);
+  }
+  function partly(c, invs, t) {
+    var box = h("div", { "class": "t-stack" }), reasons = [["card", "رقم الكارنيه مش مطابق", "Member number mismatch"], ["appr", "مفيش موافقة مسبقة", "No prior approval"], ["expired", "الكارنيه منتهي", "Card expired"], ["price", "السعر مش حسب العقد", "Price not per contract"]];
+    var picks = invs.map(function (i) {
+      var c2 = h("input", { type: "checkbox" }), rs = h("select", { "class": "t-select", "aria-label": tx("سبب الرفض", "Rejection reason") });
+      reasons.forEach(function (r) { rs.appendChild(h("option", { value: r[0], text: tx(r[1], r[2]) })); });
+      box.appendChild(h("div", { "class": "t-row" }, h("label", { "class": "t-check", style: "flex:1;min-width:0" }, c2, h("span", { "class": "t-trunc", text: T(D.patient(i.patient)) + " · " + fm(i.payerShare) })), rs));
+      return { inv: i, c: c2, rs: rs };
+    });
+    var err = h("p", { "class": "t-error mb-0", hidden: true, role: "alert", text: tx("علّم فاتورة واحدة على الأقل اترفضت.", "Tick at least one rejected invoice.") });
+    modal({ title: tx("المطالبة اتدفع جزء منها", "Claim part paid"), ok: tx("سجّل", "Record"), body: [h("p", { "class": "t-muted mb-0", text: tx("علّم الفواتير اللي الجهة رفضتها وسبب كل واحدة. الباقي بيتسجل مدفوع.", "Tick the invoices the payer rejected and why. The rest is recorded as paid.") }), box, err],
+      onOk: function () {
+        var bad = picks.filter(function (x) { return x.c.checked; }); if (!bad.length) { err.hidden = false; return false; }
+        c.rejected = bad.map(function (x) { var r = reasons.filter(function (y) { return y[0] === x.rs.value; })[0]; return { invoice: x.inv.id, amount: x.inv.payerShare, reason: { ar: r[1], en: r[2] } }; });
+        c.status = "partly"; c.paidOn = D.today; c.paidAmount = M.r2(t.payer - c.rejected.reduce(function (s, r) { return s + r.amount; }, 0));
+        paint(); Tamargi.toast(tx("اتسجل: اتحصّل " + fm(c.paidAmount) + " واترفض " + N(c.rejected.length), "Recorded: " + fm(c.paidAmount) + " received, " + c.rejected.length + " rejected"));
+      } });
+  }
+  function rejectAll(c, invs) {
+    var why = h("input", { "class": "t-input", placeholder: tx("سبب الرفض", "Rejection reason") });
+    modal({ title: tx("المطالبة اترفضت", "Claim rejected"), ok: tx("سجّل الرفض", "Record rejection"), danger: true, body: [h("div", { "class": "t-field" }, h("label", { "class": "t-label", text: tx("السبب", "Reason") }), why)],
+      onOk: function () { var r = why.value.trim().slice(0, 80); if (!r) { why.classList.add("is-invalid"); return false; } c.status = "rejected"; c.paidAmount = 0; c.rejected = invs.map(function (i) { return { invoice: i.id, amount: i.payerShare, reason: { ar: r, en: r } }; }); paint(); Tamargi.toast(tx("اتسجل الرفض", "Rejection recorded")); } });
+  }
+  function exportCsv(c, invs) {
+    var pr = D.payer(c.payer), rej = {}; (c.rejected || []).forEach(function (r) { rej[r.invoice] = r; });
+    var rows = [["claim", "payer", "month", "invoice", "date", "patient", "member_no", "approval_no", "services", "total", "payer_share", "patient_share", "status", "reason"]];
+    invs.forEach(function (i) { var p = D.patient(i.patient), r = rej[i.id]; rows.push([c.id, pr.en, c.month, i.no, i.date, p.en, i.memberNo || "", i.approval ? i.approval.no : "", i.lines.map(function (l) { return l.en; }).join(" + "), i.total, i.payerShare, i.patientShare, r ? "rejected" : c.status, r ? r.reason.en : ""]); });
+    var blob = new Blob([M.csv(rows)], { type: "text/csv;charset=utf-8" }), a = h("a", { href: URL.createObjectURL(blob), download: c.id + ".csv" });
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    Tamargi.toast(tx("الملف " + c.id + ".csv اتنزل", c.id + ".csv downloaded"));
+  }
+
+  function paint() {
+    var st = curState(), acts = clear($("#ib-actions")), app = clear($("#app"));
+    if (!Tamargi.can("revenue.all") && C.role !== "reception" && C.role !== "all") {
+      app.appendChild(h("div", { "class": "t-empty" }, h("div", { "class": "t-empty-art" }, ico("lock", "")), h("h3", { text: tx("الشاشة دي للاستقبال والمالك", "This screen is for reception and the owner") }))); return;
+    }
+    var tabs = h("div", { "class": "t-tabs ib-tabs", role: "tablist" });
+    [["contracts", "العقود", "Contracts"], ["claims", "المطالبات", "Claims"]].forEach(function (x) { tabs.appendChild(h("button", { "class": "t-tab", type: "button", role: "tab", "aria-selected": String(st === x[0]), "data-set-state": x[0], text: tx(x[1], x[2]) })); });
+    if (st === "contracts" && canEdit()) acts.appendChild(h("button", { "class": "t-btn primary", type: "button", onclick: function () { editPayer(null); } }, ico("plus", ""), h("span", { text: tx("جهة جديدة", "New payer") })));
+    app.appendChild(tabs);
+    app.appendChild(st === "claims" ? claimsView() : contracts());
+  }
+  document.querySelectorAll("main > [data-state]").forEach(function (n) { new MutationObserver(function () { clearTimeout(paint.t); paint.t = setTimeout(paint, 0); }).observe(n, { attributes: true, attributeFilter: ["hidden"] }); });
+  Tamargi.onCtx(function () { paint(); }); paint();
+})();
+</script>
+</body>
+</html>

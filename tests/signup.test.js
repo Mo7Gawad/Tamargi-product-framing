@@ -160,10 +160,77 @@ test("hand-off keeps its exact shape and survives a throwing storage", () => {
   globalThis.sessionStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: (k) => { delete store[k]; } };
   const d = S.save({ owner: { name: "سارة محمود", hacker: 1 }, extra: 2, plan: { doctors: 2, period: "annual", total: 3980 } });
   assert.deepEqual(Object.keys(d), ["owner", "business", "plan", "payment"]);
-  assert.deepEqual(Object.keys(d.owner), ["name", "role", "mobile", "email"]);
+  assert.deepEqual(Object.keys(d.owner), ["name", "role", "mobile", "email", "channel"]);
+  assert.equal(d.owner.channel, "whatsapp");
   assert.equal(JSON.parse(store["tamargi.signup"]).plan.total, 3980);
   globalThis.sessionStorage = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } };
   assert.equal(S.load().owner.name, "سارة محمود");   // in-memory fallback
   delete globalThis.sessionStorage;
   assert.equal(S.GOVS.length, 27);
+});
+
+test("centers price: 4+ doctors priced per doctor, any period; basic plan unchanged", async () => {
+  await import("../assets/demo-data.js");
+  assert.equal(S.planTotal(10, "monthly"), null);           // the basic plan still stops at 3
+  assert.equal(S.centerTotal(10, "monthly"), 299 + 9 * 99);  // 1190
+  assert.equal(S.centerTotal(10, "annual"), 2990 + 9 * 990); // 11900 = 10 x monthly
+  assert.equal(S.priceFor(10, "annual"), 10 * S.priceFor(10, "monthly"));
+  assert.equal(S.priceFor(2, "quarterly"), S.planTotal(2, "quarterly"));
+  assert.equal(S.isCenters(4), true);
+  assert.equal(S.isCenters(3), false);
+  assert.equal(S.centerTotal(S.CENTER_MAX + 1, "monthly"), null);
+  assert.equal(S.annualGiftMonths(), 2);
+  assert.equal(S.amountOf({ plan: { doctors: 10, period: "monthly" } }), 1190);
+  assert.equal(S.amountOf({ plan: { doctors: 1, period: "annual" } }), 2990);
+});
+
+test("signup view: email optional, the code channel defaults to WhatsApp", () => {
+  const store = {};
+  globalThis.sessionStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
+  S.save({ owner: { name: "سارة محمود", mobile: "01012345689", email: "", channel: "sms" } });
+  const v = S.view("ar");
+  assert.equal(v.email, "");
+  assert.equal(v.demo, false);
+  assert.equal(v.channel, "sms");
+  assert.equal(S.channelOf("pigeon"), "whatsapp");
+  delete globalThis.sessionStorage;
+});
+
+test("booking guard: 2 open bookings per mobile, blocked list, rate limit, deposit after 2 no-shows", () => {
+  const now = 50_000_000, m = "01012345678";
+  const one = [{ mobile: m, status: "pending" }];
+  assert.equal(S.bookingGuard(m, { bookings: [], now }).ok, true);
+  assert.equal(S.bookingGuard(m, { bookings: one, now }).ok, true);
+  const two = one.concat([{ mobile: "+20 101 234 5678", status: "confirmed" }]);
+  const third = S.bookingGuard("٠١٠١٢٣٤٥٦٧٨", { bookings: two, now });
+  assert.equal(third.ok, false);
+  assert.equal(third.reason, "pending-limit");
+  assert.equal(third.pending, 2);
+  // done or cancelled bookings do not count
+  assert.equal(S.bookingGuard(m, { bookings: [{ mobile: m, status: "done" }, { mobile: m, status: "cancelled" }, { mobile: m, status: "pending" }], now }).ok, true);
+  assert.equal(S.bookingGuard(m, { blocked: ["0101 234 5678"], now }).reason, "blocked");
+  const tries = [now - 1000, now - 2000, now - 3000, now - 4000, now - 5000];
+  const rl = S.bookingGuard(m, { attempts: tries, now });
+  assert.equal(rl.reason, "rate");
+  assert.ok(rl.wait > 0 && rl.wait <= 600);
+  assert.equal(S.bookingGuard(m, { attempts: tries.map((t) => t - 700_000), now }).ok, true);   // old tries expire
+  const dep = S.bookingGuard(m, { noShows: { [m]: 2 }, now });
+  assert.equal(dep.ok, true);
+  assert.equal(dep.deposit, true);
+  assert.equal(S.bookingGuard(m, { noShows: { [m]: 1 }, now }).deposit, false);
+  assert.equal(S.bookingGuard("0131", { now }).reason, "invalid");
+});
+
+test("web bookings hand-off survives a throwing storage", () => {
+  const store = {};
+  globalThis.sessionStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
+  S.saveBookings([]);
+  S.addBooking({ mobile: "01012345678", status: "pending", org: "nile" });
+  assert.equal(S.loadBookings().length, 1);
+  store["tamargi.webbookings"] = "[1, null, {\"mobile\": 5}, {\"mobile\": \"01012345678\"}]";
+  assert.equal(S.loadBookings().length, 1);
+  globalThis.sessionStorage = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } };
+  S.addBooking({ mobile: "01112345678", status: "pending" });
+  assert.equal(S.loadBookings().length, 2);
+  delete globalThis.sessionStorage;
 });

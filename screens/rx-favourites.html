@@ -36,6 +36,17 @@
     @media (max-width: 640px) { .rxf-owner { width: 100%; } }
     .rxf-spec button[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
     @media (max-width: 860px) { .rxf-hide-md { display: none; } }
+    @media (max-width: 1440px) { .rxf-hide-lg { display: none; } }
+    #fav-rows td:nth-child(2) { min-width: 150px; }
+    .rxf-ing { display: block; color: var(--text-3); font-size: var(--fs-xs); direction: ltr; unicode-bidi: isolate; text-align: start; }
+    .rxf-check { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); align-items: center; padding: var(--s-3) var(--s-5); border-block-end: 1px solid var(--line); background: var(--surface-sunk); font-size: var(--fs-sm); }
+    .rxf-check .t-select { height: 36px; width: auto; max-width: 100%; }
+    .rxf-flag { display: inline-flex; align-items: center; gap: 4px; max-width: 240px; }
+    .rxf-flag span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rxf-alts { display: grid; gap: var(--s-2); }
+    .rxf-alts .t-fav { min-height: 48px; }
+    .rxf-acts { display: flex; gap: 2px; justify-content: flex-end; flex-wrap: wrap; }
+    @media (max-width: 640px) { .rxf-hide-sm { display: none; } .rxf-toolbar .t-small.t-end { display: none; } }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -81,6 +92,13 @@
           <button class="t-btn sm" type="button" id="sort-usage"><svg class="t-icon sm"><use href="#i-chart"/></svg><span data-en="Sort by usage">رتّب حسب الاستخدام</span></button>
           <span class="t-small t-faint t-end" data-en="Drag the handle (or focus it and press ↑ ↓) to reorder. Top 9 get Alt+1…9.">اسحب المقبض (أو اختاره واضغط ↑ ↓) لتغيير الترتيب. أول ٩ ليهم Alt+1…9.</span>
         </div>
+        <div class="rxf-check" data-note="Check against a patient: pick a patient in today's queue and every favourite that conflicts with his allergies, regular medicines, age, kidney function or pregnancy gets a stop / warning tag before you use it."
+             data-note-ar="الفحص على مريض: اختار مريض من دور النهارده، وأي مفضلة بتتعارض مع حساسيته أو أدويته المستمرة أو سنه أو الكلى أو الحمل بيظهر عليها «وقف» أو «تنبيه» قبل ما تستخدمها.">
+          <svg class="t-icon sm"><use href="#i-alert"/></svg>
+          <label for="chkPatient" data-en="Check against">افحص على</label>
+          <select id="chkPatient" class="t-select"></select>
+          <span class="t-small t-muted" id="chkSum"></span>
+        </div>
         <div class="t-table-wrap" style="border:0;border-radius:0"
              data-note="Favourites table: drag to reorder; the order drives the builder's Alt+1…9 keys. Usage count + last used surface what the doctor really prescribes, so the list stays short."
              data-note-ar="جدول المفضلة: اسحب لتغيير الترتيب، والترتيب ده هو مفاتيح Alt+1…9 في الروشتة. عدد مرات الاستخدام وآخر استخدام بيظهروا اللي الطبيب بيكتبه فعلًا.">
@@ -88,12 +106,12 @@
             <thead><tr>
               <th style="width:56px"><span class="t-sr" data-en="Order">الترتيب</span>#</th>
               <th data-en="Drug">الدواء</th>
-              <th data-en="Dose">الجرعة</th>
-              <th data-en="Frequency">التكرار</th>
-              <th data-en="Duration">المدة</th>
-              <th class="rxf-hide-md" data-en="Instruction">التعليمات</th>
-              <th class="rxf-hide-md" data-note="Drug-family and pregnancy tags: until our drug catalogue ships, the doctor tags each favourite once (penicillin, NSAID…) so the builder can still catch an allergy match. Allergy = the only interrupting modal; pregnancy = inline caution." data-note-ar="علامات عائلة الدواء والحمل: لحد ما دليل الأدوية ييجي، الطبيب بيعلّم كل مفضلة مرة واحدة (بنسلين، مسكن…) عشان الروشتة تمسك تعارض الحساسية. الحساسية بس هي اللي بتوقف؛ الحمل تنبيه جنب السطر."><span data-en="Checks">الفحص</span></th>
-              <th data-en="Usage">الاستخدام</th>
+              <th class="rxf-hide-sm" data-en="Dose">الجرعة</th>
+              <th class="rxf-hide-sm" data-en="Frequency">التكرار</th>
+              <th class="rxf-hide-md" data-en="Duration">المدة</th>
+              <th class="rxf-hide-lg" data-en="Instruction">التعليمات</th>
+              <th data-note="Safety tags: the drug family comes from the drug directory (penicillin, NSAID, anticoagulant…), plus the result of the check against the chosen patient. 'Alternatives' swaps the brand for another with the same active ingredient and keeps the dose." data-note-ar="علامات الأمان: عائلة الدواء من دليل الأدوية (بنسلين، مسكن، مضاد تجلط…)، ونتيجة الفحص على المريض المختار. «بدائل» يبدّل الاسم التجاري بنفس المادة الفعالة ويحتفظ بالجرعة."><span data-en="Safety">الأمان</span></th>
+              <th class="rxf-hide-lg" data-en="Usage">الاستخدام</th>
               <th></th>
             </tr></thead>
             <tbody id="fav-rows"></tbody>
@@ -133,8 +151,9 @@
       <div class="t-modal-body t-stack lg">
         <div class="t-field">
           <label class="t-label" for="f-drug"><span data-en="Drug (trade name + strength)">الدواء (الاسم التجاري + التركيز)</span><span class="req">*</span></label>
-          <input id="f-drug" class="t-input ltr" placeholder="e.g. Panadol 500 mg">
-          <span class="t-hint" data-en="Free text for now. Our drug catalogue (search, generic names) comes later.">كتابة حرة دلوقتي. دليل الأدوية (بحث وأسماء علمية) لاحقًا.</span>
+          <input id="f-drug" class="t-input ltr" placeholder="e.g. Panadol 500 mg" list="dd-list" autocomplete="off">
+          <datalist id="dd-list"></datalist>
+          <span class="t-hint" id="f-drug-hint"></span>
         </div>
         <div class="t-form-grid">
           <div class="t-field">
@@ -172,7 +191,7 @@
             <option value="nsaid" data-en="NSAIDs (pain killers)">مسكنات NSAID</option>
             <option value="macrolide" data-en="Macrolides">ماكروليد</option>
           </select>
-          <span class="t-hint" data-en="Until the catalogue arrives, this tag is what lets Tamargi catch 'Augmentin' for a penicillin-allergic patient.">لحد ما الدليل ييجي، العلامة دي هي اللي بتخلي تمرجي يمسك Augmentin لمريض عنده حساسية بنسلين.</span>
+          <span class="t-hint" data-en="Filled from the drug directory when the drug is found there; set it by hand for anything typed freely.">بتتملى من دليل الأدوية لو الدوا موجود فيه؛ حددها بإيدك لأي دوا مكتوب كتابة حرة.</span>
         </div>
         <label class="t-switch"><input type="checkbox" id="f-preg"><span data-en="Show a pregnancy caution (inline, never blocks)">تنبيه في الحمل (جنب السطر، من غير ما يوقف)</span></label>
         <div class="rxf-preview" aria-live="polite">
@@ -219,6 +238,21 @@
     </div>
   </div>
 
+  <!-- Same-ingredient alternatives -->
+  <div class="t-scrim" id="alt-modal" hidden role="dialog" aria-modal="true" aria-labelledby="alt-title">
+    <div class="t-modal">
+      <div class="t-modal-head">
+        <h2 id="alt-title" data-en="Alternatives — same active ingredient">بدائل بنفس المادة الفعالة</h2>
+        <button class="t-btn icon ghost" type="button" data-close aria-label="Close" title="Close" data-en-aria-label="Close"><svg class="t-icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="t-modal-body t-stack">
+        <p class="t-small t-muted mb-0" id="alt-sub"></p>
+        <div class="rxf-alts" id="alt-list"></div>
+        <p class="t-small t-faint mb-0" id="alt-label"></p>
+      </div>
+    </div>
+  </div>
+
   <!-- Specialty starter pack import -->
   <div class="t-scrim" id="import-modal" hidden role="dialog" aria-modal="true" aria-labelledby="imp-title">
     <div class="t-modal lg">
@@ -247,6 +281,8 @@
 </main>
 <script src="../assets/demo-data.js"></script>
 <script src="../assets/demo-clinical.js"></script>
+<script src="../assets/drug-directory.js"></script>
+<script src="../assets/rx-safety.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -308,27 +344,114 @@
   }
   $("#docPick").addEventListener("change", function (e) { pickDoctor(e.target.value); renderAll(); });
 
-  /* ---------- Favourites table ---------- */
+  /* ---------- Favourites table (createElement) ---------- */
+  var T = window.TamargiDrugs, S = window.TamargiRxSafety;
+  function mk(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
+  function prodOf(f) { if (f.drugId && T.get(f.drugId)) return T.get(f.drugId); var p = T.match(f.drug); if (p) f.drugId = p.id; return p; }
+  function ingText(f) { var p = prodOf(f); return p ? T.ingredientText(p, "en") + " · " + p.strength : (f.g || ""); }
+  var CLS_TAG = { penicillin: ["بنسلين", "Penicillin"], ceph: ["سيفالوسبورين", "Cephalosporin"], macrolide: ["ماكروليد", "Macrolide"], nsaid: ["مسكن NSAID", "NSAID"], anticoagulant: ["مضاد تجلط", "Anticoagulant"],
+    antiplatelet: ["مضاد صفائح", "Antiplatelet"], ppi: ["مثبط حموضة", "PPI"], sulfonylurea: ["سلفونيل يوريا", "Sulfonylurea"], "sulfa-antibiotic": ["سلفا", "Sulfa"], quinolone: ["كينولون", "Quinolone"],
+    benzodiazepine: ["مهدئ بنزوديازيبين", "Benzodiazepine"], statin: ["ستاتين", "Statin"], acei: ["مثبط ACE", "ACE inhibitor"], arb: ["ARB", "ARB"] };
+  function classTags(f) {
+    var p = prodOf(f), seen = {}, out = [];
+    if (p) p.ingredient.forEach(function (g) { var x = T.ingredient(g); (x ? x.cls : []).forEach(function (c) { if (CLS_TAG[c] && !seen[c]) { seen[c] = 1; out.push(CLS_TAG[c]); } }); });
+    else if (f.fam && FAM[f.fam]) out.push(FAM[f.fam]);
+    return out;
+  }
+  /* the patient the favourites are checked against (today's live visits in this org) */
+  var CHK = null;
+  function renderChk() {
+    var sel = clear($("#chkPatient")), list = K.liveVisits(C);
+    var none = document.createElement("option"); none.value = ""; none.textContent = L("من غير مريض", "No patient"); sel.appendChild(none);
+    list.forEach(function (a) { var p = D.patient(a.patient), ag = D.ageOf(p), o = document.createElement("option"); o.value = a.id; o.textContent = F.t(p, C.lang) + (ag ? " · " + F.t(ag.label, C.lang) : ""); sel.appendChild(o); });
+    if (CHK === null) { var want = K.wanted(); CHK = want && list.some(function (a) { return a.id === want; }) ? want : list[0] ? list[0].id : ""; }
+    if (CHK && !list.some(function (a) { return a.id === CHK; })) CHK = "";
+    sel.value = CHK;
+  }
+  function chkPatient() {
+    if (!CHK) return null;
+    var a = D.by("appointments", CHK); if (!a) return null;
+    var p = D.patient(a.patient), o = {}; for (var k in p) o[k] = p[k];
+    var cr = D.labsOf(p.id, "creatinine")[0]; if (cr) o.scr = cr.value;
+    return o;
+  }
+  function alertsFor(f, pat) {
+    if (!pat) return [];
+    var p = prodOf(f);
+    return S.check({ lines: [{ drugId: p ? p.id : null, name: f.drug, ingredient: p ? null : f.g, dur: f.dur, preg: f.preg, fam: f.fam }], patient: pat, today: D.today })
+      .filter(function (x) { return x.level !== "info"; });
+  }
   function renderFavs() {
-    var q = ($("#filter").value || "").toLowerCase();
+    var q = ($("#filter").value || "").toLowerCase(), body = clear($("#fav-rows")), pat = chkPatient(), nStop = 0, nWarn = 0, shown = 0;
     var max = Math.max.apply(null, FAVS.map(function (f) { return f.uses; }).concat([1]));
-    var rows = FAVS.map(function (f, i) {
-      if (q && f.drug.toLowerCase().indexOf(q) === -1) return "";
-      var tags = (f.fam ? '<span class="t-chip info">' + (en() ? FAM[f.fam][1] : FAM[f.fam][0]) + "</span>" : "") +
-                 (f.preg ? '<span class="t-chip unpaid">' + L("حمل", "Pregnancy") + "</span>" : "");
-      return '<tr draggable="' + (!q) + '" data-i="' + i + '">' +
-        '<td><button type="button" class="rxf-handle" data-handle aria-label="' + L("تحريك ", "Move ") + esc(f.drug) + '" title="' + L("اسحب أو استخدم ↑ ↓", "Drag or use ↑ ↓") + '"><svg class="t-icon sm"><use href="#i-menu"/></svg><span class="t-num">' + (i + 1) + "</span></button></td>" +
-        '<td><span class="t-name rxf-drug">' + esc(f.drug) + '</span><span class="t-meta">' + esc(en() ? (FORM_EN[f.form] || f.form) : f.form) + (i < 9 ? ' · <span class="t-ltr">Alt ' + (i + 1) + "</span>" : "") + "</span></td>" +
-        "<td>" + esc(en() ? f.doseEn : f.dose) + "</td>" +
-        "<td>" + esc(en() ? enOf(FREQ, f.freq) : f.freq) + "</td>" +
-        "<td>" + esc(en() ? enOf(DUR, f.dur) : f.dur) + "</td>" +
-        '<td class="rxf-hide-md">' + (f.instr ? esc(en() ? enOf(K.INSTR, f.instr) : f.instr) : '<span class="t-faint">—</span>') + "</td>" +
-        '<td class="rxf-hide-md"><div class="rxf-tags">' + (tags || '<span class="t-faint">—</span>') + "</div></td>" +
-        '<td><div class="rxf-usage"><span class="rxf-bar" aria-hidden="true"><i style="width:' + Math.round(f.uses / max * 100) + '%"></i></span><span class="t-num">' + f.uses + '</span></div><span class="t-meta">' + L("آخر مرة: " + f.last[0], "Last: " + f.last[1]) + "</span></td>" +
-        '<td class="actions"><button type="button" class="t-btn sm ghost" data-edit="' + i + '"><svg class="t-icon sm"><use href="#i-edit"/></svg>' + L("تعديل", "Edit") + "</button></td></tr>";
-    }).join("");
-    $("#fav-rows").innerHTML = rows || '<tr><td colspan="9"><div class="t-empty" style="padding:var(--s-8)"><h3>' + L("مفيش نتيجة", "No match") + "</h3><p>" + L("جرّب اسم تاني، أو ضيفه كمفضلة جديدة.", "Try another name, or add it as a new favourite.") + "</p></div></td></tr>";
+    FAVS.forEach(function (f, i) {
+      if (q && (f.drug + " " + ingText(f)).toLowerCase().indexOf(q) === -1) return;
+      shown++;
+      var tr = mk("tr"); tr.draggable = !q; tr.setAttribute("data-i", String(i));
+      var td0 = mk("td"), h = mk("button", "rxf-handle"); h.type = "button"; h.setAttribute("data-handle", ""); h.setAttribute("aria-label", L("تحريك ", "Move ") + f.drug); h.title = L("اسحب أو استخدم ↑ ↓", "Drag or use ↑ ↓");
+      h.appendChild(Tamargi.icon("menu", "sm")); h.appendChild(mk("span", "t-num", String(i + 1))); td0.appendChild(h); tr.appendChild(td0);
+      var td1 = mk("td"); td1.appendChild(mk("span", "t-name rxf-drug", f.drug));
+      var it = ingText(f); if (it) td1.appendChild(mk("span", "rxf-ing", it));
+      td1.appendChild(mk("span", "t-meta", (en() ? (FORM_EN[f.form] || f.form) : f.form) + (i < 9 ? " · Alt " + (i + 1) : "")));
+      tr.appendChild(td1);
+      tr.appendChild(mk("td", "rxf-hide-sm", en() ? f.doseEn : f.dose));
+      tr.appendChild(mk("td", "rxf-hide-sm", en() ? enOf(FREQ, f.freq) : f.freq));
+      tr.appendChild(mk("td", "rxf-hide-md", en() ? enOf(DUR, f.dur) : f.dur));
+      tr.appendChild(mk("td", "rxf-hide-lg" + (f.instr ? "" : " t-faint"), f.instr ? (en() ? enOf(K.INSTR, f.instr) : f.instr) : "—"));
+      var td6 = mk("td"), tags = mk("div", "rxf-tags");
+      classTags(f).forEach(function (t) { tags.appendChild(mk("span", "t-chip info plain", en() ? t[1] : t[0])); });
+      if (f.preg) tags.appendChild(mk("span", "t-chip unpaid plain", L("حمل", "Pregnancy")));
+      alertsFor(f, pat).forEach(function (a) {
+        if (a.level === "stop") nStop++; else nWarn++;
+        var c = mk("span", "t-chip plain rxf-flag " + (a.level === "stop" ? "urgent" : "unpaid")); c.title = L(a.ar, a.en);
+        c.appendChild(Tamargi.icon("alert", "sm")); c.appendChild(mk("span", null, (a.level === "stop" ? L("وقف: ", "Stop: ") : L("تنبيه: ", "Warning: ")) + L(a.ar, a.en)));
+        tags.appendChild(c);
+      });
+      if (!tags.firstChild) tags.appendChild(mk("span", "t-faint", "—"));
+      td6.appendChild(tags); tr.appendChild(td6);
+      var td7 = mk("td", "rxf-hide-lg"), us = mk("div", "rxf-usage"), bar = mk("span", "rxf-bar"); bar.setAttribute("aria-hidden", "true");
+      var fill = mk("i"); fill.style.width = Math.round(f.uses / max * 100) + "%"; bar.appendChild(fill); us.appendChild(bar); us.appendChild(mk("span", "t-num", String(f.uses)));
+      td7.appendChild(us); td7.appendChild(mk("span", "t-meta", L("آخر مرة: " + f.last[0], "Last: " + f.last[1]))); tr.appendChild(td7);
+      var td8 = mk("td", "actions"), acts = mk("div", "rxf-acts");
+      var alts = prodOf(f) ? T.alternatives(f.drugId) : [];
+      if (alts.length) { var ab = mk("button", "t-btn sm ghost"); ab.type = "button"; ab.setAttribute("data-alt", String(i)); ab.appendChild(Tamargi.icon("swap", "sm")); ab.appendChild(mk("span", null, L("بدائل", "Alternatives") + " (" + F.num(alts.length, C.lang) + ")")); acts.appendChild(ab); }
+      var eb = mk("button", "t-btn sm ghost"); eb.type = "button"; eb.setAttribute("data-edit", String(i)); eb.appendChild(Tamargi.icon("edit", "sm")); eb.appendChild(mk("span", null, L("تعديل", "Edit"))); acts.appendChild(eb);
+      td8.appendChild(acts); tr.appendChild(td8);
+      body.appendChild(tr);
+    });
+    if (!shown) {
+      var tr0 = mk("tr"), td = mk("td"); td.colSpan = 9; var e = mk("div", "t-empty"); e.style.padding = "var(--s-8)";
+      e.appendChild(mk("h3", null, L("مفيش نتيجة", "No match"))); e.appendChild(mk("p", null, L("جرّب اسم تاني، أو ضيفه كمفضلة جديدة.", "Try another name, or add it as a new favourite.")));
+      td.appendChild(e); tr0.appendChild(td); body.appendChild(tr0);
+    }
     $("#fav-count").textContent = FAVS.length;
+    var pn = pat ? F.t(pat, C.lang).split(" ")[0] : "";
+    $("#chkSum").textContent = !pat ? L("اختار مريض عشان تشوف التعارضات قبل ما تكتب.", "Pick a patient to see conflicts before you prescribe.") :
+      nStop || nWarn ? L(F.num(nStop, "ar") + " وقف · " + F.num(nWarn, "ar") + " تنبيه مع " + pn, nStop + " stop · " + nWarn + " warning(s) for " + pn) : L("مفيش تعارض مع " + pn, "No conflict for " + pn);
+  }
+  $("#chkPatient").addEventListener("change", function (e) { CHK = e.target.value; renderFavs(); });
+
+  /* alternatives: swap the brand, keep the dose line */
+  var altI = null;
+  function openAlt(i) {
+    altI = i; var f = FAVS[i];
+    $("#alt-sub").textContent = L("بدّل " + f.drug + " بنفس المادة الفعالة والتركيز. الجرعة والتكرار والمدة زي ما هم.", "Swap " + f.drug + " for the same active ingredient and strength. Dose, frequency and duration stay.");
+    var box = clear($("#alt-list"));
+    T.alternatives(f.drugId).forEach(function (p) {
+      var b = mk("button", "t-fav"); b.type = "button"; b.setAttribute("data-swap", p.id);
+      var g = mk("span", "t-grow"); g.appendChild(mk("span", "rxf-drug", p.brand)); g.appendChild(mk("span", "rxf-ing", T.ingredientText(p, "en") + " · " + p.strength + (p.company ? " · " + p.company : "")));
+      b.appendChild(g); b.appendChild(mk("span", "t-chip info plain", L("بدّل", "Swap"))); box.appendChild(b);
+    });
+    $("#alt-label").textContent = T.LABEL[en() ? "en" : "ar"];
+    $("#alt-modal").hidden = false; var fb = box.querySelector("button"); if (fb) fb.focus();
+  }
+  function swap(id) {
+    var f = FAVS[altI], p = T.get(id); if (!f || !p) return;
+    var before = { drug: f.drug, drugId: f.drugId, g: f.g };
+    f.drug = p.brand; f.drugId = p.id; f.g = T.ingredientText(p, "en").toLowerCase();
+    $("#alt-modal").hidden = true; renderFavs(); renderSets();
+    toast("اتبدّل " + before.drug + " بـ " + p.brand + " — نفس الجرعة: " + sigAr(f), "Swapped " + before.drug + " for " + p.brand + " — same dose", ["تراجع", "Undo"], function () { f.drug = before.drug; f.drugId = before.drugId; f.g = before.g; renderFavs(); renderSets(); });
   }
 
   /* Drag & drop + keyboard reorder */
@@ -361,7 +484,7 @@
   function renderSets() {
     $("#set-grid").innerHTML = SETS.map(function (s, i) {
       return '<article class="t-card rxf-set"><div class="t-card-head mb-2"><h3>' + esc(L(s.ar, s.en)) + '</h3><span class="t-chip info plain t-ltr">' + esc(s.dx) + "</span></div>" +
-        "<ol>" + setFavs(s).map(function (f) { return '<li><span class="rxf-drug">' + esc(f.drug) + "</span><small>" + esc(en() ? K.sigEn(f) : sigAr(f)) + "</small></li>"; }).join("") + "</ol>" +
+        "<ol>" + setFavs(s).map(function (f) { return '<li><span class="rxf-drug">' + esc(f.drug) + '</span><span class="rxf-ing">' + esc(ingText(f)) + "</span><small>" + esc(en() ? K.sigEn(f) : sigAr(f)) + "</small></li>"; }).join("") + "</ol>" +
         '<div class="t-row between"><span class="t-small t-faint">' + L("استُخدمت " + F.num(s.uses, "ar") + " مرة", "Used " + s.uses + " times") + "</span>" +
         '<div class="t-row tight"><button type="button" class="t-btn sm ghost" data-set-edit="' + i + '"><svg class="t-icon sm"><use href="#i-edit"/></svg>' + L("تعديل", "Edit") + "</button>" +
         '<a class="t-btn sm" href="prescription-builder.html"><svg class="t-icon sm"><use href="#i-rx"/></svg>' + L("استخدمها", "Use") + "</a></div></div></article>";
@@ -406,15 +529,33 @@
     $("#f-delete").hidden = i === null;
     $("#drawer-title").textContent = i === null ? L("مفضلة جديدة لـ" + DOC.shortAr, "New favourite for " + DOC.shortEn) : L("تعديل مفضلة", "Edit favourite");
     picks("#f-freq", FREQ, "freq"); picks("#f-dur", DUR, "dur"); preview();
-    $("#fav-drawer").hidden = false; $("#f-drug").focus();
+    drugHint(); $("#fav-drawer").hidden = false; $("#f-drug").focus();
   }
   ["#f-drug", "#f-dose", "#f-instr"].forEach(function (id) { $(id).addEventListener("input", preview); });
+  /* drawer: pick from the drug directory (datalist) -> form, family and usual line filled in */
+  var FORM_AR = { tab: "أقراص", cap: "كبسول", syrup: "شراب", susp: "شراب", nasal: "بخاخ أنف", sachet: "أكياس", cream: "كريم / مرهم", gel: "كريم / مرهم", inj: "حقن", drops: "نقط", eye: "نقط" };
+  function fillDatalist() { var dl = clear($("#dd-list")); T.all().forEach(function (p) { var o = document.createElement("option"); o.value = p.brand; o.label = T.ingredientText(p, "en") + " · " + p.strength; dl.appendChild(o); }); }
+  function drugHint() {
+    var p = T.match($("#f-drug").value), h = $("#f-drug-hint");
+    h.textContent = p ? L("من الدليل: ", "From the directory: ") + T.ingredientText(p, "en") + " · " + p.strength + " — " + T.LABEL[en() ? "en" : "ar"] : L("اكتب الاسم واختار من دليل الأدوية، أو اكتبه كتابة حرة.", "Type and pick from the drug directory, or enter it as free text.");
+    return p;
+  }
+  $("#f-drug").addEventListener("change", function () {
+    var p = drugHint(); if (!p) return;
+    var d = T.defaultLine(p.id); if (FORM_AR[p.form]) $("#f-form").value = FORM_AR[p.form];
+    if (!$("#f-dose").value) $("#f-dose").value = d.dose;
+    var fam = ""; p.ingredient.forEach(function (g) { var x = T.ingredient(g); (x ? x.cls : []).forEach(function (c) { if (!fam && /^(penicillin|ceph|nsaid|macrolide)$/.test(c)) fam = c; if (!fam && c === "sulfa-antibiotic") fam = "sulfa"; }); });
+    $("#f-family").value = fam; draft.freq = d.freq; draft.dur = d.dur; if (!$("#f-instr").value) $("#f-instr").value = d.instr;
+    picks("#f-freq", FREQ, "freq"); picks("#f-dur", DUR, "dur"); preview();
+  });
+  $("#f-drug").addEventListener("input", drugHint);
   function saveFav() {
     var drug = $("#f-drug").value.trim(); if (!drug) { $("#f-drug").classList.add("is-invalid"); $("#f-drug").focus(); return; }
     $("#f-drug").classList.remove("is-invalid");
     var f = editing === null ? { id: "f" + Date.now(), uses: 0, last: ["لسه", "Never"] } : FAVS[editing];
     f.drug = drug; f.form = $("#f-form").value; f.dose = $("#f-dose").value.trim() || "قرص"; f.doseEn = f.doseEn && editing !== null ? f.doseEn : f.dose;
     f.freq = draft.freq; f.dur = draft.dur; f.instr = $("#f-instr").value.trim(); f.fam = $("#f-family").value || undefined; f.preg = $("#f-preg").checked;
+    var mp = T.match(drug); f.drugId = mp ? mp.id : null; f.g = mp ? T.ingredientText(mp, "en").toLowerCase() : f.g;
     if (editing === null) FAVS.push(f);
     $("#fav-drawer").hidden = true; renderFavs(); renderSets();
     toast("اتحفظت " + drug, "Saved " + drug);
@@ -465,6 +606,8 @@
       $("#panel-favs").hidden = t !== "favs"; $("#panel-sets").hidden = t !== "sets"; return;
     }
     if ((b = e.target.closest("[data-edit]"))) { openFav(+b.getAttribute("data-edit")); return; }
+    if ((b = e.target.closest("[data-alt]"))) { openAlt(+b.getAttribute("data-alt")); return; }
+    if ((b = e.target.closest("[data-swap]"))) { swap(b.getAttribute("data-swap")); return; }
     if ((b = e.target.closest("[data-set-edit]"))) { var v = b.getAttribute("data-set-edit"); openSet(v === "new" ? "new" : +v); return; }
     if ((b = e.target.closest("[data-dpick]"))) { draft[b.getAttribute("data-dpick")] = b.getAttribute("data-v"); picks("#f-freq", FREQ, "freq"); picks("#f-dur", DUR, "dur"); preview(); return; }
     if ((b = e.target.closest("[data-spec]"))) { impSp = b.getAttribute("data-spec"); renderImport(); return; }
@@ -472,17 +615,30 @@
   });
   document.addEventListener("keydown", function (e) {
     var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
-    var anyOpen = !$("#fav-drawer").hidden || !$("#set-modal").hidden || !$("#import-modal").hidden;
+    var anyOpen = !$("#fav-drawer").hidden || !$("#set-modal").hidden || !$("#import-modal").hidden || !$("#alt-modal").hidden;
     if (!typing && !e.ctrlKey && !e.altKey && !e.metaKey && e.code === "KeyN" && !anyOpen) { e.preventDefault(); openFav(null); }
   });
 
   /* ---------- context: org switch = other doctor profile, other list ---------- */
-  function renderAll() { renderOwner(); renderFavs(); renderSets(); renderImport(); }
+  function renderAll() { renderOwner(); renderChk(); renderFavs(); renderSets(); renderImport(); }
+  /* favourites queued from the drug directory screen */
+  function takeQueued() {
+    var q = []; try { q = JSON.parse(sessionStorage.getItem("tamargi.rxfav.add") || "[]"); sessionStorage.removeItem("tamargi.rxfav.add"); } catch (e) { q = []; }
+    if (!(q instanceof Array)) return;
+    var added = [];
+    q.slice(0, 20).forEach(function (id) {
+      var p = T.get(String(id)); if (!p || FAVS.some(function (f) { return f.drugId === p.id || f.drug === p.brand; })) return;
+      var d = T.defaultLine(p.id);
+      FAVS.push({ id: "f-" + p.id, drugId: p.id, drug: p.brand, g: T.ingredientText(p, "en").toLowerCase(), form: FORM_AR[p.form] || "أقراص", dose: d.dose, doseEn: d.doseEn, freq: d.freq, dur: d.dur, instr: d.instr, uses: 0, last: ["لسه", "Never"] });
+      added.push(p.brand);
+    });
+    if (added.length) toast("اتضاف للمفضلة من دليل الأدوية: " + added.join("، "), "Added to favourites from the drug directory: " + added.join(", "));
+  }
   Tamargi.onCtx(function (ctx, reason) {
     if (reason === "org" || !DOC || DOC.org !== C.org) pickDoctor(null);
     renderAll();
   });
-  pickDoctor(null); renderAll();
+  pickDoctor(null); fillDatalist(); takeQueued(); renderAll();
 })();
 </script>
 </body>

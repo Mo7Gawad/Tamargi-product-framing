@@ -35,8 +35,14 @@
     .sb-seat b { font-size: var(--fs-xl); font-variant-numeric: tabular-nums; }
     .sb-seat .t-hint { margin: 0; }
     .sb-docs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    .sb-ro { margin-block-start: var(--s-1); font-weight: var(--fw-sb); }
+    .sb-facts { list-style: none; margin: 0 0 var(--s-6); padding: var(--s-3) var(--s-4); display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); font-size: var(--fs-sm); color: var(--text-2); border: 1px dashed var(--line-strong); border-radius: var(--r-md); background: var(--surface); }
+    .sb-facts li { display: inline-flex; align-items: center; gap: 6px; }
+    .sb-facts .t-icon { color: var(--success-fg); width: 16px; height: 16px; }
+    .sb-call { align-self: center; border: 0; background: none; color: var(--primary); font: inherit; font-size: var(--fs-sm); text-decoration: underline; cursor: pointer; padding: var(--s-2); min-height: 44px; }
     .sb-meter > i { display: block; height: 100%; background: var(--primary); border-radius: var(--r-pill); }
     .sb-meter.warn > i { background: var(--warning-fg); }
+    .t-screen-head .t-actions { flex-wrap: wrap; }
     @media (max-width: 960px) { .sb-plans { grid-template-columns: 1fr; } .sb-trial { grid-template-columns: 1fr; } }
     @media (max-width: 640px) { .sb-seats { grid-template-columns: 1fr; } .sb-hide-sm { display: none; } }
   </style>
@@ -87,7 +93,7 @@
     <div data-state="expired">
       <div class="t-alert warning mb-6" role="status">
         <svg class="t-icon"><use href="#i-lock"/></svg>
-        <div class="t-grow"><b id="sb-exp-h"></b><div id="sb-exp-p"></div></div>
+        <div class="t-grow"><b id="sb-exp-h"></b><div id="sb-exp-p"></div><div class="sb-ro" data-en="After 30 days without a subscription the account becomes read-only: your data is kept and you can still print and download it.">بعد ٣٠ يوم من غير اشتراك الحساب يبقى للقراية بس: بياناتك محفوظة وتقدر تطبعها وتنزلها.</div></div>
         <div class="t-actions"><button class="t-btn primary sm" type="button" data-pay data-en="Subscribe now">اشترك دلوقتي</button></div>
       </div>
     </div>
@@ -128,9 +134,12 @@
       <h2 style="font-size:var(--fs-lg)" data-en="Plans">الباقات</h2>
       <div class="t-seg" role="group" id="sb-period" aria-label="مدة الاشتراك" data-en-aria-label="Billing period"></div>
     </div>
-    <div class="sb-plans mb-6" id="sb-plans"
-         data-note="One plan for clinics, priced by doctors (up to 3) and billing period, VAT included. Medical centers and organizations with more doctors or branches get the centers plan through the representative."
-         data-note-ar="باقة واحدة للعيادات، سعرها على حسب عدد الدكاترة (لحد ٣) ومدة الاشتراك، شامل الضريبة. المراكز الطبية والمنشآت اللي فيها دكاترة أو فروع أكتر بتاخد باقة المراكز عن طريق المندوب."></div>
+    <div class="sb-plans mb-4" id="sb-plans"
+         data-note="Two plans, both with a price: Tamargi Basic (up to 3 doctors, one branch) and the centers plan, whose calculator prices any number of doctors and branches per doctor. Talking to the representative is the second option, not the only one."
+         data-note-ar="باقتين وكل واحدة ليها سعر: تمرجي الأساسية (لحد ٣ دكاترة وفرع واحد) وباقة المراكز اللي حاسبتها بتسعّر أي عدد دكاترة وفروع بالدكتور. الكلام مع المندوب اختيار تاني، مش الوحيد."></div>
+    <ul class="sb-facts" id="sb-facts"
+        data-note="The price facts in one line: VAT 14% included, an electronic tax invoice in the clinic's name, and annual = 10 x monthly."
+        data-note-ar="حقايق السعر في سطر: ضريبة القيمة المضافة ١٤٪ جوه السعر، فاتورة ضريبية إلكترونية باسم العيادة، والسنوي = ١٠ × الشهري."></ul>
 
     <!-- ============ BILLING HISTORY ============ -->
     <section class="t-card flush" aria-labelledby="sb-hist-h" data-note="Subscription invoices live here, downloadable as PDF with the organization's name for its accountant."
@@ -173,8 +182,8 @@
            data-note-ar="طرق الدفع عن طريق Paymob: كارت (فيزا، ماستركارد، ميزة)، محفظة موبايل، تحويل إنستاباي أو كاش من منفذ. كل طريقة بتفتح صفحة الدفع بتاعتها.">
         <button type="button" class="sb-method" aria-pressed="true" data-m="card"><span class="sb-logo"><svg class="t-icon"><use href="#i-card"/></svg></span><span><b data-en="Card">كارت</b><small data-en="Visa, Mastercard or Meeza · can renew automatically">فيزا أو ماستركارد أو ميزة · ممكن يتجدد لوحده</small></span></button>
         <button type="button" class="sb-method" aria-pressed="false" data-m="wallet"><span class="sb-logo"><svg class="t-icon"><use href="#i-wallet"/></svg></span><span><b data-en="Mobile wallet">محفظة موبايل</b><small data-en="Vodafone Cash, Orange Cash, e&amp; money, WE Pay">فودافون كاش، أورنج كاش، e&amp; money، WE Pay</small></span></button>
-        <button type="button" class="sb-method" aria-pressed="false" data-m="instapay"><span class="sb-logo"><svg class="t-icon"><use href="#i-qr"/></svg></span><span><b data-en="InstaPay">إنستاباي</b><small data-en="Instant transfer, confirmed within working hours">تحويل لحظي، بيتأكد في مواعيد العمل</small></span></button>
-        <button type="button" class="sb-method" aria-pressed="false" data-m="kiosk"><span class="sb-logo"><svg class="t-icon"><use href="#i-cash"/></svg></span><span><b data-en="Fawry / Aman cash (kiosk)">فوري/أمان كاش (منفذ)</b><small data-en="Get a code and pay cash at an outlet">خد كود وادفع كاش من منفذ</small></span></button>
+        <button type="button" class="sb-method" aria-pressed="false" data-m="instapay"><span class="sb-logo"><svg class="t-icon"><use href="#i-qr"/></svg></span><span><b data-en="InstaPay">إنستاباي</b><small data-en="Instant transfer; the account keeps working while we confirm">تحويل لحظي، والحساب شغال عادي لحد ما نأكد</small></span></button>
+        <button type="button" class="sb-method" aria-pressed="false" data-m="kiosk"><span class="sb-logo"><svg class="t-icon"><use href="#i-cash"/></svg></span><span><b data-en="Fawry / Aman cash (kiosk)">فوري/أمان كاش (منفذ)</b><small data-en="Get a reference number and pay cash at any Fawry, Aman or Masary outlet">خد رقم مرجعي وادفع كاش في أي منفذ فوري أو أمان أو مصاري</small></span></button>
       </div>
       <p class="sb-gw mb-0"><svg class="t-icon sm"><use href="#i-lock"/></svg><span data-en="Payment through">الدفع عن طريق</span><span class="t-pay-gw">Paymob</span><span data-en="· Prototype: no real money is paid">· نموذج تجريبي، مفيش فلوس حقيقية بتتدفع</span></p>
       <p class="t-hint mb-0" id="sb-pay-hint"></p>
@@ -191,6 +200,7 @@
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
+  window.TamargiSignup.injectCss();
   /* Org, branches, doctors, staff and prices (D.launchPlan / D.planPrice) come from Tamargi.data. */
   var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, S = window.TamargiSignup, h = S.h, fill = S.fill, icon = S.icon;
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -211,11 +221,15 @@
     var staff = D.staff.filter(function (m) { return m.org === C.org && !m.doctor && m.status !== "inactive"; });
     return { brs: brs, docs: docs, staff: staff, rooms: D.rooms.filter(function (r) { return r.org === C.org; }).length };
   }
-  /* centers = medical center, more than 3 doctors or more than one branch: no online price */
+  /* centers = medical center, more than 3 doctors or more than one branch: priced per doctor by the centers calculator */
+  var cc = { doctors: null, period: "monthly", org: null };
   function quote() {
     var u = usage(), o = C.orgRec;
     var centers = o.type === "medical_center" || u.docs.length > P.maxDoctors || u.brs.length > 1;
-    return { u: u, centers: centers, docs: Math.max(1, u.docs.length), total: centers ? null : S.planTotal(u.docs.length, period) };
+    if (cc.org !== C.org) { cc.org = C.org; cc.doctors = Math.max(P.maxDoctors + 1, u.docs.length); }
+    cc.period = period;
+    var docs = centers ? cc.doctors : Math.max(1, u.docs.length);
+    return { u: u, centers: centers, docs: docs, total: centers ? S.centerTotal(docs, period) : S.planTotal(u.docs.length, period) };
   }
   function owner() { return D.staff.filter(function (m) { return m.org === C.org && m.grants.some(function (g) { return g.role === "owner"; }); })[0]; }
 
@@ -236,8 +250,8 @@
     $("#sb-trial-plan").textContent = tx("بتجرب " + planName, "Trying " + planName);
     $("#sb-days-n").textContent = n(D.trialLeft || 12);
     fill($("#sb-seats"), [
-      seat(tx("دكاترة", "Doctors"), u.docs.length, q.centers ? null : P.maxDoctors, q.centers ? tx("أكتر من " + n(P.maxDoctors) + " دكاترة: باقة المراكز", "More than " + P.maxDoctors + " doctors: centers plan") : tx("كل دكتور زيادة +" + egp(P.periods[period].extraDoctor) + " " + (C.lang === "en" ? PER[period][1] : PER[period][0]), "Each extra doctor +" + egp(P.periods[period].extraDoctor) + " " + PER[period][1])),
-      seat(tx("فروع", "Branches"), u.brs.length, q.centers ? null : 1, u.brs.length > 1 ? tx("كذا فرع: باقة المراكز", "Several branches: centers plan") : tx("فرع واحد في تمرجي الأساسية", "One branch on Tamargi Basic")),
+      seat(tx("دكاترة", "Doctors"), u.docs.length, q.centers ? null : P.maxDoctors, q.centers ? tx("باقة المراكز: " + egp(P.periods[period].extraDoctor) + " لكل دكتور زيادة " + PER[period][0], "Centers plan: " + egp(P.periods[period].extraDoctor) + " per extra doctor " + PER[period][1]) : tx("كل دكتور زيادة +" + egp(P.periods[period].extraDoctor) + " " + (C.lang === "en" ? PER[period][1] : PER[period][0]), "Each extra doctor +" + egp(P.periods[period].extraDoctor) + " " + PER[period][1])),
+      seat(tx("فروع", "Branches"), u.brs.length, q.centers ? null : 1, u.brs.length > 1 ? tx("كذا فرع: باقة المراكز، الفروع من غير زيادة", "Several branches: centers plan, branches at no extra cost") : tx("فرع واحد في تمرجي الأساسية", "One branch on Tamargi Basic")),
       seat(tx("مستخدمين (غير الدكاترة)", "Staff users (non-doctor)"), u.staff.length, null, tx("الاستقبال والتمريض مابيزودوش السعر · أوضة لكل دكتور (" + n(u.rooms) + ")", "Reception and nursing don't change the price · a room per doctor (" + u.rooms + ")"))
     ]);
     fill($("#sb-branches"), u.brs.map(function (b) {
@@ -253,7 +267,11 @@
     }));
     var bill = $("#sb-bill"); fill(bill, null);
     if (q.centers) {
-      S.append(bill, [h("dt", { text: t(P.centers) }), h("dd", { text: tx("حسب العقد مع المندوب", "Per contract with the representative") })]);
+      var pc = P.periods[period];
+      S.append(bill, [h("dt", { text: t(P.centers) + tx(" (أول دكتور)", " (first doctor)") }), h("dd", { text: egp(pc.base) }),
+        h("dt", { text: tx("دكاترة زيادة × " + n(q.docs - 1), "Extra doctors × " + (q.docs - 1)) }), h("dd", { text: egp((q.docs - 1) * pc.extraDoctor) }),
+        h("dt", { text: tx("فروع (" + n(u.brs.length) + ") ومستخدمين", "Branches (" + u.brs.length + ") and staff users") }), h("dd", { text: tx("من غير زيادة", "No extra cost") }),
+        h("dt", { "class": "grand", text: tx("الإجمالي ", "Total ") + (C.lang === "en" ? PER[period][1] : PER[period][0]) + tx(" شامل الضريبة", ", VAT incl.") }), h("dd", { "class": "grand", text: egp(q.total) })]);
     } else {
       var per = P.periods[period];
       S.append(bill, [h("dt", { text: t(P) + tx(" (دكتور واحد، فرع واحد)", " (1 doctor, 1 branch)") }), h("dd", { text: egp(per.base) })]);
@@ -262,18 +280,16 @@
     }
     var own = owner(), phone = own ? own.phone : "";
     var next = S.addMonths(D.today, S.periodMonths(period));
-    $("#sb-sub-h").textContent = q.centers ? tx(t(P.centers) + " · عقد سنوي", t(P.centers) + " · annual contract") : tx(t(P) + " · " + egp(q.total) + " " + PER[period][0], t(P) + " · " + egp(q.total) + " " + PER[period][1]);
-    fill($("#sb-sub-p"), q.centers ? [tx("التجديد ١ يناير ٢٠٢٧ · تحويل بنكي · المندوب بيتابع معاك", "Renews 1 Jan 2027 · bank transfer · your representative follows up")]
-      : [tx("التجديد " + S.fmtDate(next, "ar") + " · فيزا •••• 4242 تلقائي · تذكير برسالة على ", "Renews " + S.fmtDate(next, "en") + " · Visa •••• 4242, automatic · SMS reminder to "), h("bdi", { "class": "t-ltr", text: phone })]);
+    $("#sb-sub-h").textContent = tx((q.centers ? t(P.centers) + " · " + n(q.docs) + " دكاترة" : t(P)) + " · " + egp(q.total) + " " + PER[period][0], (q.centers ? t(P.centers) + " · " + q.docs + " doctors" : t(P)) + " · " + egp(q.total) + " " + PER[period][1]);
+    fill($("#sb-sub-p"), [tx("التجديد " + S.fmtDate(next, "ar") + " · فيزا •••• 4242 تلقائي · تذكير برسالة على ", "Renews " + S.fmtDate(next, "en") + " · Visa •••• 4242, automatic · SMS reminder to "), h("bdi", { "class": "t-ltr", text: phone })]);
     var files = D.patients.filter(function (p) { return p.org === C.org; }).length;
     $("#sb-exp-h").textContent = tx("التجربة خلصت ٢٦ نوفمبر. " + t(o) + " دلوقتي للقراءة بس.", "The trial ended on 26 Nov. " + t(o) + " is read-only.");
     $("#sb-exp-p").textContent = tx("كل ملفات المرضى (" + n(files) + " ملف) سليمة. اشترك عشان ترجع تضيف كشوفات وتحصّل — دقيقتين بس.", "All " + files + " patient files are safe. Subscribe to add visits and collect again — it takes 2 minutes.");
     fill($("#sb-hist"), [
-      q.centers ? histRow("TMG-2026-01-0091", tx("١ يناير – ٣١ ديسمبر ٢٠٢٦", "1 Jan – 31 Dec 2026"), t(P.centers), tx("تحويل بنكي", "Bank transfer"), null)
-        : histRow("TMG-2026-11-0384", tx("١٤ نوفمبر – ١٣ ديسمبر", "14 Nov – 13 Dec"), t(P), "Visa •••• 4242", S.planTotal(q.docs, "monthly")),
-      q.centers ? null : histRow("TMG-2026-10-0297", tx("١٤ أكتوبر – ١٣ نوفمبر", "14 Oct – 13 Nov"), t(P), tx("فودافون كاش", "Vodafone Cash"), S.planTotal(q.docs, "monthly"))
+      histRow("TMG-2026-11-0384", tx("١٤ نوفمبر – ١٣ ديسمبر", "14 Nov – 13 Dec"), q.centers ? t(P.centers) : t(P), "Visa •••• 4242", S.priceFor(q.docs, "monthly")),
+      histRow("TMG-2026-10-0297", tx("١٤ أكتوبر – ١٣ نوفمبر", "14 Oct – 13 Nov"), q.centers ? t(P.centers) : t(P), q.centers ? tx("إنستاباي", "InstaPay") : tx("فودافون كاش", "Vodafone Cash"), S.priceFor(q.docs, "monthly"))
     ]);
-    $("#sb-head-pay-l").textContent = q.centers ? tx("كلّم المندوب", "Call the representative") : tx("اشترك — " + egp(q.total), "Subscribe — " + egp(q.total));
+    $("#sb-head-pay-l").textContent = tx("اشترك — " + egp(q.total), "Subscribe — " + egp(q.total));
   }
   function histRow(no, per, plan, how, amt) {
     return h("tr", null, [h("td", null, h("bdi", { "class": "t-ltr", text: no })), h("td", { text: per }), h("td", { text: plan }), h("td", { "class": "sb-hide-sm", text: how }),
@@ -299,54 +315,62 @@
         tx("أوضة لكل دكتور، ومستخدمين للاستقبال والتمريض", "A room per doctor, plus reception and nursing users"),
         tx("التجديد التلقائي بالكارت اختياري", "Automatic card renewal is optional")
       ].map(function (s) { return h("li", null, [icon("check"), h("span", { text: s })]); })),
-      h("button", { "class": "t-btn block" + (q.centers ? "" : " primary"), type: "button", "data-pay": "", disabled: q.centers, text: q.centers ? tx("منشأتك أكبر من الباقة دي", "Your organization is larger than this plan") : tx("ادفع " + egp(tot), "Pay " + egp(tot)) })
+      q.centers ? h("p", { "class": "t-hint mb-0", text: tx("منشأتك فيها " + n(q.u.docs.length) + " دكاترة" + (q.u.brs.length > 1 ? " و" + n(q.u.brs.length) + " فروع" : "") + "، فهي على باقة المراكز.", "Your organization has " + q.u.docs.length + " doctors" + (q.u.brs.length > 1 ? " and " + q.u.brs.length + " branches" : "") + ", so it is on the centers plan.") })
+        : h("button", { "class": "t-btn block primary", type: "button", "data-pay": "", text: tx("ادفع " + egp(tot), "Pay " + egp(tot)) })
     ]);
     var centers = h("article", { "class": "t-card sb-plan" + (q.centers ? " is-rec" : "") }, [
       q.centers ? h("span", { "class": "t-chip confirmed sb-rec plain", text: tx("باقتك", "Your plan") }) : null,
       h("div", null, [h("h3", { text: t(P.centers) }), h("p", { "class": "t-small t-muted mb-0", text: tx("مراكز طبية، بولي كلينك، أكتر من " + n(P.maxDoctors) + " دكاترة أو كذا فرع", "Medical centers, polyclinics, more than " + P.maxDoctors + " doctors or several branches") })]),
-      h("div", { "class": "sb-price" }, h("b", { style: "font-size:var(--fs-2xl)", text: tx("هنكلمك", "We call you") })),
+      S.centerCalc(cc, C.lang, function () { period = cc.period; render(); var x = $("#sb-cc-n"); if (x) x.focus(); }, { id: "sb-cc" }),
       h("ul", { "class": "sb-feat" }, [
-        tx("سعر على قد عدد الدكاترة والفروع", "A price sized to your doctors and branches"),
         tx("لوحة «كل الفروع» للمالك، وخزنة وفواتير لكل فرع", "An all-branches owner view, a cash drawer and invoices per branch"),
-        tx("الدفع بتحويل بنكي أو كاش للمندوب", "Pay by bank transfer or cash to the representative")
+        tx("الدفع بالكارت أو المحفظة أو إنستاباي أو فوري، أو تحويل بنكي", "Pay by card, wallet, InstaPay, Fawry or bank transfer")
       ].map(function (s) { return h("li", null, [icon("check"), h("span", { text: s })]); })),
-      h("button", { "class": "t-btn block", type: "button", "data-toast": "هنكلمك خلال يوم عمل", "data-toast-en": "We'll call you within one working day", text: tx("اطلب مكالمة", "Ask for a call") })
+      h("button", { "class": "t-btn block" + (q.centers ? " primary" : ""), type: "button", "data-pay-centers": "", text: tx("ادفع " + egp(S.centerTotal(cc.doctors, period)), "Pay " + egp(S.centerTotal(cc.doctors, period))) }),
+      h("button", { "class": "sb-call", type: "button", "data-toast": "تمام، المندوب هيكلمك خلال يوم عمل", "data-toast-en": "Done: the representative will call you within one working day", text: tx("أو كلّمنا ونحسبها معاك", "Or talk to us and we'll work it out together") })
     ]);
+    fill($("#sb-facts"), S.priceFacts(C.lang).map(function (f) { return h("li", null, [icon("check"), h("span", { text: f })]); }));
     fill($("#sb-plans"), [basic, centers]);
   }
 
+  var payCenters = false;
+  function order() { var q = quote(); if (payCenters && !q.centers) { q.docs = cc.doctors; q.total = S.centerTotal(cc.doctors, period); q.centers = true; } return q; }
   function renderModal() {
-    var q = quote(); if (q.centers) return;
-    $("#sb-pay-h").textContent = tx("ادفع " + t(P) + " — " + egp(q.total), "Pay for " + t(P) + " — " + egp(q.total));
+    var q = order(), planName = q.centers ? t(P.centers) : t(P);
+    $("#sb-pay-h").textContent = tx("ادفع " + planName + " — " + egp(q.total), "Pay for " + planName + " — " + egp(q.total));
     var dl = $("#sb-pay-lines"); fill(dl, null);
-    S.append(dl, [h("dt", { text: tx("الباقة", "Plan") }), h("dd", { text: t(P) + " · " + tx(n(q.docs) + (q.docs > 1 ? " دكاترة" : " دكتور"), q.docs + " doctor" + (q.docs > 1 ? "s" : "")) }),
+    S.append(dl, [h("dt", { text: tx("الباقة", "Plan") }), h("dd", { text: planName + " · " + tx(n(q.docs) + (q.docs > 1 ? " دكاترة" : " دكتور"), q.docs + " doctor" + (q.docs > 1 ? "s" : "")) }),
       h("dt", { text: tx("المدة", "Period") }), h("dd", { text: t(P.periods[period]) }),
       h("dt", { text: tx("أيام التجربة الباقية (محفوظة)", "Trial days left (kept)") }), h("dd", { text: tx("+" + F.count(D.trialLeft || 12, "day", "ar"), "+" + (D.trialLeft || 12) + " days") }),
+      h("dt", { text: tx("منها ضريبة القيمة المضافة ١٤٪", "Of which VAT 14%") }), h("dd", { text: S.money2(S.vatOf(q.total)) + tx(" ج.م", " EGP") }),
       h("dt", { "class": "grand", text: tx("الإجمالي شامل الضريبة", "Total, VAT included") }), h("dd", { "class": "grand", text: egp(q.total) })]);
     $$("#sb-methods .sb-method").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-m") === method)); });
     $("#sb-pay-hint").textContent = method === "card" ? tx("الكارت بس هو اللي ممكن يتجدد لوحده، ولو انت اخترت.", "Only cards can renew automatically, if you choose.")
-      : method === "instapay" ? tx("هتحوّل لحساب تمرجي ومعاه رقم مرجعي، وبنأكد خلال ساعتين في مواعيد العمل.", "You transfer to Tamargi with a reference; we confirm within two hours in working hours.")
-      : method === "kiosk" ? tx("الاشتراك بيبدأ أول ما المنفذ يأكد الدفع.", "The plan starts once the outlet confirms the payment.") : tx("هيوصلك طلب دفع على المحفظة توافق عليه بالرقم السري.", "You'll get a request in the wallet to approve with your PIN.");
+      : method === "instapay" ? tx("هتحوّل لحساب تمرجي ومعاه رقم مرجعي. حسابك بيفضل شغال عادي، وبنأكد خلال ساعتين، ولو يوم جمعة أو أجازة أول يوم شغل.", "You transfer to Tamargi with a reference. Your account keeps working; we confirm within two hours, or on the next working day on a Friday or holiday.")
+      : method === "kiosk" ? tx("هتاخد رقم مرجعي تدفع بيه في فوري أو أمان أو مصاري، والحساب شغال لحد ما الدفع يتأكد.", "You get a reference to pay at Fawry, Aman or Masary; the account keeps working until the payment is confirmed.") : tx("هيوصلك طلب دفع على المحفظة توافق عليه بالرقم السري.", "You'll get a request in the wallet to approve with your PIN.");
     $("#sb-confirm-l").textContent = tx("كمّل للدفع", "Continue to payment");
   }
   function render() { renderOrg(); renderPlans(); renderModal(); }
 
-  function openPay() {
-    if (quote().centers) { Tamargi.toast(tx("هنكلمك خلال يوم عمل", "We'll call you within one working day")); return; }
+  function openPay(centers) {
+    payCenters = !!centers;
+    if (window.Tamargi.net && !Tamargi.net.online()) { Tamargi.toast(tx("محتاج نت: الدفع أونلاين محتاج إنترنت. جرّب أول ما النت يرجع.", "Needs internet: online payment needs a connection. Try again once it's back.")); return; }
     renderModal(); $("#sb-pay").hidden = false;
     var f = $(".sb-method[aria-pressed=true]"); if (f) f.focus();
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-pay]");
-    if (b && !b.disabled) { openPay(); return; }
+    if (b && !b.disabled) { openPay(quote().centers); return; }
+    b = e.target.closest("[data-pay-centers]");
+    if (b) { openPay(true); return; }
     var pb = e.target.closest("[data-period]");
     if (pb) { period = pb.getAttribute("data-period"); render(); var nb = $('[data-period="' + period + '"]'); if (nb) nb.focus(); return; }
     var mb = e.target.closest("#sb-methods .sb-method");
     if (mb) { method = mb.getAttribute("data-m"); renderModal(); }
   });
-  $("#sb-head-pay").addEventListener("click", openPay);
+  $("#sb-head-pay").addEventListener("click", function () { openPay(quote().centers); });
   $("#sb-confirm").addEventListener("click", function () {
-    var q = quote(); if (q.centers) return;
+    var q = order();
     S.save({ plan: { doctors: q.docs, period: period, total: q.total }, payment: { method: method, status: "started", ref: S.ORDER } });
     S.payFrom("account");
     location.href = method === "instapay" ? "checkout-instapay.html" : "checkout-paymob.html#state=" + method;

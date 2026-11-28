@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Referral letter — Tamargi">خطاب تحويل — تمرجي</title>
+  <link rel="stylesheet" href="../assets/tamargi.css">
+  <style>@media print { @page { size: A5 portrait; margin: 0; } }</style>
+  <style>
+    /* page-specific CSS: tokens only (the A5 letter is .t-letter from the design system) */
+    .lt-stage { overflow-x: auto; }
+    .lt-stage .t-letter .t-letterhead { padding-block-end: 3mm; }
+    .lt-stage .t-letter h2 { font-family: var(--font-letterhead); font-size: 19px; }
+    .t-letter .lt-body { flex: 1; display: flex; flex-direction: column; gap: 3mm; }
+    .t-letter .lt-sec h4 { margin: 0 0 1mm; font-size: 12px; color: var(--brand-600); font-family: inherit; }
+    .t-letter .lt-sec p, .t-letter .lt-sec ul { margin: 0; }
+    .t-letter .lt-sec ul { padding-inline-start: 5mm; }
+    .t-letter .lt-en { direction: ltr; unicode-bidi: isolate; font-family: var(--font-en); color: var(--n-600); font-size: 11px; }
+    .t-letter .lt-note { font-size: 11.5px; color: var(--n-700); }
+    .t-letter .lt-branch { font-size: 10px; color: var(--n-600); text-align: center; padding-block-start: 2mm; border-block-start: 1px solid var(--n-200); }
+    .t-letter .lt-qr { color: var(--n-900); font-size: 9px; text-align: center; }
+    .t-letter .lt-qr .t-qr-bg { fill: var(--n-0); }
+    .t-letter .lt-qr .t-qr-fg { fill: var(--n-900); }
+    .t-letter .lt-stamp { color: var(--brand-600); border: 0; padding: 0; transform: none; font-weight: 400; font-size: 10px; display: inline-flex; flex-direction: column; align-items: center; gap: 1mm; }
+    .t-letter .lt-stamp svg { width: 26mm; height: 26mm; }
+    .t-letter .lt-stamp .t-sign { border-block-end-color: var(--n-400); }
+    .t-letter .lt-stamp .t-sign svg { width: 100%; height: 100%; }
+    .t-letter .lt-tag { display: inline-block; padding: 0 2mm; border: 1px solid currentColor; border-radius: 1mm; font-size: 10px; color: var(--danger-fg); }
+    .lt-opts .t-select, .lt-opts .t-input { width: 100%; }
+    .lt-checks { display: grid; gap: var(--s-2); max-height: 280px; overflow: auto; }
+    .lt-checks .t-check { justify-content: flex-start; min-height: 36px; }
+    @media (max-width: 760px) { .lt-stage { padding: var(--s-2); } .lt-stage .t-letter { zoom: .6; max-width: none; } }
+    @media print {
+      .t-pbanner { display: none !important; }
+      .t-split { display: block; }
+      .lt-stage { overflow: visible; padding: 0; }
+      .lt-stage .t-letter { zoom: 1; box-shadow: none; }
+    }
+    .rf-text { font-size: 12.5px; line-height: 1.9; }
+    .t-letter .lt-sec { font-size: 11.5px; }
+  </style>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body data-screen="referral-letter" data-org-default="nile">
+<main id="screen">
+  <div class="no-print" id="vBanner"></div>
+  <div class="t-container">
+
+    <header class="t-screen-head no-print">
+      <div>
+        <h1 data-en="Referral letter">خطاب تحويل</h1>
+        <p class="t-sub mb-0" data-en="Refer the patient to another doctor with a summary filled from the file.">حوّل المريض لدكتور تاني بملخص متعبي من الملف.</p>
+        <p class="t-small t-muted mb-0 mt-2" id="meta"></p>
+      </div>
+      <div class="t-actions">
+        <a class="t-btn ghost" id="lnFile" href="patient-file.html"><svg class="t-icon sm"><use href="#i-file"/></svg><span data-en="Patient file">ملف المريض</span></a>
+        <button class="t-btn primary" type="button" id="printBtn"
+                data-note="Printing gives the letter the next number of the branch's referral series (RF-…), logs it, and works offline. A5 with QR, stamp and signature."
+                data-note-ar="الطباعة بتدي الخطاب الرقم اللي عليه الدور في مسلسل التحويلات بتاع الفرع (RF-…) وبتتسجل، وشغالة من غير نت. A5 بالـQR والختم والتوقيع.">
+          <svg class="t-icon sm"><use href="#i-print"/></svg><span data-en="Print">اطبع</span><span class="t-kbd">Ctrl P</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="t-alert mb-4 no-print" id="verify" hidden role="status"><svg class="t-icon"><use href="#i-check"/></svg><span id="verifyTxt"></span></div>
+    <section class="t-card no-print" id="vEmpty" hidden><div class="t-empty"><div class="t-empty-art"><svg class="t-icon"><use href="#i-send"/></svg></div><h3 id="vEmptyT"></h3><p id="vEmptyP"></p><a class="t-btn" href="patient-search.html" data-en="Find a patient">ابحث عن مريض</a></div></section>
+
+    <div class="t-split" id="vBody">
+      <aside class="t-stack no-print lt-opts">
+        <div class="t-card" data-note="To whom: a specialty and a doctor of this organization, or any outside doctor by name; the reason and how urgent."
+             data-note-ar="لمين: تخصص ودكتور من المنشأة، أو أي دكتور من برة بالاسم؛ وسبب التحويل ودرجة الاستعجال.">
+          <div class="t-card-head"><h2 data-en="Refer to">التحويل إلى</h2></div>
+          <div class="t-stack">
+            <div class="t-field"><label class="t-label" for="sp" data-en="Specialty">التخصص</label><select id="sp" class="t-select"></select></div>
+            <div class="t-field"><label class="t-label" for="doc" data-en="Doctor">الدكتور</label><select id="doc" class="t-select"></select></div>
+            <div class="t-field" id="extWrap" hidden><label class="t-label" for="ext" data-en="Outside doctor's name">اسم الدكتور من برة</label><input id="ext" class="t-input" placeholder="مثال: د. هشام عبد العزيز — مستشفى المنصورة الجامعي" data-en-placeholder="e.g. Dr. Hesham — Mansoura University Hospital"></div>
+            <div class="t-field"><label class="t-label" for="reason"><span data-en="Reason">سبب التحويل</span><span class="req">*</span></label><textarea id="reason" class="t-textarea" rows="3"></textarea></div>
+            <div class="t-field">
+              <span class="t-label" data-en="Urgency">الاستعجال</span>
+              <div class="t-seg" role="group" aria-label="Urgency" id="urg">
+                <button type="button" aria-pressed="true" data-urg="routine" data-en="Routine">روتيني</button>
+                <button type="button" aria-pressed="false" data-urg="week" data-en="Within a week">خلال أسبوع</button>
+                <button type="button" aria-pressed="false" data-urg="urgent" data-en="Urgent">عاجل</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="t-card" data-note="The summary fills itself from the patient file: problem list, regular medicines, allergies, today's vitals and the latest relevant labs. Untick what should not go in the letter."
+             data-note-ar="الملخص بيتملى لوحده من ملف المريض: المشاكل الصحية، الأدوية المستمرة، الحساسية، علامات النهارده، وآخر تحاليل مهمة. شيل العلامة من اللي مش عايزه في الخطاب.">
+          <div class="t-card-head"><h2 data-en="Summary in the letter">الملخص في الخطاب</h2></div>
+          <div class="lt-checks" id="secs"></div>
+          <label class="t-switch mt-4"><input type="checkbox" id="show-stamp" checked><span data-en="Clinic stamp">ختم العيادة</span></label>
+          <label class="t-switch mt-2"><input type="checkbox" id="show-esign" checked><span data-en="Doctor's signature">توقيع الدكتور</span></label>
+        </div>
+      </aside>
+      <div class="t-print-stage lt-stage">
+        <article dir="rtl" class="t-letter" id="letter" aria-label="Referral letter"></article>
+      </div>
+    </div>
+
+  </div>
+</main>
+<script src="../assets/demo-data.js"></script>
+<script src="../assets/demo-clinical.js"></script>
+<script src="../assets/qr.js"></script>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  "use strict";
+  /* ---------- letter kit: DOM helpers, letterhead, stamp, signature, QR, visit ---------- */
+  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, K = window.TamargiClinical;
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  function en() { return C.lang === "en"; }
+  function L(ar, e) { return en() ? e : ar; }
+  function mk(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
+  var SVGNS = "http://www.w3.org/2000/svg", stampSeq = 0;
+  function sv(tag, attrs) { var n = document.createElementNS(SVGNS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); return n; }
+  function stampSvg(v) {
+    var id = "stp-" + (++stampSeq), s = sv("svg", { viewBox: "0 0 100 100", role: "img", "aria-label": "ختم " + v.org.ar });
+    s.appendChild(sv("circle", { cx: 50, cy: 50, r: 47, fill: "none", stroke: "currentColor", "stroke-width": 2.4 }));
+    s.appendChild(sv("circle", { cx: 50, cy: 50, r: 33, fill: "none", stroke: "currentColor", "stroke-width": 1 }));
+    var defs = sv("defs"); defs.appendChild(sv("path", { id: id, d: "M50,50 m-40,0 a40,40 0 1,1 80,0 a40,40 0 1,1 -80,0" })); s.appendChild(defs);
+    var t = sv("text", { "font-size": 7.4, fill: "currentColor", "font-weight": 700 }), tp = sv("textPath", { href: "#" + id, startOffset: "50%", "text-anchor": "middle" });
+    tp.textContent = v.org.ar + " • " + (v.branch.shortAr || ""); t.appendChild(tp); s.appendChild(t);
+    var c1 = sv("text", { x: 50, y: 47, "text-anchor": "middle", "font-size": 8, fill: "currentColor", "font-weight": 700 }); c1.textContent = v.doctor.shortAr; s.appendChild(c1);
+    var c2 = sv("text", { x: 50, y: 59, "text-anchor": "middle", "font-size": 6.5, fill: "currentColor" }); c2.textContent = (D.specialties[v.sp] || {}).ar || ""; s.appendChild(c2);
+    return s;
+  }
+  function signSvg() {
+    var s = sv("svg", { viewBox: "0 0 120 40", role: "img", "aria-label": "توقيع الدكتور" });
+    s.appendChild(sv("path", { d: "M6 30 C 16 6, 26 38, 38 18 S 58 6, 64 26 S 84 34, 92 14 S 108 10, 116 22", fill: "none", stroke: "currentColor", "stroke-width": 1.7, "stroke-linecap": "round" }));
+    return s;
+  }
+  function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+  function lhNode(v) {
+    var d = v.doctor, o = v.org, b = v.branch, sps = d.sp.map(function (x) { return D.specialties[x]; }), multi = D.branchesOf(o.id).length > 1;
+    var h = mk("header", "t-letterhead"), a = mk("div"); a.appendChild(mk("div", "lh-name", d.ar));
+    var t = mk("div", "lh-title"); t.appendChild(document.createTextNode("أخصائي " + sps.map(function (x) { return x.ar; }).join(" و"))); t.appendChild(mk("br"));
+    t.appendChild(document.createTextNode(o.ar + (multi ? " — فرع " + b.shortAr : ""))); t.appendChild(mk("br"));
+    t.appendChild(document.createTextNode("رقم القيد بالنقابة: ")); t.appendChild(mk("span", "t-ltr", d.licence)); a.appendChild(t);
+    var e = mk("div", "lh-en"); e.appendChild(mk("div", "lh-name", d.shortEn));
+    var te = mk("div", "lh-title"); te.appendChild(document.createTextNode(sps.map(function (x) { return x.en; }).join(" & ") + " specialist")); te.appendChild(mk("br"));
+    te.appendChild(document.createTextNode(o.en + (multi ? " — " + b.shortEn + " branch" : ""))); te.appendChild(mk("br")); te.appendChild(document.createTextNode("Syndicate no. " + d.licence)); e.appendChild(te);
+    h.appendChild(a); h.appendChild(mk("div", "lh-logo", o.ini)); h.appendChild(e);
+    return h;
+  }
+  function dateAr(iso) { var p = iso.split("-"); return F.num(+p[2], "ar") + " " + D.months[+p[1] - 1].ar + " " + F.num(p[0], "ar"); }
+  function rawDraft(apptId) { try { var d = JSON.parse(window.sessionStorage.getItem("tamargi.visit." + apptId) || "null"); return d && typeof d === "object" ? d : null; } catch (e) { return null; } }
+  function store(key, val) { try { if (val === undefined) return JSON.parse(sessionStorage.getItem(key) || "null"); sessionStorage.setItem(key, JSON.stringify(val)); } catch (e) { return null; } return val; }
+  /* the letter's visit: ?appt= wins (switching org / branch to it once), else the patient in the room */
+  var want = K.wanted(), moved = false;
+  function pickVisit() {
+    var a = want ? D.by("appointments", want) : null;
+    if (a && !moved && (a.org !== C.org || (!C.all && C.branch !== a.branch))) { moved = true; Tamargi.setCtx({ org: a.org, branch: a.branch }); }
+    if (a && a.org === C.org) return K.visit(a);
+    var p = K.pickVisit(C, null);
+    return p.appt ? K.visit(p.appt) : null;
+  }
+  function authBlock(v, url, no) {
+    var foot = mk("div", "t-letter-foot");
+    var q = mk("span", "t-qr lt-qr");
+    if (window.TamargiQR) q.appendChild(window.TamargiQR.svg(url, { ecc: "M", size: 84, label: no }));
+    q.appendChild(mk("span", "t-ltr", no)); q.appendChild(mk("span", null, "امسح للتحقق"));
+    foot.appendChild(q);
+    var st = mk("span", "t-stamp lt-stamp"), showStamp = $("#show-stamp").checked, showSign = $("#show-esign").checked;
+    if (showStamp) st.appendChild(stampSvg(v));
+    if (showSign) { var sg = mk("span", "t-sign"); sg.appendChild(signSvg()); st.appendChild(sg); }
+    st.appendChild(mk("span", null, v.doctor.shortAr));
+    foot.appendChild(st);
+    return foot;
+  }
+  function branchLine(v) { return mk("div", "lt-branch", v.branch.addressAr + " · " + v.branch.phone); }
+  function verifyUrl(page, v, no) { return location.href.split(/[?#]/)[0].replace(/[^/]*$/, page) + "?appt=" + encodeURIComponent(v.appt.id) + "&v=" + hash(no + "|" + v.appt.id).toString(36).toUpperCase().slice(0, 6); }
+  function verifyBanner(v, no, page) {
+    var m = /[?&]v=([\w]+)/.exec(location.search), box = $("#verify"); if (!box) return;
+    if (!m) { box.hidden = true; return; }
+    var ok = m[1].toUpperCase() === hash(no + "|" + v.appt.id).toString(36).toUpperCase().slice(0, 6);
+    box.hidden = false; box.className = "t-alert mb-4 no-print " + (ok ? "success" : "danger");
+    $("#verifyTxt").textContent = ok ? L("ورقة سليمة: رقم " + no + " من " + v.doctor.shortAr + " — " + v.org.ar + ".", "Valid document: " + no + " from " + v.doctor.shortEn + " — " + v.org.en + ".") : L("كود التحقق مش مطابق للورقة دي.", "The verification code does not match this document.");
+  }
+  function logPrint(v, ar, enTxt) {
+    Tamargi.net.enqueue({ kind: "print", ar: ar, en: enTxt, screen: document.body.getAttribute("data-screen"), ref: v.appt.id });
+    Tamargi.net.toast("اتسجلت الطباعة · " + v.doctor.shortAr + " · " + F.clock(D.now, "ar"), "Print logged · " + v.doctor.shortEn + " · " + F.clock(D.now, "en"));
+    setTimeout(function () { window.print(); }, 60);
+  }
+  var V = null, curId = null, URG = "routine", ON = { problems: true, meds: true, allergies: true, vitals: true, labs: true, dx: true };
+  var SECS = [["dx", "تشخيص النهارده", "Today's diagnosis"], ["problems", "المشاكل الصحية", "Problem list"], ["meds", "الأدوية المستمرة", "Regular medicines"], ["allergies", "الحساسية", "Allergies"], ["vitals", "العلامات الحيوية", "Vitals"], ["labs", "آخر تحاليل", "Latest labs"]];
+  var URGT = { routine: ["روتيني", "Routine"], week: ["خلال أسبوع", "Within a week"], urgent: ["عاجل", "Urgent"] };
+  var LABN = { creatinine: ["كرياتينين", "mg/dL"], hba1c: ["سكر تراكمي", "%"], hb: ["هيموجلوبين", "g/dL"], uacr: ["زلال البول/كرياتينين", "mg/g"], albumin: ["ألبومين", "g/dL"], fbs: ["سكر صايم", "mg/dL"], ldl: ["LDL", "mg/dL"], tsh: ["TSH", "mIU/L"], k: ["بوتاسيوم", "mmol/L"], alt: ["ALT", "U/L"] };
+  function refNo() {
+    var map = store("tamargi.letters.RF") || {}, prefix = D.series("RF", V.branch.id), max = 57;
+    if (map[V.appt.id]) return { no: map[V.appt.id], issued: true };
+    Object.keys(map).forEach(function (k) { if (map[k].indexOf(prefix) === 0) max = Math.max(max, +map[k].slice(prefix.length)); });
+    return { no: D.docNo("RF", V.branch.id, max + 1), issued: false };
+  }
+  function issueNo() { var r = refNo(); if (r.issued) return r.no; var map = store("tamargi.letters.RF") || {}; map[V.appt.id] = r.no; store("tamargi.letters.RF", map); return r.no; }
+  function summary(v) {
+    var p = v.patient, out = {}, raw = rawDraft(v.appt.id);
+    var dx = raw && raw.dx instanceof Array ? raw.dx.filter(function (c) { return K.icd[c]; }) : [];
+    out.dx = dx.map(function (c) { return K.icd[c][0] + " (" + c + ")"; });
+    out.problems = (p.chronic || []).map(function (c) { return c.ar; }).concat(p.history && p.history.surgical ? [F.t(p.history.surgical, "ar")] : []);
+    out.meds = (p.activeMeds || []).filter(function (m) { return !m.until || m.until >= D.today; }).map(function (m) { return m.brand + " " + m.strength + " — " + (m.dose ? m.dose.ar : ""); });
+    out.allergies = (p.allergies || []).length ? p.allergies.map(function (a) { return a.ar; }) : ["مفيش حساسية مسجلة"];
+    var vt = D.vitalsFor(v.appt.id) || D.vitalsOf(p.id)[0] || null, vs = [];
+    if (vt) {
+      if (vt.bp) vs.push("الضغط " + F.num(vt.bp[0] + "/" + vt.bp[1], "ar")); if (vt.pulse) vs.push("النبض " + F.num(vt.pulse, "ar")); if (vt.weight) vs.push("الوزن " + F.num(vt.weight, "ar").replace(".", "٫") + " كجم");
+      if (vt.glucose) vs.push("السكر " + F.num(vt.glucose, "ar")); if (vt.spo2) vs.push("الأكسجين " + F.num(vt.spo2, "ar") + "٪"); if (vt.temp) vs.push("الحرارة " + F.num(vt.temp, "ar").replace(".", "٫"));
+      out.vitalsDate = vt.date;
+    }
+    out.vitals = vs;
+    var seen = {}, labs = [];
+    D.labsOf(p.id).forEach(function (l) { if (seen[l.test] || !LABN[l.test]) return; seen[l.test] = 1; labs.push(LABN[l.test][0] + ": " + l.value + " " + (l.unit || LABN[l.test][1]) + " (" + F.dayMonth(l.date, "ar") + ")"); });
+    out.labs = labs.slice(0, 6);
+    return out;
+  }
+  function load(v) {
+    V = v;
+    var raw = rawDraft(v.appt.id), dx = raw && raw.dx instanceof Array ? raw.dx.filter(function (c) { return K.icd[c]; })[0] : null;
+    var sel = clear($("#sp")), cur = v.patient.chronic && v.patient.chronic.some(function (c) { return /kidney/i.test(c.en); }) ? "nephro" : null;
+    Object.keys(D.specialties).forEach(function (k) { var s = D.specialties[k]; if (k === v.sp) return; var o = mk("option", null, F.t(s, C.lang)); o.value = k; sel.appendChild(o); });
+    if (cur && D.specialties[cur]) sel.value = cur;
+    $("#reason").value = cur === "nephro" ? "قصور كلى مزمن مرحلة ٣ب، الكرياتينين بيزيد ووظائف الكلى بتقل — برجاء التقييم وضبط جرعات الأدوية." : dx ? "للتقييم والمتابعة: " + K.icd[dx][0] + "." : "للتقييم والمتابعة.";
+    URG = cur === "nephro" ? "week" : "routine";
+    fillDocs();
+  }
+  function fillDocs() {
+    var sp = $("#sp").value, sel = clear($("#doc"));
+    D.doctors.filter(function (d) { return d.org === V.org.id && d.sp.indexOf(sp) > -1 && d.id !== V.doctor.id; }).forEach(function (d) { var o = mk("option", null, L(d.shortAr, d.shortEn)); o.value = d.id; sel.appendChild(o); });
+    var ex = mk("option", null, L("دكتور من برة المنشأة…", "Outside doctor…")); ex.value = "ext"; sel.appendChild(ex);
+    $("#extWrap").hidden = sel.value !== "ext";
+  }
+  function renderOpts() {
+    var box = clear($("#secs")), s = summary(V);
+    SECS.forEach(function (x) {
+      var n = (s[x[0]] || []).length, lab = mk("label", "t-check"), cb = mk("input"); cb.type = "checkbox"; cb.checked = ON[x[0]] && n > 0; cb.disabled = !n; cb.setAttribute("data-sec", x[0]);
+      lab.appendChild(cb); lab.appendChild(mk("span", null, L(x[1], x[2]) + " (" + F.num(n, C.lang) + ")")); box.appendChild(lab);
+    });
+    $$("[data-urg]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-urg") === URG)); });
+  }
+  function renderLetter() {
+    var v = V, p = v.patient, box = clear($("#letter")), r = refNo(), s = summary(v), age = D.ageOf(p);
+    var spRec = D.specialties[$("#sp").value], docSel = $("#doc").value, doc = docSel !== "ext" ? D.doctor(docSel) : null;
+    var toName = doc ? doc.ar : ($("#ext").value.trim() || "الزميل الفاضل");
+    box.appendChild(lhNode(v));
+    box.appendChild(mk("h2", null, "خطاب تحويل"));
+    var meta = mk("div", "t-letter-meta");
+    var m1 = mk("span", null, "رقم الخطاب: "); m1.appendChild(mk("b", "t-ltr", r.no)); meta.appendChild(m1);
+    var m2 = mk("span", null, "التاريخ: "); m2.appendChild(mk("b", null, dateAr(v.appt.date))); meta.appendChild(m2);
+    var m3 = mk("span", null, "الاستعجال: "); m3.appendChild(mk(URG === "routine" ? "b" : "span", URG === "routine" ? null : "lt-tag", URGT[URG][0])); meta.appendChild(m3);
+    box.appendChild(meta);
+    var body = mk("div", "lt-body");
+    var to = mk("p", "rf-text"); to.appendChild(document.createTextNode("السيد الأستاذ الدكتور/ ")); to.appendChild(mk("b", null, toName)); to.appendChild(document.createTextNode(" — " + (spRec ? spRec.ar : ""))); body.appendChild(to);
+    var t = mk("p", "rf-text");
+    t.appendChild(document.createTextNode("تحية طيبة وبعد، أحيل لسيادتكم " + (p.sex === "F" ? "المريضة/ " : "المريض/ "))); t.appendChild(mk("b", null, p.ar));
+    t.appendChild(document.createTextNode("، " + (age ? age.label.ar : "") + "، ملف رقم " + F.num(p.fileNo, "ar") + "، وذلك " + ($("#reason").value.trim() || "للتقييم والمتابعة.")));
+    body.appendChild(t);
+    var heads = { dx: "تشخيص النهارده", problems: "المشاكل الصحية", meds: "الأدوية المستمرة", allergies: "الحساسية", vitals: "العلامات الحيوية" + (s.vitalsDate ? " (" + F.dayMonth(s.vitalsDate, "ar") + ")" : ""), labs: "آخر تحاليل" };
+    SECS.forEach(function (x) {
+      var k = x[0]; if (!ON[k] || !(s[k] || []).length) return;
+      var sec = mk("div", "lt-sec"); sec.appendChild(mk("h4", null, heads[k]));
+      if (k === "vitals" || k === "allergies" || k === "problems") sec.appendChild(mk("p", null, s[k].join(" · ")));
+      else { var ul = mk("ul"); s[k].forEach(function (x2) { ul.appendChild(mk("li", null, x2)); }); sec.appendChild(ul); }
+      body.appendChild(sec);
+    });
+    body.appendChild(mk("p", "rf-text", "برجاء التكرم بالتقييم وإفادتنا بالرأي والعلاج المقترح. وتفضلوا بقبول وافر الاحترام."));
+    box.appendChild(body);
+    box.appendChild(authBlock(v, verifyUrl("referral-letter.html", v, r.no), r.no));
+    box.appendChild(branchLine(v));
+    verifyBanner(v, r.no);
+    $("#meta").textContent = r.issued ? L("صدر برقم " + r.no + ".", "Issued as " + r.no + ".") : L("هياخد رقم " + r.no + " لما يتطبع.", "Takes number " + r.no + " when printed.");
+  }
+  function render() { renderOpts(); renderLetter(); }
+  function show(on, tAr, tEn, pAr, pEn) {
+    $("#vBody").hidden = !on; $("#vBanner").hidden = !on; $("#vEmpty").hidden = on; $("#printBtn").hidden = !on;
+    if (!on) { $("#vEmptyT").textContent = L(tAr, tEn); $("#vEmptyP").textContent = L(pAr, pEn); }
+  }
+  function onCtx() {
+    var v = pickVisit();
+    if (!v) { V = null; show(false, "مفيش زيارة مفتوحة", "No open visit", "افتح خطاب التحويل من الكشف أو من ملف المريض.", "Open the referral from the visit or the patient file."); return; }
+    show(true);
+    if (v.appt.id !== curId) { curId = v.appt.id; load(v); } else V = v;
+    Tamargi.patientBanner($("#vBanner"), v.patient.id, { appt: v.appt.id });
+    $("#lnFile").href = "patient-file.html?p=" + encodeURIComponent(v.patient.id);
+    render();
+  }
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-urg]"); if (b && V) { URG = b.getAttribute("data-urg"); render(); } });
+  document.addEventListener("change", function (e) { var k = e.target.getAttribute && e.target.getAttribute("data-sec"); if (k && V) { ON[k] = e.target.checked; renderLetter(); } });
+  $("#sp").addEventListener("change", function () { fillDocs(); renderLetter(); });
+  $("#doc").addEventListener("change", function () { $("#extWrap").hidden = $("#doc").value !== "ext"; renderLetter(); });
+  ["#ext", "#reason"].forEach(function (s) { $(s).addEventListener("input", function () { if (V) renderLetter(); }); });
+  ["#show-stamp", "#show-esign"].forEach(function (s) { $(s).addEventListener("change", function () { if (V) renderLetter(); }); });
+  $("#printBtn").addEventListener("click", function () {
+    if (!V) return;
+    if (!$("#reason").value.trim()) { $("#reason").classList.add("is-invalid"); $("#reason").focus(); Tamargi.toast(L("اكتب سبب التحويل الأول", "Write the reason first")); return; }
+    $("#reason").classList.remove("is-invalid");
+    var no = issueNo(); renderLetter();
+    logPrint(V, "خطاب تحويل " + no + " لـ " + V.patient.ar, "Referral " + no + " for " + V.patient.en);
+  });
+  Tamargi.onCtx(onCtx); onCtx();
+})();
+</script>
+</body>
+</html>

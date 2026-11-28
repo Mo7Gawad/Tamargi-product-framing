@@ -47,6 +47,10 @@
     .sp-centers .ico { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); }
     .sp-centers .ico .t-icon { width: 26px; height: 26px; }
     .sp-centers p { margin: 0; color: var(--text-2); max-width: 46ch; }
+    .sp-ccbox { padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-sunk); }
+    .sp-facts { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px var(--s-4); font-size: var(--fs-xs); color: var(--text-2); }
+    .sp-facts li { display: inline-flex; gap: 6px; align-items: center; }
+    .sp-facts .t-icon { color: var(--success-fg); }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -63,8 +67,8 @@
         <h1 data-en="Choose your plan">اختار باقتك</h1>
         <p class="t-muted mb-0" id="sp-hello"></p>
         <div class="sp-block sp-plan"
-             data-note="Doctors stepper from 1 to 3: the price updates live. Asking for a 4th doctor moves to the centers plan, where we call you and the trial still starts."
-             data-note-ar="عدد الدكاترة من ١ لـ ٣: السعر بيتحدث على طول. لو طلبت دكتور رابع بتروح لباقة المراكز، وهنكلمك والتجربة بتبدأ عادي.">
+             data-note="Doctors stepper from 1 to 3: the price updates live. Asking for a 4th doctor opens the centers plan with its own price calculator."
+             data-note-ar="عدد الدكاترة من ١ لـ ٣: السعر بيتحدث على طول. لو طلبت دكتور رابع بتفتح باقة المراكز بحاسبة سعرها.">
           <div>
             <h2 id="sp-plan-name"></h2>
             <p id="sp-plan-sub"></p>
@@ -79,6 +83,9 @@
                   data-note="Billing period as cards: each shows the total, what it comes to per month and the saving against monthly."
                   data-note-ar="مدة الاشتراك ككروت: كل واحد بيوضح الإجمالي، ويطلع كام في الشهر، والتوفير عن الشهري."></fieldset>
         <div class="sp-total"><span id="sp-total-l"></span><b id="sp-total"></b></div>
+        <ul class="sp-facts" id="sp-facts"
+            data-note="Every price states the same three facts: VAT 14% is included, the invoice is an electronic tax invoice in the clinic's name, and the annual plan costs 10 months."
+            data-note-ar="كل سعر بيقول نفس التلات حاجات: ضريبة القيمة المضافة ١٤٪ جوه السعر، والفاتورة إلكترونية ضريبية باسم العيادة، والسنوي بسعر ١٠ شهور."></ul>
         <div class="sp-actions">
           <button class="t-btn primary lg block" type="button" id="sp-trial"><span id="sp-trial-l"></span><span class="t-kbd">Enter</span></button>
           <span class="t-hint" data-en="No card. Nothing is charged. We remind you on day 25.">من غير كارت، ومش هيتخصم حاجة. هنفكّرك يوم ٢٥.</span>
@@ -124,15 +131,20 @@
       <div data-state="centers">
         <div class="sp-centers">
           <span class="ico"><svg class="t-icon"><use href="#i-building"/></svg></span>
-          <h1 data-en="Centers plan: we'll call you">باقة المراكز: هنكلمك</h1>
+          <h1 data-en="Centers plan">باقة المراكز</h1>
           <p id="sp-centers-p"></p>
-          <div class="t-alert success" role="status" style="text-align:start"><svg class="t-icon"><use href="#i-phone"/></svg><span id="sp-centers-call"></span></div>
         </div>
+        <div class="sp-block sp-ccbox" id="sp-cc"
+             data-note="Centers calculator: pick the number of doctors (4 to 40) and the period; the price is computed per doctor, VAT included, with branches and staff users at no extra cost."
+             data-note-ar="حاسبة المراكز: اختار عدد الدكاترة (من ٤ لـ ٤٠) والمدة؛ السعر بيتحسب بالدكتور، شامل الضريبة، والفروع والمستخدمين من غير زيادة."></div>
         <div class="sp-actions">
-          <button class="t-btn primary lg block" type="button" id="sp-centers-trial"
-                  data-note="Centers have no online price; the trial starts now and the representative agrees the price."
-                  data-note-ar="المراكز ملهاش سعر أونلاين؛ التجربة بتبدأ دلوقتي والمندوب بيتفق على السعر."><span id="sp-ct-l"></span></button>
-          <button class="t-btn lg block" type="button" id="sp-back3" data-en="Back to 3 doctors">ارجع لـ ٣ دكاترة</button>
+          <button class="t-btn primary lg block" type="button" id="sp-centers-trial"><span id="sp-ct-l"></span><span class="t-kbd">Enter</span></button>
+          <button class="t-btn lg block" type="button" id="sp-centers-pay"><span id="sp-cp-l"></span></button>
+          <button class="sp-link" type="button" id="sp-centers-call"
+                  data-note="Prefer to talk first? The representative calls within one working day; the trial starts anyway."
+                  data-note-ar="عايز تتكلم الأول؟ المندوب بيكلمك خلال يوم عمل، والتجربة بتبدأ عادي." data-en="Or talk to us first">أو كلّمنا الأول</button>
+          <div class="t-alert success" role="status" id="sp-call-ok" hidden><svg class="t-icon"><use href="#i-phone"/></svg><span id="sp-centers-callp"></span></div>
+          <button class="sp-link" type="button" id="sp-back3" data-en="Back to 3 doctors">ارجع لـ ٣ دكاترة</button>
         </div>
       </div>
     </div>
@@ -152,21 +164,26 @@
   function num(x) { return en() ? String(x) : S.toArDigits(x); }
   function egp(x) { return S.money(x) + " " + tx("ج.م", "EGP"); }
   var P = D.launchPlan, TODAY = D.today;
-  S.payFrom("signup");
+  S.payFrom("signup"); S.injectCss();
   var data = S.load(), docs = data.plan.doctors || 1, period = data.plan.period || "monthly";
+  var cc = { doctors: Math.max(P.maxDoctors + 1, docs), period: period };
   if (docs > P.maxDoctors) docs = P.maxDoctors;
   var PER = { monthly: ["في الشهر", "a month"], quarterly: ["كل ٣ شهور", "every 3 months"], annual: ["في السنة", "a year"] };
 
-  function go(state) { Tamargi.setState(state); try { history.replaceState(null, "", "#state=" + state); } catch (e) { /* file:// */ } render(); }
+  function st() { return (location.hash.match(/state=([\w-]+)/) || [])[1] || "choose"; }
+  var lastState = st();
+  function go(state) { lastState = state; Tamargi.setState(state); try { history.replaceState(null, "", "#state=" + state); } catch (e) { /* file:// */ } render(); }
+  /* the order follows the screen: the centers calculator in "centers", the basic plan otherwise */
+  function order() { return lastState === "centers" || (lastState === "summary" && S.load().plan.doctors > P.maxDoctors) ? { doctors: cc.doctors, period: cc.period } : { doctors: docs, period: period }; }
   function persist(extra) {
-    var p = { plan: { doctors: docs, period: period, total: S.planTotal(docs, period) } };
+    var o = order(), p = { plan: { doctors: o.doctors, period: o.period, total: S.priceFor(o.doctors, o.period) } };
     if (extra) p.payment = extra;
     data = S.save(p); return data;
   }
 
   function renderChoose() {
     var v = S.view(Tamargi.lang());
-    $("#sp-hello").textContent = tx("أهلًا " + S.firstName(v.name) + "، الإيميل اتأكد. فاضل تختار الباقة.", "Welcome " + S.firstName(v.name) + ", your email is confirmed. Now pick a plan.");
+    $("#sp-hello").textContent = tx("أهلًا " + S.firstName(v.name) + "، الموبايل اتأكد. فاضل تختار الباقة.", "Welcome " + S.firstName(v.name) + ", your mobile is confirmed. Now pick a plan.");
     $("#sp-plan-name").textContent = t(P);
     $("#sp-plan-sub").textContent = tx("فرع واحد، +" + egp(P.periods[period].extraDoctor) + " لكل دكتور زيادة، لحد " + num(P.maxDoctors) + " دكاترة", "One branch, +" + egp(P.periods[period].extraDoctor) + " per extra doctor, up to " + P.maxDoctors);
     $("#sp-stepper").setAttribute("aria-label", tx("عدد الدكاترة", "Number of doctors"));
@@ -175,7 +192,7 @@
     $("#sp-minus").disabled = docs <= 1;
     $("#sp-minus").setAttribute("aria-label", tx("دكتور أقل", "One doctor fewer"));
     fill($("#sp-minus"), h("span", { "aria-hidden": "true", text: "−", style: "font-size:20px;line-height:1" }));
-    $("#sp-plus").setAttribute("aria-label", tx("دكتور زيادة", "One more doctor"));
+    $("#sp-plus").setAttribute("aria-label", docs >= P.maxDoctors ? tx("٤ دكاترة أو أكتر: باقة المراكز", "4 doctors or more: centers plan") : tx("دكتور زيادة", "One more doctor"));
     var fs = $("#sp-periods");
     fill(fs, [h("legend", { text: tx("مدة الاشتراك", "Billing period") })].concat(S.PERIODS.map(function (k) {
       var tot = S.planTotal(docs, k), eff = S.effectiveMonthly(docs, k), save = S.planSaving(docs, k);
@@ -184,52 +201,61 @@
         h("span", { "class": "nm", text: t(P.periods[k]) }),
         h("span", { "class": "tot" }, [S.money(tot) + " ", h("small", { text: tx("ج.م ", "EGP ") + (en() ? PER[k][1] : PER[k][0]) })]),
         h("span", { "class": "eff", text: k === "monthly" ? tx("بتدفع كل شهر", "Paid every month") : tx("يعني " + egp(eff) + " في الشهر", "= " + egp(eff) + " a month") }),
-        h("span", { "class": "save", text: save ? tx("وفّر " + egp(save), "Save " + egp(save)) : "" })
+        h("span", { "class": "save", text: k === "annual" ? tx("بسعر ١٠ شهور: شهرين هدية", "Priced as 10 months: 2 free") : save ? tx("وفّر " + egp(save), "Save " + egp(save)) : "" })
       ]);
     })));
     $("#sp-total-l").textContent = tx("الإجمالي بعد التجربة، شامل الضريبة", "Total after the trial, VAT included");
     $("#sp-total").textContent = egp(S.planTotal(docs, period));
+    fill($("#sp-facts"), S.priceFacts(Tamargi.lang()).map(function (f) { return h("li", null, [S.icon("check", "sm"), h("span", { text: f })]); }));
     $("#sp-trial-l").textContent = tx("ابدأ التجربة المجانية (" + num(P.trialDays) + " يوم)", "Start the free trial (" + P.trialDays + " days)");
   }
 
   function renderSummary() {
-    var v = S.view(Tamargi.lang()), tot = S.planTotal(docs, period), months = S.periodMonths(period), end = S.addMonths(TODAY, months);
+    var v = S.view(Tamargi.lang()), o = S.load().plan, n = o.doctors || docs, per = o.period || period, tot = S.priceFor(n, per), months = S.periodMonths(per), end = S.addMonths(TODAY, months);
+    var centers = S.isCenters(n);
     var rows = [
-      [tx("الباقة", "Plan"), t(P)],
-      [tx("عدد الدكاترة", "Doctors"), num(docs)],
-      [tx("المدة", "Period"), t(P.periods[period]) + tx(" (من " + S.fmtDate(TODAY, "ar") + " لـ " + S.fmtDate(S.addDaysIso(end, -1), "ar") + ")", " (" + S.fmtDate(TODAY, "en") + " to " + S.fmtDate(S.addDaysIso(end, -1), "en") + ")")],
-      [tx("منها ضريبة القيمة المضافة ١٤٪", "Of which VAT 14%"), S.money2(S.vatOf(tot)) + " " + tx("ج.م", "EGP")]
+      [tx("الباقة", "Plan"), centers ? t(P.centers) : t(P)],
+      [tx("عدد الدكاترة", "Doctors"), num(n)],
+      [tx("المدة", "Period"), t(P.periods[per]) + tx(" (من " + S.fmtDate(TODAY, "ar") + " لـ " + S.fmtDate(S.addDaysIso(end, -1), "ar") + ")", " (" + S.fmtDate(TODAY, "en") + " to " + S.fmtDate(S.addDaysIso(end, -1), "en") + ")")],
+      [tx("منها ضريبة القيمة المضافة ١٤٪", "Of which VAT 14%"), S.money2(S.vatOf(tot)) + " " + tx("ج.م", "EGP")],
+      [tx("الفاتورة", "Invoice"), tx("فاتورة ضريبية إلكترونية باسم العيادة", "Electronic tax invoice in the clinic's name")]
     ];
     var dl = $("#sp-lines"); fill(dl, null);
     rows.forEach(function (r) { S.append(dl, [h("dt", { text: r[0] }), h("dd", { text: r[1] })]); });
     S.append(dl, [h("dt", { "class": "grand", text: tx("الإجمالي (شامل الضريبة)", "Total (VAT included)") }), h("dd", { "class": "grand", text: egp(tot) })]);
     if (!$("#sp-bill").value) $("#sp-bill").value = v.business || v.name;
-    $("#sp-renew-p").textContent = tx("لو علّمت هنا، هنخصم " + egp(tot) + " من نفس الكارت يوم " + S.fmtDate(end, "ar") + " وكل " + (period === "monthly" ? "شهر" : period === "quarterly" ? "٣ شهور" : "سنة") + " بعدها، وهنبعتلك تذكير قبلها بـ ٣ أيام. تقدر توقفه في أي وقت. المحافظ والمنافذ وإنستاباي بتتجدد يدوي.",
-      "If ticked, we charge " + egp(tot) + " to the same card on " + S.fmtDate(end, "en") + " and every " + (period === "monthly" ? "month" : period === "quarterly" ? "3 months" : "year") + " after, with a reminder 3 days before. Stop it any time. Wallets, kiosks and InstaPay renew by hand.");
+    $("#sp-renew-p").textContent = tx("لو علّمت هنا، هنخصم " + egp(tot) + " من نفس الكارت يوم " + S.fmtDate(end, "ar") + " وكل " + (per === "monthly" ? "شهر" : per === "quarterly" ? "٣ شهور" : "سنة") + " بعدها، وهنبعتلك تذكير قبلها بـ ٣ أيام. تقدر توقفه في أي وقت. المحافظ والمنافذ وإنستاباي بتتجدد يدوي.",
+      "If ticked, we charge " + egp(tot) + " to the same card on " + S.fmtDate(end, "en") + " and every " + (per === "monthly" ? "month" : per === "quarterly" ? "3 months" : "year") + " after, with a reminder 3 days before. Stop it any time. Wallets, kiosks and InstaPay renew by hand.");
     $("#sp-go-l").textContent = tx("كمّل للدفع: " + egp(tot), "Continue to pay " + egp(tot));
   }
 
   function renderCenters() {
     var v = S.view(Tamargi.lang());
-    $("#sp-centers-p").textContent = v.type === "medical_center" ? tx("المراكز الطبية والفروع ليها باقة على قد حجمها. مش محتاج تدفع حاجة دلوقتي.", "Medical centers and branches get a plan sized for them. You don't pay anything now.")
-      : tx("أكتر من " + num(P.maxDoctors) + " دكاترة محتاجين باقة المراكز. مش محتاج تدفع حاجة دلوقتي.", "More than " + P.maxDoctors + " doctors needs the centers plan. You don't pay anything now.");
-    fill($("#sp-centers-call"), [tx("هنكلمك خلال يوم عمل على ", "We'll call you within one working day on "), h("bdi", { "class": "t-ltr", text: S.formatMobile(v.mobile) })]);
-    $("#sp-ct-l").textContent = tx("ابدأ التجربة (" + num(P.trialDays) + " يوم) لحد ما نكلمك", "Start the " + P.trialDays + "-day trial meanwhile");
+    $("#sp-centers-p").textContent = v.type === "medical_center" ? tx("للمراكز الطبية والبولي كلينك والفروع: السعر بالدكتور، والفروع والمستخدمين من غير زيادة.", "For medical centers, polyclinics and branches: priced per doctor, branches and staff users at no extra cost.")
+      : tx("أكتر من " + num(P.maxDoctors) + " دكاترة بيبقوا على باقة المراكز: نفس السعر للدكتور، وفروع من غير زيادة.", "More than " + P.maxDoctors + " doctors moves to the centers plan: the same price per doctor, branches at no extra cost.");
+    fill($("#sp-cc"), S.centerCalc(cc, Tamargi.lang(), function () { persist(); renderCenters(); var n = $("#cc-n"); if (n && document.activeElement && document.activeElement.closest && !document.activeElement.closest("#sp-cc")) n.focus(); }, { id: "cc" }));
+    var tot = S.centerTotal(cc.doctors, cc.period);
+    $("#sp-ct-l").textContent = tx("ابدأ التجربة المجانية (" + num(P.trialDays) + " يوم)", "Start the free trial (" + P.trialDays + " days)");
+    $("#sp-cp-l").textContent = tx("ادفع دلوقتي: " + egp(tot), "Pay now: " + egp(tot));
+    fill($("#sp-centers-callp"), [tx("تمام. المندوب هيكلمك خلال يوم عمل على ", "Done. The representative will call you within one working day on "), h("bdi", { "class": "t-ltr", text: S.formatMobile(v.mobile) })]);
   }
 
   function render() { S.renderSteps($("#sp-steps"), 3, Tamargi.lang()); renderChoose(); renderSummary(); renderCenters(); }
 
   $("#sp-minus").addEventListener("click", function () { if (docs > 1) { docs--; persist(); renderChoose(); this.focus(); } });
   $("#sp-plus").addEventListener("click", function () {
-    if (docs >= P.maxDoctors) { go("centers"); $("#sp-centers-trial").focus(); return; }
+    if (docs >= P.maxDoctors) { cc.doctors = Math.max(cc.doctors, P.maxDoctors + 1); cc.period = period; go("centers"); persist(); var n = $("#cc-n"); if (n) n.focus(); return; }
     docs++; persist(); renderChoose(); this.focus();
   });
   document.addEventListener("change", function (e) {
     if (e.target.name === "period") { period = e.target.value; persist(); renderChoose(); var r = document.querySelector('input[name="period"][value="' + period + '"]'); if (r) r.focus(); }
   });
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-set-state]"); if (b) { lastState = b.getAttribute("data-set-state"); if (lastState !== "summary") persist(); setTimeout(render, 0); } });
   $("#sp-trial").addEventListener("click", function () { persist({ method: "trial", status: "trial", ref: "" }); location.href = "payment-result.html#state=trial"; });
   $("#sp-centers-trial").addEventListener("click", function () { persist({ method: "trial", status: "trial", ref: "" }); location.href = "payment-result.html?via=centers#state=trial"; });
-  $("#sp-back3").addEventListener("click", function () { docs = P.maxDoctors; persist(); go("choose"); });
+  $("#sp-centers-pay").addEventListener("click", function () { persist(); go("summary"); $("#sp-bill").focus(); });
+  $("#sp-centers-call").addEventListener("click", function () { $("#sp-call-ok").hidden = false; Tamargi.toast(tx("هنكلمك خلال يوم عمل", "We'll call you within one working day")); });
+  $("#sp-back3").addEventListener("click", function () { docs = P.maxDoctors; lastState = "choose"; persist(); go("choose"); });
   $("#sp-paynow").addEventListener("click", function () { persist(); go("summary"); $("#sp-bill").focus(); });
   $("#sp-cash").addEventListener("click", function () { persist({ method: "cash_rep", status: "pending", ref: S.REF }); location.href = "payment-result.html?via=rep#state=pending"; });
   function fieldErr(id, msg) { $("#" + id + "-e").textContent = msg; $("#" + id).setAttribute("aria-invalid", msg ? "true" : "false"); $("#" + id).classList.toggle("is-invalid", !!msg); }
@@ -239,19 +265,20 @@
     var taxBad = tax && tax.length !== 9;
     fieldErr("sp-tax", taxBad ? tx("رقم التسجيل الضريبي ٩ أرقام", "The tax registration number has 9 digits") : ""); if (taxBad && !bad) bad = "sp-tax";
     if (bad) { $("#" + bad).focus(); return; }
-    persist({ method: "", status: "started", ref: S.ORDER });
+    S.save({ payment: { method: "", status: "started", ref: S.ORDER } });
     location.href = "checkout-paymob.html" + ($("#sp-renew").checked ? "?renew=1" : "") + "#state=card";
   });
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Enter" || /^(BUTTON|A|TEXTAREA)$/.test(e.target.tagName)) return;
-    var st = (location.hash.match(/state=([\w-]+)/) || [])[1] || "choose";
-    if (st === "choose" && e.target.type !== "radio") $("#sp-trial").click();
-    if (st === "summary" && e.target.type !== "checkbox") $("#sp-go").click();
+    var s2 = st();
+    if (s2 === "choose" && e.target.type !== "radio") $("#sp-trial").click();
+    if (s2 === "summary" && e.target.type !== "checkbox") $("#sp-go").click();
+    if (s2 === "centers" && e.target.id !== "cc-n") $("#sp-centers-trial").click();
   });
 
   Tamargi.onCtx(render);
   render();
-  if (!/state=/.test(location.hash) && S.load().business.type === "medical_center") go("centers");
+  if (!/state=/.test(location.hash) && (S.load().business.type === "medical_center" || S.load().plan.doctors > P.maxDoctors)) go("centers");
 })();
 </script>
 </body>

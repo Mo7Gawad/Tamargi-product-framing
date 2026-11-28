@@ -537,3 +537,101 @@ test("PCOS: cycle limits follow the years since menarche (Teede 2023)", () => {
 test("every source link uses https", () => {
   for (const [id, c] of Object.entries(C.catalog)) for (const s of c.sources) assert.match(s.url, /^https:\/\//, id + " " + s.url);
 });
+
+/* ---------- new specialties: neurology, urology, physiotherapy, surgery, vascular, oncology, antenatal ---------- */
+test("GCS (Teasdale & Jennett 1974): E + V + M, bands 15 / 13-14 / 9-12 / 8 or less", () => {
+  let r = okRun("gcs", { e: 4, vb: 5, m: 6 }); assert.equal(r.value, 15); assert.equal(r.band.level, "ok");
+  r = okRun("gcs", { e: 3, vb: 4, m: 6 }); assert.equal(r.value, 13); assert.equal(r.band.level, "watch");
+  r = okRun("gcs", { e: 2, vb: 3, m: 4 }); assert.equal(r.value, 9); assert.equal(r.band.level, "high");
+  r = okRun("gcs", { e: 1, vb: 2, m: 5 }); assert.equal(r.value, 8); assert.equal(r.band.level, "critical");
+  r = okRun("gcs", { total: 14 }); assert.equal(r.value, 14, "total from the nurse reading");
+  assert.equal(run("gcs", {}).ok, false);
+});
+
+test("ABCD2 (Johnston 2007): points and the NICE NG128 refer-anyway line", () => {
+  let r = okRun("abcd2", { age: 65, sbp: 150, dbp: 85, clin: 2, dur: 2, dm: true }); assert.equal(r.value, 7); assert.equal(r.band.level, "critical");
+  r = okRun("abcd2", { age: 50, sbp: 130, dbp: 92, clin: 1, dur: 1, dm: false }); assert.equal(r.value, 3); assert.equal(r.band.level, "watch");
+  r = okRun("abcd2", { age: 61, sbp: 120, dbp: 70, clin: 2, dur: 1, dm: false }); assert.equal(r.value, 4); assert.equal(r.band.level, "high");
+  assert.ok(r.details.some((d) => /24 h/.test(d.en)), "every TIA is referred within 24 h");
+  assert.ok(C.catalog.abcd2.sources.some((s) => /ng128/.test(s.url)));
+});
+
+test("IPSS (AUA / Barry 1992): 7 items 0-35, mild 0-7 / moderate 8-19 / severe 20-35", () => {
+  const all = (n) => ({ q1: n, q2: n, q3: n, q4: n, q5: n, q6: n, q7: n });
+  assert.equal(okRun("ipss", all(1)).value, 7); assert.equal(okRun("ipss", all(1)).band.level, "ok");
+  let r = okRun("ipss", { ...all(1), q7: 2 }); assert.equal(r.value, 8); assert.equal(r.band.level, "watch");
+  r = okRun("ipss", { ...all(3), q1: 1 }); assert.equal(r.value, 19); assert.equal(r.band.level, "watch");
+  r = okRun("ipss", all(3)); assert.equal(r.value, 21); assert.equal(r.band.level, "high");
+  assert.equal(okRun("ipss", all(5)).value, 35);
+  assert.equal(okRun("ipss", { total: 12 }).value, 12);
+});
+
+test("PSA density (EAU, cut-off 0.15): PSA / volume, ellipsoid volume when only dimensions", () => {
+  let r = okRun("psa_density", { psa: 6, vol: 40 }); assert.equal(r.value, 0.15); assert.equal(r.band.level, "high");
+  r = okRun("psa_density", { psa: 5.6, vol: 40 }); assert.equal(r.value, 0.14); assert.equal(r.band.level, "ok");
+  r = okRun("psa_density", { psa: 4, l: 4.5, w: 4, h: 4 });          /* 4.5*4*4*0.52 = 37.44 mL */
+  near(r.value, 0.11, 0.005); assert.ok(r.details.some((d) => /0\.52/.test(d.en)));
+  assert.deepEqual(run("psa_density", { psa: 4 }).missing, ["vol"]);
+});
+
+test("Timed Up and Go (Podsiadlo 1991; CDC STEADI 12 s)", () => {
+  assert.equal(okRun("tug", { sec: 11.9 }).band.level, "ok");
+  assert.equal(okRun("tug", { sec: 12 }).band.level, "high");
+  assert.ok(okRun("tug", { sec: 22 }).details[0].en.includes("20 s or more"));
+  assert.ok(C.catalog.tug.sources.some((s) => /cdc\.gov/.test(s.url)));
+});
+
+test("Alvarado (1986): 10 points, temperature 37.3 and WBC > 10 scored from values", () => {
+  const full = { migr: true, anorexia: true, nv: true, tender: true, rebound: true, shift: true, temp: 37.5, wbc: 14 };
+  let r = okRun("alvarado", full); assert.equal(r.value, 10); assert.equal(r.band.level, "critical");
+  r = okRun("alvarado", { migr: true, tender: true, temp: 37.2, wbc: 9 }); assert.equal(r.value, 3); assert.equal(r.band.level, "ok");
+  r = okRun("alvarado", { tender: true, nv: true, rebound: true, temp: 37.3 }); assert.equal(r.value, 5); assert.equal(r.band.level, "watch");
+  assert.ok(r.details.some((d) => /WBC not recorded/.test(d.en)));
+  r = okRun("alvarado", { migr: true, anorexia: true, tender: true, temp: 37.8, wbc: 13 }); assert.equal(r.value, 7); assert.equal(r.band.level, "high");
+});
+
+test("ABI (AHA/ACC 2016): ankle / higher arm pressure; bands > 1.40, 1.00-1.40, 0.91-0.99, <= 0.90, <= 0.40", () => {
+  let r = okRun("abi", { brach: 140, ankR: 112, ankL: 150 }); assert.equal(r.value, 0.8); assert.equal(r.band.level, "high");
+  r = okRun("abi", { brach: 130, ankR: 140, ankL: 135 }); assert.equal(r.band.level, "ok");
+  r = okRun("abi", { abiR: 0.95 }); assert.equal(r.band.level, "watch");
+  r = okRun("abi", { abiR: 0.35, abiL: 0.9 }); assert.equal(r.value, 0.35); assert.equal(r.band.level, "critical");
+  r = okRun("abi", { abiR: 1.1, abiL: 1.5 }); assert.equal(r.band.level, "watch", "non-compressible side is flagged");
+  assert.equal(okRun("abi", { abiR: 1.0 }).band.level, "ok"); assert.equal(okRun("abi", { abiR: 0.9 }).band.level, "high");
+  assert.equal(run("abi", { brach: 130 }).ok, false);
+});
+
+test("ECOG (Oken 1982) and Khorana (2008)", () => {
+  assert.equal(okRun("ecog", { ps: 0 }).band.level, "ok"); assert.equal(okRun("ecog", { ps: 2 }).band.level, "watch"); assert.equal(okRun("ecog", { ps: 4 }).band.level, "high");
+  assert.equal(C.catalog.ecog.inputs[0].options.length, 5);
+  let r = okRun("khorana", { site: 2, plt: 400, hb: 11, wbc: 9, bmi: 24 }); assert.equal(r.value, 3); assert.equal(r.band.level, "high");
+  r = okRun("khorana", { site: 0, plt: 250, hb: 13, wbc: 7, bmi: 28 }); assert.equal(r.value, 0); assert.equal(r.band.level, "ok");
+  r = okRun("khorana", { site: 1, plt: 250, hb: 9.5, wbc: 7, bmi: 36 }); assert.equal(r.value, 3);
+  r = okRun("khorana", { site: 1, plt: 250, hb: 13, wbc: 12, bmi: 25 }); assert.equal(r.value, 2); assert.equal(r.band.level, "watch");
+  assert.ok(r.details.some((d) => /ASCO/.test(d.value)));
+  r = okRun("khorana", { site: 0, plt: 250, hb: 12, esa: true, wbc: 7, bmi: 25 }); assert.equal(r.value, 1, "ESA counts like Hb < 10");
+});
+
+test("antenatal schedule (WHO 2016 eight contacts) and anti-D at 28 weeks for Rh negative (NICE NG201)", () => {
+  assert.deepEqual(okRun("anc_schedule", { lmp: "2026-04-04", rh: "+" }, { date: "2026-10-17" }).weeks, [12, 20, 26, 30, 34, 36, 38, 40]);
+  let r = okRun("anc_schedule", { lmp: "2026-04-04", rh: "-" }, { date: "2026-10-17" });   /* 28+0 */
+  assert.equal(r.value, "28+0"); assert.equal(r.band.level, "high"); assert.equal(r.antiD, "2026-10-17");
+  r = okRun("anc_schedule", { lmp: "2026-04-04", rh: "-" }, { date: "2026-09-01" });
+  assert.equal(r.band.level, "watch"); assert.equal(r.next.week, 26, "21+3 weeks: next contact 26");
+  r = okRun("anc_schedule", { lmp: "2026-04-04", rh: "+" }, { date: "2026-10-17" }); assert.equal(r.band.level, "ok"); assert.equal(r.antiD, null);
+  /* J9: Rehab (n-p19) is 34+0 on the demo day, next contact = 34 now */
+  const ctx = { patient: D.patient("n-p19"), vitals: [], labs: [], date: D.today };
+  const pre = C.prefill("anc_schedule", ctx);
+  assert.equal(pre.inputs.rh, "+");
+  r = okRun("anc_schedule", pre.inputs, { date: D.today }); assert.equal(r.value, "34+0"); assert.equal(r.next.week, 34); assert.equal(r.edd, "2026-12-26");
+  /* Shaimaa (n-p8) is Rh negative at 28 weeks: anti-D due */
+  r = okRun("anc_schedule", C.prefill("anc_schedule", { patient: D.patient("n-p8"), vitals: [], labs: [], date: D.today }).inputs, { date: D.today });
+  assert.equal(r.band.level, "high");
+  assert.equal(run("anc_schedule", { lmp: "2020-01-01" }, { date: D.today }).ok, false);
+});
+
+test("the new specialties' planned tools all exist in the catalogue", () => {
+  for (const sp of ["neuro", "uro", "physio", "surg", "vasc", "gp", "onco"]) {
+    const pl = D.specialties[sp].widgetsPlanned;
+    for (const page of ["home", "visit", "file"]) for (const id of pl[page] || []) assert.ok(C.catalog[id], sp + " " + page + " " + id);
+  }
+});

@@ -82,7 +82,7 @@ test("patients: dob for all, realistic counts per org", () => {
   assert.ok(per("selim") >= 80 && per("nile") >= 250 && per("mona") >= 80, "a realistic number of files per org");
   for (const p of D.patients) {
     assert.ok(p.area && p.area.ar && p.area.en, "area " + p.id);
-    if (p.payer) assert.ok(p.payer.ar && p.payer.en && p.payer.pct > 0, "payer " + p.id);
+    if (p.payer) assert.ok(p.payer.ar && p.payer.en && (p.payer.pct > 0 || p.payer.cover > 0) && D.payer(p.payer.id), "payer " + p.id);
   }
   assert.equal(new Set(D.patients.map((p) => p.org + p.fileNo)).size, D.patients.length, "file numbers unique per org");
 });
@@ -116,7 +116,7 @@ test("practice volume: past month, week ahead, invoices and balances agree", () 
   }
   /* the patient's debt is exactly what their open invoices still owe */
   for (const p of D.patients) {
-    const open = D.patientInvoices(p.id).filter((i) => i.status !== "void" && i.status !== "credit").reduce((t, i) => t + i.total - i.paid, 0);
+    const open = D.patientInvoices(p.id).filter((i) => i.status !== "void" && i.status !== "credit").reduce((t, i) => t + i.total - (i.payerShare || 0) - i.paid, 0);
     assert.equal(p.debt, open, "debt matches open invoices " + p.id);
   }
   /* pregnancies are consistent with their visits */
@@ -184,7 +184,7 @@ test("names, guardians, debts, queue and calendar coverage", () => {
 });
 
 test("specialty registry: vitals, emphasis and widgets are all defined", () => {
-  const ids = ["im", "cardio", "endo", "peds", "gyn", "derma", "laser", "dent", "ophtha", "ortho", "ent", "chest", "nephro", "psych", "nutrition"];
+  const ids = ["im", "cardio", "endo", "peds", "gyn", "derma", "laser", "dent", "ophtha", "ortho", "ent", "chest", "nephro", "psych", "nutrition", "neuro", "uro", "physio", "surg", "vasc", "gp", "onco"];
   assert.deepEqual(Object.keys(D.specialties).sort(), ids.slice().sort());
   for (const id of ids) {
     const s = D.specialties[id];
@@ -250,4 +250,167 @@ test("counted nouns follow Arabic number agreement", () => {
   assert.equal(c(9, "year"), "٩ سنين");
   assert.equal(D.fmt.count(1, "visit", "en"), "1 visit");
   assert.equal(D.fmt.count(3, "vitals", "en"), "3 sets of vitals");
+});
+
+/* ---------------- clinic operations data ---------------- */
+const inv = (id) => D.invoices.find((i) => i.id === id);
+const paidBy = (list) => { const m = {}; list.forEach((i) => i.payments.forEach((p) => { m[p.method] = (m[p.method] || 0) + p.amount; })); return m; };
+const cashShare = (list) => { const m = paidBy(list), t = Object.values(m).reduce((a, b) => a + b, 0); return t ? (m.cash || 0) / t : 1; };
+
+test("invoices: no unexplained 0 EGP, cash-heavy payment mix, splits and partials", () => {
+  for (const i of D.invoices) if (i.status === "paid" && i.total === 0) assert.ok(i.note || i.followup, "a 0 EGP paid invoice must be a free follow-up or a waived visit with its reason: " + i.id);
+  for (const o of ["selim", "nile", "mona"]) {
+    assert.ok(cashShare(D.invoices.filter((i) => i.org === o && i.date === D.today)) >= 0.8, o + ": cash is at least 80% of today's money");
+    assert.ok(cashShare(D.invoices.filter((i) => i.org === o)) >= 0.8, o + ": cash is at least 80% overall");
+  }
+  const splits = D.invoices.filter((i) => i.payments.length > 1 && i.payments.some((p) => p.method === "cash") && i.payments.some((p) => p.method === "instapay"));
+  assert.ok(splits.length >= 2, "cash + InstaPay split invoices exist");
+  assert.ok(D.invoices.filter((i) => i.status === "partial").length >= 3, "partial invoices exist");
+  for (const i of D.invoices) {
+    assert.equal(i.payments.reduce((t, p) => t + p.amount, 0), i.paid, "payments add up to paid " + i.id);
+    for (const p of i.payments) if (p.method === "instapay") assert.match(p.ref, /^IPN\d{9}$/, "InstaPay reference " + i.id);
+  }
+});
+
+test("dailyNo: short receipt number restarts every day per branch", () => {
+  const today = D.invoices.filter((i) => i.branch === "tor" && i.date === D.today).sort((a, b) => a.time - b.time);
+  assert.deepEqual(today.map((i) => D.dailyNo(i).n), today.map((_, k) => k + 1));
+  const y = D.invoices.filter((i) => i.branch === "tor" && i.date === D.addDays(D.today, -1)).sort((a, b) => a.time - b.time)[0];
+  if (y) assert.equal(D.dailyNo(y).n, 1);
+  assert.equal(D.dailyNo(inv("inv-n-a44")).date, D.today);
+});
+
+test("doctorShare and commissionFor", () => {
+  const s = D.doctorShare(inv("inv-n-a9"));
+  assert.deepEqual(s.lines.map((l) => l.pct), [60, 50], "consult 60 %, test 50 %");
+  /* Nadia has the university contract: 10 % off the 300 consult = 270 */
+  assert.equal(s.lines[0].doctor, 162); assert.equal(s.lines[0].clinic, 108);
+  assert.equal(inv("inv-n-a9").payer, "pay-n-uni"); assert.equal(inv("inv-n-a9").discount.tier, "contract");
+  assert.equal(s.doctor + s.clinic, inv("inv-n-a9").total, "doctor + clinic = invoice total");
+  assert.equal(D.ruleFor("n-noha", "n-lz-s").pct, 40);
+  const own = D.invoices.find((i) => i.doctor === "n-hossam" && i.status === "paid");
+  assert.equal(D.doctorShare(own).doctor, 0); assert.equal(D.doctorShare(own).owner, true);
+  const c = D.commissionFor("n-tarek", "2026-11-01", "2026-11-30");
+  const manual = D.invoices.filter((i) => i.doctor === "n-tarek" && i.status !== "void" && i.date >= "2026-11-01" && i.date <= "2026-11-30").reduce((t, i) => t + D.doctorShare(i).doctor, 0);
+  assert.equal(c.doctorShare, manual);
+  assert.equal(c.due, c.doctorShare - c.paidOut);
+  assert.ok(c.paidOut > 0, "first week of November was handed over");
+  for (const p of D.doctorPayouts) assert.match(p.no, /^HO-[A-Z]{3}-2026-\d{6}$/);
+  /* a payer's share counts for the doctor only once its claim is paid */
+  const pend = D.invoices.find((i) => i.payer && i.claim && D.claim(i.claim).status === "draft");
+  assert.ok(D.doctorShare(pend).payerPending > 0);
+});
+
+test("followupFee: one free follow-up, then reduced, then full", () => {
+  const f = D.followupFee("n-p4", "n-ahmed", D.today, "tor");
+  assert.equal(f.kind, "free"); assert.equal(f.fee, 0);
+  assert.equal(D.patient("n-p4").followupUntil, f.until, "the patient's window comes from followupFee");
+  /* Ibrahim's last consult (early October): reduced two weeks later, full by today (the cashier bills the full consult) */
+  assert.equal(D.followupFee("n-p12", "n-ahmed", D.today, "tor").kind, "full");
+  const r = D.followupFee("n-p12", "n-ahmed", "2026-10-20", "tor");
+  assert.equal(r.kind, "reduced"); assert.equal(r.fee, r.full * D.followupPolicy.nile.reducedPct / 100);
+  assert.equal(D.followupFee("n-p23", "n-tarek", "2027-06-01").kind, "full");
+});
+
+test("payers: splitPayer, claims and the company patient", () => {
+  assert.deepEqual(D.splitPayer(400, "pay-n-delta"), { payer: 320, patient: 80 });
+  assert.deepEqual(D.splitPayer(400, "pay-n-eng"), { payer: 0, patient: 400 });
+  assert.equal(D.patient("n-p18").payer.id, "pay-n-delta");
+  assert.ok(D.appointments.find((a) => a.id === "n-a12" && a.patient === "n-p18" && a.date === D.today));
+  assert.equal(D.patient("n-p6").payer.id, "pay-n-care");
+  assert.equal(inv("inv-h-vs7").payer, "pay-n-delta");
+  assert.ok(D.invoices.filter((i) => i.payer).length >= 3);
+  for (const c of D.claims) assert.equal(c.total, c.invoices.reduce((t, id) => t + inv(id).payerShare, 0), "claim total " + c.id);
+  assert.ok(D.claims.some((c) => c.status === "draft") && D.claims.some((c) => c.status === "paid") && D.claims.some((c) => c.rejected.length));
+});
+
+test("price lists: 3-argument call unchanged, urgent / home / payer lists", () => {
+  assert.equal(D.price("n-im-c", "n-ahmed", "tor"), 300);
+  assert.equal(D.price("n-im-c", "n-ahmed", "tor", "normal"), 300);
+  assert.equal(D.price("n-im-c", "n-ahmed", "tor", "urgent"), 400);
+  assert.equal(D.price("n-cd-c", "n-tarek", "tor", "home"), 800);
+  assert.equal(D.price("n-cd-c", "n-tarek", "tor", "ins-care"), 320);
+});
+
+test("queue: expectedWait and queuePosition", () => {
+  assert.equal(D.queuePosition("n-a32"), 0, "in the room");
+  assert.equal(D.expectedWait("n-a32"), 0);
+  const p1 = D.queuePosition("m-a7"), p2 = D.queuePosition("m-a8");
+  assert.ok(p1 >= 1 && p2 > p1, "later ticket = later position");
+  assert.ok(D.expectedWait("m-a8") > D.expectedWait("m-a7"), "waits grow down the queue");
+  for (const a of D.appointments) if (a.date === D.today && (a.status === "done" || a.status === "inroom")) {
+    assert.ok(a.t && a.t.arrived != null && a.t.inroom >= a.t.arrived, "timings " + a.id);
+    if (a.status === "done") assert.ok(a.t.done > a.t.inroom, "done after in room " + a.id);
+  }
+  assert.ok(D.appointments.every((a) => a.visitType && a.session && a.priority), "every appointment has visit type, session and priority");
+  assert.ok(D.waitlist.length >= 3);
+  const s = D.sessionsOf("n-tarek", "tor", D.today)[0];
+  assert.equal(s.session, "pm"); assert.equal(s.free, s.limit - s.booked);
+});
+
+test("vaccineStatus: Egypt compulsory schedule, given / late / due / upcoming", () => {
+  assert.ok(D.vaccineSchedule.filter((v) => !v.optional).every((v) => /unicef\.org\/egypt/.test(v.source.url)));
+  assert.ok(D.vaccineSchedule.filter((v) => v.optional).every((v) => /who\.int/.test(v.source.url)));
+  const ids = D.vaccineSchedule.filter((v) => !v.optional && v.ageDays <= 548).map((v) => v.id);
+  for (const id of ["hepb0", "bcg", "opv0", "penta1", "penta3", "ipv1", "opv4", "mmr1", "mmr2", "dtp-b"]) assert.ok(ids.includes(id), id);
+  const st = (pid, d) => D.vaccineStatus(pid).find((x) => x.dose === d).status;
+  assert.ok(D.vaccineStatus("m-p8").filter((x) => x.due <= D.today).every((x) => x.status === "given"), "m-p8 up to date");
+  assert.equal(st("m-p8", "opv4"), "given");
+  assert.equal(st("m-p4", "penta2"), "late");
+  assert.equal(st("m-p3", "mmr2"), "due");
+  assert.equal(st("m-p3", "td7"), "upcoming");
+  assert.ok(D.vaccineStatus("m-p8", D.today, { optional: true }).some((x) => x.optional && x.status === "given"));
+});
+
+test("clinical extras: active meds, family, antenatal plan, lab orders, cold chain, specialties", () => {
+  const saad = D.patient("n-p23");
+  assert.ok(saad.activeMeds.length >= 5 && saad.activeMeds.every((m) => m.ingredient === m.ingredient.toLowerCase()));
+  assert.ok(saad.activeMeds.some((m) => m.ingredient === "apixaban"));
+  assert.ok(D.patient("m-p12").family.some((f) => f.patient === "m-p13"));
+  assert.equal(D.patient("m-p13").contactVia, "m-p12");
+  const rehab = D.patient("n-p19");
+  assert.equal(Calc.preg.fromLmp(rehab.pregnancy.lmp, D.today, 28).gaWeeks, 34);
+  assert.ok(rehab.pregnancy.edd && rehab.pregnancy.rh && rehab.pregnancy.scans.length >= 2);
+  assert.deepEqual(D.antenatalPlan.contacts.map((c) => c.week), [12, 20, 26, 30, 34, 36, 38, 40]);
+  assert.equal(D.patient("n-p8").pregnancy.rh, "-");
+  for (const o of D.labOrders) for (const t of o.tests) assert.ok(D.test(t.test), o.id + " " + t.test);
+  assert.ok(D.labOrdersOf("n-p23")[0].tests.some((t) => t.test === "hba1c" && t.status === "ready"));
+  assert.equal(D.labRemindersOf("n-p23").find((r) => r.test === "hba1c").status, "overdue");
+  assert.equal(D.coldStatus("msh").ok, false); assert.equal(D.coldStatus("msh").last.temp, 9.4);
+  for (const id of ["neuro", "uro", "physio", "surg", "vasc", "gp", "onco"]) assert.ok(D.specialties[id].widgetsPlanned, id);
+  assert.equal(D.doctors.length, 13, "no new doctors");
+  assert.ok(D.consumptionCost("n-lz-s") > 0);
+  assert.equal(D.seatsOf("nile").doctors, 10);
+  assert.ok(D.can("owner", "revenue.all") && !D.can("reception", "revenue.all") && !D.can("secretary", "rx.sign"));
+  assert.equal(D.canSeeRevenue("doctor", "n-tarek", "n-tarek"), true);
+  assert.equal(D.canSeeRevenue("doctor", "n-noha", "n-tarek"), false);
+});
+
+test("cross-screen consistency: one place per patient today, waitlist, claims, packages, messages", async () => {
+  /* a patient is never live or booked in two branches at once today, and never with two doctors at overlapping times */
+  const today = D.appointments.filter((a) => a.date === D.today && a.status !== "cancelled" && a.status !== "noshow");
+  const byP = {};
+  today.forEach((a) => (byP[a.patient] = byP[a.patient] || []).push(a));
+  for (const [pid, list] of Object.entries(byP)) {
+    assert.ok(new Set(list.map((a) => a.branch)).size === 1, pid + " is in two branches today");
+    const live = list.filter((a) => ["arrived", "waiting", "called", "inroom"].includes(a.status));
+    assert.ok(live.length <= 1, pid + " is live in two queues");
+  }
+  /* an older waitlist entry is not for a patient who is already in that doctor's queue today */
+  for (const w of D.waitlist) if (w.added < D.today) assert.ok(!today.some((a) => a.patient === w.patient && a.doctor === w.doctor && a.status !== "done" && a.status !== "left"), w.id);
+  /* a claim only carries invoices with a payer share */
+  for (const c of D.claims) for (const id of c.invoices) assert.ok(D.by("invoices", id).payerShare > 0, c.id + " " + id);
+  /* an active package covers the visit booked for it today */
+  const pp3 = D.patientPackages.find((p) => p.id === "pp3"), def3 = D.packageDefs.find((d) => d.id === pp3.def);
+  assert.equal(D.by("appointments", "n-a36").service, def3.service);
+  const pp5 = D.patientPackages.find((p) => p.id === "pp5"), def5 = D.packageDefs.find((d) => d.id === pp5.def);
+  assert.equal(D.by("appointments", "n-a19").service, def5.service);
+  /* follow-up windows on the services match the org policy shown on the banner */
+  for (const s of D.services) if (s.kind === "followup" && s.freeWithinDays) assert.equal(s.freeWithinDays, D.followupPolicy[s.org].freeDays, s.id);
+  /* patient messages are never timed after "now" */
+  await import("../assets/messages-data.js");
+  for (const c of globalThis.TamargiMessages.convs) {
+    if (c.t != null) assert.ok(c.t <= D.now, c.id + " is in the future");
+    if (c.t != null) for (const m of c.msgs) assert.ok(m[3] <= D.now, c.id + " message in the future");
+  }
 });

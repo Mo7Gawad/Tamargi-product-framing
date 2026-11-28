@@ -45,7 +45,7 @@
 
     <header class="t-screen-head">
       <div>
-        <h1><span data-en="Doctors & branches">الدكاترة والفروع</span> <span class="t-tier">Tier 2</span></h1>
+        <h1><span data-en="Doctors & branches">الدكاترة والفروع</span> <span class="t-tier" data-en="Tier 2">باقة المجمعات</span></h1>
         <p class="t-sub mb-0"><span data-en="Each doctor's specialties, the branches he works in, his room there, hours and fee. Showing:">تخصصات كل دكتور، والفروع اللي بيشتغل فيها، وأوضته هناك، ومواعيده وسعر كشفه. المعروض:</span> <b data-branch-name></b></p>
       </div>
       <div class="t-actions">
@@ -144,8 +144,8 @@
         <div class="t-field"><label class="t-label" for="db-fee" data-en="Consult fee in this branch">سعر الكشف في الفرع ده</label><div class="t-input-affix"><input id="db-fee" class="t-input ltr" type="number" value="300"><span class="t-affix" data-en="EGP">ج.م</span></div></div>
         <div class="t-field"><span class="t-label" data-en="Days">الأيام</span>
           <div class="t-row tight"><button type="button" class="t-pick is-on" data-en="Sat">السبت</button><button type="button" class="t-pick" data-en="Sun">الأحد</button><button type="button" class="t-pick is-on" data-en="Mon">الاتنين</button><button type="button" class="t-pick" data-en="Tue">التلات</button><button type="button" class="t-pick is-on" data-en="Wed">الأربع</button><button type="button" class="t-pick" data-en="Thu">الخميس</button></div></div>
-        <div class="t-field"><label class="t-label" for="db-from" data-en="From">من</label><input id="db-from" class="t-input ltr" type="time" value="20:00"></div>
-        <div class="t-field"><label class="t-label" for="db-to" data-en="To">لحد</label><input id="db-to" class="t-input ltr" type="time" value="23:00"></div>
+        <div class="t-field"><label class="t-label" for="db-from" data-en="From">من</label><select id="db-from" class="t-select" data-time="20:00"></select></div>
+        <div class="t-field"><label class="t-label" for="db-to" data-en="To">لحد</label><select id="db-to" class="t-select" data-time="23:00"></select></div>
       </div>
       <div class="t-alert warning" id="db-as-warn" hidden><svg class="t-icon"><use href="#i-alert"/></svg><span id="db-as-warn-t"></span></div>
     </div>
@@ -324,6 +324,17 @@
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-drop]"); if (b) { T.toast(esc(b.getAttribute("data-drop"))); }
   });
+  /* shift times use the shared time list, so Arabic shows "٨:٠٠ م" and the value stays HH:MM */
+  function mountTimes() {
+    ["db-from", "db-to"].forEach(function (id) {
+      var old = document.getElementById(id); if (!old) return;
+      var val = old.value || old.getAttribute("data-time") || "20:00";
+      var s = T.timeSelect({ value: val, from: 7, to: 24, step: 15, lang: C.lang, id: id });
+      s.setAttribute("data-time", val); old.parentNode.replaceChild(s, old);
+    });
+  }
+  mountTimes();
+  T.onCtx(function () { mountTimes(); });
   T.onCtx(render);
   render();
 

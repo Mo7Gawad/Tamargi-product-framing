@@ -1539,6 +1539,194 @@
       return OK(n + (central ? 1 : 0), "/5", T(b.ar, b.en), b, d, { met: met });
     });
 
+  /* ===== Neurology ===== */
+  SRC.gcs = S("Teasdale G, Jennett B. Assessment of coma and impaired consciousness. Lancet 1974;2:81 / Glasgow Coma Scale", "https://www.glasgowcomascale.org/");
+  SRC.abcd2 = S("Johnston SC et al. ABCD2 score. Lancet 2007;369:283", "https://pubmed.ncbi.nlm.nih.gov/17258668/");
+  SRC.ng128 = S("NICE NG128 Stroke and TIA (2019, updated 2022): refer every suspected TIA within 24 h", "https://www.nice.org.uk/guidance/ng128");
+  var GCS_E = [O(4, "4 - بيفتح لوحده", "4 - Spontaneous"), O(3, "3 - لما تكلّمه", "3 - To sound"), O(2, "2 - مع الضغط (الألم)", "2 - To pressure"), O(1, "1 - مبيفتحش", "1 - None")];
+  var GCS_V = [O(5, "5 - عارف هو فين وإمتى", "5 - Oriented"), O(4, "4 - متلخبط", "4 - Confused"), O(3, "3 - كلمات بس", "3 - Words"), O(2, "2 - أصوات بس", "2 - Sounds"), O(1, "1 - مفيش", "1 - None")];
+  var GCS_M = [O(6, "6 - بينفّذ الأوامر", "6 - Obeys commands"), O(5, "5 - بيحدد مكان الألم", "5 - Localising"), O(4, "4 - بيسحب إيده (ثني طبيعي)", "4 - Normal flexion"), O(3, "3 - ثني غير طبيعي", "3 - Abnormal flexion"), O(2, "2 - فرد", "2 - Extension"), O(1, "1 - مفيش", "1 - None")];
+  C("gcs", "مقياس جلاسكو للوعي (GCS)", "Glasgow Coma Scale (GCS)", ["neuro", "surg"],
+    [SEL("e", "فتح العين (E)", "Eye opening (E)", GCS_E, null, true), SEL("vb", "الكلام (V)", "Verbal response (V)", GCS_V, null, true), SEL("m", "الحركة (M)", "Motor response (M)", GCS_M, null, true),
+      N("total", "المجموع (لو متسجل)", "Total (if recorded)", "3-15", 3, 15, "vitals.gcs", true)],
+    out("المجموع", "Total", "/15"), [SRC.gcs], "series",
+    function (v) {
+      var parts = v.e != null && v.vb != null && v.m != null, t = parts ? v.e + v.vb + v.m : v.total, d = [];
+      if (t == null) return FAIL(["e", "vb", "m"]);
+      if (parts) d.push(det("E + V + M", "E + V + M", "E" + v.e + " V" + v.vb + " M" + v.m));
+      else d.push(det("المجموع من قياس الممرضة، سجّل E و V و M للتفاصيل", "Total from the nurse reading; record E, V, M for detail", String(t)));
+      var b = t === 15 ? band("ok", "واعي تمامًا", "Fully conscious") : t >= 13 ? band("watch", "إصابة بسيطة (13-14)", "Mild (13-14)") : t >= 9 ? band("high", "متوسط (9-12)", "Moderate (9-12)") : band("critical", "شديد (8 أو أقل) - تأمين مجرى الهوا", "Severe (8 or less) - protect the airway");
+      return OK(t, "/15", T("GCS " + t + " - " + b.ar, "GCS " + t + " - " + b.en), b, d);
+    }, T("قول المكوّنات (E V M) مش المجموع بس", "Report the components (E V M), not only the total"));
+
+  C("abcd2", "خطورة الجلطة بعد نوبة نقص تروية عابرة (ABCD2)", "Stroke risk after TIA (ABCD2)", ["neuro"],
+    [AGE(18, 120), SBP(), DBP(),
+      SEL("clin", "الأعراض", "Clinical features", [O(2, "ضعف في ناحية واحدة", "Unilateral weakness"), O(1, "اضطراب في الكلام من غير ضعف", "Speech disturbance without weakness"), O(0, "غير كده", "Other")]),
+      SEL("dur", "مدة الأعراض", "Duration", [O(2, "٦٠ دقيقة أو أكتر", "60 min or more"), O(1, "١٠-٥٩ دقيقة", "10-59 min"), O(0, "أقل من ١٠ دقايق", "Under 10 min")]),
+      BOOL("dm", "عنده سكر", "Diabetes")],
+    out("مجموع النقط", "Score", "/7"), [SRC.abcd2, SRC.ng128], null,
+    function (v) {
+      var s = (v.age >= 60 ? 1 : 0) + (v.sbp >= 140 || v.dbp >= 90 ? 1 : 0) + v.clin + v.dur + (v.dm ? 1 : 0);
+      var b = s >= 6 ? band("critical", "خطورة عالية (خطر جلطة خلال يومين حوالي 8%)", "High (2-day stroke risk about 8%)") : s >= 4 ? band("high", "خطورة متوسطة (حوالي 4% خلال يومين)", "Moderate (about 4% at 2 days)") : band("watch", "خطورة أقل (حوالي 1% خلال يومين)", "Lower (about 1% at 2 days)");
+      return OK(s, "/7", T("ABCD2 = " + s + " - " + b.ar, "ABCD2 = " + s + " - " + b.en), b,
+        [det("أي اشتباه نقص تروية عابر يتحوّل لعيادة جلطات خلال 24 ساعة مهما كانت النتيجة", "Refer every suspected TIA for specialist assessment within 24 h, whatever the score", "NICE NG128")]);
+    }, T("النتيجة للتوثيق ومش بتأخّر التحويل", "For documentation; it never delays referral"));
+
+  /* ===== Urology ===== */
+  SRC.ipss = S("Barry MJ et al. AUA symptom index for BPH. J Urol 1992;148:1549 (IPSS)", "https://pubmed.ncbi.nlm.nih.gov/1279218/");
+  SRC.eau_luts = S("EAU Guidelines: Management of non-neurogenic male LUTS", "https://uroweb.org/guidelines/management-of-non-neurogenic-male-luts");
+  SRC.eau_pca = S("EAU-EANM-ESTRO-ESUR-ISUP-SIOG Guidelines on Prostate Cancer (PSA density 0.15 ng/mL/cc)", "https://uroweb.org/guidelines/prostate-cancer");
+  SRC.benson = S("Benson MC et al. Prostate specific antigen density. J Urol 1992;147:815", "https://pubmed.ncbi.nlm.nih.gov/1371554/");
+  var IPSS_O = [O(0, "0 - خالص", "0 - Not at all"), O(1, "1 - أقل من مرة من 5", "1 - Less than 1 in 5"), O(2, "2 - أقل من النص", "2 - Less than half"), O(3, "3 - حوالي النص", "3 - About half"), O(4, "4 - أكتر من النص", "4 - More than half"), O(5, "5 - تقريبًا دايمًا", "5 - Almost always")];
+  var IPSS_N = [O(0, "0 - ولا مرة", "0 - None"), O(1, "1 - مرة", "1 - Once"), O(2, "2 - مرتين", "2 - Twice"), O(3, "3 - 3 مرات", "3 - 3 times"), O(4, "4 - 4 مرات", "4 - 4 times"), O(5, "5 - 5 أو أكتر", "5 - 5 or more")];
+  var IPSS_Q = [["q1", "إحساس إن المثانة مفضيتش", "Incomplete emptying"], ["q2", "بيدخل الحمام تاني قبل ساعتين", "Frequency (again within 2 h)"], ["q3", "البول بيقف ويرجع", "Intermittency"],
+    ["q4", "مش قادر يستحمل لما يحس", "Urgency"], ["q5", "البول ضعيف", "Weak stream"], ["q6", "بيزق عشان يبدأ", "Straining"]];
+  C("ipss", "أعراض البروستاتا (IPSS)", "Prostate symptom score (IPSS)", ["uro"],
+    IPSS_Q.map(function (q) { return SEL(q[0], q[1], q[2], IPSS_O, null, true); }).concat([SEL("q7", "بيصحى بالليل يدخل الحمام", "Nocturia", IPSS_N, null, true),
+      SEL("qol", "رضاه لو فضل كده", "Quality of life if it stays like this", [O(0, "0 - مبسوط جدًا", "0 - Delighted"), O(1, "1 - مبسوط", "1 - Pleased"), O(2, "2 - راضي غالبًا", "2 - Mostly satisfied"), O(3, "3 - نص ونص", "3 - Mixed"), O(4, "4 - مش راضي غالبًا", "4 - Mostly dissatisfied"), O(5, "5 - زعلان", "5 - Unhappy"), O(6, "6 - وحش جدًا", "6 - Terrible")], null, true),
+      N("total", "المجموع (لو متسجل)", "Total (if recorded)", "0-35", 0, 35, null, true)]),
+    out("المجموع", "Total", "/35"), [SRC.ipss, SRC.eau_luts], "series",
+    function (v) {
+      var s = 0, k = 0, d = [];
+      for (var i = 1; i <= 7; i++) if (v["q" + i] != null) { s += +v["q" + i]; k++; }
+      var t = k ? s : v.total;
+      if (t == null) return FAIL(["q1", "total"]);
+      if (k && k < 7) d.push(det("أسئلة ناقصة", "Items missing", String(7 - k)));
+      if (v.qol != null) d.push(det("جودة الحياة (0-6)", "Quality of life (0-6)", String(v.qol)));
+      var b = t <= 7 ? band("ok", "أعراض بسيطة (0-7)", "Mild (0-7)") : t <= 19 ? band("watch", "أعراض متوسطة (8-19)", "Moderate (8-19)") : band("high", "أعراض شديدة (20-35)", "Severe (20-35)");
+      return OK(t, "/35", T("IPSS " + t + " - " + b.ar, "IPSS " + t + " - " + b.en), b, d);
+    });
+
+  C("psa_density", "كثافة PSA", "PSA density", ["uro"],
+    [N("psa", "PSA الكلي", "Total PSA", "ng/mL", 0.01, 1000, "labs.psa", false, { step: 0.01 }),
+      N("vol", "حجم البروستاتا (سونار أو رنين)", "Prostate volume (US or MRI)", "mL", 5, 400, null, true),
+      N("l", "الطول", "Length", "cm", 1, 15, null, true, { step: 0.1 }), N("w", "العرض", "Width", "cm", 1, 15, null, true, { step: 0.1 }), N("h", "الارتفاع", "Height", "cm", 1, 15, null, true, { step: 0.1 })],
+    out("كثافة PSA", "PSA density", "ng/mL/cc"), [SRC.eau_pca, SRC.benson], null,
+    function (v) {
+      var vol = v.vol, d = [];
+      if (vol == null && v.l != null && v.w != null && v.h != null) { vol = v.l * v.w * v.h * 0.52; d.push(det("الحجم = الطول × العرض × الارتفاع × 0.52", "Volume = L × W × H × 0.52 (ellipsoid)", fx(vol, 0) + " mL")); }
+      if (vol == null) return FAIL(["vol"]);
+      var pd = v.psa / vol;
+      var b = pd >= 0.15 ? band("high", "0.15 أو أكتر: احتمال أعلى لسرطان مهم، فكّر في رنين البروستاتا", "0.15 or more: higher risk of significant cancer, consider prostate MRI") : band("ok", "أقل من 0.15", "Under 0.15");
+      return OK(r(pd, 2), "ng/mL/cc", T("كثافة PSA " + fixed(pd, 2) + " - " + b.ar, "PSA density " + fixed(pd, 2) + " - " + b.en), b, d.concat([det("PSA ÷ الحجم", "PSA / volume", v.psa + " / " + fx(vol, 0))]));
+    });
+
+  /* ===== Physiotherapy ===== */
+  SRC.tug = S("Podsiadlo D, Richardson S. The timed Up & Go. J Am Geriatr Soc 1991;39:142", "https://pubmed.ncbi.nlm.nih.gov/1991946/");
+  SRC.steadi = S("CDC STEADI - Timed Up & Go (12 seconds or more = fall risk)", "https://www.cdc.gov/steadi/media/pdfs/STEADI-Assessment-TUG-508.pdf");
+  C("tug", "اختبار القيام والمشي (TUG)", "Timed Up and Go (TUG)", ["physio", "gp"],
+    [N("sec", "الوقت (يقوم من الكرسي، يمشي ٣ متر، يرجع ويقعد)", "Time (stand up, walk 3 m, turn, walk back, sit)", "s", 3, 300, "vitals.tug", false, { step: 0.1 }),
+      BOOL("aid", "بيستخدم عكاز أو مشاية", "Uses a walking aid")],
+    out("الوقت", "Time", "s"), [SRC.tug, SRC.steadi], "series",
+    function (v) {
+      var b = v.sec >= 12 ? band("high", "12 ثانية أو أكتر: خطر وقوع أعلى", "12 s or more: higher fall risk") : band("ok", "أقل من 12 ثانية", "Under 12 s");
+      var d = [det(v.sec >= 20 ? "20 ثانية أو أكتر: محتاج مساعدة في الحركة غالبًا" : "أقل من 20 ثانية: بيتحرك لوحده غالبًا", v.sec >= 20 ? "20 s or more: usually needs help with mobility" : "Under 20 s: usually independent", "")];
+      if (v.aid) d.push(det("اتعمل بالعكاز أو المشاية", "Done with the walking aid", "✓"));
+      return OK(r(v.sec, 1), "s", T("TUG " + fx(v.sec, 1) + " ث - " + b.ar, "TUG " + fx(v.sec, 1) + " s - " + b.en), b, d);
+    });
+
+  /* ===== General surgery ===== */
+  SRC.alvarado = S("Alvarado A. A practical score for the early diagnosis of acute appendicitis. Ann Emerg Med 1986;15:557", "https://pubmed.ncbi.nlm.nih.gov/3963537/");
+  var ALV = [["migr", "الألم نزل لتحت يمين", "Pain migrating to the right iliac fossa", 1], ["anorexia", "فقدان شهية", "Anorexia", 1], ["nv", "غثيان أو ترجيع", "Nausea or vomiting", 1],
+    ["tender", "ألم عند الضغط تحت يمين", "Right iliac fossa tenderness", 2], ["rebound", "ألم لما تشيل إيدك (Rebound)", "Rebound tenderness", 1], ["shift", "نسبة النيوتروفيل أكتر من 75%", "Neutrophils over 75% (left shift)", 1]];
+  C("alvarado", "احتمال الزايدة (Alvarado)", "Appendicitis likelihood (Alvarado)", ["surg"],
+    ALV.map(function (a) { return BOOL(a[0], a[1] + " (+" + a[3] + ")", a[2] + " (+" + a[3] + ")"); }).concat([
+      N("temp", "الحرارة", "Temperature", "°C", 33, 43, "vitals.temp", false, { step: 0.1 }), N("wbc", "كرات الدم البيضا", "White cells", "×10³/µL", 0.5, 100, "labs.wbc", true, { step: 0.1 })]),
+    out("مجموع النقط", "Score", "/10"), [SRC.alvarado], null,
+    function (v) {
+      var s = 0, d = [];
+      for (var i = 0; i < ALV.length; i++) if (v[ALV[i][0]]) s += ALV[i][3];
+      if (v.temp >= 37.3) { s += 1; d.push(det("حرارة 37.3 أو أكتر (+1)", "Temperature 37.3 °C or more (+1)", fx(v.temp, 1))); }
+      if (v.wbc != null && v.wbc > 10) { s += 2; d.push(det("كرات بيضا أكتر من 10 (+2)", "WBC over 10 (+2)", fx(v.wbc, 1))); }
+      else if (v.wbc == null) d.push(det("كرات الدم البيضا مش متسجلة (ممكن تزوّد نقطتين)", "WBC not recorded (could add 2 points)", "?"));
+      var b = s >= 9 ? band("critical", "زايدة غالبًا جدًا (9-10)", "Very probable (9-10)") : s >= 7 ? band("high", "زايدة محتملة (7-8)", "Probable (7-8)") : s >= 5 ? band("watch", "ممكن (5-6): متابعة أو أشعة", "Possible (5-6): observe or image") : band("ok", "مستبعدة غالبًا (0-4)", "Unlikely (0-4)");
+      return OK(s, "/10", T("Alvarado " + s + " - " + b.ar, "Alvarado " + s + " - " + b.en), b, d);
+    }, T("في الأطفال والحوامل الدقة أقل", "Less accurate in children and pregnancy"));
+
+  /* ===== Vascular ===== */
+  SRC.aha_pad = S("2016 AHA/ACC Guideline on lower extremity peripheral artery disease (Gerhard-Herman et al., Circulation 2017;135:e726)", "https://www.ahajournals.org/doi/10.1161/CIR.0000000000000471");
+  function abiBand(x) {
+    if (x > 1.4) return band("watch", "أكتر من 1.40: شرايين متكلسة، اعمل مؤشر الصباع", "Over 1.40: non-compressible, check toe-brachial index");
+    if (x >= 1.0) return band("ok", "طبيعي (1.00-1.40)", "Normal (1.00-1.40)");
+    if (x >= 0.91) return band("watch", "على الحدود (0.91-0.99)", "Borderline (0.91-0.99)");
+    if (x > 0.4) return band("high", "قصور شرياني (0.90 أو أقل)", "Peripheral artery disease (0.90 or less)");
+    return band("critical", "قصور شديد (0.40 أو أقل)", "Severe (0.40 or less)");
+  }
+  C("abi", "مؤشر الكاحل للذراع (ABI)", "Ankle-brachial index (ABI)", ["vasc"],
+    [N("brach", "أعلى ضغط انقباضي في الدراعين", "Higher arm systolic pressure", "mmHg", 50, 300, "vitals.bp.0", true),
+      N("ankR", "ضغط الكاحل اليمين (الأعلى)", "Right ankle pressure (higher of DP/PT)", "mmHg", 0, 350, null, true),
+      N("ankL", "ضغط الكاحل الشمال (الأعلى)", "Left ankle pressure (higher of DP/PT)", "mmHg", 0, 350, null, true),
+      N("abiR", "المؤشر اليمين (لو متسجل)", "Right ABI (if recorded)", "", 0.1, 2.5, "vitals.abiR", true, { step: 0.01 }),
+      N("abiL", "المؤشر الشمال (لو متسجل)", "Left ABI (if recorded)", "", 0.1, 2.5, "vitals.abiL", true, { step: 0.01 })],
+    out("المؤشر الأقل", "Lower ABI", ""), [SRC.aha_pad], "series",
+    function (v) {
+      var R = v.ankR != null && v.brach ? v.ankR / v.brach : v.abiR, Lf = v.ankL != null && v.brach ? v.ankL / v.brach : v.abiL;
+      if (R == null && Lf == null) return FAIL(["ankR", "ankL"]);
+      var d = [];
+      if (R != null) d.push(det("اليمين: " + abiBand(R).ar, "Right: " + abiBand(R).en, fixed(R, 2)));
+      if (Lf != null) d.push(det("الشمال: " + abiBand(Lf).ar, "Left: " + abiBand(Lf).en, fixed(Lf, 2)));
+      var low = R == null ? Lf : Lf == null ? R : Math.min(R, Lf), b = abiBand(low);
+      if (R != null && Lf != null && Math.max(R, Lf) > 1.4) b = worse(b, abiBand(Math.max(R, Lf)));
+      return OK(r(low, 2), "", T("ABI " + fixed(low, 2) + " - " + b.ar, "ABI " + fixed(low, 2) + " - " + b.en), b, d);
+    }, T("ABI = ضغط الكاحل ÷ أعلى ضغط في الدراعين", "ABI = ankle pressure / higher arm pressure"));
+
+  /* ===== Oncology ===== */
+  SRC.ecog = S("Oken MM et al. Toxicity and response criteria of the ECOG. Am J Clin Oncol 1982;5:649 / ECOG-ACRIN", "https://ecog-acrin.org/resources/ecog-performance-status/");
+  SRC.khorana = S("Khorana AA et al. Development and validation of a predictive model for chemotherapy-associated thrombosis. Blood 2008;111:4902", "https://pubmed.ncbi.nlm.nih.gov/18216292/");
+  SRC.asco_vte = S("ASCO guideline update: VTE prophylaxis and treatment in cancer (Key NS et al., J Clin Oncol 2023)", "https://ascopubs.org/doi/10.1200/JCO.23.00294");
+  C("ecog", "الحالة الوظيفية لمريض الأورام (ECOG)", "Performance status (ECOG)", ["onco"],
+    [SEL("ps", "الحالة", "Status", [O(0, "0 - نشيط تمامًا زي قبل المرض", "0 - Fully active"), O(1, "1 - شغل خفيف، مش بيقدر على المجهود", "1 - Light work only, restricted in strenuous activity"),
+      O(2, "2 - بيخدم نفسه، في السرير أقل من نص اليوم", "2 - Self-care, up more than half the day"), O(3, "3 - خدمة نفسه محدودة، في السرير أكتر من نص اليوم", "3 - Limited self-care, in bed more than half the day"),
+      O(4, "4 - في السرير تمامًا ومحتاج حد يخدمه", "4 - Completely disabled, bed-bound")], null)],
+    out("الدرجة", "Grade", "/4"), [SRC.ecog], "series",
+    function (v) {
+      var b = v.ps <= 1 ? band("ok", "حالة كويسة للعلاج", "Good performance status") : v.ps === 2 ? band("watch", "متوسطة: العلاج بحذر", "Intermediate: treat with care") : band("high", "ضعيفة: راجع هدف العلاج", "Poor: review the aim of treatment");
+      return OK(v.ps, "/4", T("ECOG " + v.ps + " - " + b.ar, "ECOG " + v.ps + " - " + b.en), b, []);
+    });
+  C("khorana", "خطر الجلطات مع العلاج الكيماوي (Khorana)", "Chemotherapy VTE risk (Khorana)", ["onco"],
+    [SEL("site", "مكان الورم", "Cancer site", [O(2, "معدة أو بنكرياس (+2)", "Stomach or pancreas (+2)"), O(1, "رئة، ليمفوما، نسائي، مثانة، خصية (+1)", "Lung, lymphoma, gynaecological, bladder, testicular (+1)"), O(0, "غير كده (0)", "Other (0)")]),
+      N("plt", "الصفايح قبل الكيماوي", "Pre-chemotherapy platelets", "×10³/µL", 1, 2000, "labs.plt"), N("hb", "الهيموجلوبين", "Haemoglobin", "g/dL", 2, 25, "labs.hb", false, { step: 0.1 }),
+      BOOL("esa", "بياخد منشطات كرات الدم الحمرا", "On erythropoiesis-stimulating agents"), N("wbc", "كرات الدم البيضا", "White cells", "×10³/µL", 0.1, 200, "labs.wbc", false, { step: 0.1 }),
+      N("bmi", "مؤشر الكتلة", "BMI", "kg/m²", 10, 80, "calc.bmi_bsa")],
+    out("مجموع النقط", "Score", ""), [SRC.khorana, SRC.asco_vte], null,
+    function (v) {
+      var d = [], s = v.site;
+      if (v.plt >= 350) { s++; d.push(det("صفايح 350 أو أكتر (+1)", "Platelets 350 or more (+1)", String(v.plt))); }
+      if (v.hb < 10 || v.esa) { s++; d.push(det("هيموجلوبين أقل من 10 أو منشطات (+1)", "Hb under 10 or ESA (+1)", fx(v.hb, 1))); }
+      if (v.wbc > 11) { s++; d.push(det("كرات بيضا أكتر من 11 (+1)", "WBC over 11 (+1)", fx(v.wbc, 1))); }
+      if (v.bmi >= 35) { s++; d.push(det("مؤشر الكتلة 35 أو أكتر (+1)", "BMI 35 or more (+1)", fx(v.bmi, 1))); }
+      var b = s >= 3 ? band("high", "خطر عالي (3 أو أكتر)", "High risk (3 or more)") : s >= 1 ? band("watch", "خطر متوسط (1-2)", "Intermediate risk (1-2)") : band("ok", "خطر منخفض (0)", "Low risk (0)");
+      if (s >= 2) d.push(det("2 أو أكتر: ASCO بتقترح مناقشة الوقاية من الجلطات لو مفيش خطر نزيف عالي", "2 or more: ASCO suggests discussing thromboprophylaxis if bleeding risk is not high", "ASCO 2023"));
+      return OK(s, "", T("Khorana " + s + " - " + b.ar, "Khorana " + s + " - " + b.en), b, d);
+    });
+
+  /* ===== OB/GYN: antenatal schedule (WHO 2016 eight contacts, anti-D at 28 weeks if Rh negative) ===== */
+  SRC.who_anc = S("WHO recommendations on antenatal care for a positive pregnancy experience (2016): 8 contacts", "https://www.who.int/publications/i/item/9789241549912");
+  var ANC_WEEKS = [12, 20, 26, 30, 34, 36, 38, 40];
+  C("anc_schedule", "جدول متابعة الحمل وحقنة Anti-D", "Antenatal schedule and anti-D", ["gyn"],
+    [LMP(), CYCLE(), SEL("rh", "Rh الأم", "Mother's Rh", [O("+", "موجب (+)", "Positive (+)"), O("-", "سالب (−)", "Negative (−)")], "patient.pregnancy.rh|patient.rh", true), TODAY()],
+    out("عمر الحمل", "Gestational age", ""), [SRC.who_anc, SRC.ng201], null,
+    function (v, opts) {
+      var date = v.date || (opts && opts.date) || today(), cyc = v.cycle || 28, g = fromLmp(v.lmp, date, cyc);
+      if (!g || g.gaWeeks < 0 || g.gaWeeks > 43) return FAIL(["lmp"], T("التاريخ مش مناسب لحمل حالي", "Date does not fit a current pregnancy"));
+      var ga = g.gaWeeks + g.gaDays / 7, next = null, d = [];
+      ANC_WEEKS.forEach(function (w) {
+        var on = addDays(v.lmp, w * 7 + (cyc - 28)), st = ga >= w + 1 ? "done" : ga >= w - 1 ? "now" : "next";
+        if (!next && st !== "done") next = { week: w, date: on, st: st };
+        d.push(det("الزيارة " + w + " أسبوع" + (st === "done" ? " (فاتت)" : st === "now" ? " (دلوقتي)" : ""), "Contact at " + w + " weeks" + (st === "done" ? " (past)" : st === "now" ? " (now)" : ""), on));
+      });
+      var b = band("ok", next ? "الزيارة الجاية أسبوع " + next.week : "خلصت الزيارات - خطة بعد ميعاد الولادة", next ? "Next contact at week " + next.week : "All contacts done - plan past the due date"), antiD = null;
+      if (v.rh === "-") {
+        antiD = addDays(v.lmp, 28 * 7 + (cyc - 28));
+        if (g.gaWeeks >= 28 && g.gaWeeks < 30) b = band("high", "Rh سالب: حقنة Anti-D مستحقة دلوقتي (أسبوع 28)", "Rh negative: anti-D due now (week 28)");
+        else if (g.gaWeeks < 28) b = band("watch", "Rh سالب: Anti-D في أسبوع 28", "Rh negative: anti-D at week 28");
+        d.unshift(det("ميعاد حقنة Anti-D", "Anti-D due date", antiD));
+      }
+      var dt = dateText(g.edd);
+      return OK(g.gaWeeks + "+" + g.gaDays, "", T(arWeeks(g.gaWeeks) + (g.gaDays ? " و" + arDays(g.gaDays) : "") + " - الولادة " + dt.ar, g.gaWeeks + "+" + g.gaDays + " weeks - due " + dt.en), b, d,
+        { edd: g.edd, next: next, antiD: antiD, weeks: ANC_WEEKS.slice() });
+    });
+
   /* ---------------- run ---------------- */
   function isEmpty(x) { return x === undefined || x === null || x === ""; }
   function run(id, inputs, opts) {

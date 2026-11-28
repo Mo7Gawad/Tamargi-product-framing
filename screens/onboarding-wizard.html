@@ -87,6 +87,58 @@
     .ob-team-row { display: grid; grid-template-columns: 130px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--s-3); align-items: start; }
     .ob-team-row > .t-btn { margin-block-start: 26px; }
     [dir="ltr"] .ob-back .t-icon { transform: scaleX(-1); }
+    /* weekly hours */
+    .ob-week { display: grid; gap: 2px; margin-block-start: var(--s-2); }
+    .ob-day { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: var(--s-2) var(--s-3); align-items: center; padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--line); }
+    .ob-day.is-closed { background: var(--surface-sunk); color: var(--text-3); }
+    .ob-periods { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; min-width: 0; }
+    .ob-period { display: inline-flex; align-items: center; gap: 4px; }
+    .ob-period .t-select { height: 34px; padding-block: 0; min-width: 92px; }
+    .ob-day .t-btn.sm { min-height: 32px; }
+    /* fees + shifts */
+    .ob-fdoc { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+    .ob-fdoc + .ob-fdoc { margin-block-start: var(--s-3); }
+    .ob-fdoc > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; padding: var(--s-3) var(--s-4); }
+    .ob-fdoc > summary::-webkit-details-marker, .ob-wsp > summary::-webkit-details-marker, .ob-wdoc2 > summary::-webkit-details-marker { display: none; }
+    .ob-fdoc[open] > summary { border-block-end: 1px solid var(--line); }
+    .ob-fbody { padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-4); }
+    .ob-fbr { border: 1px dashed var(--line-strong); border-radius: var(--r-md); padding: var(--s-3) var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); }
+    .ob-shift { display: grid; grid-template-columns: minmax(0, 1.6fr) auto auto 96px auto; gap: var(--s-2); align-items: end; padding-block: var(--s-2); border-block-start: 1px dashed var(--line); }
+    .ob-dpicks { display: flex; flex-wrap: wrap; gap: 4px; }
+    .ob-dpicks .t-pick { height: 30px; padding-inline: 8px; font-size: var(--fs-xs); }
+    .ob-shift .t-select { height: 36px; }
+    .ob-summary-tbl td, .ob-summary-tbl th { white-space: nowrap; }
+    .ob-summary-tbl td:last-child { white-space: normal; min-width: 240px; }
+    /* smart tools grouped by specialty */
+    .ob-wtools { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; margin-block-end: var(--s-3); }
+    .ob-wtools .t-input-wrap { width: min(320px, 100%); }
+    .ob-wsp { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+    .ob-wsp + .ob-wsp { margin-block-start: var(--s-2); }
+    .ob-wsp > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: var(--s-3); align-items: center; padding: var(--s-2) var(--s-4); min-height: 46px; }
+    .ob-wsp[open] > summary { border-block-end: 1px solid var(--line); }
+    .ob-wsp > summary .ob-chev { transition: transform var(--dur) var(--ease); }
+    .ob-wsp[open] > summary .ob-chev { transform: rotate(180deg); }
+    .ob-wsp-body { padding: var(--s-3) var(--s-4) var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); }
+    .ob-tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 2px var(--s-4); }
+    .ob-tool { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2); align-items: center; padding-block: 6px; border-block-end: 1px dashed var(--line); font-size: var(--fs-sm); }
+    .ob-tool small { display: block; color: var(--text-3); font-size: var(--fs-xs); }
+    .ob-tool.is-off > span { color: var(--text-3); }
+    .ob-wdoc2 { border-block-start: 1px solid var(--line); }
+    .ob-wdoc2 > summary { list-style: none; cursor: pointer; display: flex; gap: var(--s-2); align-items: center; padding-block: var(--s-2); font-size: var(--fs-sm); }
+    .ob-mixed { color: var(--warning-fg); font-size: var(--fs-xs); }
+    @media (max-width: 820px) {
+      .ob-day { grid-template-columns: minmax(0, 1fr) auto; }
+      .ob-day .ob-periods { grid-column: 1 / -1; grid-row: 2; }
+      .ob-shift { grid-template-columns: 1fr 1fr; }
+      .ob-shift .ob-dpicks-f { grid-column: 1 / -1; }
+      .ob-shift > .t-field:nth-child(3) { grid-column: 1 / -1; }
+      .ob-period { flex-wrap: wrap; min-width: 0; }
+      .ob-period .t-select { min-width: 0; flex: 1 1 96px; }
+      .ob-periods { flex-direction: column; align-items: stretch; }
+      .ob-periods > .ob-period { display: flex; }
+      .ob-wsp > summary { grid-template-columns: minmax(0, 1fr) auto; }
+      .ob-wsp > summary > .ob-wsp-docs { grid-column: 1 / -1; grid-row: 2; }
+    }
     @media (max-width: 820px) {
       .ob-types, .ob-sample { grid-template-columns: 1fr; }
       .ob-doc-fields { grid-template-columns: 1fr 1fr; }
@@ -167,22 +219,41 @@
       </div>
     </div>
 
-    <!-- ================= STEP 4: smart tools ================= -->
+    <!-- ================= STEP 4: fees and shifts ================= -->
+    <div data-state="fees">
+      <div class="ob-step wide">
+        <div class="ob-head" data-ob-head></div>
+        <section class="t-card ob-card" aria-labelledby="ob-fee-h"
+                 data-note="Fees and shifts per doctor and per branch: consult and follow-up fees, the free follow-up days, and each shift (days, morning or evening, start and end, and how many patients a shift takes). A doctor in two branches has his own fees and shifts in each, and a shift that overlaps the other branch is flagged."
+                 data-note-ar="الأسعار والورديات لكل دكتور ولكل فرع: سعر الكشف والاستشارة، أيام الاستشارة المجانية، وكل وردية (الأيام، الصبح ولا بالليل، من وإلى، وكام مريض في الوردية). الدكتور اللي في فرعين ليه أسعار وورديات في كل فرع، ولو وردية اتلخبطت مع الفرع التاني بتتعلّم.">
+          <h2 id="ob-fee-h" data-en="Fees and shifts">الأسعار والورديات</h2>
+          <p class="t-sub" data-en="The cashier fills the fee by itself and booking stops at each shift's limit. You can change all of this later.">الخزنة بتكتب السعر لوحدها والحجز بيقف عند حد كل وردية. تقدر تغيّر ده كله بعدين.</p>
+          <div id="ob-fee-list"></div>
+        </section>
+        <div class="ob-nav" data-ob-nav></div>
+      </div>
+    </div>
+
+    <!-- ================= STEP 5: smart tools ================= -->
     <div data-state="widgets">
       <div class="ob-step wide">
         <div class="ob-head" data-ob-head></div>
         <section class="ob-card-plain" aria-labelledby="ob-w-h">
           <h2 id="ob-w-h" data-en="Smart tools, added by specialty">أدوات ذكية، اتضافت حسب التخصص</h2>
           <p class="t-sub" data-en="Each doctor's specialty added these tools to his pages. They are all on; turn off what he does not use. Every tool shows its source.">تخصص كل دكتور ضاف الأدوات دي على صفحاته. كلها شغالة؛ اقفل اللي مش هيستخدمه. كل أداة مكتوب مصدرها.</p>
+          <div class="ob-wtools">
+            <div class="t-input-wrap"><svg class="t-icon"><use href="#i-search"/></svg><input class="t-input" type="search" id="ob-w-q" placeholder="دوّر على أداة" data-en-placeholder="Find a tool" aria-label="Find a tool" data-en-aria-label="Find a tool"></div>
+            <span class="t-small t-muted" id="ob-w-count"></span>
+          </div>
           <div id="ob-w-list"
-               data-note="Per doctor, the tools his specialty adds, grouped by where they appear: his home page, the visit note and the patient file. Each card is on by default and shows its name, source and that it is a decision aid. The nurse vitals set for the specialty is listed too."
-               data-note-ar="لكل دكتور، الأدوات اللي تخصصه بيضيفها، متقسمة حسب مكانها: صفحته الرئيسية، الكشف، ملف المريض. كل كارت شغال من الأول، وعليه الاسم والمصدر وإنه أداة مساعدة. وكمان القياسات اللي الممرضة هتسجلها للتخصص ده."></div>
+               data-note="Tools grouped by specialty, each group folded into one line with its doctors and how many tools are on, so ten doctors fit on one screen. One switch applies a tool to every doctor of that specialty; open a doctor to make an exception. Search finds a tool in every group. Every tool shows its source and stays a decision aid."
+               data-note-ar="الأدوات متقسمة حسب التخصص، وكل تخصص مقفول في سطر واحد بدكاترته وعدد الأدوات الشغالة، فعشر دكاترة بيبانوا في شاشة واحدة. زرار واحد بيطبّق الأداة على كل دكاترة التخصص، وافتح دكتور عشان تعمل له استثناء. البحث بيلاقي الأداة في أي تخصص. كل أداة مكتوب مصدرها وبتفضل أداة مساعدة."></div>
         </section>
         <div class="ob-nav" data-ob-nav></div>
       </div>
     </div>
 
-    <!-- ================= STEP 5: team + sample data ================= -->
+    <!-- ================= STEP 6: team + sample data ================= -->
     <div data-state="team">
       <div class="ob-step">
         <div class="ob-head" data-ob-head></div>
@@ -245,11 +316,13 @@
             <details class="ob-task is-done" data-task>
               <summary>
                 <span class="ob-num"><svg class="t-icon sm"><use href="#i-check"/></svg></span>
-                <span><h3 data-en="Fees and free follow-up">سعر الكشف والاستشارة المجانية</h3><span class="ob-sum" id="ob-sum-fees"></span></span>
+                <span><h3 data-en="Fees, shifts and free follow-up">الأسعار والورديات والاستشارة المجانية</h3><span class="ob-sum" id="ob-sum-fees"></span></span>
                 <span class="t-chip paid" data-en="Done">تم</span>
               </summary>
               <div class="ob-task-body">
                 <p class="t-small t-muted" data-en="The cashier screen fills these in by itself, and a returning patient inside the window is priced as a free follow-up automatically.">شاشة الخزنة بتحطهم لوحدها، والمريض اللي راجع جوه المدة بيتحسب استشارة مجانية تلقائيًا.</p>
+                <div id="ob-fee-sum" class="mb-4"></div>
+                <button class="t-btn sm" type="button" data-go="fees"><span data-en="Edit fees and shifts">عدّل الأسعار والورديات</span></button>
                 <a class="t-btn sm" href="services-prices.html"><span data-en="All services and prices">كل الخدمات والأسعار</span><svg class="t-icon sm flip"><use href="#i-chevron"/></svg></a>
               </div>
             </details>
@@ -426,6 +499,7 @@
 <script src="../assets/demo-data.js"></script>
 <script src="../assets/calculators.js"></script>
 <script src="../assets/signup.js"></script>
+<script src="../assets/owner-metrics.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -462,7 +536,41 @@
   function calcName(id) { var c = CALC && CALC.catalog && CALC.catalog[id]; return c ? t(c) : id; }
   function aidText() { return CALC && CALC.AID ? t(CALC.AID) : tx("أداة مساعدة للقرار، والقرار للدكتور", "Decision aid, the doctor decides"); }
 
-  var STEPS = [["type", "النوع", "Type"], ["branches", "الفروع", "Branches"], ["doctors", "الدكاترة", "Doctors"], ["widgets", "الأدوات الذكية", "Smart tools"], ["team", "الفريق", "Team"]];
+  var STEPS = [["type", "النوع", "Type"], ["branches", "الفروع", "Branches"], ["doctors", "الدكاترة", "Doctors"], ["fees", "الأسعار والورديات", "Fees & shifts"], ["widgets", "الأدوات الذكية", "Smart tools"], ["team", "الفريق", "Team"]];
+  var MX = window.TamargiMetrics, HH = F.hhmm || function (h) { var hh = Math.floor(h) % 24, mm = Math.round((h - Math.floor(h)) * 60); return (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm; };
+  var DAYS = [0, 1, 2, 3, 4, 5, 6];
+  function dayName(i, short) { var x = F.day(i, C.lang); return short ? (L() ? x.slice(0, 3) : x) : x; }
+  /* ---------- model helpers (v3): branch.week, doctor.branches / fees / shifts ---------- */
+  function weekFromBranch(b) { return DAYS.map(function (d) { var h = b.hours && b.hours[d]; return h && h.length ? { closed: false, periods: h.map(function (p) { return { from: HH(p.from), to: HH(p.to) }; }) } : { closed: true, periods: [] }; }); }
+  function defaultWeek() { return DAYS.map(function (d) { return d === 6 ? { closed: true, periods: [] } : { closed: false, periods: [{ from: "17:00", to: "22:00" }] }; }); }
+  function minsOf(d) { var o = d.id && D.doctor(d.id) ? D.visitTypesFor(d.id)[0].min : 20; return o || 20; }
+  function defaultShift(k, d) { return { branch: k, days: [0, 1, 2, 3, 4], session: "pm", from: "17:00", to: "21:00", limit: MX.sessionLimit("17:00", "21:00", minsOf(d)) }; }
+  function normalize() {
+    S.branches.forEach(function (b) { if (!Array.isArray(b.week) || b.week.length !== 7) b.week = defaultWeek(); });
+    S.doctors.forEach(function (d) {
+      if (!Array.isArray(d.branches) || !d.branches.length) d.branches = [Math.min(d.branch || 0, S.branches.length - 1)];
+      d.branches = d.branches.filter(function (k) { return k >= 0 && k < S.branches.length; }); if (!d.branches.length) d.branches = [0];
+      if (S.type !== "medical_center") d.branches = [0];
+      d.branch = d.branches[0];
+      d.fees = d.fees || {};
+      d.branches.forEach(function (k) { if (!d.fees[k]) d.fees[k] = { consult: d.consult || 300, followup: d.followup || 150, freeDays: d.freeDays != null ? d.freeDays : 14 }; });
+      d.shifts = (Array.isArray(d.shifts) ? d.shifts : []).filter(function (x) { return d.branches.indexOf(x.branch) > -1; });
+      d.branches.forEach(function (k) { if (!d.shifts.some(function (x) { return x.branch === k; })) d.shifts.push(defaultShift(k, d)); });
+      var f0 = d.fees[d.branches[0]]; d.consult = f0.consult; d.followup = f0.followup; d.freeDays = f0.freeDays;
+    });
+  }
+  function shiftsFromSample(docId, brIds) {
+    var out = [];
+    D.shiftsOf(docId).forEach(function (x) { var k = brIds.indexOf(x.branch); if (k > -1) out.push({ branch: k, days: x.days.slice(), session: x.session || (x.from < 15 ? "am" : "pm"), from: HH(x.from), to: HH(x.to), limit: x.limit || 12 }); });
+    return out;
+  }
+  function weekText(b) {
+    var open = b.week.map(function (w, i) { return { i: i, w: w }; }).filter(function (x) { return !x.w.closed && x.w.periods.length; });
+    if (!open.length) return tx("مقفول كل الأيام", "Closed every day");
+    var sig = function (w) { return w.periods.map(function (p) { return p.from + "-" + p.to; }).join(","); }, groups = [];
+    open.forEach(function (x) { var g = groups[groups.length - 1]; if (g && sig(g.w) === sig(x.w) && g.last === x.i - 1) { g.last = x.i; } else groups.push({ first: x.i, last: x.i, w: x.w }); });
+    return groups.map(function (g) { return (g.first === g.last ? dayName(g.first) : dayName(g.first) + "–" + dayName(g.last)) + " " + g.w.periods.map(function (p) { return F.clock(p.from, C.lang) + "–" + F.clock(p.to, C.lang); }).join(tx(" و", " & ")); }).join(" · ");
+  }
   var GOVS = SU && SU.GOVS ? SU.GOVS : [{ id: "dakahlia", ar: "الدقهلية", en: "Dakahlia" }, { id: "cairo", ar: "القاهرة", en: "Cairo" }, { id: "giza", ar: "الجيزة", en: "Giza" }, { id: "alex", ar: "الإسكندرية", en: "Alexandria" }, { id: "gharbia", ar: "الغربية", en: "Gharbia" }, { id: "damietta", ar: "دمياط", en: "Damietta" }];
   function govName(id) { var g = GOVS.filter(function (x) { return x.id === id; })[0]; return g ? t(g) : ""; }
   var SAMPLE = { solo: "mona", clinic: "selim", medical_center: "nile" };
@@ -486,10 +594,12 @@
     var o = D.org(SAMPLE[type]), brs = D.branchesOf(o.id);
     return {
       type: type, name: { ar: o.ar, en: o.en }, mine: type === "solo", gov: "dakahlia", ownerIsDoctor: true, sample: true, done: [],
-      branches: brs.map(function (b) { return { id: b.id, name: { ar: b.ar, en: b.en }, gov: "dakahlia", addr: { ar: b.addressAr, en: b.addressEn }, phone: b.phone.replace(/\s/g, ""), hours: F.range(b.hours.from, b.hours.to, "ar"), hoursEn: F.range(b.hours.from, b.hours.to, "en") }; }),
+      branches: brs.map(function (b) { return { id: b.id, name: { ar: b.ar, en: b.en }, gov: "dakahlia", addr: { ar: b.addressAr, en: b.addressEn }, phone: b.phone.replace(/\s/g, ""), week: weekFromBranch(b) }; }),
       doctors: D.doctorsOf(o.id).map(function (d) {
-        var f = feesOf(d.id), br = D.doctorBranches(d.id);
-        return { id: d.id, name: { ar: bare(d.ar), en: bare(d.en) }, title: d.title && d.title.en === "Prof." ? "prof" : "dr", sp: d.sp.slice(), branch: Math.max(0, brs.map(function (b) { return b.id; }).indexOf(br[0])), consult: f.consult, followup: f.followup, freeDays: f.freeDays };
+        var f = feesOf(d.id), ids = brs.map(function (b) { return b.id; }), mine = D.doctorBranches(d.id).map(function (x) { return ids.indexOf(x); }).filter(function (k) { return k > -1; });
+        var fees = {}; mine.forEach(function (k) { var cs = D.mainService(o.id, d.sp[0]), fu = D.services.filter(function (x) { return x.org === o.id && x.sp === d.sp[0] && x.kind === "followup"; })[0];
+          fees[k] = { consult: cs ? D.price(cs.id, d.id, ids[k]) : f.consult, followup: fu ? D.price(fu.id, d.id, ids[k]) : f.followup, freeDays: (D.followupPolicy[o.id] || {}).freeDays || f.freeDays }; });
+        return { id: d.id, name: { ar: bare(d.ar), en: bare(d.en) }, title: d.title && d.title.en === "Prof." ? "prof" : "dr", sp: d.sp.slice(), branch: mine[0] || 0, branches: mine.length ? mine : [0], fees: fees, shifts: shiftsFromSample(d.id, ids), consult: f.consult, followup: f.followup, freeDays: f.freeDays };
       }),
       off: {}, team: [{ role: "reception", name: "", mobile: "", email: "" }]
     };
@@ -502,7 +612,7 @@
     base.mine = !!h.business.nameIsMine;
     if (type === "solo") {
       var f = feesOf(null, sp || "im");
-      base.branches = [{ id: null, name: { ar: base.name.ar, en: base.name.en }, gov: base.gov, addr: { ar: "", en: "" }, phone: (h.owner && h.owner.mobile) || "", hours: F.range(17, 22, "ar"), hoursEn: F.range(17, 22, "en") }];
+      base.branches = [{ id: null, name: { ar: base.name.ar, en: base.name.en }, gov: base.gov, addr: { ar: "", en: "" }, phone: (h.owner && h.owner.mobile) || "", week: defaultWeek() }];
       base.doctors = [{ id: null, name: { ar: bare(h.owner.name), en: bare(h.owner.name) }, title: "dr", sp: [sp || "im"], branch: 0, consult: f.consult, followup: f.followup, freeDays: f.freeDays }];
       base.ownerIsDoctor = true;
     } else if (sp) {
@@ -513,10 +623,10 @@
   }
   function init() {
     var saved = readJSON("localStorage", KEY), hand = readJSON("sessionStorage", "tamargi.signup");
-    if (saved && saved.v === 2 && saved.doctors) { S = saved; return; }
+    if (saved && saved.v === 3 && saved.doctors && saved.branches) { S = saved; normalize(); return; }
     if (hand && hand.business && (hand.owner && (hand.owner.name || hand.owner.email))) S = fromSignup(hand);
     else S = fromSample(D.isSoloDoctor(C.org) ? "solo" : (D.org(C.org).type === "medical_center" ? "medical_center" : "clinic"));
-    S.v = 2;
+    S.v = 3; normalize();
   }
   function multiDoc() { return S.type !== "solo"; }
   /* "Open the clinic": the sample business that looks like the one just set up (solo / clinic / centre),
@@ -586,7 +696,7 @@
     if (type === S.type) return;
     var keep = { name: S.name, gov: S.gov, owner: S.owner, team: S.team, sample: S.sample };
     var hand = readJSON("sessionStorage", "tamargi.signup");
-    S = fromSample(type); S.v = 2;
+    S = fromSample(type); S.v = 3; normalize();
     if (hand && hand.business && hand.business.name) { S.name = keep.name; }
     S.gov = keep.gov; S.team = keep.team; S.owner = keep.owner; S.sample = keep.sample;
     saveS(); renderType();
@@ -610,9 +720,9 @@
           field(tx("اسم الفرع", "Branch name"), nm, center ? null : tx("بياخد اسم العيادة لوحده.", "Takes the clinic name."), true),
           field(tx("المحافظة", "Governorate"), select(GOVS.map(function (g) { return [g.id, t(g)]; }), b.gov, { "data-br-f": "gov", "data-i": i })),
           field(tx("العنوان وعلامة مميزة", "Address with a landmark"), input("", nameOf(b.addr), { "data-br-f": "addr", "data-i": i, placeholder: tx("الشارع والعمارة والدور وعلامة قريبة", "Street, building, floor and a landmark") }), null, true, true),
-          field(tx("التليفون", "Phone"), input("ltr", b.phone, { "data-br-f": "phone", "data-i": i, inputmode: "tel", placeholder: "01xxxxxxxxx" }), null, true),
-          field(tx("المواعيد", "Hours"), input("", L() ? b.hoursEn || b.hours : b.hours, { "data-br-f": "hours", "data-i": i, placeholder: tx("السبت–الخميس، ٥–١٠ م", "Sat–Thu, 5–10 pm") }))
-        ])
+          field(tx("التليفون", "Phone"), input("ltr", b.phone, { "data-br-f": "phone", "data-i": i, inputmode: "tel", placeholder: "01xxxxxxxxx" }), null, true)
+        ]),
+        weekEditor(b, i)
       ], { "data-br": i });
     }));
     $("#ob-br-add").hidden = !center;
@@ -621,12 +731,34 @@
       "A second branch and more are on the " + t(D.launchPlan.centers) + ": talk to us and we set the price with you. You can keep setting up.");
   }
 
+  function weekEditor(b, i) {
+    var rows = b.week.map(function (w, d) {
+      var open = el("input", null, null, { type: "checkbox", "data-wk": i + "|" + d, "aria-label": tx("فاتح يوم ", "Open on ") + dayName(d) }); open.checked = !w.closed;
+      var periods = w.closed ? [el("span", "t-small", tx("إجازة", "Closed"))] : w.periods.map(function (p, k) {
+        var a = T.timeSelect({ value: p.from, from: 7, to: 24, step: 30, label: tx("من", "From") }), z = T.timeSelect({ value: p.to, from: 7, to: 24, step: 30, label: tx("لحد", "To") });
+        a.setAttribute("data-wk-t", i + "|" + d + "|" + k + "|from"); z.setAttribute("data-wk-t", i + "|" + d + "|" + k + "|to");
+        return el("span", "ob-period", [el("span", "t-small t-muted", k ? tx("الفترة التانية", "2nd") : tx("من", "From")), a, el("span", "t-small t-muted", tx("لـ", "to")), z,
+          w.periods.length > 1 ? el("button", "t-btn icon ghost sm", ic("close", true), { type: "button", "data-wk-del": i + "|" + d + "|" + k, "aria-label": tx("شيل الفترة", "Remove period"), title: tx("شيل الفترة", "Remove period") }) : null]);
+      });
+      if (!w.closed && w.periods.length < 2) periods.push(el("button", "t-btn sm ghost", [ic("plus", true), tx("فترة تانية", "Add period")], { type: "button", "data-wk-add": i + "|" + d }));
+      var chk = MX.validDay(w.closed ? [] : w.periods);
+      return el("div", "ob-day" + (w.closed ? " is-closed" : "") + (chk.ok ? "" : " is-invalid"), [
+        el("label", "t-switch", [open, el("span", null, dayName(d))]),
+        el("div", "ob-periods", periods.concat(chk.ok ? [] : [el("span", "t-error", chk.reason === "overlap" ? tx("الفترتين داخلين في بعض", "The periods overlap") : tx("النهاية قبل البداية", "End is before start"))])),
+        w.closed ? el("span") : el("button", "t-btn sm ghost", [ic("copy", true), tx("انسخ لكل الأيام", "Copy to all days")], { type: "button", "data-wk-copy": i + "|" + d })
+      ]);
+    });
+    return el("div", "t-field", [el("span", "t-label", tx("مواعيد الفرع", "Branch hours")), el("div", "ob-week", rows),
+      el("span", "t-hint", tx("لكل يوم فترة أو فترتين (الصبح وبالليل). الأيام المقفولة = إجازة.", "One or two periods a day (morning and evening). Days switched off are closed."))]);
+  }
+
   /* ---------- step 3: doctors ---------- */
   var SP_IDS = Object.keys(D.specialties);
   function spOptions() { return SP_IDS.map(function (s) { return [s, t(D.specialties[s])]; }); }
   function roomLine(d, i) {
-    var brs = S.type === "medical_center" ? [S.branches[d.branch] || S.branches[0]] : [S.branches[0]];
-    return el("p", "ob-room", [ic("door", true), tx("هيتعمل له أوضة لوحده: «أوضة " + docLabel(d) + "»", "His own room is created: '" + docLabel(d) + "'s room'") + (S.type === "medical_center" && brs[0] ? tx(" في " + nameOf(brs[0].name), " in " + nameOf(brs[0].name)) : "")]);
+    var brs = S.type === "medical_center" ? (d.branches || [0]).map(function (k) { return S.branches[k]; }).filter(Boolean) : [S.branches[0]];
+    var where = S.type === "medical_center" ? brs.map(function (b) { return nameOf(b.name); }).join(tx(" و", " and ")) : "";
+    return el("p", "ob-room", [ic("door", true), (brs.length > 1 ? tx("أوضة لوحده في كل فرع: ", "His own room in each branch: ") : tx("هيتعمل له أوضة لوحده: «أوضة " + docLabel(d) + "»", "His own room is created: '" + docLabel(d) + "'s room'")) + (where ? tx((brs.length > 1 ? "" : " في ") + where, (brs.length > 1 ? "" : " in ") + where) : "")]);
   }
   function soloDoctor() {
     var d = S.doctors[0], i = 0, owner = S.owner && S.owner.name ? bare(S.owner.name) : nameOf(d.name);
@@ -644,11 +776,7 @@
         field(tx("التخصص الأساسي", "Main specialty"), select(spOptions(), d.sp[0], { "data-d-f": "sp", "data-i": i }), null, true, true)
       ]),
       el("div", "t-field", [el("span", "t-label", [tx("تخصصات فرعية ", "Sub-specialties "), el("span", "opt", tx("(اختياري)", "(optional)"))]), subs]),
-      el("div", "ob-grid3", [
-        field(tx("سعر الكشف", "Consult fee"), el("div", "t-input-affix", [input("ltr", d.consult, { "data-d-f": "consult", "data-i": i, type: "number", min: "0", inputmode: "numeric" }), el("span", "t-affix", tx("ج.م", "EGP"))])),
-        field(tx("سعر الاستشارة", "Follow-up fee"), el("div", "t-input-affix", [input("ltr", d.followup, { "data-d-f": "followup", "data-i": i, type: "number", min: "0", inputmode: "numeric" }), el("span", "t-affix", tx("ج.م", "EGP"))])),
-        field(tx("استشارة مجانية خلال", "Free follow-up within"), el("div", "t-input-affix", [input("ltr", d.freeDays, { "data-d-f": "freeDays", "data-i": i, type: "number", min: "0", max: "60", inputmode: "numeric" }), el("span", "t-affix", tx("يوم", "days"))]))
-      ]),
+      el("p", "t-hint mb-0", tx("الأسعار والورديات لكل فرع في الخطوة الجاية.", "Fees and shifts per branch come in the next step.")),
       roomLine(d, i)
     ]);
   }
@@ -660,7 +788,9 @@
         field(tx("اللقب", "Title"), select([["dr", tx("د.", "Dr.")], ["prof", tx("أ.د.", "Prof.")]], d.title, { "data-d-f": "title", "data-i": i })),
         field(tx("الاسم", "Name"), input("", nameOf(d.name), { "data-d-f": "name", "data-i": i, autocomplete: "off", placeholder: tx("الاسم الأول واسم العيلة", "First and family name") }), null, true),
         field(tx("التخصص", "Specialty"), select(spOptions(), d.sp[0], { "data-d-f": "sp", "data-i": i }), null, true),
-        center && S.branches.length > 1 ? field(tx("الفرع", "Branch"), select(S.branches.map(function (b, k) { return [k, nameOf(b.name) || tx("فرع " + n(k + 1), "Branch " + (k + 1))]; }), d.branch, { "data-d-f": "branch", "data-i": i })) : null,
+        center && S.branches.length > 1 ? el("div", "t-field", [el("span", "t-label", tx("بيشتغل في", "Works in")), el("div", "t-row tight", S.branches.map(function (b, k) {
+          var on = d.branches.indexOf(k) > -1; return el("button", "t-pick" + (on ? " is-on" : ""), nameOf(b.name) || tx("فرع " + n(k + 1), "Branch " + (k + 1)), { type: "button", "data-d-br": i + "|" + k, "aria-pressed": String(on) });
+        }))], { style: "grid-column: 1 / -1" }) : null,
         el("div", "ob-doc-meta", [d.sp.map(spTag), roomLine(d, i)])
       ]),
       S.doctors.length > 1 ? el("button", "t-btn icon ghost", ic("trash"), { type: "button", "data-d-del": i, "aria-label": tx("شيل الدكتور ", "Remove doctor ") + (i + 1), title: tx("شيل", "Remove") }) : null
@@ -682,7 +812,51 @@
     fill($("#ob-doc-plan"), planLine());
   }
 
-  /* ---------- step 4: smart tools ---------- */
+  /* ---------- step 4: fees and shifts (per doctor, per branch) ---------- */
+  var openFee = 0;
+  function brLabel(k) { var b = S.branches[k]; return b ? nameOf(b.name) || tx("فرع " + n(k + 1), "Branch " + (k + 1)) : ""; }
+  function clashesOf(d) { return MX.shiftClashes([].concat.apply([], d.shifts.map(function (x) { return x.days.map(function (day) { return { branch: x.branch, day: day, from: x.from, to: x.to }; }); }))); }
+  function shiftRow(d, i, x, si) {
+    var a = T.timeSelect({ value: x.from, from: 7, to: 24, step: 15, label: tx("من", "From") }), z = T.timeSelect({ value: x.to, from: 7, to: 24, step: 15, label: tx("لحد", "To") });
+    a.setAttribute("data-sh-t", i + "|" + si + "|from"); z.setAttribute("data-sh-t", i + "|" + si + "|to");
+    var lim = input("ltr", x.limit, { type: "number", min: "1", max: "60", inputmode: "numeric", "data-sh-lim": i + "|" + si, "aria-label": tx("حد المرضى", "Patient limit") });
+    var bad = MX.toMin(x.to) <= MX.toMin(x.from) || !x.days.length;
+    return el("div", "ob-shift" + (bad ? " is-invalid" : ""), [
+      el("div", "t-field ob-dpicks-f", [el("span", "t-label", tx("الأيام", "Days")), el("div", "ob-dpicks", DAYS.map(function (day) { var on = x.days.indexOf(day) > -1; return el("button", "t-pick" + (on ? " is-on" : ""), dayName(day, true), { type: "button", "data-sh-day": i + "|" + si + "|" + day, "aria-pressed": String(on), title: dayName(day) }); }))]),
+      el("div", "t-field", [el("span", "t-label", tx("الفترة", "Session")), el("div", "t-seg", ["am", "pm"].map(function (k) { return el("button", null, t(D.SESSIONS[k]), { type: "button", "data-sh-sess": i + "|" + si + "|" + k, "aria-pressed": String(x.session === k) }); }), { role: "group" })]),
+      el("div", "t-field", [el("span", "t-label", tx("من – لحد", "From – to")), el("div", "ob-period", [a, z])]),
+      el("div", "t-field", [el("label", "t-label", tx("حد المرضى", "Limit")), lim]),
+      d.shifts.filter(function (y) { return y.branch === x.branch; }).length > 1 ? el("button", "t-btn icon ghost", ic("trash"), { type: "button", "data-sh-del": i + "|" + si, "aria-label": tx("شيل الوردية", "Remove shift"), title: tx("شيل الوردية", "Remove shift") }) : el("span")
+    ]);
+  }
+  function renderFees() {
+    fill($("#ob-fee-list"), S.doctors.map(function (d, i) {
+      var cl = clashesOf(d), nSh = d.shifts.length, f0 = d.fees[d.branches[0]];
+      var sum = [tx("كشف " + F.money(f0.consult) + " ج.م", "Consult " + F.money(f0.consult) + " EGP"), tx(n(nSh) + " وردية", nSh + (nSh === 1 ? " shift" : " shifts")), d.branches.length > 1 ? tx(n(d.branches.length) + " فروع", d.branches.length + " branches") : null].filter(Boolean).join(" · ");
+      var body = d.branches.map(function (k) {
+        var fe = d.fees[k];
+        function money(field, label, unit) { return field === "freeDays"
+          ? field_(label, el("div", "t-input-affix", [input("ltr", fe[field], { type: "number", min: "0", max: "60", inputmode: "numeric", "data-fee": i + "|" + k + "|" + field }), el("span", "t-affix", unit)]))
+          : field_(label, el("div", "t-input-affix", [input("ltr", fe[field], { type: "number", min: "0", step: "10", inputmode: "numeric", "data-fee": i + "|" + k + "|" + field }), el("span", "t-affix", unit)])); }
+        return el("div", "ob-fbr", [
+          S.type === "medical_center" ? el("div", "ob-br-card-head", [el("span", "t-branch-tag", [ic("pin"), brLabel(k)])]) : null,
+          el("div", "ob-grid3", [money("consult", tx("سعر الكشف", "Consult fee"), tx("ج.م", "EGP")), money("followup", tx("سعر الاستشارة", "Follow-up fee"), tx("ج.م", "EGP")), money("freeDays", tx("استشارة مجانية خلال", "Free follow-up within"), tx("يوم", "days"))]),
+          el("div", null, d.shifts.map(function (x, si) { return x.branch === k ? shiftRow(d, i, x, si) : null; })),
+          el("button", "t-btn sm", [ic("plus", true), tx("ضيف وردية", "Add a shift")], { type: "button", "data-sh-add": i + "|" + k, style: "align-self:flex-start" })
+        ]);
+      });
+      if (cl.length) body.push(el("div", "t-alert warning", [ic("alert"), el("span", null, tx("في وردية في " + brLabel(d.shifts[0].branch) + " وفي " + brLabel(d.branches[1] != null ? d.branches[1] : 0) + " في نفس الوقت يوم " + dayName(clashDay(d, cl[0])) + ". الدكتور مايقدرش يبقى في فرعين مع بعض.", "Shifts in two branches overlap on " + dayName(clashDay(d, cl[0])) + ". A doctor cannot be in two branches at once."))]));
+      var det = el("details", "ob-fdoc", [el("summary", null, [el("span", "t-avatar sm", d.id && D.doctor(d.id) ? D.doctor(d.id).ini : n(i + 1), { "aria-hidden": "true" }),
+        el("span", null, [el("b", null, docLabel(d)), " ", spTag(d.sp[0]), el("span", "t-small t-muted", " · " + sum)]), cl.length ? el("span", "t-chip danger", tx("تعارض", "Clash")) : el("span", "t-chip paid", tx("جاهز", "Ready"))]),
+        el("div", "ob-fbody", body)], { "data-fee-doc": i });
+      det.open = i === openFee;
+      return det;
+    })); syncAll();
+  }
+  function field_(label, control) { return field(label, control); }
+  function clashDay(d, pair) { var flat = [].concat.apply([], d.shifts.map(function (x) { return x.days.map(function (day) { return day; }); })); return flat[pair[0]]; }
+
+  /* ---------- step 5: smart tools ---------- */
   var PLACES = [["home", "الصفحة الرئيسية للدكتور", "Doctor's home page", "home"], ["visit", "الكشف", "Visit note", "stethoscope"], ["file", "ملف المريض", "Patient file", "file"]];
   function idsFor(d, place) { var out = []; d.sp.forEach(function (s) { (((D.specialties[s] || {}).widgets || {})[place] || []).forEach(function (w) { if (out.indexOf(w) < 0) out.push(w); }); }); return out; }
   function offList(d, i) {
@@ -695,37 +869,48 @@
     if (d.id) { try { localStorage.setItem("tamargi.widgets.off." + d.id, JSON.stringify(list)); } catch (e) { /* kept in the wizard only */ } }
     saveS();
   }
+  var openGroups = {};
+  function toolOn(d, i, w) { return offList(d, i).indexOf(w) < 0; }
+  function toolsOfDoc(d) { var all = []; PLACES.forEach(function (p) { idsFor(d, p[0]).forEach(function (w) { if (all.indexOf(w) < 0) all.push(w); }); }); return all; }
+  function toolSwitch(w, checked, mixed, attrs) {
+    var c = CALC && CALC.catalog ? CALC.catalog[w] : null, src = c && c.sources && c.sources[0];
+    var box = el("input", null, null, Object.assign({ type: "checkbox", "aria-label": calcName(w) }, attrs)); box.checked = checked; box.indeterminate = !!mixed;
+    return el("div", "ob-tool" + (checked || mixed ? "" : " is-off"), [el("span", null, [calcName(w), src ? el("small", null, [tx("المصدر: ", "Source: "), el("a", null, src.short, { href: src.url, target: "_blank", rel: "noopener" })]) : null, mixed ? el("small", "ob-mixed", tx("شغالة لبعض الدكاترة", "On for some doctors")) : null]), el("label", "t-switch", box)]);
+  }
   function renderWidgets() {
-    fill($("#ob-w-list"), S.doctors.map(function (d, i) {
-      var off = offList(d, i), all = [];
-      var groups = PLACES.map(function (p) {
-        var ids = idsFor(d, p[0]); ids.forEach(function (w) { if (all.indexOf(w) < 0) all.push(w); });
-        if (!ids.length) return null;
-        return el("div", "ob-wgroup", [el("h4", null, [ic(p[3], true), tx(p[1], p[2])]),
-          el("div", "ob-wgrid", ids.map(function (w) {
-            var c = CALC && CALC.catalog ? CALC.catalog[w] : null, src = c && c.sources && c.sources[0], on = off.indexOf(w) < 0;
-            var box = el("input", null, null, { type: "checkbox", "data-w": w, "data-i": i, "aria-label": calcName(w) }); box.checked = on;
-            return el("div", "t-widget ob-wcard" + (on ? "" : " is-off"), [
-              el("div", "t-widget-head", [el("h3", null, calcName(w)), el("div", "t-actions", el("label", "t-switch", box))]),
-              src ? el("p", "t-widget-src mb-0", [tx("المصدر: ", "Source: "), el("a", null, src.short, { href: src.url, target: "_blank", rel: "noopener" })]) : null,
-              el("p", "t-aid mb-0", [ic("info", true), aidText()])
-            ]);
-          }))]);
-      });
-      var vit = D.vitalsSetFor(d.sp[0]); d.sp.slice(1).forEach(function (s) { D.vitalsSetFor(s).forEach(function (k) { if (vit.indexOf(k) < 0) vit.push(k); }); });
-      vit = vit.filter(function (k) { return !(D.vitalDefs[k] && D.vitalDefs[k].modifierOf); });
-      var emph = (D.specialties[d.sp[0]] || {}).emphasis || [];
-      var on = all.filter(function (w) { return off.indexOf(w) < 0; }).length;
-      return el("section", "ob-wdoc", [
-        el("header", "ob-wdoc-head", [el("span", "t-avatar", d.id && D.doctor(d.id) ? D.doctor(d.id).ini : n(i + 1), { "aria-hidden": "true" }),
-          el("div", null, [el("h3", null, docLabel(d)), el("div", "t-row tight", d.sp.map(spTag))]),
-          el("span", "t-chip " + (on ? "paid" : "plain") + " t-end", all.length ? tx(n(on) + " من " + n(all.length) + " شغالة", on + " of " + all.length + " on") : tx("مفيش أدوات", "No tools"))]),
-        all.length ? groups : el("p", "t-empty-inline", [ic("info", true), tx("التخصص ده لسه مفيهوش أدوات ذكية. قياساته بتترسم في ملف المريض عادي.", "No smart tools for this specialty yet. Its vitals are still charted in the patient file.")]),
-        el("p", "ob-vitals mb-0", [el("b", null, tx("الممرضة هتسجّل: ", "The nurse records: ")),
-          vit.map(function (k, j) { var v = D.vitalDefs[k]; var lab = v ? t(v) : k; return [j ? tx("، ", ", ") : null, emph.indexOf(k) > -1 ? el("strong", null, lab) : lab]; })]),
-        el("p", "t-hint mb-0", tx("اتضافت لوحدها حسب التخصص. تقدر تغيّرها بعدين من إعدادات العيادة.", "Added automatically by specialty. Change them later in Clinic settings."))
-      ]);
-    }));
+    var q = ($("#ob-w-q").value || "").trim().toLowerCase(), groups = MX.groupBySpecialty(S.doctors), total = 0, totalOn = 0, shown = 0;
+    var nodes = groups.map(function (g) {
+      var docs = g.doctors.map(function (i) { return { d: S.doctors[i], i: i }; }), tools = [];
+      docs.forEach(function (x) { toolsOfDoc(x.d).forEach(function (w) { if (tools.indexOf(w) < 0) tools.push(w); }); });
+      var match = tools.filter(function (w) { return !q || calcName(w).toLowerCase().indexOf(q) > -1 || w.indexOf(q) > -1; });
+      var on = 0, cnt = 0; docs.forEach(function (x) { toolsOfDoc(x.d).forEach(function (w) { cnt++; if (toolOn(x.d, x.i, w)) on++; }); });
+      total += cnt; totalOn += on;
+      if (q && !match.length) return null;
+      shown++;
+      var groupTools = el("div", "ob-tool-grid", match.map(function (w) {
+        var having = docs.filter(function (x) { return toolsOfDoc(x.d).indexOf(w) > -1; }), onN = having.filter(function (x) { return toolOn(x.d, x.i, w); }).length;
+        return toolSwitch(w, onN === having.length, onN > 0 && onN < having.length, { "data-g-tool": g.sp + "|" + w });
+      }));
+      var perDoc = docs.length > 1 ? docs.map(function (x) {
+        var mine = toolsOfDoc(x.d).filter(function (w) { return match.indexOf(w) > -1; }), mon = mine.filter(function (w) { return toolOn(x.d, x.i, w); }).length;
+        var det = el("details", "ob-wdoc2", [el("summary", null, [ic("chevdown", true), el("b", null, docLabel(x.d)), el("span", "t-small t-muted", tx(n(mon) + " من " + n(mine.length) + " شغالة", mon + " of " + mine.length + " on"))]),
+          el("div", "ob-tool-grid", mine.map(function (w) { return toolSwitch(w, toolOn(x.d, x.i, w), false, { "data-w": w, "data-i": x.i }); }))]);
+        return det;
+      }) : [];
+      var vit = D.vitalsSetFor(g.sp).filter(function (k) { return !(D.vitalDefs[k] && D.vitalDefs[k].modifierOf); });
+      var det = el("details", "ob-wsp", [el("summary", null, [spTag(g.sp), el("span", "t-small ob-wsp-docs t-trunc", docs.map(function (x) { return docLabel(x.d); }).join(tx("، ", ", "))),
+          el("span", "t-chip " + (on ? "paid" : "plain"), cnt ? tx(n(on) + " من " + n(cnt) + " شغالة", on + " of " + cnt + " on") : tx("مفيش أدوات", "No tools")), ic("chevdown", true, "ob-chev")]),
+        el("div", "ob-wsp-body", [tools.length ? el("h4", "t-small t-muted mb-0", docs.length > 1 ? tx("طبّق على كل دكاترة التخصص (" + n(docs.length) + ")", "Apply to every doctor of the specialty (" + docs.length + ")") : tx("أدوات " + docLabel(docs[0].d), docLabel(docs[0].d) + "'s tools")) : null,
+          tools.length ? groupTools : el("p", "t-empty-inline mb-0", [ic("info", true), tx("التخصص ده لسه مفيهوش أدوات ذكية. قياساته بتترسم في ملف المريض عادي.", "No smart tools for this specialty yet. Its vitals are still charted in the patient file.")]),
+          perDoc.length ? el("div", null, [el("h4", "t-small t-muted mb-0", tx("استثناء لدكتور", "An exception for one doctor"))].concat(perDoc)) : null,
+          el("p", "ob-vitals mb-0", [el("b", null, tx("الممرضة هتسجّل: ", "The nurse records: ")), vit.map(function (k) { var v = D.vitalDefs[k]; return v ? t(v) : k; }).join(tx("، ", ", "))]),
+          el("p", "t-aid mb-0", [ic("info", true), aidText()])])], { "data-g": g.sp });
+      det.open = !!q || !!openGroups[g.sp];
+      return det;
+    }).filter(Boolean);
+    if (!nodes.length) nodes = [el("p", "t-empty-inline", [ic("search", true), tx("مفيش أداة بالاسم ده.", "No tool with that name.")])];
+    fill($("#ob-w-list"), nodes); syncAll();
+    $("#ob-w-count").textContent = tx(n(S.doctors.length) + " دكاترة في " + n(groups.length) + " تخصص · " + n(totalOn) + " من " + n(total) + " أداة شغالة", S.doctors.length + " doctors in " + groups.length + " specialties · " + totalOn + " of " + total + " tools on");
   }
 
   /* ---------- step 5: team ---------- */
@@ -748,7 +933,7 @@
   function renderStep() {
     renderHead();
     if (step === "type") renderType(); else if (step === "branches") renderBranches(); else if (step === "doctors") renderDoctors();
-    else if (step === "widgets") renderWidgets(); else if (step === "team") renderTeam();
+    else if (step === "fees") renderFees(); else if (step === "widgets") renderWidgets(); else if (step === "team") renderTeam();
   }
 
   /* ---------- validation per step ---------- */
@@ -764,8 +949,25 @@
         if (!/^0\d{9,10}$/.test(ph.value.replace(/\s/g, ""))) return invalid(ph, "اكتب رقم تليفون صحيح (موبايل ١١ رقم أو أرضي)", "Enter a valid phone (11-digit mobile or landline)");
       }
     }
+    if (step === "branches") {
+      for (var bi = 0; bi < S.branches.length; bi++) {
+        var wk = S.branches[bi].week;
+        if (wk.every(function (w) { return w.closed; })) { var sw0 = $('[data-wk="' + bi + '|0"]'); return invalid(sw0, "افتح يوم واحد على الأقل", "Open at least one day"); }
+        for (var dd = 0; dd < 7; dd++) { if (!wk[dd].closed && !MX.validDay(wk[dd].periods).ok) { var sel = $('[data-wk-t="' + bi + "|" + dd + '|0|from"]'); return invalid(sel, "صلّح مواعيد يوم " + F.day(dd, "ar"), "Fix the hours on " + F.day(dd, "en")); } }
+      }
+    }
     if (step === "doctors") {
       for (var k = 0; k < S.doctors.length; k++) { var dn = $('[data-d-f="name"][data-i="' + k + '"]'); if (!dn.value.trim()) return invalid(dn, "اكتب اسم الدكتور", "Enter the doctor's name"); }
+    }
+    if (step === "fees") {
+      for (var di = 0; di < S.doctors.length; di++) {
+        var d9 = S.doctors[di];
+        for (var si = 0; si < d9.shifts.length; si++) {
+          var x9 = d9.shifts[si];
+          if (!x9.days.length || MX.toMin(x9.to) <= MX.toMin(x9.from) || !(x9.limit >= 1)) { openFee = di; renderFees(); var f9 = $('[data-sh-lim="' + di + "|" + si + '"]'); return invalid(f9, "وردية " + docLabel(d9) + " ناقصة: الأيام والوقت والحد", docLabel(d9) + "'s shift needs days, times and a limit"); }
+        }
+        if (clashesOf(d9).length) toast("تنبيه: ورديات " + docLabel(d9) + " متعارضة بين الفرعين — هتفضل متعلّم عليها في الأطباء والفروع لحد ما تتصلح", "Note: " + docLabel(d9) + "'s shifts clash between the branches. It stays flagged in Doctors & branches until fixed");
+      }
     }
     if (step === "team") {
       for (var j = 0; j < S.team.length; j++) {
@@ -805,9 +1007,34 @@
       }
       return;
     }
-    if ((b = e.target.closest("#ob-br-add"))) { S.branches.push({ id: null, name: { ar: "", en: "" }, gov: S.gov, addr: { ar: "", en: "" }, phone: "", hours: "", hoursEn: "" }); saveS(); renderBranches(); var ins = $$('[data-br-f="name"]'); ins[ins.length - 1].focus(); return; }
-    if ((b = e.target.closest("[data-br-del]"))) { var bi = +b.getAttribute("data-br-del"); S.branches.splice(bi, 1); S.doctors.forEach(function (d) { if (d.branch >= S.branches.length) d.branch = 0; }); saveS(); renderBranches(); return; }
-    if ((b = e.target.closest("#ob-doc-add"))) { var sp0 = S.doctors[0] ? S.doctors[0].sp[0] : "im", f = feesOf(null, sp0); S.doctors.push({ id: null, name: { ar: "", en: "" }, title: "dr", sp: [sp0], branch: 0, consult: f.consult, followup: f.followup, freeDays: f.freeDays }); saveS(); renderDoctors(); var dn = $$('[data-d-f="name"]'); dn[dn.length - 1].focus(); return; }
+    if ((b = e.target.closest("[data-wk-add]"))) { var wa = b.getAttribute("data-wk-add").split("|"), wd = S.branches[+wa[0]].week[+wa[1]]; wd.periods.push({ from: "17:00", to: "22:00" }); if (wd.periods.length === 2 && MX.toMin(wd.periods[0].to) > 840) { wd.periods[0] = { from: "10:00", to: "14:00" }; } saveS(); renderBranches(); return; }
+    if ((b = e.target.closest("[data-wk-del]"))) { var wl = b.getAttribute("data-wk-del").split("|"); S.branches[+wl[0]].week[+wl[1]].periods.splice(+wl[2], 1); saveS(); renderBranches(); return; }
+    if ((b = e.target.closest("[data-wk-copy]"))) { var wc = b.getAttribute("data-wk-copy").split("|"), br9 = S.branches[+wc[0]]; br9.week = MX.copyDay(br9.week, +wc[1]); saveS(); renderBranches(); toast("اتنسخت مواعيد " + F.day(+wc[1], "ar") + " لكل الأيام المفتوحة", F.day(+wc[1], "en") + "'s hours copied to every open day"); return; }
+    if ((b = e.target.closest("[data-d-br]"))) {
+      var db = b.getAttribute("data-d-br").split("|"), dq = S.doctors[+db[0]], kq = +db[1], at = dq.branches.indexOf(kq);
+      if (at > -1) { if (dq.branches.length === 1) { toast("الدكتور لازم يبقى في فرع واحد على الأقل", "A doctor needs at least one branch"); return; } dq.branches.splice(at, 1); }
+      else { dq.branches.push(kq); dq.branches.sort(); }
+      normalize(); saveS(); renderDoctors(); var bq = $('[data-d-br="' + db.join("|") + '"]'); if (bq) bq.focus(); return;
+    }
+    if ((b = e.target.closest("[data-sh-day]"))) { var sd = b.getAttribute("data-sh-day").split("|"), xs = S.doctors[+sd[0]].shifts[+sd[1]], dy = +sd[2], ix = xs.days.indexOf(dy); if (ix > -1) xs.days.splice(ix, 1); else { xs.days.push(dy); xs.days.sort(); } openFee = +sd[0]; saveS(); renderFees(); var bd = $('[data-sh-day="' + sd.join("|") + '"]'); if (bd) bd.focus(); return; }
+    if ((b = e.target.closest("[data-sh-sess]"))) {
+      var ss = b.getAttribute("data-sh-sess").split("|"), d8 = S.doctors[+ss[0]], x8 = d8.shifts[+ss[1]]; x8.session = ss[2];
+      if (ss[2] === "am" && MX.toMin(x8.from) >= 900) { x8.from = "10:00"; x8.to = "14:00"; } if (ss[2] === "pm" && MX.toMin(x8.from) < 900) { x8.from = "17:00"; x8.to = "21:00"; }
+      x8.limit = MX.sessionLimit(x8.from, x8.to, minsOf(d8)); openFee = +ss[0]; saveS(); renderFees(); return;
+    }
+    if ((b = e.target.closest("[data-sh-add]"))) { var sa = b.getAttribute("data-sh-add").split("|"), d7 = S.doctors[+sa[0]], ns = defaultShift(+sa[1], d7); ns.session = "am"; ns.from = "10:00"; ns.to = "14:00"; ns.days = [5]; ns.limit = MX.sessionLimit("10:00", "14:00", minsOf(d7)); d7.shifts.push(ns); openFee = +sa[0]; saveS(); renderFees(); return; }
+    if ((b = e.target.closest("[data-sh-del]"))) { var sx = b.getAttribute("data-sh-del").split("|"); S.doctors[+sx[0]].shifts.splice(+sx[1], 1); openFee = +sx[0]; saveS(); renderFees(); return; }
+    if ((b = e.target.closest("#ob-br-add"))) { S.branches.push({ id: null, name: { ar: "", en: "" }, gov: S.gov, addr: { ar: "", en: "" }, phone: "", week: defaultWeek() }); saveS(); renderBranches(); var ins = $$('[data-br-f="name"]'); ins[ins.length - 1].focus(); return; }
+    if ((b = e.target.closest("[data-br-del]"))) {
+      var bi = +b.getAttribute("data-br-del"); S.branches.splice(bi, 1);
+      S.doctors.forEach(function (d) {
+        var fe = {}; Object.keys(d.fees || {}).forEach(function (k) { var kk = +k; if (kk !== bi) fe[kk > bi ? kk - 1 : kk] = d.fees[k]; }); d.fees = fe;
+        d.branches = (d.branches || []).filter(function (k) { return k !== bi; }).map(function (k) { return k > bi ? k - 1 : k; });
+        d.shifts = (d.shifts || []).filter(function (x) { return x.branch !== bi; }).map(function (x) { x.branch = x.branch > bi ? x.branch - 1 : x.branch; return x; });
+      });
+      normalize(); saveS(); renderBranches(); return;
+    }
+    if ((b = e.target.closest("#ob-doc-add"))) { var sp0 = S.doctors[0] ? S.doctors[0].sp[0] : "im", f = feesOf(null, sp0); S.doctors.push({ id: null, name: { ar: "", en: "" }, title: "dr", sp: [sp0], branch: 0, consult: f.consult, followup: f.followup, freeDays: f.freeDays }); normalize(); saveS(); renderDoctors(); var dn = $$('[data-d-f="name"]'); dn[dn.length - 1].focus(); return; }
     if ((b = e.target.closest("[data-d-del]"))) { S.doctors.splice(+b.getAttribute("data-d-del"), 1); saveS(); renderDoctors(); return; }
     if ((b = e.target.closest("[data-me]"))) {
       S.ownerIsDoctor = b.getAttribute("data-me") === "1";
@@ -825,7 +1052,7 @@
     if (x.id === "ob-bname") { setName(S.name, x.value); if (S.type !== "solo" || !S.mine) { /* free text */ } saveS(); return; }
     if (x.hasAttribute("data-br-f")) {
       var bf = x.getAttribute("data-br-f"), br = S.branches[i]; if (!br) return;
-      if (bf === "name" || bf === "addr") setName(br[bf], x.value); else if (bf === "hours") { br.hours = x.value; br.hoursEn = x.value; } else br[bf] = x.value;
+      if (bf === "name" || bf === "addr") setName(br[bf], x.value); else br[bf] = x.value;
       saveS(); return;
     }
     if (x.hasAttribute("data-d-f")) {
@@ -835,7 +1062,10 @@
       saveS(); var rl = x.closest(".ob-doc-row, .ob-doc-solo"); if (rl && df === "name") { var old = rl.querySelector(".ob-room"); if (old) old.replaceWith(roomLine(d, i)); }
       return;
     }
-    if (x.hasAttribute("data-t-f")) { var m = S.team[i]; if (m) { m[x.getAttribute("data-t-f")] = x.value; saveS(); } }
+    if (x.hasAttribute("data-t-f")) { var m = S.team[i]; if (m) { m[x.getAttribute("data-t-f")] = x.value; saveS(); } return; }
+    if (x.hasAttribute("data-fee")) { var fz = x.getAttribute("data-fee").split("|"), dz = S.doctors[+fz[0]]; dz.fees[+fz[1]][fz[2]] = Math.max(0, Math.round(+x.value || 0)); if (+fz[1] === dz.branches[0]) dz[fz[2]] = dz.fees[+fz[1]][fz[2]]; saveS(); return; }
+    if (x.hasAttribute("data-sh-lim")) { var lz = x.getAttribute("data-sh-lim").split("|"); S.doctors[+lz[0]].shifts[+lz[1]].limit = Math.max(0, Math.round(+x.value || 0)); saveS(); return; }
+    if (x.id === "ob-w-q") { renderWidgets(); return; }
   });
   document.addEventListener("change", function (e) {
     var x = e.target, i = +x.getAttribute("data-i");
@@ -856,13 +1086,32 @@
     if (x.hasAttribute("data-w")) {
       var dd = S.doctors[i], w = x.getAttribute("data-w"), off = offList(dd, i).slice(), k = off.indexOf(w);
       if (x.checked && k > -1) off.splice(k, 1); else if (!x.checked && k < 0) off.push(w);
-      setOff(dd, i, off); renderWidgets();
+      setOff(dd, i, off); openGroups[dd.sp[0]] = true; renderWidgets();
+      var dEl = $('[data-w="' + w + '"][data-i="' + i + '"]'); if (dEl) { var p2 = dEl.closest("details.ob-wdoc2"); if (p2) p2.open = true; }
       var again = $('[data-w="' + w + '"][data-i="' + i + '"]'); if (again) again.focus();
       toast(x.checked ? "«" + calcName(w) + "» شغالة لـ" + docLabel(dd) : "«" + calcName(w) + "» اتقفلت لـ" + docLabel(dd), "'" + calcName(w) + "' " + (x.checked ? "on" : "off") + " for " + docLabel(dd));
       return;
     }
-    if (x.getAttribute("data-t-f") === "role") { S.team[i].role = x.value; saveS(); }
+    if (x.getAttribute("data-t-f") === "role") { S.team[i].role = x.value; saveS(); return; }
+    if (x.hasAttribute("data-wk")) { var wq = x.getAttribute("data-wk").split("|"), wv = S.branches[+wq[0]].week[+wq[1]]; wv.closed = !x.checked; if (!wv.closed && !wv.periods.length) wv.periods = [{ from: "17:00", to: "22:00" }]; saveS(); renderBranches(); var bw = $('[data-wk="' + wq.join("|") + '"]'); if (bw) bw.focus(); return; }
+    if (x.hasAttribute("data-wk-t")) { var wt = x.getAttribute("data-wk-t").split("|"); S.branches[+wt[0]].week[+wt[1]].periods[+wt[2]][wt[3]] = x.value; saveS(); renderBranches(); var bt = $('[data-wk-t="' + wt.join("|") + '"]'); if (bt) bt.focus(); return; }
+    if (x.hasAttribute("data-sh-t")) { var st = x.getAttribute("data-sh-t").split("|"), d6 = S.doctors[+st[0]], x6 = d6.shifts[+st[1]]; x6[st[2]] = x.value; if (MX.toMin(x6.to) > MX.toMin(x6.from)) x6.limit = MX.sessionLimit(x6.from, x6.to, minsOf(d6)); openFee = +st[0]; saveS(); renderFees(); var bs = $('[data-sh-t="' + st.join("|") + '"]'); if (bs) bs.focus(); return; }
+    if (x.hasAttribute("data-g-tool")) {
+      var gt = x.getAttribute("data-g-tool").split("|");
+      S.doctors.forEach(function (dg, ig) { if (dg.sp[0] !== gt[0] || toolsOfDoc(dg).indexOf(gt[1]) < 0) return; var off = offList(dg, ig).slice(), kk = off.indexOf(gt[1]); if (x.checked && kk > -1) off.splice(kk, 1); else if (!x.checked && kk < 0) off.push(gt[1]); setOff(dg, ig, off); });
+      openGroups[gt[0]] = true; renderWidgets(); var bg = $('[data-g-tool="' + gt.join("|") + '"]'); if (bg) bg.focus();
+      toast((x.checked ? "«" + calcName(gt[1]) + "» شغالة لكل دكاترة " : "«" + calcName(gt[1]) + "» اتقفلت لكل دكاترة ") + F.t(D.specialties[gt[0]], "ar"), "'" + calcName(gt[1]) + "' " + (x.checked ? "on" : "off") + " for every " + F.t(D.specialties[gt[0]], "en") + " doctor"); return;
+    }
   });
+  /* closed details keep layout boxes in Chrome: hide their bodies so nothing hidden counts as on screen */
+  function syncDetails(d0) { Array.prototype.forEach.call(d0.children, function (c) { if (c.tagName !== "SUMMARY") c.hidden = !d0.open; }); }
+  function syncAll() { $$("details.ob-wsp, details.ob-fdoc, details.ob-wdoc2").forEach(syncDetails); }
+  document.addEventListener("toggle", function (e) {
+    var g = e.target; if (!g.matches) return;
+    if (g.matches("details.ob-wsp, details.ob-fdoc, details.ob-wdoc2")) syncDetails(g);
+    if (g.matches("details.ob-wsp")) openGroups[g.getAttribute("data-g")] = g.open;
+    if (g.matches("details.ob-fdoc") && g.open) openFee = +g.getAttribute("data-fee-doc");
+  }, true);
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Enter" || stepIndex(step) < 0) return;
     var tag = e.target.tagName;
@@ -878,14 +1127,19 @@
   function renderChecklist() {
     var o = sampleOrg(), brs = D.branchesOf(o.id), multi = S.branches.length > 1 || S.type === "medical_center", b0 = brs[0], d0 = S.doctors[0];
     var closed = b0.closedDays.map(function (d) { return F.day(d, C.lang); }).join(tx(" و", " & "));
-    $("#ob-sum-hours").textContent = S.branches.map(function (b) { return (multi ? nameOf(b.name) + ": " : "") + (L() ? b.hoursEn || b.hours : b.hours); }).filter(function (x) { return x && x.trim(); }).join(" · ") || (daysTxt(b0.closedDays, C.lang) + tx("، ", ", ") + F.range(b0.hours.from, b0.hours.to, C.lang) + tx(" · " + closed + " إجازة", " · " + closed + " off"));
-    $("#ob-sum-fees").textContent = S.doctors.slice(0, 3).map(function (d) { return docLabel(d) + " " + egp(d.consult) + (d.freeDays ? tx(" · مجانية خلال " + F.count(d.freeDays, "day", "ar"), " · free within " + d.freeDays + " days") : ""); }).join(" · ") + (S.doctors.length > 3 ? tx(" و" + n(S.doctors.length - 3) + " كمان", " and " + (S.doctors.length - 3) + " more") : "");
+    void closed; void daysTxt;
+    $("#ob-sum-hours").textContent = S.branches.map(function (b) { return (multi ? nameOf(b.name) + ": " : "") + weekText(b); }).join(" · ");
+    $("#ob-sum-fees").textContent = S.doctors.slice(0, 3).map(function (d) {
+      return docLabel(d) + " " + d.branches.map(function (k) { var fe = d.fees[k], sh = d.shifts.filter(function (x) { return x.branch === k; });
+        return (d.branches.length > 1 ? brLabel(k) + " " : "") + egp(fe.consult) + tx(" · " + n(sh.length) + " وردية", " · " + sh.length + (sh.length === 1 ? " shift" : " shifts")) + (fe.freeDays ? tx(" · مجانية " + F.count(fe.freeDays, "day", "ar"), " · free " + fe.freeDays + " days") : ""); }).join(tx(" / ", " / "));
+    }).join(" · ") + (S.doctors.length > 3 ? tx(" و" + n(S.doctors.length - 3) + " كمان", " and " + (S.doctors.length - 3) + " more") : "");
+    renderFeeSummary();
     var tb = $("#ob-tb"); tb.hidden = !multi;
     if (multi) tb.setAttribute("data-task", ""); else tb.removeAttribute("data-task");
     var conf = (D.conflicts(o.id) || []).filter(function (c) { return c.type === "doctor"; });
     $("#ob-sum-br").textContent = tx(n(S.branches.length) + " فروع · " + n(S.doctors.length) + " دكاترة، كل واحد بأوضته", S.branches.length + " branches · " + S.doctors.length + " doctors, each with his own room");
     fill($("#ob-br-detail"), S.branches.map(function (b, k) {
-      var ds = S.doctors.filter(function (d) { return d.branch === k; });
+      var ds = S.doctors.filter(function (d) { return (d.branches || [d.branch]).indexOf(k) > -1; });
       return el("div", "t-row tight", [el("span", "t-branch-tag", [ic("pin"), nameOf(b.name) || tx("فرع " + n(k + 1), "Branch " + (k + 1))]),
         ds.map(function (d) { return el("span", "t-row tight", [el("span", "t-small", docLabel(d)), spTag(d.sp[0])]); })]);
     }).concat(conf.length ? [el("div", "t-alert warning", [ic("alert"), el("span", null, tx(n(conf.length) + " دكتور متجدول في فرعين في نفس الوقت. صلّحها من شاشة الدكاترة والفروع.", conf.length + " doctor booking(s) in two branches at once. Fix it in Doctors & branches."))])] : []));
@@ -920,6 +1174,17 @@
     ].map(function (x) { return el("li", null, [ic("check", true), el("a", null, x[0], { href: x[1] })]); }));
     $("#ob-done-p").textContent = tx((first || "المساعدة") + " تقدر تدخل، والروشتة بتتطبع، والأسعار بتتحط لوحدها" + (multi ? " في كل فرع" : "") + ". ضيف أول مريض.", (first || "Your assistant") + " can log in, the letterhead prints, and fees fill themselves" + (multi ? " in every branch" : "") + ". Add your first patient.");
     refresh(true);
+  }
+  /* fees + shifts table inside the "Fees" task of the checklist */
+  function renderFeeSummary() {
+    var host = $("#ob-fee-sum"); if (!host) return;
+    var rows = [];
+    S.doctors.forEach(function (d) { d.branches.forEach(function (k) {
+      var fe = d.fees[k], sh = d.shifts.filter(function (x) { return x.branch === k; });
+      rows.push(el("tr", null, [el("td", null, docLabel(d)), S.type === "medical_center" ? el("td", null, brLabel(k)) : null, el("td", "num", egp(fe.consult)), el("td", "num", egp(fe.followup)),
+        el("td", null, sh.map(function (x) { return x.days.map(function (dd) { return dayName(dd, true); }).join(tx("، ", ", ")) + " " + t(D.SESSIONS[x.session]) + " " + F.clock(x.from, C.lang) + "–" + F.clock(x.to, C.lang) + tx(" (" + n(x.limit) + " مريض)", " (" + x.limit + " patients)"); }).join(" · "))]));
+    }); });
+    fill(host, el("div", "t-table-wrap", el("table", "t-table ob-summary-tbl", [el("thead", null, el("tr", null, [el("th", null, tx("الدكتور", "Doctor")), S.type === "medical_center" ? el("th", null, tx("الفرع", "Branch")) : null, el("th", "num", tx("الكشف", "Consult")), el("th", "num", tx("الاستشارة", "Follow-up")), el("th", null, tx("الورديات", "Shifts"))])), el("tbody", null, rows)])));
   }
   function visibleTasks() { return $$("[data-task]").filter(function (x) { return !x.hidden; }); }
   function refresh(quiet) {

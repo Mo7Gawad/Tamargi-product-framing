@@ -83,6 +83,42 @@
     .cw-panel { width: min(640px, 100%); }
     .cw-panel .cw-prof { border: 0; padding: 0; }
     .cw-panel .cw-prof-body { grid-template-columns: 1fr; }
+    /* online booking (page) + code check (verify) */
+    .cw > [data-state] { min-width: 0; width: 100%; }
+    .cw-book { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+    .cw-book-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-4); }
+    .cw-book .t-field { min-width: 0; }
+    .cw-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cw-pills .t-pick { min-height: 40px; }
+    .cw-pills .t-pick[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: var(--fw-sb); }
+    .cw-pills .t-pick[disabled] { opacity: .45; text-decoration: line-through; cursor: not-allowed; }
+    .cw-live { display: flex; flex-wrap: wrap; gap: 6px var(--s-3); font-size: var(--fs-sm); }
+    .cw-live span { display: inline-flex; align-items: center; gap: 6px; }
+    .cw-live .t-icon { color: var(--success-fg); }
+    .cw-rules { margin: 0; padding: var(--s-3) var(--s-4); list-style: none; display: grid; gap: 6px; font-size: var(--fs-xs); color: var(--text-2); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-sunk); }
+    .cw-rules li { display: flex; gap: 6px; align-items: flex-start; }
+    .cw-rules .t-icon { color: var(--primary); flex: none; margin-block-start: 2px; }
+    .cw-try { font-size: var(--fs-xs); color: var(--text-3); }
+    .cw-try button { border: 0; background: none; padding: 4px; min-height: 32px; color: var(--primary); text-decoration: underline; font: inherit; cursor: pointer; }
+    .cw-verify { max-width: 520px; margin-inline: auto; width: 100%; display: flex; flex-direction: column; gap: var(--s-4); }
+    .cw-verify h1 { font-size: var(--fs-2xl); margin: 0; }
+    .cw-sum { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px var(--s-4); margin: 0; font-size: var(--fs-sm); padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--surface-sunk); border: 1px solid var(--line); }
+    .cw-sum dt { color: var(--text-3); }
+    .cw-sum dd { margin: 0; font-weight: var(--fw-m); min-width: 0; overflow-wrap: anywhere; }
+    .cw-chan { display: inline-flex; gap: var(--s-1); padding: 3px; border-radius: var(--r-pill); background: var(--surface-sunk); border: 1px solid var(--line); align-self: center; }
+    .cw-chan button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding-inline: var(--s-3); border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text-2); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+    .cw-chan button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: var(--fw-sb); box-shadow: var(--e-1); }
+    .cw-otp { justify-content: center; }
+    .t-otp.is-ok input { border-color: var(--success-fg); background: var(--success-bg); }
+    .cw-msg2 { min-height: 1.5em; text-align: center; font-size: var(--fs-sm); margin: 0; }
+    .cw-msg2.err { color: var(--danger-fg); font-weight: var(--fw-m); }
+    .cw-timer { text-align: center; font-size: var(--fs-sm); color: var(--text-2); margin: 0; }
+    .cw-timer b { font-family: var(--font-en); font-variant-numeric: tabular-nums; color: var(--text); }
+    .cw-ok { text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--s-3); }
+    .cw-ok .ico { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--success-bg); color: var(--success-fg); }
+    .cw-ok .ico .t-icon { width: 30px; height: 30px; }
+    .cw-ok .cw-sum { text-align: start; width: 100%; }
+    @media (max-width: 640px) { .cw-book-grid { grid-template-columns: 1fr; } }
     @media (max-width: 720px) { .cw-prof-body { grid-template-columns: 1fr; } .cw-prof { grid-template-columns: 1fr; } }
     @media (max-width: 560px) { .cw-chat { inset: 0; width: 100%; height: 100%; border-radius: 0; border: 0; } .cw-hero h1 { font-size: var(--fs-2xl); } }
   </style>
@@ -101,6 +137,7 @@
         <div class="t-seg" role="group" id="cw-orgs" aria-label="Business" data-en-aria-label="Business"></div>
       </div>
 
+      <div data-state="page" class="cw">
       <!-- Single-doctor clinic: the page is the doctor's own profile -->
       <section id="cw-solo" hidden aria-labelledby="cw-solo-name"
                data-note="Single-doctor clinic: the page is the doctor's own profile, built from the doctor's details (title, specialty, qualifications, years, languages, fees and hours). Patients see the doctor first, then the address and the one action: chat to book."
@@ -120,6 +157,13 @@
         <div class="cw-cta" id="cw-cta"
              data-note="One clear action: start a web chat to book. The receptionist answers it in the chat inbox and books from the conversation. WhatsApp opens the clinic's own number."
              data-note-ar="أكشن واحد واضح: ابدأ شات عشان تحجز. الاستقبال بترد من صندوق الرسائل وتحجز من المحادثة. وواتساب بيفتح رقم العيادة نفسه."></div>
+      </section>
+
+      <section class="t-card cw-book" id="cw-book" aria-labelledby="cw-book-h"
+               data-note="Online booking: pick the doctor, the visit type (each with its own length), the day and a free time; the nearest free time and the live queue come from the clinic's schedule. Against fake bookings: a code on the mobile, at most 2 open bookings per number, a deposit after 2 no-shows, a blocked list kept by reception and a limit on tries."
+               data-note-ar="حجز أونلاين: اختار الدكتور ونوع الزيارة (كل نوع ليه مدته) واليوم وميعاد فاضي؛ أقرب ميعاد والدور دلوقتي من جدول العيادة. وضد الحجز الوهمي: كود على الموبايل، حجزين مفتوحين بالكتير لكل رقم، عربون بعد مرتين غياب، أرقام موقوفة عند الاستقبال، وحد للمحاولات.">
+        <div class="t-card-head"><h2 id="cw-book-h" data-en="Book online">احجز أونلاين</h2></div>
+        <div id="cw-book-body" class="cw-book"></div>
       </section>
 
       <section class="t-card" id="cw-docs-card" aria-labelledby="cw-docs-h"
@@ -148,13 +192,21 @@
         <p class="mb-2" id="cw-addr"></p>
         <a class="cw-map mb-4" id="cw-map" href="#" target="_blank" rel="noopener" aria-label="Open in maps" data-en-aria-label="Open in maps"><span class="cw-pin" aria-hidden="true"></span></a>
         <div class="t-row tight">
-          <a class="t-btn" id="cw-dir" href="#" target="_blank" rel="noopener"><svg class="t-icon sm"><use href="#i-globe"/></svg><span data-en="Directions in Google Maps">الاتجاهات على خرائط جوجل</span></a>
+          <a class="t-btn" id="cw-dir" href="#" target="_blank" rel="noopener"><svg class="t-icon sm"><use href="#i-pin"/></svg><span data-en="Open in Google Maps">افتح على الخريطة</span></a>
           <button class="t-btn ghost" type="button" data-toast="اتنسخ العنوان" data-toast-en="Address copied"><svg class="t-icon sm"><use href="#i-copy"/></svg><span data-en="Copy address">انسخ العنوان</span></button>
         </div>
       </section>
 
       <p class="cw-foot" data-note="Quiet footer: no ads, no other clinics, no marketplace. The page belongs to the clinic: Tamargi is the clinic's business tool, not a booking marketplace."
          data-note-ar="فوتر هادي: من غير إعلانات ولا عيادات تانية ولا سوق حجز. الصفحة ملك العيادة: تمرجي أداة شغل للعيادة، مش منصة حجز."><span data-en="Page by the clinic · made with Tamargi">صفحة العيادة · معمولة بتمرجي</span> · <span class="t-ltr" id="cw-slug"></span></p>
+      </div>
+
+      <!-- verify: the booking waits for the mobile code -->
+      <section class="t-card" data-state="verify" aria-labelledby="cw-v-h"
+               data-note="Mobile check before the booking counts: a 6-digit code by WhatsApp (default) or SMS, resend after 60 seconds, 5 tries, then a 15-minute lock. Once the code is right the booking is confirmed and the WhatsApp confirmation goes out."
+               data-note-ar="تأكيد الموبايل قبل ما الحجز يتحسب: كود من ٦ أرقام واتساب (الأساسي) أو SMS، ابعت تاني بعد ٦٠ ثانية، ٥ محاولات وبعدها قفل ١٥ دقيقة. لما الكود يبقى صح الحجز بيتأكد ورسالة التأكيد بتتبعت واتساب.">
+        <div class="cw-verify" id="cw-verify"></div>
+      </section>
     </div>
   </div>
 </main>
@@ -202,6 +254,8 @@
 </section>
 
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/messages-data.js"></script>
+<script src="../assets/signup.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -217,7 +271,7 @@
   /* ---------- DOM helpers ---------- */
   function el(tag, cls, kids, attrs) {
     var e = document.createElement(tag); if (cls) e.className = cls;
-    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (attrs) Object.keys(attrs).forEach(function (k) { if (attrs[k] != null) e.setAttribute(k, attrs[k]); });
     (function add(list) { list.forEach(function (k) { if (Array.isArray(k)) add(k); else if (k != null && k !== false && k !== "") e.appendChild(typeof k === "object" ? k : document.createTextNode(String(k))); }); })(kids == null ? [] : [].concat(kids));
     return e;
   }
@@ -309,7 +363,8 @@
   }
   function ctas(b, extra) {
     return el("div", "cw-cta", [
-      el("button", "t-btn primary lg block", [ic("chat"), tt("كلّم العيادة واحجز", "Chat with the clinic to book")], { type: "button", "data-chat": "" }),
+      el("button", "t-btn primary lg block", [ic("calendar"), tt("احجز أونلاين", "Book online")], { type: "button", "data-book": "" }),
+      el("button", "t-btn lg block", [ic("chat"), tt("اسأل العيادة في الشات", "Ask the clinic in the chat")], { type: "button", "data-chat": "" }),
       el("div", "cw-cta-row", [
         el("a", "t-btn lg", [ic("chat", false, "cw-wa"), tt("واتساب", "WhatsApp")], { href: waLink(), target: "_blank", rel: "noopener" }),
         el("a", "t-btn lg", [ic("phone"), tt("اتصل", "Call"), " ", el("span", "t-ltr", b.phone)], { href: "tel:" + b.phone.replace(/\s/g, "") })
@@ -330,7 +385,8 @@
       el("div", "facts", [
         d.years ? el("span", "t-chip plain", tt("خبرة " + F.count(d.years, "year", "ar"), d.years + " years' experience")) : null,
         d.langs && d.langs.length ? el("span", "t-chip plain", tt("بيتكلم ", "Speaks ") + d.langs.map(tx).join(tt(" و", ", "))) : null,
-        ns ? el("span", "t-chip " + (ns.iso === D.today ? "free" : "plain"), ns.now ? tt("متاح دلوقتي", "Available now") : tt("أقرب ميعاد: ", "Next: ") + relDay(ns.iso) + " " + F.hour(ns.h, C.lang)) : null
+        ns ? el("span", "t-chip " + (ns.iso === D.today ? "free" : "plain"), ns.now ? tt("متاح دلوقتي", "Available now") : tt("أقرب ميعاد: ", "Next: ") + relDay(ns.iso) + " " + F.clock(ns.h, C.lang)) : null,
+        queueChip(docId, bId)
       ])
     ]);
     var feeBox = el("dl", "cw-fees", [
@@ -391,7 +447,7 @@
     fill($("#cw-hours-body"), rows);
 
     $("#cw-addr").textContent = addrOf(b);
-    var q = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(b.addressEn + ", " + b.city.en);
+    var q = b.map || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(b.addressEn + ", " + b.city.en);
     $("#cw-map").href = q; $("#cw-dir").href = q;
     $("#cw-slug").textContent = "tamargi.app/" + slug(o) + (bs.length > 1 ? "/" + b.shortEn.toLowerCase() : "");
 
@@ -429,7 +485,8 @@
         el("span", "who", [el("span", "name", tx(d)),
           el("span", "t-row tight", [P.specialties.map(function (s) { return spTag(s.id); }), all ? dbs.map(function (x) { return el("span", "t-branch-tag", [ic("pin"), L() ? D.branch(x).shortEn : D.branch(x).shortAr]); }) : null]),
           el("span", "meta", [P.fees.consult != null ? tt("الكشف ", "Consult ") + money(P.fees.consult) : null, d.years ? tt(" · خبرة " + F.count(d.years, "year", "ar"), " · " + d.years + " yrs") : null]),
-          el("span", "cw-next" + (nx && nx.iso === D.today ? " is-today" : ""), nx ? tt("أقرب يوم: ", "Next day: ") + relDay(nx.iso) + " · " + F.range(nx.sh[0].from, nx.sh[0].to, C.lang) : tt("مفيش مواعيد الأسبوعين الجايين", "No hours in the next two weeks"))]),
+          el("span", "cw-next" + (nx && nx.iso === D.today ? " is-today" : ""), nextFreeText(d.id, bid) || (nx ? tt("أقرب يوم: ", "Next day: ") + relDay(nx.iso) + " · " + F.range(nx.sh[0].from, nx.sh[0].to, C.lang) : tt("مفيش مواعيد الأسبوعين الجايين", "No hours in the next two weeks"))),
+          queueLine(d.id, bid)]),
         ic("chevron", true, "flip cw-go")], { type: "button", "data-cw-doc": d.id, "aria-label": tx(d) });
     }) : el("p", "t-muted mb-0", tt("مفيش دكاترة في الفرع ده لسه.", "No doctors in this branch yet.")));
   }
@@ -521,8 +578,254 @@
     if ((b = e.target.closest("[data-cw-doc]"))) { lastFocus = b; openPanel(b.getAttribute("data-cw-doc")); }
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) closePanel(); });
-  T.onCtx(function (c, reason) { if (reason === "org") { resetChat(); st.panel = null; panel.hidden = true; } render(); });
-  render();
+  /* =================== online booking + code check =================== */
+  var S = window.TamargiSignup, MD = window.TamargiMessages || { blocked: [], noShows: {}, openBookings: [], demoCode: "246813" };
+  var bk = { doc: null, vt: "new", day: 0, slot: null, name: "", mobile: "", err: null, pending: null, chan: "whatsapp", otp: null, last: null, done: false };
+  function online() { return !(T.net && !T.net.online()); }
+  function pageState() { return (location.hash.match(/state=([\w-]+)/) || [])[1] || "page"; }
+  function goState(sname) { T.setState(sname); try { history.replaceState(null, "", "#state=" + sname); } catch (e) { /* file:// */ } window.scrollTo(0, 0); renderVerify(); }
+  function vtMin(docId, vt) { var v = (D.visitTypesFor(docId) || []).filter(function (x) { return x.id === vt; })[0]; return v ? v.min : 20; }
+  function freeSlots(docId, bId, iso, mins) {
+    var sh = shiftsOn(docId, bId, D.dayIndex(iso)), out = [], step = mins / 60;
+    if (!sh.length || onLeave(docId, iso)) return out;
+    var ses = D.sessionsOf ? D.sessionsOf(docId, bId, iso) : [];
+    var taken = D.appointments.filter(function (a) { return a.doctor === docId && a.date === iso && a.status !== "cancelled"; });
+    sh.forEach(function (s) {
+      var sess = ses.filter(function (x) { return x.from === s.from; })[0];
+      if (sess && sess.free <= 0) return;
+      for (var h = s.from; h + step <= s.to + 1e-6; h += step) {
+        var hh = Math.round(h * 60) / 60;
+        if (iso === D.today && hh < D.now + 0.25) continue;
+        var full = taken.some(function (a) { return a.from < hh + step - 1e-6 && a.from + (a.dur || 20) / 60 > hh + 1e-6; });
+        out.push({ h: hh, full: full });
+      }
+    });
+    return out;
+  }
+  function nextFree(docId, bId, mins) {
+    for (var k = 0; k < 14; k++) { var iso = addDays(D.today, k), f = freeSlots(docId, bId, iso, mins).filter(function (x) { return !x.full; })[0]; if (f) return { iso: iso, h: f.h }; }
+    return null;
+  }
+  function nextFreeText(docId, bId) {
+    var nf = nextFree(docId, bId, vtMin(docId, "new"));
+    return nf ? tt("أقرب ميعاد: ", "Next free: ") + relDay(nf.iso) + " " + F.clock(nf.h, C.lang) : "";
+  }
+  /* live queue for a doctor working now: people ahead and an approximate wait */
+  function liveQueue(docId, bId) {
+    var di = D.dayIndex(D.today), sh = shiftsOn(docId, bId, di).filter(function (s) { return D.now >= s.from && D.now < s.to; })[0];
+    if (!sh || onLeave(docId, D.today)) return null;
+    var q = D.queueOf(docId, bId).filter(function (a) { return ["waiting", "called", "arrived", "inroom"].indexOf(a.status) > -1; });
+    if (!q.length) return { ahead: 0, wait: 0 };
+    var waiting = q.filter(function (a) { return a.status !== "inroom"; }), lastW = waiting[waiting.length - 1];
+    var wait = lastW ? (D.expectedWait(lastW) || 0) + vtMin(docId, lastW.visitType || "new") : Math.round(vtMin(docId, "new") / 2);
+    return { ahead: q.length, wait: Math.max(5, Math.round(wait / 5) * 5) };
+  }
+  function queueText(docId, bId) {
+    var lq = liveQueue(docId, bId); if (!lq) return "";
+    return lq.ahead ? tt("دلوقتي في الدور " + n(lq.ahead) + "، تقريبًا " + n(lq.wait) + " دقيقة لو جيت دلوقتي", "Now " + lq.ahead + " in the queue, about " + lq.wait + " min if you come now") : tt("مفيش دور دلوقتي، تدخل على طول", "No queue right now, you go straight in");
+  }
+  function queueChip(docId, bId) { var q = queueText(docId, bId); return q ? el("span", "t-chip plain", [ic("queue", true), q]) : null; }
+  function queueLine(docId, bId) { var q = queueText(docId, bId); return q ? el("span", "cw-next is-today", q) : null; }
+
+  function guardCtx() {
+    var mine = S.loadBookings().filter(function (b) { return b.org === C.org; });
+    var attempts = []; try { attempts = JSON.parse(sessionStorage.getItem("tamargi.webattempts") || "[]").filter(function (x) { return typeof x === "number"; }); } catch (e) { attempts = bk.attempts || []; }
+    return { bookings: MD.openBookings.filter(function (b) { return b.org === C.org; }).concat(mine), blocked: MD.blocked.filter(function (b) { return b.org === C.org; }).map(function (b) { return b.mobile; }), noShows: MD.noShows, attempts: attempts };
+  }
+  function addAttempt() {
+    var a = guardCtx().attempts; a.push(Date.now()); bk.attempts = a.slice(-10);
+    try { sessionStorage.setItem("tamargi.webattempts", JSON.stringify(bk.attempts)); } catch (e) { /* memory only */ }
+  }
+  var GUARD = {
+    invalid: ["اكتب موبايل مصري ١١ رقم يبدأ بـ 010 أو 011 أو 012 أو 015.", "Enter an 11-digit Egyptian mobile starting 010, 011, 012 or 015."],
+    blocked: ["الرقم ده مش بيقدر يحجز أونلاين. كلّم العيادة على التليفون.", "This number can't book online. Please call the clinic."],
+    rate: ["محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.", "Too many tries in a short time. Wait a little and try again."],
+    "pending-limit": ["الرقم ده عليه حجزين لسه مفتوحين. استنى لما واحد يخلص أو الغيه الأول.", "This number already has 2 open bookings. Wait until one is done, or cancel one first."]
+  };
+  function renderBook() {
+    var host = $("#cw-book-body"); if (!host) return;
+    var b = curBranch(), docs = docsIn(b.id), solo = D.isSoloDoctor(C.org);
+    if (!docs.length) { fill(host, el("p", "t-muted mb-0", tt("مفيش دكاترة في الفرع ده لسه.", "No doctors in this branch yet."))); return; }
+    if (!bk.doc || !docs.some(function (d) { return d.id === bk.doc; })) { bk.doc = docs[0].id; bk.slot = null; }
+    var vts = (D.visitTypesFor(bk.doc) || []).filter(function (v) { return v.id === "new" || v.id === "followup"; });
+    if (!vts.some(function (v) { return v.id === bk.vt; })) bk.vt = "new";
+    var mins = vtMin(bk.doc, bk.vt);
+    var days = []; for (var k = 0; k < 10 && days.length < 5; k++) { var iso = addDays(D.today, k); if (freeSlots(bk.doc, b.id, iso, mins).length) days.push(iso); }
+    if (days.indexOf(bk.dayIso) === -1) bk.dayIso = days[0] || null;
+    var slots = bk.dayIso ? freeSlots(bk.doc, b.id, bk.dayIso, mins) : [];
+    if (!slots.some(function (x) { return x.h === bk.slot && !x.full; })) bk.slot = (slots.filter(function (x) { return !x.full; })[0] || { h: null }).h;
+    var doc = D.doctor(bk.doc), P = D.doctorProfile(bk.doc, b.id);
+    var nf = nextFree(bk.doc, b.id, mins), qt = queueText(bk.doc, b.id);
+    var docSel = solo ? null : el("div", "t-field", [el("label", "t-label", tt("الدكتور", "Doctor"), { "for": "cw-bk-doc" }),
+      (function () { var sl = el("select", "t-select", docs.map(function (d) { return el("option", null, shortDoc(d) + " · " + tx(D.specialties[d.sp[0]]), { value: d.id }); }), { id: "cw-bk-doc" }); sl.value = bk.doc; return sl; })()]);
+    var fee = bk.vt === "new" ? P.fees.consult : P.fees.followup;
+    var nameIn = el("input", "t-input", null, { id: "cw-bk-name", autocomplete: "name", maxlength: "60", value: bk.name, "aria-describedby": "cw-bk-e" });
+    var mobIn = el("input", "t-input ltr", null, { id: "cw-bk-mob", inputmode: "tel", autocomplete: "tel", placeholder: "01xxxxxxxxx", maxlength: "20", value: bk.mobile, "aria-describedby": "cw-bk-mh cw-bk-e" });
+    var off = !online();
+    fill(host, [
+      el("div", "cw-live", [nf ? el("span", null, [ic("calendar", true), tt("أقرب ميعاد: ", "Next free: ") + relDay(nf.iso) + " " + F.clock(nf.h, C.lang)]) : null, qt ? el("span", null, [ic("queue", true), qt]) : null]),
+      el("div", "cw-book-grid", [docSel,
+        el("div", "t-field", [el("span", "t-label", tt("نوع الزيارة", "Visit type")), el("div", "cw-pills", vts.map(function (v) {
+          return el("button", "t-pick", tx(v) + " · " + (L() ? vtMin(bk.doc, v.id) + " min" : n(vtMin(bk.doc, v.id)) + " د"), { type: "button", "data-bk-vt": v.id, "aria-pressed": String(v.id === bk.vt) });
+        }))])]),
+      el("div", "t-field", [el("span", "t-label", tt("اليوم", "Day")), days.length ? el("div", "cw-pills", days.map(function (iso) {
+        return el("button", "t-pick", relDay(iso) + (iso === D.today || iso === addDays(D.today, 1) ? "" : ""), { type: "button", "data-bk-day": iso, "aria-pressed": String(iso === bk.dayIso) });
+      })) : el("p", "t-muted mb-0", tt("مفيش مواعيد فاضية الأيام الجاية.", "No free times in the coming days."))]),
+      slots.length ? el("div", "t-field", [el("span", "t-label", tt("الميعاد", "Time")), el("div", "cw-pills", slots.slice(0, 14).map(function (x) {
+        return el("button", "t-pick", F.clock(x.h, C.lang), { type: "button", "data-bk-slot": x.h, "aria-pressed": String(x.h === bk.slot), disabled: x.full ? "" : null, title: x.full ? tt("محجوز", "Taken") : null });
+      }))]) : null,
+      el("div", "cw-book-grid", [
+        el("div", "t-field", [el("label", "t-label", [tt("اسم المريض", "Patient name"), el("span", "req", "*")], { "for": "cw-bk-name" }), nameIn]),
+        el("div", "t-field", [el("label", "t-label", [tt("الموبايل", "Mobile"), el("span", "req", "*")], { "for": "cw-bk-mob" }), mobIn,
+          el("span", "t-hint", tt("هيوصلك عليه كود تأكيد والتأكيد واتساب.", "You get the code and the confirmation on WhatsApp."), { id: "cw-bk-mh" })])
+      ]),
+      el("ul", "cw-rules", [
+        [tt("الحجز بيتأكد بكود على الموبايل.", "The booking is confirmed by a code on the mobile.")],
+        [tt("حجزين مفتوحين بالكتير لكل رقم.", "At most 2 open bookings per number.")],
+        [tt("لو الرقم ماجاش مرتين قبل كده، هنطلب عربون " + money((D.settings[C.org] || {}).depositAmount || 100) + " بيتخصم من الكشف.", "After 2 missed visits we ask for a deposit of " + ((D.settings[C.org] || {}).depositAmount || 100) + " EGP, taken off the fee.")],
+        [tt("الأرقام اللي بتحجز ومابتجيش العيادة بتوقف حجزها أونلاين.", "Numbers that keep booking without coming are stopped by the clinic.")]
+      ].map(function (r) { return el("li", null, [ic("check", true), r[0]]); }), { "aria-label": tt("قواعد الحجز", "Booking rules") }),
+      bk.err ? el("div", "t-alert danger", [ic("alert"), el("span", null, tt(GUARD[bk.err][0], GUARD[bk.err][1]))], { role: "alert", id: "cw-bk-e" }) : el("span", "t-sr", "", { id: "cw-bk-e" }),
+      off ? el("div", "t-alert warning", [ic("wifi-off"), el("span", null, tt("محتاج نت: كود التأكيد مش هيتبعت والنت فاصل. اختيارك محفوظ هنا.", "Needs internet: the code can't be sent while offline. Your choice stays here."))], { role: "status" }) : null,
+      el("button", "t-btn primary lg block", [ic("send"), tt("ابعت كود التأكيد", "Send the confirmation code"), fee != null ? el("span", null, " · " + money(fee)) : null], { type: "button", id: "cw-bk-go", disabled: off || bk.slot == null ? "" : null }),
+      el("p", "cw-try mb-0", [tt("للنموذج: جرّب ", "Prototype: try "), el("button", null, "0100 000 0555", { type: "button", "data-try": "01000000555" }), tt(" (عليه حجزين)، ", " (2 open bookings), "),
+        el("button", null, "0100 000 0666", { type: "button", "data-try": "01000000666" }), tt(" (موقوف)، ", " (blocked), "), el("button", null, "0100 000 0777", { type: "button", "data-try": "01000000777" }), tt(" (مجاش مرتين).", " (2 no-shows).")])
+    ]);
+    if (T.refreshNotes) T.refreshNotes();
+  }
+  function submitBook() {
+    bk.name = ($("#cw-bk-name") || {}).value || ""; bk.mobile = ($("#cw-bk-mob") || {}).value || "";
+    if (!online()) { renderBook(); return; }
+    if (bk.name.trim().length < 2) { bk.err = null; renderBook(); var nm = $("#cw-bk-name"); nm.classList.add("is-invalid"); nm.setAttribute("aria-invalid", "true"); nm.focus(); T.toast(tt("اكتب اسم المريض", "Enter the patient's name")); return; }
+    var g = S.bookingGuard(bk.mobile, guardCtx());
+    addAttempt();
+    if (!g.ok) { bk.err = g.reason; renderBook(); var m = $("#cw-bk-mob"); if (m) { m.classList.add("is-invalid"); m.setAttribute("aria-invalid", "true"); m.focus(); } return; }
+    bk.err = null;
+    var b = curBranch(), lq = bk.dayIso === D.today ? liveQueue(bk.doc, b.id) : null;
+    bk.pending = { id: "wb" + Date.now().toString(36), org: C.org, branch: b.id, doctor: bk.doc, visitType: bk.vt, date: bk.dayIso, from: bk.slot, name: bk.name.trim().replace(/\s+/g, " "), mobile: S.normMobile(bk.mobile), status: "pending",
+      deposit: g.deposit ? ((D.settings[C.org] || {}).depositAmount || 100) : 0, h: D.now,
+      queueTxt: lq && lq.ahead ? { ar: "دلوقتي في الدور " + F.num(lq.ahead, "ar") + "، تقريبًا " + F.num(lq.wait, "ar") + " دقيقة.", en: "Now " + lq.ahead + " in the queue, about " + lq.wait + " min." } : null };
+    S.addBooking(bk.pending);
+    startOtp();
+    goState("verify");
+    var f = document.querySelector("#cw-verify .t-otp input"); if (f) f.focus();
+  }
+  function samplePending() {
+    var b = curBranch(), d = docsIn(b.id)[0], nf = d ? nextFree(d.id, b.id, vtMin(d.id, "new")) : null;
+    return { id: "wb-sample", org: C.org, branch: b.id, doctor: d ? d.id : null, visitType: "new", date: nf ? nf.iso : D.today, from: nf ? nf.h : 18, name: tt("منى عبد الله السيد", "Mona Abdallah El-Sayed"), mobile: "01012345678", status: "pending", deposit: 0, h: D.now };
+  }
+  function startOtp() { bk.otp = S.createOtp({ code: MD.demoCode }); bk.last = null; bk.done = false; }
+  var vBoxes = [];
+  function renderVerify() {
+    var host = $("#cw-verify"); if (!host) return;
+    if (pageState() !== "verify") return;
+    if (!bk.pending || bk.pending.org !== C.org) { bk.pending = samplePending(); startOtp(); }
+    if (!bk.otp) startOtp();
+    var p = bk.pending, doc = D.doctor(p.doctor), b = D.branch(p.branch), vt = D.visitType(p.visitType), otp = bk.otp, lk = otp.isLocked(), off = !online();
+    var sum = el("dl", "cw-sum", [el("dt", null, tt("المريض", "Patient")), el("dd", null, p.name),
+      el("dt", null, tt("الدكتور", "Doctor")), el("dd", null, doc ? tx(doc) : ""),
+      el("dt", null, tt("الزيارة", "Visit")), el("dd", null, vt ? tx(vt) : ""),
+      el("dt", null, tt("الميعاد", "When")), el("dd", null, relDay(p.date) + " " + F.dayMonth(p.date, C.lang) + " · " + F.clock(p.from, C.lang)),
+      D.branchesOf(C.org).length > 1 ? el("dt", null, tt("الفرع", "Branch")) : null, D.branchesOf(C.org).length > 1 ? el("dd", null, L() ? b.shortEn : b.shortAr) : null]);
+    if (bk.done) {
+      fill(host, el("div", "cw-ok", [el("span", "ico", ic("check")), el("h1", null, tt("الحجز اتأكد", "Booking confirmed")),
+        el("p", "t-muted mb-0", [tt("بعتنالك التأكيد واتساب على ", "We sent the confirmation on WhatsApp to "), el("bdi", "t-ltr", S.formatMobile(p.mobile)), tt(". رقمك في الدور بيتحدد لما توصل.", ". Your queue number is set when you arrive.")]),
+        sum,
+        p.queueTxt ? el("div", "t-alert info", [ic("queue"), el("span", null, tx(p.queueTxt))]) : null,
+        p.deposit ? el("div", "t-alert warning", [ic("cash"), el("span", null, tt("علشان الرقم ده ماجاش مرتين قبل كده، محتاجين عربون " + money(p.deposit) + " يثبّت الحجز (كاش أو إنستاباي في العيادة)، وبيتخصم من الكشف.", "Because this number missed two visits before, a " + p.deposit + " EGP deposit keeps the booking (cash or InstaPay at the clinic); it comes off the fee."))]) : null,
+        el("div", "t-row tight", [el("a", "t-btn", [ic("pin", true), tt("افتح على الخريطة", "Open in Google Maps")], { href: b.map || "#", target: "_blank", rel: "noopener" }),
+          el("button", "t-btn ghost", tt("احجز حاجة تانية", "Book something else"), { type: "button", id: "cw-v-again" })]),
+        el("p", "cw-try mb-0", [tt("للنموذج: ", "Prototype: "), el("a", null, tt("شوف رسالة التأكيد في صندوق رسائل العيادة", "See the confirmation in the clinic's inbox"), { href: "chat-inbox.html?org=" + C.org + "#state=inbox" })])
+      ]));
+      return;
+    }
+    vBoxes = [];
+    for (var i = 0; i < 6; i++) vBoxes.push(el("input", "t-ltr", null, { type: "text", inputmode: "numeric", autocomplete: i === 0 ? "one-time-code" : "off", maxlength: "6", "aria-label": tt("الرقم " + n(i + 1) + " من ٦", "Digit " + (i + 1) + " of 6"), disabled: lk || off ? "" : null }));
+    var wait = lk ? otp.lockLeft() : otp.resendIn();
+    var msgTxt = "", err = false;
+    if (lk) { msgTxt = tt("الكود اتكتب غلط ٥ مرات فاتقفل ١٥ دقيقة للأمان.", "The code was wrong 5 times, so it is locked for 15 minutes."); err = true; }
+    else if (bk.last && bk.last.reason === "wrong") { msgTxt = tt("الكود غلط. باقي " + (bk.last.left > 2 ? n(bk.last.left) + " محاولات" : bk.last.left === 2 ? "محاولتين" : "محاولة واحدة"), "Wrong code. " + bk.last.left + " tr" + (bk.last.left > 1 ? "ies" : "y") + " left"); err = true; }
+    else if (bk.last && bk.last.reason === "expired") { msgTxt = tt("الكود انتهى. اطلب كود جديد.", "The code has expired. Ask for a new one."); err = true; }
+    else if (bk.last && bk.last.reason === "format") { msgTxt = tt("اكتب الـ ٦ أرقام كلهم", "Enter all 6 digits"); err = true; }
+    var otpBox = el("div", "t-otp cw-otp" + (err ? " is-error" : ""), vBoxes, { role: "group", dir: "ltr", "aria-label": tt("كود التأكيد، ٦ أرقام", "Confirmation code, 6 digits") });
+    fill(host, [
+      el("h1", null, tt("أكّد رقم موبايلك", "Confirm your mobile"), { id: "cw-v-h" }),
+      el("p", "t-muted mb-0", [(bk.chan === "whatsapp" ? tt("بعتنالك كود من ٦ أرقام واتساب على ", "We sent a 6-digit code on WhatsApp to ") : tt("بعتنالك كود من ٦ أرقام SMS على ", "We texted a 6-digit code to ")), el("bdi", "t-ltr", S.formatMobile(p.mobile))]),
+      el("div", "cw-chan", [["whatsapp", "whatsapp-line", "واتساب", "WhatsApp"], ["sms", "chat", "رسالة SMS", "SMS"]].map(function (c) {
+        return el("button", null, [ic(c[1], true), tt(c[2], c[3])], { type: "button", "data-v-chan": c[0], "aria-pressed": String(bk.chan === c[0]) });
+      }), { role: "group", "aria-label": tt("طريقة إرسال الكود", "How to send the code") }),
+      sum,
+      off ? el("div", "t-alert warning", [ic("wifi-off"), el("span", null, tt("محتاج نت: الكود مش هيتراجع من غير إنترنت. الحجز مستني هنا لحد ما النت يرجع.", "Needs internet: the code can't be checked offline. The booking waits here until the connection is back."))], { role: "status" }) : null,
+      otpBox,
+      el("p", "cw-msg2" + (err ? " err" : ""), msgTxt, { role: "alert", "aria-live": "assertive" }),
+      el("p", "cw-timer", lk ? [tt("تقدر تطلب كود جديد بعد ", "New code in "), el("b", null, S.clock(otp.lockLeft()))] : [tt("الكود صالح لمدة ", "Code valid for "), el("b", null, S.clock(otp.expiresIn()))], { id: "cw-v-timer" }),
+      el("button", "t-btn primary lg block", [tt("أكّد الحجز", "Confirm the booking")], { type: "button", id: "cw-v-go", disabled: lk || off ? "" : null }),
+      el("button", "t-btn block", wait > 0 ? tt("ابعت كود تاني بعد " + S.clock(wait), "Send a new code in " + S.clock(wait)) : tt("ابعت كود تاني", "Send a new code"), { type: "button", id: "cw-v-resend", disabled: wait > 0 || off ? "" : null }),
+      el("button", "t-btn ghost block", tt("غيّر الميعاد أو الرقم", "Change the time or number"), { type: "button", id: "cw-v-back" }),
+      el("p", "cw-try mb-0", tt("نموذج تجريبي: الكود الصح ", "Prototype: the right code is ") + MD.demoCode)
+    ]);
+    vBoxes.forEach(function (bx, i) {
+      bx.addEventListener("input", function () {
+        var d = S.digits(bx.value);
+        if (d.length > 1) { var all = (vCode().slice(0, i) + d).slice(0, 6); vBoxes.forEach(function (x, j) { x.value = all.charAt(j) || ""; }); }
+        else bx.value = d;
+        var nx = vBoxes[Math.min(5, i + Math.max(1, d.length))]; if (d && nx && i < 5) nx.focus();
+        if (vCode().length === 6) vSubmit();
+      });
+      bx.addEventListener("keydown", function (e) { if (e.key === "Backspace" && !bx.value && i > 0) { vBoxes[i - 1].value = ""; vBoxes[i - 1].focus(); e.preventDefault(); } });
+      bx.addEventListener("focus", function () { bx.select(); });
+    });
+  }
+  function vCode() { return vBoxes.map(function (b) { return b.value; }).join(""); }
+  function vSubmit() {
+    if (!online() || bk.done) { renderVerify(); return; }
+    bk.last = bk.otp.submit(vCode());
+    if (bk.last.ok) {
+      bk.done = true; bk.pending.status = "confirmed";
+      var list = S.loadBookings(), found = false;
+      list.forEach(function (x) { if (x.id === bk.pending.id) { x.status = "confirmed"; found = true; } });
+      if (!found) list.push(bk.pending);
+      S.saveBookings(list);
+      if (T.net) T.net.enqueue({ kind: "booking", ar: "حجز أونلاين: " + bk.pending.name, en: "Online booking: " + bk.pending.name, screen: "appointments-calendar", ref: bk.pending.id });
+      T.toast(tt("الحجز اتأكد واتبعت التأكيد واتساب", "Booking confirmed; the WhatsApp confirmation is on its way"));
+    }
+    renderVerify();
+    if (!bk.done) { var f = vBoxes.filter(function (b) { return !b.value; })[0] || vBoxes[0]; if (f && !f.disabled) f.focus(); }
+  }
+  document.addEventListener("click", function (e) {
+    var b;
+    if (e.target.closest("[data-book]")) { if (!panel.hidden) { if (st.panel) { bk.doc = st.panel; bk.slot = null; bk.dayIso = null; renderBook(); } closePanel(); } var bc = $("#cw-book"); if (bc) { bc.scrollIntoView({ behavior: "smooth", block: "start" }); var f = $("#cw-bk-doc") || $("#cw-bk-name"); if (f) setTimeout(function () { f.focus({ preventScroll: true }); }, 300); } return; }
+    if ((b = e.target.closest("[data-bk-vt]"))) { bk.vt = b.getAttribute("data-bk-vt"); bk.slot = null; keepInputs(); renderBook(); return; }
+    if ((b = e.target.closest("[data-bk-day]"))) { bk.dayIso = b.getAttribute("data-bk-day"); bk.slot = null; keepInputs(); renderBook(); var d = document.querySelector('[data-bk-day="' + bk.dayIso + '"]'); if (d) d.focus(); return; }
+    if ((b = e.target.closest("[data-bk-slot]"))) { bk.slot = +b.getAttribute("data-bk-slot"); keepInputs(); renderBook(); var s2 = document.querySelector('[data-bk-slot="' + bk.slot + '"]'); if (s2) s2.focus(); return; }
+    if ((b = e.target.closest("[data-try]"))) { keepInputs(); bk.mobile = b.getAttribute("data-try"); if (!bk.name) bk.name = tt("منى عبد الله السيد", "Mona Abdallah"); bk.err = null; renderBook(); return; }
+    if (e.target.closest("#cw-bk-go")) { submitBook(); return; }
+    if ((b = e.target.closest("[data-v-chan]"))) {
+      var ch = b.getAttribute("data-v-chan"); if (ch === bk.chan) return;
+      if (!online()) { renderVerify(); return; }
+      var r = bk.otp.resend();
+      if (!r.ok) { T.toast(r.reason === "cooldown" ? tt("استنى " + S.clock(r.wait) + " وبعدين غيّر الطريقة", "Wait " + S.clock(r.wait) + ", then switch") : tt("مش متاح دلوقتي", "Not available right now")); return; }
+      bk.chan = ch; bk.last = null; renderVerify(); T.toast(ch === "whatsapp" ? tt("بعتنا كود جديد واتساب", "New code sent on WhatsApp") : tt("بعتنا كود جديد SMS", "New code sent by SMS")); return;
+    }
+    if (e.target.closest("#cw-v-go")) { vSubmit(); return; }
+    if (e.target.closest("#cw-v-resend")) { var rr = bk.otp.resend(); if (rr.ok) { bk.last = null; T.toast(tt("بعتنا كود جديد. القديم مبقاش شغال.", "A new code is on its way. The old one no longer works.")); } renderVerify(); return; }
+    if (e.target.closest("#cw-v-back") || e.target.closest("#cw-v-again")) { if (e.target.closest("#cw-v-again")) { bk.pending = null; bk.slot = null; } goState("page"); renderBook(); return; }
+    if ((b = e.target.closest("[data-set-state]"))) { setTimeout(function () { renderBook(); renderVerify(); }, 0); }
+  });
+  document.addEventListener("change", function (e) { if (e.target.id === "cw-bk-doc") { keepInputs(); bk.doc = e.target.value; bk.slot = null; bk.dayIso = null; renderBook(); var x = $("#cw-bk-doc"); if (x) x.focus(); } });
+  document.addEventListener("input", function (e) { if (e.target.id === "cw-bk-mob" && bk.err) { bk.err = null; e.target.classList.remove("is-invalid"); var er = $("#cw-bk-e"); if (er && er.classList.contains("t-alert")) er.hidden = true; } });
+  function keepInputs() { var a = $("#cw-bk-name"), m = $("#cw-bk-mob"); if (a) bk.name = a.value; if (m) bk.mobile = m.value; }
+  setInterval(function () {
+    if (pageState() !== "verify" || !bk.otp || bk.done) return;
+    var t = $("#cw-v-timer"), rs = $("#cw-v-resend"), lk = bk.otp.isLocked();
+    if (t) { var bb = t.querySelector("b"); if (bb) bb.textContent = S.clock(lk ? bk.otp.lockLeft() : bk.otp.expiresIn()); }
+    if (rs) { var w = lk ? bk.otp.lockLeft() : bk.otp.resendIn(); rs.disabled = w > 0 || !online(); rs.textContent = w > 0 ? tt("ابعت كود تاني بعد " + S.clock(w), "Send a new code in " + S.clock(w)) : tt("ابعت كود تاني", "Send a new code"); }
+  }, 1000);
+  if (T.net && T.net.onChange) T.net.onChange(function () { keepInputs(); renderBook(); renderVerify(); });
+  window.addEventListener("hashchange", function () { var s2 = pageState(); if (s2 === "page" || s2 === "verify") { T.setState(s2); renderVerify(); } });
+
+  T.onCtx(function (c, reason) { if (reason === "org") { resetChat(); st.panel = null; panel.hidden = true; bk.doc = null; bk.pending = null; bk.err = null; } keepInputs(); render(); renderBook(); renderVerify(); });
+  render(); renderBook(); renderVerify();
   var dl = (location.hash.match(/doctor=([\w-]+)/) || [])[1];
   if (dl) { var dd = D.doctor(dl); if (dd && dd.org !== C.org) T.setCtx({ org: dd.org }); openPanel(dl); }
 })();

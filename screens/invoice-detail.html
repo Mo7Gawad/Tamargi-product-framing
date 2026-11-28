@@ -3,389 +3,368 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-en="Invoice &amp; credit note — Tamargi">الفاتورة والمرتجع — تمرجي</title>
+  <title data-en="Invoices &amp; credit notes — Tamargi">الفواتير والمرتجع — تمرجي</title>
   <link rel="stylesheet" href="../assets/tamargi.css">
   <style>
-    /* scope notice: let its branch buttons wrap at phone width */
-    .iv-list { display: flex; flex-direction: column; }
-    .iv-item { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--s-3); padding: var(--s-3) var(--s-4); border-block-end: 1px solid var(--line); text-decoration: none; color: var(--text); }
-    .iv-item:hover { background: var(--surface-hover); color: var(--text); }
+    .iv-grid { display: grid; gap: var(--s-4); grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); align-items: start; }
+    @media (max-width: 900px) { .iv-grid { grid-template-columns: 1fr; } .iv-list { max-height: 360px; } }
+    .iv-filters { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); padding: var(--s-3) var(--s-4); border-block-end: 1px solid var(--line); }
+    .iv-filters .span-2 { grid-column: 1 / -1; }
+    .iv-filters .t-seg { display: flex; flex-wrap: wrap; }
+    .iv-filters .t-seg button { flex: 1; }
+    .iv-sum { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); padding: var(--s-2) var(--s-4); background: var(--surface-sunk); border-block-end: 1px solid var(--line); font-size: var(--fs-xs); color: var(--text-2); }
+    .iv-sum b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .iv-list { display: flex; flex-direction: column; max-height: 620px; overflow: auto; }
+    .iv-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s-3); padding: var(--s-3) var(--s-4); border: 0; border-block-end: 1px solid var(--line); background: none; font: inherit; text-align: start; color: var(--text); cursor: pointer; min-height: 56px; height: auto; flex: none; align-content: start; line-height: 1.5; }
+    .iv-item:hover { background: var(--surface-hover); }
     .iv-item[aria-current="true"] { background: var(--primary-soft); box-shadow: inset -3px 0 0 var(--primary); }
     [dir="ltr"] .iv-item[aria-current="true"] { box-shadow: inset 3px 0 0 var(--primary); }
-    .iv-item .iv-no { font-family: var(--font-en); font-weight: var(--fw-sb); direction: ltr; }
-    .iv-item .iv-who { font-size: var(--fs-xs); color: var(--text-3); grid-column: 1 / -1; }
-    .iv-head { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
-    .iv-head h2 { font-family: var(--font-en); direction: ltr; }
+    .iv-no { font-family: var(--font-en); font-weight: var(--fw-sb); direction: ltr; unicode-bidi: isolate; text-align: start; }
+    .iv-who { font-size: var(--fs-xs); color: var(--text-3); grid-column: 1 / -1; min-width: 0; line-height: 1.6; padding-block: 1px; }
+    .iv-head { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); align-items: center; }
+    .iv-head h2 { font-family: var(--font-en); direction: ltr; unicode-bidi: isolate; }
+    .iv-lines .iv-l { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--s-2) var(--s-3); align-items: center; padding-block: var(--s-3); border-block-end: 1px solid var(--line); }
+    .iv-lines .iv-l:last-child { border-block-end: 0; }
+    .iv-amt { font-variant-numeric: tabular-nums; font-weight: var(--fw-sb); text-align: end; min-width: 80px; }
+    @media (max-width: 520px) { .iv-lines .iv-l { grid-template-columns: minmax(0, 1fr) auto; } .iv-lines .iv-l > :last-child { grid-column: 1 / -1; justify-self: start; } }
     .iv-chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--s-2); }
-    .iv-doc { flex: 1; min-width: 150px; border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--s-3); background: var(--surface); text-decoration: none; color: var(--text); }
-    .iv-doc:hover { border-color: var(--primary-line); color: var(--text); }
+    .iv-doc { flex: 1; min-width: 150px; border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--s-3); background: var(--surface); color: var(--text); text-decoration: none; }
     .iv-doc.is-here { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
     .iv-doc b { display: block; font-family: var(--font-en); direction: ltr; text-align: start; }
     .iv-doc small { display: block; color: var(--text-3); font-size: var(--fs-xs); }
-    .iv-arrow { display: grid; place-items: center; color: var(--text-3); }
-    .cn-panel { width: min(480px, 100%); height: 100%; max-height: none; display: flex; flex-direction: column; }
-    .cn-panel .t-modal-body { flex: 1; overflow: auto; }
-    .cn-line { display: grid; grid-template-columns: auto 1fr 70px auto; gap: var(--s-3); align-items: center; padding: var(--s-2) 0; border-block-end: 1px solid var(--line); }
-    .cn-line .t-input { height: 32px; text-align: center; }
-    @media (max-width: 860px) { .iv-arrow { transform: rotate(90deg); width: 100%; } [dir="ltr"] .iv-arrow { transform: rotate(90deg); } }
+    .iv-bar { display: flex; height: 10px; border-radius: var(--r-pill); overflow: hidden; background: var(--surface-sunk); }
+    .iv-bar i { display: block; height: 100%; }
+    .iv-bar .a { background: var(--primary); } .iv-bar .b { background: var(--accent-mark); }
+    .iv-key { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--text-2); }
+    .iv-key i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+    .iv-ref { font-family: var(--font-en); direction: ltr; unicode-bidi: isolate; font-size: var(--fs-xs); color: var(--text-3); }
+    .cn-line { display: grid; grid-template-columns: auto minmax(0, 1fr) 64px auto; gap: var(--s-3); align-items: center; padding: var(--s-2) 0; border-block-end: 1px solid var(--line); }
+    .cn-line .t-input { text-align: center; }
+    @media (max-width: 1024px) { #screen .t-btn:not(.sm), #screen .t-select, #screen .t-input { min-height: 44px; } }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body data-screen="invoice-detail" data-org-default="nile">
 <main id="screen">
-  <span data-state="issued"></span><!-- first state in DOM = default -->
-  <span data-state="credited"></span>
+  <span data-state="issued"></span><span data-state="credited"></span><span data-state="corporate"></span>
   <div class="t-container">
-
     <header class="t-screen-head">
       <div>
         <h1 data-en="Invoices">الفواتير</h1>
-        <p class="t-sub mb-0" data-en="Issued invoices are locked. To correct one, issue a credit note from it; the chain stays linked.">الفاتورة بعد ما تصدر بتتقفل. التصحيح بإشعار مرتجع منها، والمستندات بتفضل مربوطة ببعض.</p>
+        <p class="t-sub mb-0" data-en="Find any invoice by method, status or payer. A same-shift price mistake is fixed in one step; after the drawer is closed, by credit note.">أي فاتورة بطريقة الدفع أو الحالة أو الجهة. غلطة سعر في نفس الوردية بتتصلح في خطوة واحدة، وبعد تقفيل الخزنة بإشعار مرتجع.</p>
       </div>
       <div class="t-actions">
-        <a class="t-btn" href="reports.html"><svg class="t-icon sm"><use href="#i-download"/></svg><span data-en="Credit notes report">تقرير المرتجعات</span></a>
+        <a class="t-btn" href="reports.html"><svg class="t-icon sm"><use href="#i-download"/></svg><span data-en="Reports">التقارير</span></a>
         <a class="t-btn" href="cashier-checkout.html"><svg class="t-icon sm"><use href="#i-plus"/></svg><span data-en="New invoice">فاتورة جديدة</span></a>
       </div>
     </header>
-
-    <div class="t-search-xl mb-4"
-         data-note="One search box for patient name, mobile or invoice/credit-note number, Arabic-normalised."
-         data-note-ar="خانة بحث واحدة بالاسم أو الموبايل أو رقم الفاتورة/المرتجع.">
-      <svg class="t-icon"><use href="#i-search"/></svg>
-      <input id="iv-q" class="t-input" type="search" placeholder="اسم المريض أو الموبايل أو رقم الفاتورة" data-en-placeholder="Patient name, mobile or invoice no." aria-label="Search invoices" data-en-aria-label="Search invoices">
-      <span class="t-kbd">Ctrl K</span>
+    <div class="iv-grid">
+      <section class="t-card flush" id="iv-listcard"
+               data-note="Invoice list with filters: period, payment method (cash, card, InstaPay, wallet or split), status and payer. The totals bar always matches the filtered list, including the amount paid by the chosen method."
+               data-note-ar="قايمة الفواتير بفلاتر: المدة، وطريقة الدفع (كاش، فيزا، إنستاباي، محفظة أو مقسوم)، والحالة والجهة. شريط الإجمالي دايمًا مطابق للقايمة، ومعاه المبلغ اللي اتدفع بالطريقة المختارة."></section>
+      <div class="t-stack lg" id="iv-detail"></div>
     </div>
-
-    <div class="t-split">
-      <!-- Results -->
-      <section class="t-card flush"
-               data-note="The list follows the branch picked in the top bar: a cashier sees their branch's invoices; an owner on 'All branches' sees every branch, each row tagged with its branch. Numbers keep one series per organization prefix, and the branch is printed on every document."
-               data-note-ar="القايمة بتتبع الفرع المختار فوق: الكاشير بيشوف فواتير فرعه، والمالك على «كل الفروع» بيشوف الكل وكل سطر عليه اسم فرعه.">
-        <div class="t-card-head">
-          <h3 id="iv-list-h"></h3>
-          <div class="t-actions">
-            <select id="iv-status" class="t-select" style="height:30px;font-size:var(--fs-xs);width:auto" aria-label="Status filter" data-en-aria-label="Status filter">
-              <option value="" data-en="All statuses">كل الحالات</option><option value="paid" data-en="Paid">مدفوعة</option><option value="partial" data-en="Part-paid">مدفوع جزء</option><option value="unpaid" data-en="Unpaid">مش مدفوعة</option><option value="credit" data-en="Credited">عليها مرتجع</option>
-            </select>
-          </div>
-        </div>
-        <div class="iv-list" id="iv-list"></div>
-        <div class="t-empty" id="iv-empty" hidden style="padding:var(--s-8) var(--s-4)">
-          <h3 data-en="No invoice matches">مفيش فاتورة مطابقة</h3>
-          <p data-en="Try the mobile number or the last 4 digits of the invoice.">جرّب رقم الموبايل أو آخر ٤ أرقام من الفاتورة.</p>
-        </div>
-      </section>
-
-      <!-- Detail -->
-      <div class="t-stack lg">
-        <section class="t-card">
-          <div class="iv-head mb-4">
-            <h2 id="iv-no"></h2>
-            <span class="t-stamp"
-                  data-note="Issued = immutable. There is no Edit button on an issued invoice; the only correction is a credit note. This is the owner's anti-theft guarantee."
-                  data-note-ar="الفاتورة الصادرة مقفولة: مفيش زرار تعديل. التصحيح الوحيد بإشعار مرتجع. ده ضمان المالك ضد التلاعب."><svg class="t-icon sm"><use href="#i-lock"/></svg><span data-en="Issued · locked">صادرة · مقفولة</span></span>
-            <span id="iv-chip"></span>
-            <div class="t-actions t-end t-row tight">
-              <a class="t-btn" href="receipt-print.html" id="iv-reprint"><svg class="t-icon sm"><use href="#i-print"/></svg><span data-en="Reprint (copy)">إعادة طباعة (نسخة)</span></a>
-              <button class="t-btn primary" type="button" data-open="#cn-drawer" id="cn-open"><svg class="t-icon sm"><use href="#i-receipt"/></svg><span data-en="Create credit note">عمل إشعار مرتجع</span><span class="t-kbd">Alt R</span></button>
-            </div>
-          </div>
-          <dl class="t-dl mb-4" id="iv-dl"
-              data-note="Header shows where the money was taken: branch (with its address, as on the printed receipt), the room and the doctor with specialty. The patient link opens the one org-wide file."
-              data-note-ar="رأس الفاتورة بيوضح الفرع وعنوانه زي الإيصال المطبوع، والغرفة والطبيب وتخصصه. رابط المريض بيفتح ملفه الموحد في المنشأة."></dl>
-          <div class="t-table-wrap mb-4">
-            <table class="t-table">
-              <thead><tr><th data-en="Service">الخدمة</th><th class="num" data-en="Qty">العدد</th><th class="num" data-en="Price">السعر</th><th class="num" data-en="Discount">الخصم</th><th class="num" data-en="Total">الإجمالي</th></tr></thead>
-              <tbody id="iv-lines"></tbody>
-              <tfoot><tr><td colspan="4" data-en="Invoice total">إجمالي الفاتورة</td><td class="num"><span class="t-money"><span id="iv-total"></span> <span class="cur" data-en="EGP">ج.م</span></span></td></tr></tfoot>
-            </table>
-          </div>
-          <div class="t-grid c2">
-            <div>
-              <h4 class="mb-2" data-en="Payments">المدفوعات</h4>
-              <dl class="t-totals" id="iv-pays"></dl>
-            </div>
-            <div>
-              <h4 class="mb-2" data-en="Balance">الرصيد</h4>
-              <dl class="t-totals" id="iv-bal"></dl>
-            </div>
-          </div>
-        </section>
-
-        <!-- Linked documents chain -->
-        <section class="t-card"
-                 data-note="Linked documents chain: invoice → credit note → corrected invoice, each clickable. The whole story of a correction is one readable line."
-                 data-note-ar="سلسلة المستندات: فاتورة ← إشعار مرتجع ← فاتورة مصححة، كل واحدة بتتفتح. قصة التصحيح كلها في سطر واحد.">
-          <div class="t-card-head"><h3 data-en="Linked documents">المستندات المرتبطة</h3></div>
-          <div class="iv-chain" id="iv-chain"></div>
-          <p class="t-small t-muted mt-4 mb-0" id="iv-chain-note"></p>
-        </section>
-
-        <!-- Activity log -->
-        <section class="t-card">
-          <div class="t-card-head"><h3 data-en="Activity log">سجل النشاط</h3><div class="t-actions"><a class="t-btn sm ghost" href="reports.html" data-en="Full log">السجل كامل</a></div></div>
-          <ul class="t-timeline" id="iv-log"></ul>
-        </section>
-      </div>
-    </div>
-  </div>
-
-  <!-- Credit note drawer -->
-  <div class="t-scrim" id="cn-drawer" hidden style="place-items:stretch end">
-    <aside class="t-modal cn-panel" role="dialog" aria-labelledby="cn-h">
-      <div class="t-modal-head">
-        <h2 id="cn-h"></h2>
-        <button class="t-btn icon ghost" type="button" data-close aria-label="Close" title="Close"><svg class="t-icon"><use href="#i-close"/></svg></button>
-      </div>
-      <div class="t-modal-body t-stack lg">
-        <div class="t-alert info"
-             data-note="Role-gated and audited: owner and cashier can issue; cashier up to a daily limit, above it the owner approves with a PIN on the spot. Every credit note lands in the activity log and the owner's report. A credit note is issued in the invoice's own branch, so a refund in cash leaves that branch's drawer."
-             data-note-ar="بالصلاحيات ومسجل: المالك والكاشير بس. الكاشير لحد حد يومي، وفوقه المالك يوافق بالرقم السري. المرتجع بيصدر في فرع الفاتورة نفسه.">
-          <svg class="t-icon"><use href="#i-lock"/></svg>
-          <span id="cn-who"></span>
-        </div>
-
-        <div class="t-field">
-          <span class="t-label" data-en="What to credit">إيه اللي يرجع</span>
-          <div class="t-seg" role="group" id="cn-mode">
-            <button type="button" aria-pressed="false" data-mode="full" data-en="Whole invoice">الفاتورة كلها</button>
-            <button type="button" aria-pressed="true" data-mode="part" data-en="Some lines">بنود معينة</button>
-          </div>
-        </div>
-        <div id="cn-lines"
-             data-note="Lines are copied from the original invoice: tick the line, set the quantity."
-             data-note-ar="البنود متنسخة من الفاتورة الأصلية: علّم البند وحدد العدد."></div>
-
-        <div class="t-form-grid">
-          <div class="t-field span-2">
-            <label class="t-label" for="cn-code"><span data-en="Reason">السبب</span><span class="req">*</span></label>
-            <select id="cn-code" class="t-select">
-              <option value="" data-en="Choose a reason…">اختار السبب…</option>
-              <option value="wrong" selected data-en="Wrong service billed">خدمة غلط في الفاتورة</option>
-              <option value="notdone" data-en="Service not performed">الخدمة متعملتش</option>
-              <option value="price" data-en="Wrong price or discount">سعر أو خصم غلط</option>
-              <option value="dup" data-en="Duplicate invoice">فاتورة مكررة</option>
-              <option value="goodwill" data-en="Goodwill refund (owner only)">استرداد ترضية (المالك فقط)</option>
-            </select>
-          </div>
-          <div class="t-field span-2">
-            <label class="t-label" for="cn-text"><span data-en="Details">التفاصيل</span><span class="req">*</span></label>
-            <textarea id="cn-text" class="t-textarea" style="min-height:72px"></textarea>
-            <span class="t-hint" data-en="Shown in the activity log and the credit-notes report.">بتظهر في سجل النشاط وتقرير المرتجعات.</span>
-          </div>
-        </div>
-
-        <div class="t-field"
-             data-note="Refund method is explicit: cash out of the drawer (counted in tonight's shift close) or back to the patient's deposit, ready to pay the corrected invoice."
-             data-note-ar="طريقة الرد واضحة: كاش من الدرج (بيتحسب في تقفيل الخزنة) أو للرصيد المقدم عشان يدفع الفاتورة المصححة.">
-          <span class="t-label" data-en="Refund to">رد المبلغ</span>
-          <div class="t-seg" role="group" id="cn-ref">
-            <button type="button" aria-pressed="false" data-ref="cash" data-en="Cash from drawer">كاش من الدرج</button>
-            <button type="button" aria-pressed="true" data-ref="dep" data-en="Patient deposit">الرصيد المقدم للمريض</button>
-          </div>
-        </div>
-        <label class="t-check"><input type="checkbox" checked> <span data-en="Then open a new invoice for the correct service">بعدها افتح فاتورة جديدة بالخدمة الصح</span></label>
-        <div id="cn-err" class="t-error" hidden data-en="Pick at least one line and a reason.">اختار بند واحد على الأقل والسبب.</div>
-      </div>
-      <div class="t-modal-foot">
-        <span class="t-grow t-small"><span data-en="Credit total">إجمالي المرتجع</span>: <b class="t-money"><span id="cn-total">0</span> <span data-en="EGP">ج.م</span></b></span>
-        <button class="t-btn" type="button" data-close data-en="Cancel">إلغاء</button>
-        <button class="t-btn primary" type="button" id="cn-issue" data-en="Issue credit note">إصدار المرتجع</button>
-      </div>
-    </aside>
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/money.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
   "use strict";
-  /* Invoices and credit notes come from assets/demo-data.js (Tamargi.data.invoices), scoped to the top-bar org + branch. */
-  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, tx = Tamargi.tx;
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var money = F.money;
-  var MON = [["يناير", "Jan"], ["فبراير", "Feb"], ["مارس", "Mar"], ["أبريل", "Apr"], ["مايو", "May"], ["يونيو", "Jun"], ["يوليو", "Jul"], ["أغسطس", "Aug"], ["سبتمبر", "Sep"], ["أكتوبر", "Oct"], ["نوفمبر", "Nov"], ["ديسمبر", "Dec"]];
-  function T(rec) { return F.t(rec, C.lang); }
+  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, M = window.TamargiMoney;
+  function tx(ar, en) { return C.lang === "en" ? en : ar; }
+  function T(r) { return F.t(r, C.lang); }
   function N(n) { return F.num(n, C.lang); }
-  function dm(iso) { var p = iso.split("-"), m = MON[+p[1] - 1]; return C.lang === "en" ? +p[2] + " " + m[1] : F.num(+p[2], "ar") + " " + m[0]; }
-  function when(inv) { return (inv.date === D.today ? tx("النهارده ", "today ") : dm(inv.date) + " ") + F.hour(inv.time, C.lang); }
-  function stamp(inv, addMin) { var h = inv.time + (addMin || 0) / 60, hh = Math.floor(h), mm = Math.round((h - hh) * 60); return F.date(inv.date) + " " + hh + ":" + (mm < 10 ? "0" : "") + mm; }
+  function fm(n) { return F.money(M.r2(n)); }
+  function $(s) { return document.querySelector(s); }
+  function add(n, c) { if (c == null || c === false) return; if (Array.isArray(c)) { c.forEach(function (x) { add(n, x); }); return; } n.appendChild(typeof c === "object" ? c : document.createTextNode(String(c))); }
+  function h(tag, p) {
+    var n = document.createElement(tag);
+    if (p) Object.keys(p).forEach(function (k) { var v = p[k]; if (v == null || v === false) return; if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else if (k.indexOf("on") === 0) n.addEventListener(k.slice(2), v); else if (k === "value" || k === "checked" || k === "disabled" || k === "hidden" || k === "selected") n[k] = v; else n.setAttribute(k, v === true ? "" : v); });
+    for (var i = 2; i < arguments.length; i++) add(n, arguments[i]);
+    return n;
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
+  function ico(name, cls) { return Tamargi.icon(name, cls == null ? "sm" : cls); }
+  function egp(n, cls) { return h("span", { "class": "t-money" + (cls ? " " + cls : "") }, fm(n), h("span", { "class": "cur", text: tx(" ج.م", " EGP") })); }
+  function curState() { var s = "issued"; ["issued", "credited", "corporate"].forEach(function (k) { var n = document.querySelector('main > [data-state="' + k + '"]'); if (n && !n.hidden) s = k; }); return s; }
   function brShort(id) { var b = D.branch(id); return C.lang === "en" ? b.shortEn : b.shortAr; }
   function multi() { return D.branchesOf(C.org).length > 1; }
-  function mname(id) { var m = D.member(id); return m ? D.memberName(m, C.lang) : ""; }
-  var CREDIT_LIMIT = 300;
-  var sel = null, sim = {};
-  (function () { var a = (location.search.match(/[?&]inv=([\w-]+)/) || [])[1]; if (a) sel = D.by("invoices", a) || null; })();   /* sim[invoiceId] = credit note issued in this session (prototype only) */
-
-  function cnOf(inv) { return inv.creditNote || sim[inv.id] || null; }
-  function curState() { return $('main > [data-state="credited"]').hidden ? "issued" : "credited"; }
-  /* per-branch series: credit note and replacement invoice follow the invoice's branch */
-  function simNos(key) { var out = []; for (var k in sim) if (sim[k][key]) out.push(sim[k][key]); return out; }
-  function nextCn(inv) { return D.nextNo(D.series("CN", (inv || sel).branch), simNos("no")); }
-  function nextInv(inv) { return D.nextInvoiceNo((inv || sel).branch, simNos("newInv")); }
-  function rows() {
-    return D.scoped("invoices", C).sort(function (a, b) { return a.date === b.date ? b.time - a.time : a.date < b.date ? 1 : -1; });
-  }
-  function pickDefault(list) {
-    var best = null;
-    list.forEach(function (i) { if (i.creditNote) return; var score = i.lines.length * 10 + (i.status === "paid" ? 5 : 0); if (!best || score > best.s) best = { i: i, s: score }; });
-    return best ? best.i : list[0] || null;
-  }
-  function chip(inv) {
-    var cn = cnOf(inv);
-    if (cn) { var full = cn.amount >= inv.total; return '<span class="t-chip credit">' + (full ? tx("عليها مرتجع", "Credited") : tx("مرتجع جزئي", "Part-credited")) + "</span>"; }
-    return '<span class="t-chip ' + inv.status + '">' + T(D.invoiceStatus[inv.status]) + "</span>";
+  function mname(id) { var m = id ? D.member(id) : null; return m ? D.memberName(m, C.lang) : ""; }
+  function when(inv) { return (inv.date === D.today ? tx("النهارده", "today") : F.dayMonth(inv.date, C.lang)) + " " + F.clock(inv.time, C.lang); }
+  var METH = { cash: ["كاش", "Cash", "cash"], card: ["فيزا", "Card", "card"], instapay: ["إنستاباي", "InstaPay", "phone"], wallet: ["محفظة", "Wallet", "wallet"], deposit: ["من الرصيد", "From deposit", "wallet"] };
+  function mlabel(m) { var x = METH[m] || METH.cash; return tx(x[0], x[1]); }
+  function modal(o) {
+    var scrim = h("div", { "class": "t-scrim" }), box = h("div", { "class": "t-modal", role: "dialog", "aria-modal": "true", "aria-label": o.title });
+    var close = function () { document.removeEventListener("keydown", onKey, true); scrim.remove(); };
+    var onKey = function (e) { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+    box.appendChild(h("div", { "class": "t-modal-head" }, h("h2", { text: o.title }), h("button", { "class": "t-btn icon ghost", type: "button", "aria-label": tx("إغلاق", "Close"), title: tx("إغلاق", "Close"), onclick: close }, ico("close", ""))));
+    box.appendChild(h("div", { "class": "t-modal-body t-stack" }, o.body));
+    box.appendChild(h("div", { "class": "t-modal-foot" }, o.foot || null, h("button", { "class": "t-btn", type: "button", text: tx("إلغاء", "Cancel"), onclick: close }), h("button", { "class": "t-btn primary", type: "button", text: o.ok, onclick: function () { if (o.onOk() !== false) close(); } })));
+    scrim.appendChild(box); document.body.appendChild(scrim);
+    scrim.addEventListener("click", function (e) { if (e.target === scrim) close(); });
+    document.addEventListener("keydown", onKey, true);
+    var f = box.querySelector(".t-modal-body input, .t-modal-body select"); if (f) f.focus();
+    return close;
   }
 
-  function renderList() {
-    var list = rows(), q = ($("#iv-q").value || "").trim().toLowerCase(), st = $("#iv-status").value, html = [];
-    $("#iv-list-h").textContent = tx("آخر ٣٠ يوم", "Last 30 days") + (multi() ? " · " + (C.all ? tx("كل الفروع", "All branches") : brShort(C.branch)) : "");
-    list.forEach(function (inv) {
-      var p = D.patient(inv.patient), cn = cnOf(inv);
-      var hay = (inv.no + " " + p.ar + " " + p.en + " " + p.phone.replace(/\s/g, "") + " " + (cn ? cn.no : "")).toLowerCase();
-      if (q && hay.indexOf(q.replace(/\s/g, "")) === -1 && hay.indexOf(q) === -1) return;
-      if (st && (st === "credit" ? !cn : inv.status !== st || cn)) return;
-      var tag = C.all ? ' <span class="t-branch-tag">' + brShort(inv.branch) + "</span>" : "";
-      var left = inv.total - inv.paid;
-      if (cn) html.push('<a class="iv-item" href="#" data-inv="' + inv.id + '"><span class="iv-no">' + cn.no + '</span><span class="t-chip credit">' + tx("إشعار مرتجع", "Credit note") + "</span>" +
-        '<span class="iv-who">' + T(p) + " · −" + money(cn.amount) + " " + tx("ج.م", "EGP") + tag + "</span></a>");
-      html.push('<a class="iv-item" href="#" data-inv="' + inv.id + '"' + (sel && sel.id === inv.id ? ' aria-current="true"' : "") + '><span class="iv-no">' + inv.no + "</span>" + chip(inv) +
-        '<span class="iv-who">' + T(p) + " · " + money(inv.total) + " " + tx("ج.م", "EGP") + " · " + when(inv) + (left > 0 ? " · " + tx("باقي ", "owes ") + money(left) : "") + tag + "</span></a>");
+  /* page state: filters, selection, in-page corrections */
+  var asked = (location.search.match(/[?&]inv=([\w-]+)/) || [])[1];
+  var FL = { q: "", period: "30", method: "", status: "", payer: "", limit: 60 };
+  var sel = asked ? D.by("invoices", asked) || null : null, LOG = {}, SIM = {};
+  var CLOSED = {};   /* drawers closed in this session (cash-close marks them) */
+  try { var cl = JSON.parse(sessionStorage.getItem("tamargi.closed") || "{}"); if (cl && typeof cl === "object") CLOSED = cl; } catch (e) { /* none */ }
+
+  function cnOf(inv) { return inv.creditNote || SIM[inv.id] || null; }
+  function refunded(inv) { return (inv.refunds || []).reduce(function (s, r) { return s + r.amount; }, 0); }
+  function patientDue(inv) { return Math.max(0, inv.total - (inv.payerShare || 0)); }
+  function isSplit(inv) { var k = {}; (inv.payments || []).forEach(function (p) { if (p.amount > 0) k[p.method] = 1; }); return Object.keys(k).length > 1; }
+  function methodAmount(inv, m) { return (inv.payments || []).filter(function (p) { return p.method === m; }).reduce(function (s, p) { return s + p.amount; }, 0); }
+  function all() { return D.scoped("invoices", C).slice().sort(function (a, b) { return a.date === b.date ? b.time - a.time : a.date < b.date ? 1 : -1; }); }
+  function inPeriod(inv) { if (FL.period === "all") return true; var days = FL.period === "today" ? 0 : +FL.period; return D.daysTo(inv.date) >= -days && inv.date <= D.today; }
+  function filtered() {
+    var q = FL.q.trim().toLowerCase().replace(/\s/g, "");
+    return all().filter(function (inv) {
+      if (!inPeriod(inv)) return false;
+      if (FL.method === "split" ? !isSplit(inv) : FL.method && !methodAmount(inv, FL.method)) return false;
+      if (FL.status && (FL.status === "credit" ? !cnOf(inv) : inv.status !== FL.status || cnOf(inv))) return false;
+      if (FL.payer === "none" ? inv.payer : FL.payer === "any" ? !inv.payer : FL.payer && inv.payer !== FL.payer) return false;
+      if (q) { var p = D.patient(inv.patient), hay = (inv.no + p.ar + p.en + p.phone + (cnOf(inv) ? cnOf(inv).no : "")).toLowerCase().replace(/\s/g, ""); if (hay.indexOf(q) === -1) return false; }
+      return true;
     });
-    $("#iv-list").innerHTML = html.join("");
-    $("#iv-empty").hidden = html.length > 0;
   }
 
-  function renderDetail() {
-    var inv = sel; if (!inv) return;
-    var p = D.patient(inv.patient), d = D.doctor(inv.doctor), b = D.branch(inv.branch), a = inv.appointment ? D.by("appointments", inv.appointment) : null;
-    var cn = cnOf(inv) || (curState() === "credited" ? preview(inv) : null);
-    $("#iv-no").textContent = inv.no;
-    $("#iv-reprint").setAttribute("href", "receipt-print.html?inv=" + inv.id + "#state=reprint");
-    $("#iv-chip").innerHTML = cn ? '<span class="t-chip credit">' + (cn.amount >= inv.total ? tx("عليها مرتجع", "Credited") : tx("مرتجع جزئي", "Part-credited")) + " (" + '<span class="t-ltr">' + cn.no + "</span>)</span>" : chip(inv);
-    $("#cn-open").hidden = !!cn;
-    var spTags = d.sp.map(function (k) { var s = D.specialties[k]; return '<span class="t-spec-tag ' + s.cls + '">' + T(s) + "</span>"; }).join(" ");
-    $("#iv-dl").innerHTML =
-      "<dt>" + tx("المريض", "Patient") + '</dt><dd><a href="patient-file.html">' + T(p) + "</a> · " + tx("ملف", "File") + ' <span class="t-ltr">' + p.fileNo + '</span> · <span class="t-ltr">' + p.phone + "</span></dd>" +
-      "<dt>" + tx("الطبيب", "Doctor") + "</dt><dd>" + (C.lang === "en" ? d.shortEn : d.shortAr) + " " + spTags + (a ? " · " + tx("زيارة ", "visit ") + dm(a.date) + " " + F.hour(a.from, C.lang) + " · " + T(D.room(a.room)) : "") + "</dd>" +
-      (multi() ? "<dt>" + tx("الفرع", "Branch") + "</dt><dd>" + T(b) + " · " + (C.lang === "en" ? b.addressEn : b.addressAr) + "</dd>" : "") +
-      "<dt>" + tx("صدرت", "Issued") + '</dt><dd><span class="t-ltr">' + stamp(inv) + "</span> · " + tx("بواسطة ", "by ") + mname(inv.cashier) + " (" + tx("كاشير", "cashier") + ")</dd>";
-    $("#iv-lines").innerHTML = inv.lines.map(function (l, i) {
-      var credited = cn && cn.lines && cn.lines.indexOf(i) > -1, all = cn && !cn.lines;
-      return "<tr><td><span class=\"t-name\">" + T(l) + "</span>" + (credited || all ? '<span class="t-meta">' + tx("اتعمله مرتجع بـ ", "Credited by ") + '<span class="t-ltr">' + cn.no + "</span>" + (cn.reason ? " — " + T(cn.reason) : "") + "</span>" : "") +
-        '</td><td class="num">' + l.qty + '</td><td class="num">' + money(l.price) + '</td><td class="num">' + money(l.discount) + '</td><td class="num"><span class="t-money">' + money(l.qty * l.price - l.discount) + "</span></td></tr>";
-    }).join("");
-    $("#iv-total").textContent = money(inv.total);
-    $("#iv-pays").innerHTML = (inv.paid ? "<dt>" + T(D.payMethods[inv.method]) + ' · <span class="t-ltr">' + stamp(inv).slice(0, 5) + " " + stamp(inv).split(" ")[1] + "</span> · " + mname(inv.cashier).split(" ")[0] + '</dt><dd><span class="t-money">' + money(inv.paid) + "</span></dd>" : "") +
-      '<dt class="grand">' + tx("المدفوع", "Paid") + '</dt><dd class="grand"><span class="t-money">' + money(inv.paid) + "</span></dd>";
-    $("#iv-bal").innerHTML = "<dt>" + tx("الباقي على الفاتورة", "Remaining on invoice") + '</dt><dd><span class="t-money' + (inv.total > inv.paid ? " debt" : "") + '">' + money(inv.total - inv.paid) + "</span></dd>" +
-      (cn ? "<dt>" + tx("المرتجع", "Credited") + '</dt><dd><span class="t-money">− ' + money(cn.amount) + "</span></dd>" : "") +
-      '<dt class="grand">' + tx("صافي الإيراد", "Net revenue") + '</dt><dd class="grand"><span class="t-money">' + money(inv.total - (cn ? cn.amount : 0)) + "</span></dd>";
-    /* chain */
-    var arrow = '<span class="iv-arrow"><svg class="t-icon flip"><use href="#i-arrow"/></svg></span>';
-    var chain = '<a class="iv-doc is-here" href="#"><b>' + inv.no + "</b><small>" + tx("فاتورة · ", "Invoice · ") + money(inv.total) + " · " + dm(inv.date) + (multi() ? " · " + brShort(inv.branch) : "") + "</small></a>";
-    if (cn) {
-      chain += arrow + '<a class="iv-doc" href="#"><b>' + cn.no + "</b><small>" + tx("إشعار مرتجع · −", "Credit note · −") + money(cn.amount) + " · " + (cn.to === "cash" ? tx("كاش من الدرج", "cash from drawer") : tx("للرصيد", "to deposit")) + "</small></a>";
-      if (cn.newInv) chain += arrow + '<a class="iv-doc" href="cashier-checkout.html"><b>' + cn.newInv + "</b><small>" + tx("فاتورة جديدة · مسودة في الخزنة", "New invoice · draft at the cashier") + "</small></a>";
-      $("#iv-chain-note").textContent = cn.to === "cash" ? tx("المبلغ خرج من درج فرع " + brShort(inv.branch) + " وهيظهر في تقفيل الخزنة.", "The amount left the " + brShort(inv.branch) + " drawer and shows in its cash close.")
-        : tx("المبلغ اتضاف لرصيد المريض المقدم (على مستوى المنشأة، يتصرف في أي فرع).", "The amount went to the patient's deposit (org-wide, usable in any branch).");
-    } else {
-      chain += '<p class="t-small t-muted mb-0">' + tx("مفيش تصحيحات. لو في غلط اعمل إشعار مرتجع: البنود بتتنسخ من الفاتورة دي، من غير كتابة تاني.", "No corrections. If something is wrong, create a credit note: the lines are copied from this invoice, nothing is retyped.") + "</p>";
-      $("#iv-chain-note").textContent = "";
+  /* ---------- list ---------- */
+  function renderList() {
+    var card = clear($("#iv-listcard")), list = filtered();
+    var q = h("input", { "class": "t-input", type: "search", value: FL.q, placeholder: tx("اسم المريض أو الموبايل أو رقم الفاتورة", "Patient, mobile or invoice no."), "aria-label": tx("بحث في الفواتير", "Search invoices"),
+      oninput: function () { FL.q = q.value; FL.limit = 60; renderItems(); } });
+    var per = h("div", { "class": "t-seg", role: "group", "aria-label": tx("المدة", "Period") });
+    [["today", "النهارده", "Today"], ["7", "٧ أيام", "7 days"], ["30", "٣٠ يوم", "30 days"], ["all", "الكل", "All"]].forEach(function (x) { per.appendChild(h("button", { type: "button", "aria-pressed": String(FL.period === x[0]), text: tx(x[1], x[2]), onclick: function () { FL.period = x[0]; renderList(); } })); });
+    function select(key, opts, label) {
+      var s = h("select", { "class": "t-select", "aria-label": label, onchange: function () { FL[key] = s.value; FL.limit = 60; renderList(); } });
+      opts.forEach(function (o) { s.appendChild(h("option", { value: o[0], text: o[1], selected: FL[key] === o[0] })); });
+      return s;
     }
-    $("#iv-chain").innerHTML = chain;
-    /* activity log */
-    var log = [];
-    if (cn) log.push('<li><b>' + tx("صدر إشعار مرتجع ", "Credit note ") + '<span class="t-ltr">' + cn.no + "</span>" + tx(" — ", " issued — ") + money(cn.amount) + "</b>" +
-      (cn.reason ? '<div class="t-small t-muted">' + tx("السبب: ", "Reason: ") + T(cn.reason) + "</div>" : "") +
-      '<div class="t-when">' + (cn.at || F.date(D.today) + " " + "17:30") + " · " + (cn.by ? cn.by : mname(inv.cashier)) + "</div></li>");
-    log.push('<li class="muted"><b>' + tx("اتطبعت (أول مرة)", "Printed (1st)") + '</b><div class="t-when"><span class="t-ltr">' + stamp(inv, 1) + "</span> · " + mname(inv.cashier) + "</div></li>");
-    log.push('<li class="muted"><b>' + tx("اتحصّل " + money(inv.paid) + " " + T(D.payMethods[inv.method]) + " · صدرت", "Collected " + money(inv.paid) + " " + T(D.payMethods[inv.method]).toLowerCase() + " · issued") + '</b><div class="t-when"><span class="t-ltr">' + stamp(inv) + "</span> · " + mname(inv.cashier) + (multi() ? " · " + brShort(inv.branch) : "") + "</div></li>");
-    $("#iv-log").innerHTML = log.join("");
-    renderDrawer(inv);
+    var payers = D.payers.filter(function (p) { return p.org === C.org; });
+    card.appendChild(h("div", { "class": "iv-filters" },
+      h("div", { "class": "t-input-wrap span-2" }, ico("search", ""), q),
+      h("div", { "class": "span-2" }, per),
+      select("method", [["", tx("كل طرق الدفع", "All methods")], ["cash", tx("كاش", "Cash")], ["card", tx("فيزا", "Card")], ["instapay", tx("إنستاباي", "InstaPay")], ["wallet", tx("محفظة", "Wallet")], ["split", tx("مقسوم", "Split")]], tx("طريقة الدفع", "Payment method")),
+      select("status", [["", tx("كل الحالات", "All statuses")], ["paid", tx("مدفوعة", "Paid")], ["partial", tx("مدفوع جزء", "Part-paid")], ["unpaid", tx("مش مدفوعة", "Unpaid")], ["credit", tx("عليها مرتجع", "Credited")]], tx("الحالة", "Status")),
+      h("div", { "class": "span-2" }, select("payer", [["", tx("كل المرضى", "All patients")], ["none", tx("من غير جهة", "No payer")], ["any", tx("أي شركة أو تأمين", "Any payer")]].concat(payers.map(function (p) { return [p.id, T(p)]; })), tx("الجهة", "Payer")))));
+    card.appendChild(h("div", { "class": "iv-sum", id: "iv-sum", "aria-live": "polite" }));
+    card.appendChild(h("div", { "class": "iv-list", id: "iv-list" }));
+    renderItems();
   }
-  /* what the "credited" state shows before a real credit note exists: the last line, to deposit */
+  function renderItems() {
+    var list = filtered(), host = clear($("#iv-list")), sum = clear($("#iv-sum"));
+    var total = 0, paid = 0, byM = 0;
+    list.forEach(function (i) { total += i.total; paid += i.paid; if (FL.method && FL.method !== "split") byM += methodAmount(i, FL.method); });
+    add(sum, [h("span", null, h("b", { text: N(list.length) }), tx(" فاتورة", " invoices")), h("span", null, tx("الإجمالي ", "Total "), h("b", { text: fm(total) })), h("span", null, tx("المحصّل ", "Collected "), h("b", { text: fm(paid) })),
+      FL.method && FL.method !== "split" ? h("span", null, mlabel(FL.method) + ": ", h("b", { text: fm(byM) })) : null]);
+    if (!list.length) host.appendChild(h("div", { "class": "t-empty", style: "padding:var(--s-8) var(--s-4)" }, h("h3", { text: tx("مفيش فاتورة مطابقة", "No invoice matches") }), h("p", { text: tx("وسّع المدة أو شيل فلتر.", "Widen the period or clear a filter.") }),
+      h("button", { "class": "t-btn", type: "button", text: tx("شيل الفلاتر", "Clear filters"), onclick: function () { FL = { q: "", period: "all", method: "", status: "", payer: "", limit: 60 }; renderList(); } })));
+    list.slice(0, FL.limit).forEach(function (inv) {
+      var p = D.patient(inv.patient), cn = cnOf(inv), left = patientDue(inv) - inv.paid;
+      var chip = cn ? h("span", { "class": "t-chip credit", text: tx("عليها مرتجع", "Credited") }) : h("span", { "class": "t-chip " + inv.status, text: T(D.invoiceStatus[inv.status]) });
+      var meta = T(p) + " · " + fm(inv.total) + " · " + when(inv) + (left > 0 ? " · " + tx("باقي ", "owes ") + fm(left) : "") + (FL.method && FL.method !== "split" ? " · " + mlabel(FL.method) + " " + fm(methodAmount(inv, FL.method)) : isSplit(inv) ? " · " + tx("مقسوم", "split") : "") + (inv.payer ? " · " + T(D.payerKinds[D.payer(inv.payer).kind]) : "") + (C.all ? " · " + brShort(inv.branch) : "");
+      host.appendChild(h("button", { "class": "iv-item", type: "button", "aria-current": String(!!sel && sel.id === inv.id), onclick: function () { sel = inv; if (curState() === "corporate" && !inv.payer) Tamargi.setState("issued"); else if (curState() === "credited" && !cnOf(inv)) Tamargi.setState("issued"); renderItems(); renderDetail(); if (window.innerWidth <= 900) $("#iv-detail").scrollIntoView({ behavior: "smooth" }); } },
+        h("span", { "class": "iv-no", text: inv.no }), chip, h("span", { "class": "iv-who t-trunc", title: meta, text: meta })));
+    });
+    if (list.length > FL.limit) host.appendChild(h("button", { "class": "t-btn ghost block", type: "button", text: tx("اعرض أكتر (" + N(list.length - FL.limit) + ")", "Show more (" + (list.length - FL.limit) + ")"), onclick: function () { FL.limit += 60; renderItems(); } }));
+  }
+
+  /* ---------- detail ---------- */
+  function shiftClosed(inv) { return !!CLOSED[inv.branch + "|" + inv.date]; }
+  function editMode(inv) { return M.priceEditMode({ date: inv.date, today: D.today, closed: shiftClosed(inv) || !!cnOf(inv) }); }
+  function renderDetail() {
+    var host = clear($("#iv-detail")), inv = sel;
+    if (!inv) { host.appendChild(h("div", { "class": "t-empty" }, h("h3", { text: tx("اختار فاتورة من القايمة", "Pick an invoice from the list") }))); return; }
+    var p = D.patient(inv.patient), d = D.doctor(inv.doctor), b = D.branch(inv.branch), st = curState();
+    var cn = cnOf(inv) || (st === "credited" ? preview(inv) : null), mode = editMode(inv), daily = inv.daily || D.dailyNo(inv).n;
+    var head = h("section", { "class": "t-card" },
+      h("div", { "class": "iv-head mb-4" }, h("h2", { text: inv.no }),
+        cn ? h("span", { "class": "t-chip credit" }, (cn.amount >= inv.total ? tx("عليها مرتجع", "Credited") : tx("مرتجع جزئي", "Part-credited")) + " ", h("span", { "class": "t-ltr", text: cn.no })) : h("span", { "class": "t-chip " + inv.status, text: T(D.invoiceStatus[inv.status]) }),
+        h("span", { "class": "t-chip", text: tx("إيصال رقم ", "Receipt ") + N(daily) }),
+        mode === "edit" ? h("span", { "class": "t-chip info", text: tx("الوردية مفتوحة", "Shift open") }) : h("span", { "class": "t-chip done" }, ico("lock"), tx("مقفولة", "Locked")),
+        h("div", { "class": "t-actions t-row tight", style: "margin-inline-start:auto" },
+          h("a", { "class": "t-btn", href: "receipt-print.html?inv=" + encodeURIComponent(inv.id) + "#state=reprint" }, ico("print"), h("span", { text: tx("إعادة طباعة", "Reprint") })),
+          !cnOf(inv) ? h("button", { "class": "t-btn primary", type: "button", id: "cn-open", onclick: function () { openCredit(inv); } }, ico("receipt"), h("span", { text: tx("إشعار مرتجع", "Credit note") }), h("span", { "class": "t-kbd", text: "Alt R" })) : null)));
+    var dl = h("dl", { "class": "t-dl mb-4", "data-note": "Header: patient (opens the account), doctor and specialty, branch, who issued it and when. Discounts show their tier and reason.", "data-note-ar": "رأس الفاتورة: المريض (بيفتح حسابه)، والدكتور وتخصصه، والفرع، ومين أصدرها وإمتى. الخصم بشريحته وسببه." });
+    function di(a, bnode) { dl.appendChild(h("dt", { text: a })); dl.appendChild(h("dd", null, bnode)); }
+    di(tx("المريض", "Patient"), [h("a", { href: "patient-account.html?p=" + p.id, text: T(p) }), " · " + tx("ملف ", "File "), h("span", { "class": "t-ltr", text: p.fileNo })]);
+    di(tx("الطبيب", "Doctor"), [(C.lang === "en" ? d.shortEn : d.shortAr) + " ", d.sp.map(function (k) { var s = D.specialties[k]; return h("span", { "class": "t-spec-tag " + s.cls, text: T(s) }); })]);
+    if (multi()) di(tx("الفرع", "Branch"), T(b));
+    di(tx("صدرت", "Issued"), [when(inv), inv.cashier ? " · " + mname(inv.cashier) : ""]);
+    if (inv.discount) di(tx("الخصم", "Discount"), fm(inv.discount.amount) + (inv.discount.pct ? " (" + F.pct(inv.discount.pct, C.lang) + ")" : "") + " — " + T(inv.discount.reason));
+    if (inv.followup) di(tx("نوعها", "Type"), tx("متابعة مجانية خلال مدة المتابعة", "Free follow-up inside the window"));
+    head.appendChild(dl);
+    /* lines with one-step price correction */
+    var lines = h("div", { "class": "iv-lines", "data-note": "Fix a price in one step while the shift is open: type the right price and a reason, and the change is logged (from, to, who). Once the drawer is closed the button opens a credit note instead.", "data-note-ar": "صلّح السعر في خطوة واحدة والوردية مفتوحة: اكتب السعر الصح والسبب، والتعديل بيتسجل (من كام لكام وبواسطة مين). بعد تقفيل الخزنة الزرار بيفتح إشعار مرتجع." });
+    inv.lines.forEach(function (l, i) {
+      var credited = cn && (!cn.lines || cn.lines.indexOf(i) > -1);
+      lines.appendChild(h("div", { "class": "iv-l" },
+        h("div", { style: "min-width:0" }, h("span", { "class": "t-name t-clamp2", text: T(l) + (l.qty > 1 ? " × " + l.qty : "") }),
+          h("span", { "class": "t-small t-muted", text: fm(l.price) + (l.discount ? tx(" · خصم ", " · discount ") + fm(l.discount) : "") }),
+          credited ? h("span", { "class": "t-small t-muted", style: "display:block", text: tx("اتعمله مرتجع بـ ", "Credited by ") + cn.no }) : null),
+        h("span", { "class": "iv-amt", text: fm(l.qty * l.price - (l.discount || 0)) }),
+        cnOf(inv) ? h("span") : mode === "edit"
+          ? h("button", { "class": "t-btn sm soft", type: "button", onclick: function () { editPrice(inv, i); } }, ico("edit"), h("span", { text: tx("عدّل السعر", "Fix price") }))
+          : h("button", { "class": "t-btn sm ghost", type: "button", title: tx("الوردية اتقفلت: التصحيح بإشعار مرتجع", "Shift closed: correct with a credit note"), onclick: function () { openCredit(inv, i); } }, ico("lock"), h("span", { text: tx("صلّح بمرتجع", "Fix by credit note") }))));
+    });
+    head.appendChild(lines);
+    head.appendChild(h("div", { "class": "t-receipt-row total" }, h("b", { text: tx("إجمالي الفاتورة", "Invoice total") }), egp(inv.total)));
+    /* payments + balance */
+    var pays = h("dl", { "class": "t-totals" });
+    (inv.payments || []).forEach(function (x) { pays.appendChild(h("dt", null, ico(METH[x.method] ? METH[x.method][2] : "cash"), " ", mlabel(x.method), x.ref ? " · " : null, x.ref ? h("span", { "class": "iv-ref", text: x.ref }) : null, " · " + F.clock(x.at != null ? x.at : inv.time, C.lang))); pays.appendChild(h("dd", null, egp(x.amount))); });
+    (inv.refunds || []).forEach(function (r) { pays.appendChild(h("dt", null, tx("مرتجع ", "Refund "), h("span", { "class": "iv-ref", text: r.cn || "" }))); pays.appendChild(h("dd", null, h("span", { "class": "t-money debt", text: "− " + fm(r.amount) }))); });
+    pays.appendChild(h("dt", { "class": "grand", text: tx("المدفوع", "Paid") })); pays.appendChild(h("dd", { "class": "grand" }, egp(inv.paid)));
+    var bal = h("dl", { "class": "t-totals" });
+    if (inv.payerShare) { bal.appendChild(h("dt", { text: tx("على الجهة", "Payer share") })); bal.appendChild(h("dd", null, egp(inv.payerShare))); }
+    var left = Math.max(0, patientDue(inv) - inv.paid);
+    bal.appendChild(h("dt", { text: tx("الباقي على المريض", "Patient still owes") })); bal.appendChild(h("dd", null, egp(left, left > 0 ? "debt" : "")));
+    if (cn) { bal.appendChild(h("dt", { text: tx("المرتجع", "Credited") })); bal.appendChild(h("dd", null, h("span", { "class": "t-money", text: "− " + fm(cn.amount) }))); }
+    bal.appendChild(h("dt", { "class": "grand", text: tx("صافي الإيراد", "Net revenue") })); bal.appendChild(h("dd", { "class": "grand" }, egp(inv.total - (cn ? cn.amount : 0) - refunded(inv))));
+    head.appendChild(h("div", { "class": "t-grid c2 mt-4" }, h("div", null, h("h4", { "class": "mb-2", text: tx("المدفوعات", "Payments") }), pays), h("div", null, h("h4", { "class": "mb-2", text: tx("الرصيد", "Balance") }), bal)));
+    host.appendChild(head);
+    if (inv.payer) host.appendChild(corporate(inv));
+    else if (st === "corporate") host.appendChild(h("div", { "class": "t-alert info" }, ico("info", ""), h("span", { text: tx("الفاتورة دي مش على شركة أو تأمين.", "This invoice is not billed to a company or insurer.") })));
+    host.appendChild(chain(inv, cn));
+    host.appendChild(activity(inv, cn));
+  }
+  function claimChip(inv) {
+    var cl = inv.claim ? D.claim(inv.claim) : null;
+    if (!cl) return { cls: "claim-pending", txt: tx("هتدخل مطالبة شهر " + T(D.months[+inv.date.slice(5, 7) - 1]), "Goes into the " + T(D.months[+inv.date.slice(5, 7) - 1]) + " claim"), cl: null };
+    var rej = (cl.rejected || []).filter(function (r) { return r.invoice === inv.id; })[0];
+    if (rej) return { cls: "claim-rejected", txt: tx("اترفضت: ", "Rejected: ") + T(rej.reason), cl: cl };
+    if (cl.status === "paid" || cl.status === "partly") return { cls: "claim-paid", txt: tx("الجهة دفعت", "Paid by the payer") + (cl.paidOn ? " · " + F.dayMonth(cl.paidOn, C.lang) : ""), cl: cl };
+    if (cl.status === "rejected") return { cls: "claim-rejected", txt: tx("المطالبة اترفضت", "Claim rejected"), cl: cl };
+    return { cls: "claim-pending", txt: cl.status === "submitted" ? tx("مستنية الجهة تدفع", "Waiting for the payer") : tx("في مسودة مطالبة الشهر", "In this month's draft claim"), cl: cl };
+  }
+  function corporate(inv) {
+    var pr = D.payer(inv.payer), p = D.patient(inv.patient), c = claimChip(inv), pct = inv.total ? Math.round((inv.payerShare || 0) / inv.total * 100) : 0;
+    var bar = h("div", { "class": "iv-bar", "aria-hidden": "true" }), a = h("i", { "class": "a" }), b = h("i", { "class": "b" }); a.style.width = pct + "%"; b.style.width = (100 - pct) + "%"; bar.appendChild(a); bar.appendChild(b);
+    var dl = h("dl", { "class": "t-dl" });
+    function di(x, y) { dl.appendChild(h("dt", { text: x })); dl.appendChild(h("dd", null, y)); }
+    di(tx("الجهة", "Payer"), [T(pr), " ", h("span", { "class": "t-chip info", text: T(D.payerKinds[pr.kind]) })]);
+    di(tx("رقم الكارنيه", "Member no."), h("span", { "class": "t-ltr", text: inv.memberNo || (p.payer && p.payer.memberNo) || "—" }));
+    if (p.payer && p.payer.relation) di(tx("الصفة", "Relation"), T(D.payerRelations[p.payer.relation]));
+    di(tx("الموافقة", "Approval"), inv.approval ? [h("span", { "class": "t-ltr", text: inv.approval.no }), " · " + T(inv.approval.by) + " · " + F.dayMonth(inv.approval.date, C.lang)] : tx("الخدمة مش محتاجة موافقة مسبقة", "No prior approval needed"));
+    di(tx("المطالبة", "Claim"), [h("span", { "class": "t-chip " + c.cls, text: c.txt }), c.cl ? " " : null, c.cl ? h("a", { "class": "t-ltr", href: "insurance-billing.html?org=" + inv.org + "&claim=" + encodeURIComponent(c.cl.id) + "#state=claims", text: c.cl.id }) : null]);
+    return h("section", { "class": "t-card", "data-note": "Company and insurance invoices: payer, member number, approval number, payer share against patient share, and where the invoice stands in the month's claim (pending, paid or rejected with its reason).", "data-note-ar": "فواتير الشركات والتأمين: الجهة ورقم الكارنيه ورقم الموافقة، ونصيب الجهة قصاد نصيب المريض، والفاتورة واقفة فين في مطالبة الشهر (مستنية، اتدفعت، أو اترفضت بسببها)." },
+      h("div", { "class": "t-card-head" }, h("h3", { text: tx("فاتورة شركة / تأمين", "Company / insurance invoice") })), dl,
+      h("div", { "class": "mt-4" }, bar, h("div", { "class": "t-row mt-2" },
+        h("span", { "class": "iv-key" }, h("i", { style: "background:var(--primary)" }), tx("نصيب الجهة ", "Payer share "), h("b", { text: fm(inv.payerShare || 0) }), " (" + F.pct(pct, C.lang) + ")"),
+        h("span", { "class": "iv-key" }, h("i", { style: "background:var(--accent-mark)" }), tx("نصيب المريض ", "Patient share "), h("b", { text: fm(patientDue(inv)) })))));
+  }
+  function chain(inv, cn) {
+    var box = h("div", { "class": "iv-chain" }, h("span", { "class": "iv-doc is-here" }, h("b", { text: inv.no }), h("small", { text: tx("فاتورة · ", "Invoice · ") + fm(inv.total) + " · " + F.dayMonth(inv.date, C.lang) })));
+    if (cn) {
+      box.appendChild(h("span", { "class": "iv-doc" }, h("b", { text: cn.no }), h("small", { text: tx("إشعار مرتجع · −", "Credit note · −") + fm(cn.amount) + " · " + (cn.to === "cash" ? tx("كاش من الدرج", "cash from drawer") : tx("للرصيد", "to deposit")) })));
+      if (cn.newInv) box.appendChild(h("a", { "class": "iv-doc", href: "cashier-checkout.html?appt=" + (inv.appointment || "") }, h("b", { text: cn.newInv }), h("small", { text: tx("فاتورة جديدة · مسودة في الخزنة", "New invoice · draft at the cashier") })));
+    } else box.appendChild(h("p", { "class": "t-small t-muted mb-0", text: tx("مفيش تصحيحات على الفاتورة دي.", "No corrections on this invoice.") }));
+    return h("section", { "class": "t-card", "data-note": "Linked documents: invoice, credit note and the corrected invoice, as one readable chain.", "data-note-ar": "المستندات المرتبطة: الفاتورة والمرتجع والفاتورة المصححة في سلسلة واحدة." }, h("div", { "class": "t-card-head" }, h("h3", { text: tx("المستندات المرتبطة", "Linked documents") })), box);
+  }
+  function activity(inv, cn) {
+    var ul = h("ul", { "class": "t-timeline" });
+    (LOG[inv.id] || []).slice().reverse().forEach(function (e) { ul.appendChild(h("li", null, h("b", { text: e.text }), e.sub ? h("div", { "class": "t-small t-muted", text: e.sub }) : null, h("div", { "class": "t-when", text: e.when }))); });
+    if (cn && cn.reason) ul.appendChild(h("li", null, h("b", { text: tx("إشعار مرتجع ", "Credit note ") + cn.no + " — " + fm(cn.amount) }), h("div", { "class": "t-small t-muted", text: tx("السبب: ", "Reason: ") + T(cn.reason) })));
+    ul.appendChild(h("li", { "class": "muted" }, h("b", { text: tx("اتحصّل ", "Collected ") + fm((inv.payments || []).reduce(function (s, x) { return s + x.amount; }, 0) || inv.paid) + " · " + tx("صدرت", "issued") }), h("div", { "class": "t-when", text: when(inv) + (inv.cashier ? " · " + mname(inv.cashier) : "") })));
+    return h("section", { "class": "t-card" }, h("div", { "class": "t-card-head" }, h("h3", { text: tx("سجل التعديلات", "Activity log") })), ul);
+  }
   function preview(inv) {
     var i = inv.lines.length - 1, l = inv.lines[i];
-    return { no: nextCn(inv), amount: l.qty * l.price - l.discount, lines: [i], to: "dep", newInv: nextInv(inv), reason: { ar: "خدمة غلط في الفاتورة", en: "Wrong service billed" } };
+    return { no: D.nextNo(D.series("CN", inv.branch), simNos()), amount: l.qty * l.price - (l.discount || 0), lines: [i], to: "dep", newInv: D.nextInvoiceNo(inv.branch), reason: { ar: "خدمة غلط في الفاتورة", en: "Wrong service billed" } };
+  }
+  function simNos() { return Object.keys(SIM).map(function (k) { return SIM[k].no; }); }
+
+  /* one-step price correction while the shift is open */
+  function editPrice(inv, i) {
+    var l = inv.lines[i];
+    var inp = h("input", { "class": "t-input ltr", inputmode: "decimal", id: "ep-v", value: String(l.price) });
+    var rs = h("select", { "class": "t-select", id: "ep-r" }, h("option", { value: "", text: tx("اختار السبب…", "Choose a reason…") }));
+    [["typo", "اتكتب غلط", "Typed wrong"], ["list", "سعر الخدمة اتغير", "Price list changed"], ["doc", "الدكتور طلب", "Doctor asked"], ["followup", "كانت متابعة مش كشف", "Was a follow-up, not a consult"]].forEach(function (r) { rs.appendChild(h("option", { value: r[0], text: tx(r[1], r[2]) })); });
+    var err = h("p", { "class": "t-error mb-0", hidden: true, role: "alert" }), note = h("p", { "class": "t-small t-muted mb-0" });
+    function preview2() { var v = parseFloat(inp.value) || 0, t = M.repriced(inv.lines, i, v); note.textContent = tx("الإجمالي هيبقى " + fm(t) + (t < inv.paid ? " — يترجع للمريض " + fm(inv.paid - t) + " كاش" : t > inv.paid ? " — المريض يدفع " + fm(t - inv.paid) + " زيادة" : ""), "Total becomes " + fm(t) + (t < inv.paid ? " — give back " + fm(inv.paid - t) + " cash" : t > inv.paid ? " — patient pays " + fm(t - inv.paid) + " more" : "")); }
+    inp.addEventListener("input", preview2); preview2();
+    modal({ title: tx("عدّل سعر «", "Fix the price of “") + T(l) + tx("»", "”"), ok: tx("احفظ التعديل", "Save the change"),
+      body: [h("p", { "class": "t-muted mb-0", text: tx("الوردية لسه مفتوحة، فالتصحيح بيتم هنا على طول ويتسجل في سجل الفاتورة.", "The shift is still open, so the fix is made right here and logged on the invoice.") }),
+        h("div", { "class": "t-form-grid" }, h("div", { "class": "t-field" }, h("label", { "class": "t-label", "for": "ep-v", text: tx("السعر الصح", "Correct price") }), h("div", { "class": "t-input-affix" }, inp, h("span", { "class": "t-affix", text: tx("ج.م", "EGP") }))),
+          h("div", { "class": "t-field" }, h("label", { "class": "t-label", "for": "ep-r" }, tx("السبب", "Reason"), h("span", { "class": "req", text: "*" })), rs)), note, err],
+      onOk: function () {
+        var v = parseFloat(inp.value);
+        if (!(v >= 0) || v === l.price) { err.hidden = false; err.textContent = tx("اكتب سعر مختلف.", "Type a different price."); return false; }
+        if (!rs.value) { err.hidden = false; err.textContent = tx("اختار السبب.", "Choose a reason."); rs.classList.add("is-invalid"); return false; }
+        var old = l.price, oldTotal = inv.total, t = M.repriced(inv.lines, i, v), who = Tamargi.user();
+        l.price = v; inv.total = t;
+        var back = 0;
+        if (inv.paid > patientDue(inv)) { back = M.r2(inv.paid - patientDue(inv)); inv.paid = patientDue(inv); }
+        inv.status = inv.paid >= patientDue(inv) ? "paid" : inv.paid > 0 ? "partial" : "unpaid";
+        var rtxt = rs.options[rs.selectedIndex].textContent;
+        (LOG[inv.id] = LOG[inv.id] || []).push({ text: tx("اتعدل سعر «" + l.ar + "» من " + fm(old) + " لـ " + fm(v) + " بواسطة " + (who ? D.memberName(who, "ar") : ""), "“" + l.en + "” changed from " + fm(old) + " to " + fm(v) + " by " + (who ? D.memberName(who, "en") : "")),
+          sub: tx("السبب: ", "Reason: ") + rtxt + " · " + tx("الإجمالي ", "total ") + fm(oldTotal) + " → " + fm(t) + (back ? tx(" · اترجّع للمريض " + fm(back) + " كاش", " · " + fm(back) + " cash given back") : ""), when: tx("النهارده ", "today ") + F.clock(D.now, C.lang) });
+        if (/^ses-/.test(inv.id)) D.addSessionInvoice(inv);
+        Tamargi.net.enqueue({ kind: "payment", ar: "تعديل سعر " + inv.no, en: "Price fix " + inv.no, screen: "invoice-detail", ref: inv.no });
+        Tamargi.net.toast("اتعدل السعر من " + fm(old) + " لـ " + fm(v) + " واتسجل", "Price changed from " + fm(old) + " to " + fm(v) + " and logged");
+        renderItems(); renderDetail();
+      } });
   }
 
-  function renderDrawer(inv) {
-    $("#cn-h").innerHTML = tx("إشعار مرتجع من ", "Credit note from ") + '<span class="t-ltr">' + inv.no + "</span>";
-    var who = D.member(inv.cashier);
-    $("#cn-who").textContent = tx("داخل باسم " + D.memberName(who, "ar") + " (كاشير — فرع " + D.branch(inv.branch).shortAr + "). الحد اليومي للمرتجع " + N(CREDIT_LIMIT) + " ج.م؛ المستخدم النهارده: ٠. بيتسجل بالاسم.",
-      "Signed in as " + D.memberName(who, "en") + " (cashier — " + D.branch(inv.branch).shortEn + "). Daily credit limit " + CREDIT_LIMIT + " EGP; used today: 0. Logged under this name.");
-    var last = inv.lines.length - 1;
-    $("#cn-lines").innerHTML = inv.lines.map(function (l, i) {
-      var amt = l.price - (l.qty ? l.discount / l.qty : 0), on = i === last;
-      return '<label class="cn-line"><input type="checkbox" data-i="' + i + '" data-amt="' + amt + '"' + (on ? " checked" : "") + "> <span>" + T(l) + " · " + money(l.qty * l.price - l.discount) + "</span>" +
-        '<input class="t-input" value="' + l.qty + '" aria-label="Qty"' + (on ? "" : " disabled") + '><span class="t-money">' + money(l.qty * l.price - l.discount) + "</span></label>";
-    }).join("");
-    if (!$("#cn-text").value || $("#cn-text").getAttribute("data-auto")) {
-      $("#cn-text").value = tx("البند «" + inv.lines[last].ar + "» اتسجل بالغلط.", "Line “" + inv.lines[last].en + "” was billed by mistake."); $("#cn-text").setAttribute("data-auto", "1");
-    }
-    total();
-  }
-  function total() {
-    var t = 0;
-    $$("#cn-lines .cn-line").forEach(function (l) {
-      var c = $('input[type="checkbox"]', l), q = $(".t-input", l);
-      q.disabled = !c.checked; if (c.checked) t += (+c.getAttribute("data-amt")) * (parseInt(q.value, 10) || 0);
+  /* credit note drawer */
+  function openCredit(inv, only) {
+    var rows = h("div"), totalEl = h("b", { "class": "t-money" }), err = h("p", { "class": "t-error mb-0", hidden: true, role: "alert", text: tx("اختار بند واحد على الأقل والسبب.", "Pick at least one line and a reason.") });
+    inv.lines.forEach(function (l, i) {
+      var amt = l.price - (l.qty ? (l.discount || 0) / l.qty : 0), on = only != null ? only === i : i === inv.lines.length - 1;
+      var c = h("input", { type: "checkbox", checked: on, "data-i": i, "data-amt": amt, onchange: calc }), q = h("input", { "class": "t-input", value: String(l.qty), inputmode: "numeric", "aria-label": tx("العدد", "Qty"), disabled: !on, oninput: calc });
+      rows.appendChild(h("label", { "class": "cn-line" }, c, h("span", { "class": "t-clamp2", text: T(l) }), q, h("span", { "class": "t-money", text: fm(l.qty * l.price - (l.discount || 0)) })));
     });
-    $("#cn-total").textContent = money(t); return t;
+    function calc() { var t = 0; rows.querySelectorAll(".cn-line").forEach(function (r) { var c = r.querySelector('input[type="checkbox"]'), q = r.querySelector(".t-input"); q.disabled = !c.checked; if (c.checked) t += +c.getAttribute("data-amt") * (parseInt(q.value, 10) || 0); }); totalEl.textContent = fm(t) + tx(" ج.م", " EGP"); return t; }
+    var code = h("select", { "class": "t-select", id: "cn-code" }, h("option", { value: "", text: tx("اختار السبب…", "Choose a reason…") }));
+    [["wrong", "خدمة غلط في الفاتورة", "Wrong service billed"], ["notdone", "الخدمة متعملتش", "Service not performed"], ["price", "سعر أو خصم غلط", "Wrong price or discount"], ["dup", "فاتورة مكررة", "Duplicate invoice"]].forEach(function (r) { code.appendChild(h("option", { value: r[0], "data-ar": r[1], "data-en": r[2], text: tx(r[1], r[2]) })); });
+    var ref = h("div", { "class": "t-seg", role: "group" });
+    [["dep", "للرصيد المقدم", "To the deposit"], ["cash", "كاش من الدرج", "Cash from drawer"]].forEach(function (x, i) { ref.appendChild(h("button", { type: "button", "aria-pressed": String(i === 0), "data-ref": x[0], text: tx(x[1], x[2]), onclick: function (e) { ref.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b === e.currentTarget)); }); } })); });
+    var newInv = h("input", { type: "checkbox", checked: true });
+    var perm = Tamargi.can("refund");
+    modal({ title: tx("إشعار مرتجع من ", "Credit note from ") + inv.no, ok: tx("اصدر المرتجع", "Issue credit note"), foot: h("span", { "class": "t-grow t-small" }, tx("إجمالي المرتجع: ", "Credit total: "), totalEl),
+      body: [perm ? null : h("div", { "class": "t-alert warning" }, ico("lock", ""), h("span", { text: tx("المرتجع محتاج صلاحية المدير: هيتطلب الـ PIN بتاعه.", "A credit note needs a manager: their PIN will be asked for.") })),
+        rows, h("div", { "class": "t-field" }, h("label", { "class": "t-label", "for": "cn-code" }, tx("السبب", "Reason"), h("span", { "class": "req", text: "*" })), code),
+        h("div", { "class": "t-field" }, h("span", { "class": "t-label", text: tx("رد المبلغ", "Refund to") }), ref),
+        h("label", { "class": "t-check" }, newInv, h("span", { text: tx("بعدها افتح فاتورة جديدة بالصح", "Then open a corrected invoice") })), err],
+      onOk: function () {
+        var t = calc(); if (!t || !code.value) { err.hidden = false; return false; }
+        function issue() {
+          var picked = []; rows.querySelectorAll('input[type="checkbox"]').forEach(function (c) { if (c.checked) picked.push(+c.getAttribute("data-i")); });
+          var opt = code.options[code.selectedIndex], to = ref.querySelector('[aria-pressed="true"]').getAttribute("data-ref");
+          var cn = { no: D.nextNo(D.series("CN", inv.branch), simNos()), amount: t, lines: picked.length === inv.lines.length ? null : picked, to: to, newInv: newInv.checked ? D.nextInvoiceNo(inv.branch) : null, reason: { ar: opt.getAttribute("data-ar"), en: opt.getAttribute("data-en") } };
+          SIM[inv.id] = cn;
+          Tamargi.net.enqueue({ kind: "payment", ar: "إشعار مرتجع " + cn.no, en: "Credit note " + cn.no, screen: "invoice-detail", ref: cn.no });
+          Tamargi.setState("credited"); renderItems(); renderDetail();
+          Tamargi.net.toast("صدر المرتجع " + cn.no + " — " + fm(t) + " ج.م", "Credit note " + cn.no + " issued — " + fm(t) + " EGP");
+        }
+        if (!Tamargi.can("refund")) { Tamargi.switchUser({ title: { ar: "موافقة المدير على المرتجع", en: "Manager approval for a credit note" }, onDone: function () { if (Tamargi.can("refund")) issue(); else Tamargi.toast(tx("الشخص ده مش معاه صلاحية المرتجع", "This person can't approve credit notes")); } }); return true; }
+        issue();
+      } });
+    calc();
   }
 
+  /* ---------- states ---------- */
+  function ensureSelection() {
+    var st = curState(), list = all();
+    if (sel && (!D.inScope(sel, C))) sel = null;
+    if (st === "corporate" && (!sel || !sel.payer)) sel = (asked && D.by("invoices", asked) && D.by("invoices", asked).payer ? D.by("invoices", asked) : null) || list.filter(function (i) { return i.payer && i.claim; })[0] || list.filter(function (i) { return i.payer; })[0] || sel;
+    if (st === "credited" && (!sel || !cnOf(sel)) && !asked) sel = list.filter(function (i) { return cnOf(i); })[0] || sel;
+    if (!sel) sel = list.filter(function (i) { return i.date === D.today && i.lines.length > 1; })[0] || list[0] || null;
+  }
   function render(ctx, reason) {
-    var list = rows();
-    if (!sel || !D.inScope(sel, C) || reason === "org") sel = pickDefault(list);
-    renderList(); renderDetail();
-    Tamargi.setState(curState());
+    if (reason === "org") { sel = null; asked = null; }
+    if (asked && sel && sel.id === asked) { var n = Tamargi.scopeNotice({ org: sel.org, branch: sel.branch, what: { ar: "الفاتورة " + sel.no, en: "Invoice " + sel.no } }); }
+    ensureSelection(); renderList(); renderDetail();
   }
-
-  function seg(groupSel, attr, val) { $$(groupSel + " [" + attr + "]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute(attr) === val)); }); }
-  document.addEventListener("change", function (e) {
-    if (e.target.closest("#cn-lines")) { seg("#cn-mode", "data-mode", "part"); total(); }
-    if (e.target.id === "iv-status") renderList();
-  });
-  document.addEventListener("input", function (e) {
-    if (e.target.closest("#cn-lines")) total();
-    if (e.target.id === "iv-q") renderList();
-    if (e.target.id === "cn-text") e.target.removeAttribute("data-auto");
-  });
-  document.addEventListener("click", function (e) {
-    var b;
-    if (e.target.closest("[data-set-state],[data-show-state]")) { setTimeout(function () { renderDetail(); }, 0); return; }
-    if ((b = e.target.closest("#cn-mode [data-mode]"))) {
-      var m = b.getAttribute("data-mode"); seg("#cn-mode", "data-mode", m);
-      if (m === "full") $$('#cn-lines input[type="checkbox"]').forEach(function (c) { c.checked = true; });
-      total(); return;
-    }
-    if ((b = e.target.closest("#cn-ref [data-ref]"))) { seg("#cn-ref", "data-ref", b.getAttribute("data-ref")); return; }
-    if ((b = e.target.closest(".iv-doc"))) { e.preventDefault(); if (!b.classList.contains("is-here")) Tamargi.toast(tx("بيفتح ", "Opens ") + $("b", b).textContent); return; }
-    if ((b = e.target.closest(".iv-item"))) {
-      e.preventDefault(); sel = D.by("invoices", b.getAttribute("data-inv"));
-      Tamargi.setState(cnOf(sel) ? "credited" : "issued"); renderList(); renderDetail(); return;
-    }
-    if (e.target.closest("#cn-issue")) {
-      var t = total();
-      if (!t || !$("#cn-code").value || !$("#cn-text").value.trim()) { $("#cn-err").hidden = false; return; }
-      $("#cn-err").hidden = true;
-      var picked = $$('#cn-lines input[type="checkbox"]').filter(function (c) { return c.checked; }).map(function (c) { return +c.getAttribute("data-i"); });
-      var code = $("#cn-code"), opt = code.options[code.selectedIndex];
-      var to = $('#cn-ref [aria-pressed="true"]').getAttribute("data-ref");
-      var cn = { org: sel.org, no: nextCn(), amount: t, lines: picked.length === sel.lines.length ? null : picked, to: to, newInv: $(".cn-panel .t-check input").checked ? nextInv() : null,
-        reason: { ar: opt.getAttribute("data-ar") || opt.textContent, en: opt.getAttribute("data-en") }, at: F.date(D.today) + " 17:30", by: mname(sel.cashier) };
-      sim[sel.id] = cn;
-      $("#cn-drawer").hidden = true;
-      Tamargi.setState("credited"); renderList(); renderDetail();
-      Tamargi.toast(tx("صدر المرتجع " + cn.no + " — " + money(t) + " ج.م " + (to === "cash" ? "كاش" : "للرصيد"), "Credit note " + cn.no + " issued — " + money(t) + " EGP " + (to === "cash" ? "in cash" : "to deposit")));
-    }
-  });
-  document.addEventListener("keydown", function (e) {
-    if (e.altKey && (e.key === "r" || e.key === "R")) { var o = $("#cn-open"); if (o && !o.hidden) { e.preventDefault(); o.click(); } }
-  });
+  document.querySelectorAll("main > [data-state]").forEach(function (n) { new MutationObserver(function () { clearTimeout(render.t); render.t = setTimeout(function () { ensureSelection(); renderItems(); renderDetail(); }, 0); }).observe(n, { attributes: true, attributeFilter: ["hidden"] }); });
+  document.addEventListener("keydown", function (e) { if (e.altKey && (e.key === "r" || e.key === "R")) { var o = $("#cn-open"); if (o) { e.preventDefault(); o.click(); } } });
   Tamargi.onCtx(render); render(C, "init");
 })();
 </script>

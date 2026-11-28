@@ -98,7 +98,37 @@
              widgets: { home: [], visit: ["phq9", "gad7"], file: [] } },
     nutrition: { ar: "تغذية وسمنة", en: "Nutrition & obesity", cls: "nutrition", pack: "im", show: false,
              vitals: ["weight", "waist", "hip", "bodyFat", "bmi", "bp"], emphasis: ["weight", "waist", "bodyFat"],
-             widgets: { home: [], visit: ["bmi_bsa", "whtr", "weight_change", "mifflin_tdee", "ibw_abw", "metsyn_idf"], file: ["weight_change"] } }
+             widgets: { home: [], visit: ["bmi_bsa", "whtr", "weight_change", "mifflin_tdee", "ibw_abw", "metsyn_idf"], file: ["weight_change"] } },
+    /* Selectable in setup (no doctor in the sample data). `widgets` lists the tools that exist in the
+       calculator catalog today; `widgetsPlanned` is the full tool set per page for the specialty. */
+    neuro: { ar: "مخ وأعصاب",       en: "Neurology",       cls: "neuro", pack: "im", show: false,
+             vitals: ["bp", "pulse", "gcs", "temp", "glucose", "glType", "weight"], emphasis: ["bp", "gcs"],
+             widgets: { home: [], visit: ["bp_category"], file: ["bp_category"] },
+             widgetsPlanned: { home: [], visit: ["gcs", "abcd2", "bp_category"], file: ["bp_category"] } },
+    uro:   { ar: "مسالك بولية",      en: "Urology",         cls: "uro", pack: "im", show: false,
+             vitals: ["bp", "pulse", "temp", "weight", "pvr", "urineMl"], emphasis: ["pvr", "bp"],
+             widgets: { home: [], visit: ["egfr_ckdepi2021"], file: [] },
+             widgetsPlanned: { home: [], visit: ["ipss", "psa_density", "egfr_ckdepi2021"], file: ["ipss"] } },
+    physio: { ar: "علاج طبيعي",      en: "Physiotherapy",   cls: "physio", pack: "ortho", show: false,
+             vitals: ["pain", "rom", "weight", "height", "bmi", "bp", "pulse"], emphasis: ["pain", "rom"],
+             widgets: { home: [], visit: ["beighton", "bmi_bsa"], file: [] },
+             widgetsPlanned: { home: [], visit: ["tug", "beighton", "bmi_bsa"], file: ["tug"] } },
+    surg:  { ar: "جراحة عامة",       en: "General surgery", cls: "surg", pack: "im", show: false,
+             vitals: ["bp", "pulse", "temp", "weight", "height", "bmi", "pain"], emphasis: ["temp", "pain", "bp"],
+             widgets: { home: [], visit: ["wells_dvt", "bmi_bsa"], file: [] },
+             widgetsPlanned: { home: [], visit: ["alvarado", "wells_dvt", "bmi_bsa"], file: [] } },
+    vasc:  { ar: "جراحة أوعية دموية", en: "Vascular surgery", cls: "vasc", pack: "im", show: false,
+             vitals: ["bp", "pulse", "abiR", "abiL", "edema", "weight", "glucose"], emphasis: ["abiR", "abiL", "edema"],
+             widgets: { home: [], visit: ["wells_dvt"], file: [] },
+             widgetsPlanned: { home: [], visit: ["abi", "wells_dvt"], file: ["abi"] } },
+    gp:    { ar: "ممارس عام / طب أسرة", en: "GP / family medicine", cls: "gp", pack: "im", show: false,
+             vitals: ["bp", "pulse", "temp", "weight", "height", "bmi", "glucose", "spo2", "waist"], emphasis: ["bp", "weight", "glucose"],
+             widgets: { home: ["bp_category"], visit: ["bmi_bsa", "bp_category", "mcisaac", "findrisc", "phq9"], file: ["bmi_bsa"] },
+             widgetsPlanned: { home: ["bp_category"], visit: ["bmi_bsa", "bp_category", "mcisaac", "findrisc", "phq9"], file: ["bmi_bsa"] } },
+    onco:  { ar: "أورام",            en: "Oncology",        cls: "onco", pack: "im", show: false,
+             vitals: ["weight", "height", "bmi", "bp", "pulse", "temp", "spo2", "pain"], emphasis: ["weight", "pain", "temp"],
+             widgets: { home: [], visit: ["bmi_bsa", "cockcroft_gault"], file: [] },
+             widgetsPlanned: { home: [], visit: ["ecog", "bmi_bsa", "cockcroft_gault", "khorana"], file: ["ecog"] } }
   };
 
   /* ---------------- Vital-sign catalogue ----------------
@@ -170,7 +200,13 @@
     laserArea: { ar: "منطقة الجلسة", en: "Treated area", unit: "", input: "select", normal: null,
                 options: OPT([["face", "الوش", "Face"], ["underarm", "تحت الباط", "Underarms"], ["arms", "الدراعات", "Arms"], ["legs", "الرجلين", "Legs"], ["bikini", "منطقة البكيني", "Bikini"], ["back", "الضهر", "Back"]]) },
     laserSession: { ar: "رقم الجلسة", en: "Session no.", unit: "", step: 1, min: 1, max: 30, digits: 0, input: "number", normal: null },
-    fluence:  { ar: "قوة الجلسة (فلونس)", en: "Fluence", unit: "J/cm²", step: 0.5, min: 1, max: 120, digits: 1, input: "number", normal: null }
+    fluence:  { ar: "قوة الجلسة (فلونس)", en: "Fluence", unit: "J/cm²", step: 0.5, min: 1, max: 120, digits: 1, input: "number", normal: null },
+    /* Glasgow Coma Scale 3-15 (Teasdale & Jennett 1974); ankle-brachial index R/L, normal 1.00-1.40 (AHA/ACC 2016 PAD);
+       post-void residual urine, normal up to 100 mL (EAU guideline on non-neurogenic male LUTS) */
+    gcs:      { ar: "مقياس جلاسكو للوعي", en: "Glasgow Coma Scale", unit: "3-15", step: 1, min: 3, max: 15, digits: 0, input: "number", normal: [15, 15] },
+    abiR:     { ar: "مؤشر الكاحل للذراع - اليمين", en: "Ankle-brachial index R", unit: "ratio", step: 0.01, min: 0.2, max: 2, digits: 2, input: "number", normal: [1.0, 1.4], pair: "R/L", other: "abiL" },
+    abiL:     { ar: "مؤشر الكاحل للذراع - الشمال", en: "Ankle-brachial index L", unit: "ratio", step: 0.01, min: 0.2, max: 2, digits: 2, input: "number", normal: [1.0, 1.4], pair: "R/L", other: "abiR" },
+    pvr:      { ar: "البول المتبقي بعد التبول", en: "Post-void residual", unit: "mL", step: 5, min: 0, max: 1500, digits: 0, input: "number", normal: [0, 100], lowerBetter: true }
   };
   D.roomTypes = {
     consult: { ar: "كشف", en: "Consult" }, dental: { ar: "كرسي أسنان", en: "Dental chair" },
@@ -182,7 +218,8 @@
     doctor:    { ar: "طبيب",       en: "Doctor" },
     nurse:     { ar: "تمريض",      en: "Nurse" },
     reception: { ar: "استقبال",    en: "Receptionist" },
-    cashier:   { ar: "خزنة",       en: "Cashier" }
+    cashier:   { ar: "خزنة",       en: "Cashier" },
+    secretary: { ar: "سكرتارية الدكتور", en: "Doctor's assistant" }
   };
   /* status -> .t-chip class is the same word */
   D.apptStatus = {
@@ -502,7 +539,7 @@
     P("n-p1",  "nile", "3101", "ياسمين حسن عبد الواحد", "Yasmin Hassan Abdelwahed", "F", "1997-01-26", "0100 000 0201", "tor"),
     P("n-p2",  "nile", "3102", "عمر خالد الدمرداش", "Omar Khaled El-Demerdash", "M", "2019-03-08", "0100 000 0202", "tor", KID(3.4, 40, 0, 180, 160, "خالد الدمرداش (الأب)", "Khaled El-Demerdash (father)")),
     P("n-p3",  "nile", "3103", "نادية سعيد البنا", "Nadia Saeed El-Banna", "F", "1968-06-30", "0100 000 0203", "tor", { chronic: [HTN] }),
-    P("n-p4",  "nile", "3104", "مصطفى إبراهيم شلبي", "Moustafa Ibrahim Shalaby", "M", "1982-07-09", "0100 000 0204", "tor", { debt: 100, followupUntil: "2026-11-20" }),
+    P("n-p4",  "nile", "3104", "مصطفى إبراهيم شلبي", "Moustafa Ibrahim Shalaby", "M", "1982-07-09", "0100 000 0204", "tor", { debt: 100 }),
     P("n-p5",  "nile", "3105", "ملك محمد عبد الغني", "Malak Mohamed Abdelghani", "F", "2022-05-23", "0100 000 0205", "tor", KID(2.9, 38, 4, 172, 158, "محمد عبد الغني (الأب)", "Mohamed Abdelghani (father)")),
     P("n-p6",  "nile", "3106", "رضا عبد الحليم فرج", "Reda Abdelhalim Farag", "M", "1990-11-02", "0100 000 0206", "tor"),
     P("n-p7",  "nile", "3107", "دينا أشرف الجمّال", "Dina Ashraf El-Gammal", "F", "1994-04-18", "0100 000 0207", "tor", { deposit: 1600, note: { ar: "باقة ليزر ٦ جلسات — فاضل ٢", en: "Laser package 6 sessions — 2 left" } }),
@@ -527,7 +564,7 @@
     P("n-p22", "nile", "3122", "نورهان سامح عبد الجواد", "Nourhan Sameh Abdelgawad", "F", "2000-10-11", "0100 000 0222", "gam", { pregnant: true,
       pregnancy: { lmp: "2026-09-12", cycle: 30, crl: { mm: 24, date: "2026-11-14" }, gravida: 1, para: 0, prePregWeight: 57.5, height: 158, twins: false } }),
     P("n-p23", "nile", "3123", "سعد عبد المقصود محمد الفيومي", "Saad Abdelmaksoud Mohamed El-Fayoumi", "M", "1948-03-05", "0100 000 0223", "tor",
-      { chronic: [HTN, DM, CKD], allergies: [SULFA], debt: 200, bloodGroup: "O+", note: { ar: "بييجي مع ابنه، سمعه ضعيف شوية", en: "Comes with his son, slightly hard of hearing" } }),
+      { chronic: [HTN, DM, CKD, AF], allergies: [SULFA], debt: 200, bloodGroup: "O+", note: { ar: "بييجي مع ابنه، سمعه ضعيف شوية", en: "Comes with his son, slightly hard of hearing" } }),
     P("n-p24", "nile", "3124", "فتحية حسن عبد الغفار", "Fathia Hassan Abdelghaffar", "F", "1955-04-22", "0100 000 0224", "tor", { chronic: [AF, HTN], debt: 350 }),
     P("n-p25", "nile", "3125", "وائل محمد الصباغ", "Wael Mohamed El-Sabbagh", "M", "1985-07-08", "0100 000 0225", "tor", { chronic: [PSO] }),
     P("n-p26", "nile", "3126", "سميرة عبد الحكيم الدالي", "Samira Abdelhakim El-Daly", "F", "1960-11-30", "0100 000 0226", "gam", { chronic: [GLAU, DM] }),
@@ -604,7 +641,7 @@
     { id: "n-gy-us", org: "nile", sp: "gyn",   kind: "test",      ar: "سونار", en: "Ultrasound", minutes: 15, base: 300 },
     { id: "n-ecg",   org: "nile", sp: null,    kind: "test",      ar: "رسم قلب", en: "ECG (resting)", minutes: 10, base: 150 },
     { id: "n-inj",   org: "nile", sp: null,    kind: "procedure", ar: "حقنة", en: "Injection", minutes: 5, base: 50 },
-    { id: "n-pd-f",  org: "nile", sp: "peds",  kind: "followup",  ar: "استشارة أطفال", en: "Paediatrics follow-up", minutes: 10, base: 100, freeWithinDays: 7 },
+    { id: "n-pd-f",  org: "nile", sp: "peds",  kind: "followup",  ar: "استشارة أطفال", en: "Paediatrics follow-up", minutes: 10, base: 100, freeWithinDays: 10 },
     { id: "n-en-f",  org: "nile", sp: "ent",   kind: "followup",  ar: "استشارة أنف وأذن", en: "ENT follow-up", minutes: 10, base: 150, freeWithinDays: 10 },
     { id: "n-gy-f",  org: "nile", sp: "gyn",   kind: "followup",  ar: "متابعة حمل", en: "Antenatal follow-up", minutes: 15, base: 250 },
     { id: "n-cd-c",  org: "nile", sp: "cardio", kind: "consult",  main: true, ar: "كشف قلب", en: "Cardiology consult", minutes: 20, base: 400 },
@@ -618,7 +655,7 @@
     { id: "n-op-iop", org: "nile", sp: "ophtha", kind: "test",    ar: "قياس ضغط العين", en: "Eye pressure (tonometry)", minutes: 10, base: 100 },
     { id: "n-op-oct", org: "nile", sp: "ophtha", kind: "test",    ar: "أشعة مقطعية على العين (OCT)", en: "OCT scan", minutes: 20, base: 600 },
     { id: "n-or-c",  org: "nile", sp: "ortho", kind: "consult",   main: true, ar: "كشف عظام", en: "Orthopaedics consult", minutes: 20, base: 500 },
-    { id: "n-or-f",  org: "nile", sp: "ortho", kind: "followup",  ar: "استشارة عظام", en: "Orthopaedics follow-up", minutes: 15, base: 250, freeWithinDays: 14 },
+    { id: "n-or-f",  org: "nile", sp: "ortho", kind: "followup",  ar: "استشارة عظام", en: "Orthopaedics follow-up", minutes: 15, base: 250, freeWithinDays: 10 },
     { id: "n-or-inj", org: "nile", sp: "ortho", kind: "procedure", ar: "حقن مفصل الركبة", en: "Knee joint injection", minutes: 20, base: 900 },
     { id: "n-or-cast", org: "nile", sp: "ortho", kind: "procedure", ar: "جبيرة", en: "Cast / splint", minutes: 30, base: 500 },
     { id: "s-dr-f",  org: "selim", sp: "derma", kind: "followup", ar: "استشارة جلدية", en: "Dermatology follow-up", minutes: 10, base: 150, freeWithinDays: 14 },
@@ -678,14 +715,14 @@
     A("n-a10", "nile", "tor", "T1", "n-ahmed", "n-p4",  T, 17.25, "n-im-f", "inroom"),
     A("n-a11", "nile", "tor", "T1", "n-ahmed", "n-p12", T, 17.5,  "n-im-c", "waiting"),     /* registered at University, seen in Toreil: one org-wide file */
     A("n-a12", "nile", "tor", "T1", "n-ahmed", "n-p18", T, 18,    "n-im-c", "confirmed"),
-    A("n-a13", "nile", "tor", "T1", "n-ahmed", "n-p11", T, 18.5,  "n-im-c", "booked", "whatsapp"),
+    A("n-a13", "nile", "tor", "T1", "n-ahmed", "n-g81", T, 18.5,  "n-im-c", "booked", "whatsapp"),
     A("n-a14", "nile", "tor", "T3", "n-karim", "n-p6",  T, 19,    "n-en-c", "booked"),
     A("n-a15", "nile", "tor", "T3", "n-karim", "n-p1",  T, 19.5,  "n-en-c", "booked", "online"),
     /* nile University, today */
     A("n-a16", "nile", "gam", "G1", "n-heba",   "n-p8",  T, 16,   "n-gy-c", "done"),
     A("n-a17", "nile", "gam", "G1", "n-heba",   "n-p20", T, 16.5, "n-gy-c", "noshow"),
     A("n-a18", "nile", "gam", "G1", "n-heba",   "n-p9",  T, 17,   "n-gy-c", "called"),
-    A("n-a19", "nile", "gam", "G1", "n-heba",   "n-p19", T, 17.5, "n-gy-c", "waiting", "walkin"),
+    A("n-a19", "nile", "gam", "G1", "n-heba",   "n-p19", T, 17.5, "n-gy-f", "waiting", "walkin"),
     A("n-a20", "nile", "gam", "G3", "n-yasser", "n-p10", T, 16,   "n-dt-fl", "done"),
     A("n-a21", "nile", "gam", "G3", "n-yasser", "n-p13", T, 17,   "n-dt-c", "inroom"),
     A("n-a22", "nile", "gam", "G3", "n-yasser", "n-p16", T, 18,   "n-dt-ex", "booked"),
@@ -704,18 +741,18 @@
     A("n-a33", "nile", "tor", null, "n-tarek",  "n-p23", T, 17.25, "n-cd-c", "waiting"),
     A("n-a34", "nile", "tor", null, "n-tarek",  "n-p3",  T, 17.75, "n-cd-c", "confirmed"),
     A("n-a35", "nile", "tor", null, "n-tarek",  "n-p15", T, 18.5,  "n-cd-c", "booked", "whatsapp"),
-    A("n-a36", "nile", "tor", null, "n-hossam", "n-p27", T, 17.5,  "n-or-f", "waiting"),
+    A("n-a36", "nile", "tor", null, "n-hossam", "n-p27", T, 17.5,  "n-pt-s", "waiting"),
     A("n-a37", "nile", "tor", null, "n-hossam", "n-p32", T, 17,    "n-or-c", "inroom", "walkin"),
     A("n-a38", "nile", "tor", null, "n-hossam", "n-p36", T, 19.5,  "n-or-c", "cancelled", "online"),
     /* nile University, today: diabetes (Dr. Sara) and ophthalmology (Dr. Omar) */
     A("n-a41", "nile", "gam", null, "n-sara",   "n-p30", T, 16,    "n-ed-f", "done"),
     A("n-a42", "nile", "gam", null, "n-sara",   "n-p34", T, 16.5,  "n-ed-c", "done"),
     A("n-a40", "nile", "gam", null, "n-sara",   "n-p10", T, 17,    "n-ed-f", "inroom"),
-    A("n-a43", "nile", "gam", null, "n-sara",   "n-p11", T, 17.5,  "n-ed-c", "waiting", "walkin"),
+    A("n-a43", "nile", "gam", null, "n-sara",   "n-g50", T, 17.5,  "n-ed-c", "waiting", "walkin"),
     A("n-a44", "nile", "gam", null, "n-omar",   "n-p26", T, 17,    "n-op-f", "done"),
     A("n-a45", "nile", "gam", null, "n-omar",   "n-p31", T, 17.25, "n-op-f", "inroom"),
-    A("n-a46", "nile", "gam", null, "n-omar",   "n-p20", T, 18,    "n-op-c", "confirmed"),
-    A("n-a47", "nile", "gam", null, "n-omar",   "n-p14", T, 18.5,  "n-op-c", "booked", "online"),
+    A("n-a46", "nile", "gam", null, "n-omar",   "n-g58", T, 18,    "n-op-c", "confirmed"),
+    A("n-a47", "nile", "gam", null, "n-omar",   "n-g34", T, 18.5,  "n-op-c", "booked", "online"),
     A("n-a48", "nile", "gam", null, "n-heba",   "n-p37", T, 18.75, "n-gy-f", "confirmed", "whatsapp"),
     A("n-a49", "nile", "tor", null, "n-ahmed",  "n-p21", T, 17.75, "n-im-c", "arrived", "walkin"),
     /* nile, +7 days and later */
@@ -774,11 +811,11 @@
       "s-a6": { extra: [["s-inj", 1, 0]], paid: 310, method: "cash" },          /* owes 40 */
       "n-a3": { method: "card" },
       "n-a20": { extra: [["n-dt-c", 1, 200]] },                                /* consult waived inside a filling visit */
-      "n-a9": { extra: [["n-ecg", 1, 0]], method: "instapay" },
-      "n-a30": { extra: [["n-ecg", 1, 0]], method: "card" },
+      "n-a9": { extra: [["n-ecg", 1, 0]], method: "cash", split: { instapay: 150 } },     /* cash + InstaPay */
+      "n-a30": { extra: [["n-ecg", 1, 0]] },
       "n-a42": { extra: [["n-ed-a1c", 1, 0]], paid: 400, method: "wallet" },   /* owes 150 */
       "n-a44": { extra: [["n-op-iop", 1, 0]] },
-      "m-a3": { extra: [["m-neb", 1, 0]], method: "instapay" },
+      "m-a3": { extra: [["m-neb", 1, 0]], method: "cash", split: { instapay: 80 } },       /* cash + InstaPay */
       "m-a2": { extra: [["m-inj", 1, 50]] }                                     /* vaccine visit: injection fee waived */
     };
     var cashier = { selim: { main: "m-s-sara" }, nile: { tor: "m-n-mahmoud", gam: "m-n-esraa" }, mona: { msh: "m-m-rania" } };
@@ -797,12 +834,11 @@
       seq[a.branch]++;
       D.invoices.push({ id: "inv-" + a.id, no: D.invoiceNo(a.branch, seq[a.branch]), org: a.org, branch: a.branch, patient: a.patient, doctor: a.doctor,
         appointment: a.id, date: a.date, time: a.from + 0.25, lines: lines, total: total, paid: paid, method: q.method || "cash",
-        status: paid >= total ? "paid" : paid > 0 ? "partial" : "unpaid", cashier: (cashier[a.org] || {})[a.branch] || null, note: q.note || null });
+        status: paid >= total ? "paid" : paid > 0 ? "partial" : "unpaid", cashier: (cashier[a.org] || {})[a.branch] || null, note: q.note || null,
+        split: q.split || null, followup: q.lines ? true : undefined });
     });
     /* historical */
     D.invoices.push(
-      { id: "inv-h1", no: D.invoiceNo("tor", 3098), org: "nile", branch: "tor", patient: "n-p4", doctor: "n-ahmed", appointment: null, date: "2026-11-10", time: 18,
-        lines: [{ service: "n-im-c", ar: "كشف باطنة", en: "Internal med. consult", qty: 1, price: 300, discount: 0 }], total: 300, paid: 200, method: "cash", status: "partial", cashier: "m-n-mahmoud" },
       { id: "inv-h2", no: D.invoiceNo("tor", 3104), org: "nile", branch: "tor", patient: "n-p7", doctor: "n-noha", appointment: null, date: "2026-11-11", time: 16,
         lines: [{ service: "n-lz-s", ar: "جلسة ليزر (منطقة)", en: "Laser session (one area)", qty: 1, price: 800, discount: 0 }], total: 800, paid: 800, method: "card", status: "credit",
         cashier: "m-n-mahmoud", creditNote: { no: D.docNo("CN", "tor", 7), amount: 800, reason: { ar: "الجهاز وقف في نص الجلسة — الجلسة اتعادت مجانًا", en: "Device stopped mid-session — session redone free" } } },
@@ -1071,6 +1107,14 @@
       return lang === "en" ? s + (pm ? " pm" : " am") : D.fmt.num(s, "ar") + (pm ? " م" : " ص");
     },
     range: function (a, b, lang) { return D.fmt.hour(a, lang) + "–" + D.fmt.hour(b, lang); },
+    /* clock time with minutes, Arabic digits and ص/م in Arabic ("٥:٣٠ م", "٥:٠٠ م"; EN "5:30 pm"). x = 17.5 or "17:30" */
+    clock: function (x, lang) {
+      var h = typeof x === "string" ? (function (p) { return +p[0] + (+p[1] || 0) / 60; })(x.split(":")) : +x;
+      if (!isFinite(h)) return "";
+      var t = Math.round(h * 60), hh = Math.floor(t / 60) % 24, mm = t % 60, h12 = hh % 12 === 0 ? 12 : hh % 12, pm = hh >= 12;
+      var s = h12 + ":" + (mm < 10 ? "0" : "") + mm;
+      return lang === "en" ? s + (pm ? " pm" : " am") : D.fmt.num(s, "ar") + (pm ? " م" : " ص");
+    },
     day: function (i, lang) { return D.fmt.t(D.days[i], lang); },
     date: function (iso) { var p = iso.split("-"); return (p[2] ? p[2] + "/" : "") + p[1] + "/" + p[0]; }, /* wrap in .t-ltr */
     /* "١٤ نوفمبر" / "14 Nov" (D.months is defined further down) */
@@ -1228,13 +1272,13 @@
       { id: "v32", org: "mona", patient: "m-p10", appointment: "m-a7", date: D.today, at: 17.45, by: "m-m-rania", weight: 8.9, temp: 38.4, tempSite: "tympanic", pulse: 140, rr: 36, spo2: 97,
         note: { ar: "سخونية من امبارح وبترضع أقل.", en: "Fever since yesterday, feeding less." } },
       /* history */
-      { id: "v10", org: "nile", patient: "n-p12", appointment: null, visit: "vs2", date: "2026-10-20", by: "m-n-amal", bp: [140, 90], pulse: 84, weight: 81, height: 168, glucose: 236, glType: "random" },
+      { id: "v10", org: "nile", patient: "n-p12", appointment: null, visit: "vs2", date: "2026-10-03", by: "m-n-amal", bp: [140, 90], pulse: 84, weight: 81, height: 168, glucose: 236, glType: "random" },
       { id: "v11", org: "nile", patient: "n-p12", appointment: null, date: "2026-09-14", by: "n-ahmed", bp: [130, 85], pulse: 80, weight: 82, glucose: 188, glType: "random" },
       { id: "v12", org: "selim", patient: "s-p8", appointment: null, visit: "vs3", date: "2026-10-12", by: "m-s-samar", bp: [110, 70], pulse: 76, weight: 61, height: 162 },
-      { id: "v13", org: "nile", patient: "n-p17", appointment: null, visit: "vs8", date: "2026-10-28", by: "m-n-amal", temp: 37, tempSite: "tympanic", weight: 14.5, height: 96, lenMethod: "height" },
+      { id: "v13", org: "nile", patient: "n-p17", appointment: null, visit: "vs8", date: "2026-10-04", by: "m-n-amal", temp: 37, tempSite: "tympanic", weight: 14.5, height: 96, lenMethod: "height" },
       { id: "v15", org: "selim", patient: "s-p5", appointment: null, visit: "vs5", date: "2026-10-03", by: "m-s-samar", temp: 37.8, weight: 18, height: 108, lenMethod: "height" },
       { id: "v17", org: "selim", patient: "s-p10", appointment: null, visit: "vs4", date: "2026-10-05", by: "m-s-samar", itch: 8, bsaPct: 6, weight: 65 },
-      { id: "v16", org: "nile", patient: "n-p18", appointment: null, visit: "vs7", date: "2026-10-25", by: "m-n-amal", bp: [135, 85], pulse: 76, weight: 90, height: 175 }
+      { id: "v16", org: "nile", patient: "n-p18", appointment: null, visit: "vs7", date: "2026-10-06", by: "m-n-amal", bp: [135, 85], pulse: 76, weight: 90, height: 175 }
     ];
     D.vitalsOf = function (patientId) { return D.vitals.filter(function (v) { return v.patient === patientId; }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.at || 0) - (a.at || 0); }); };
     D.vitalsFor = function (apptId) { return D.vitals.filter(function (v) { return v.appointment === apptId; })[0] || null; };
@@ -1249,14 +1293,14 @@
     /* ---------------- Past visits (doctor's summary) ---------------- */
     D.visits = [
       { id: "vs1", org: "nile", branch: "gam", patient: "n-p12", doctor: "n-yasser", date: "2026-11-01", dx: { ar: "كشف أسنان دوري", en: "Routine dental check" }, plan: { ar: "تنضيف جير", en: "Scaling" } },
-      { id: "vs2", org: "nile", branch: "tor", patient: "n-p12", doctor: "n-ahmed", date: "2026-10-20", dx: { ar: "ضغط مرتفع (I10) + سكر نوع ٢ (E11)", en: "Essential hypertension (I10) + type 2 diabetes (E11)" },
+      { id: "vs2", org: "nile", branch: "tor", patient: "n-p12", doctor: "n-ahmed", date: "2026-10-03", dx: { ar: "ضغط مرتفع (I10) + سكر نوع ٢ (E11)", en: "Essential hypertension (I10) + type 2 diabetes (E11)" },
         plan: { ar: "كونكور ٥ مجم مرة يوميًا، تحليل سكر تراكمي الزيارة الجاية", en: "Concor 5 mg once daily, HbA1c next visit" } },
       { id: "vs3", org: "selim", branch: "main", patient: "s-p8", doctor: "s-noha", date: "2026-10-12", dx: { ar: "حب شباب (L70)", en: "Acne vulgaris (L70)" }, plan: { ar: "كريم موضعي بالليل، مراجعة بعد ٤ أسابيع", en: "Topical cream at night, review in 4 weeks" } },
       { id: "vs4", org: "selim", branch: "main", patient: "s-p10", doctor: "s-noha", date: "2026-10-05", dx: { ar: "التهاب جلد تلامسي (L25)", en: "Contact dermatitis (L25)" }, plan: { ar: "كريم كورتيزون خفيف أسبوع", en: "Mild steroid cream for one week" } },
       { id: "vs5", org: "selim", branch: "main", patient: "s-p5", doctor: "s-noha", date: "2026-10-03", dx: { ar: "إكزيما أطفال (L20)", en: "Childhood eczema (L20)" }, plan: { ar: "مرطب مرتين يوميًا", en: "Emollient twice daily" } },
       { id: "vs6", org: "nile", branch: "tor", patient: "n-p4", doctor: "n-ahmed", date: "2026-11-10", dx: { ar: "التهاب شعبي حاد (J20)", en: "Acute bronchitis (J20)" }, plan: { ar: "مضاد حيوي ٥ أيام، متابعة خلال ١٠ أيام", en: "Antibiotic for 5 days, follow-up within 10 days" } },
-      { id: "vs7", org: "nile", branch: "tor", patient: "n-p18", doctor: "n-ahmed", date: "2026-10-25", dx: { ar: "التهاب معدة (K29)", en: "Gastritis (K29)" }, plan: { ar: "مضاد حموضة ٤ أسابيع", en: "Acid reducer for 4 weeks" } },
-      { id: "vs8", org: "nile", branch: "tor", patient: "n-p17", doctor: "n-marwa", date: "2026-10-28", dx: { ar: "متابعة نمو", en: "Growth check" }, plan: { ar: "نقط فيتامين د", en: "Vitamin D drops" } },
+      { id: "vs7", org: "nile", branch: "tor", patient: "n-p18", doctor: "n-ahmed", date: "2026-10-06", dx: { ar: "التهاب معدة (K29)", en: "Gastritis (K29)" }, plan: { ar: "مضاد حموضة ٤ أسابيع", en: "Acid reducer for 4 weeks" } },
+      { id: "vs8", org: "nile", branch: "tor", patient: "n-p17", doctor: "n-marwa", date: "2026-10-04", dx: { ar: "متابعة نمو", en: "Growth check" }, plan: { ar: "نقط فيتامين د", en: "Vitamin D drops" } },
       { id: "vs10", org: "nile", branch: "gam", patient: "n-p16", doctor: "n-yasser", date: "2026-11-07", dx: { ar: "تسوس ضرس سفلي", en: "Caries, lower molar" }, plan: { ar: "خلع مخطط", en: "Extraction planned" } }
     ];
 
@@ -1295,7 +1339,7 @@
       ["m6a", "m-p6", "m-mona", "msh", "2026-06-06", 13, {weight: 51.1, height: 158.3, lenMethod: "height", bp: [108, 68], pulse: 82, temp: 36.8}, ["أنيميا نقص حديد (D50.9)", "Iron-deficiency anaemia (D50.9)"], ["حديد ٣ شهور، تحليل صورة دم بعدها", "Iron for 3 months, then CBC"], {by: "m-m-rania"}],
       ["m6b", "m-p6", "m-mona", "msh", "2026-11-13", 13.5, {weight: 52.5, height: 159.3, lenMethod: "height", bp: [110, 70], pulse: 78, temp: 36.7}, ["متابعة أنيميا - اتحسنت", "Anaemia follow-up - improved"], ["وقف الحديد، أكل غني بالحديد", "Stop iron, iron-rich diet"], {by: "m-m-rania", appt: "m-y3"}],
       ["m7a", "m-p7", "m-mona", "msh", "2026-10-20", 13, {weight: 12.2, height: 89.2, lenMethod: "height", temp: 38.1, tempSite: "tympanic", pulse: 120, rr: 28}, ["نزلة معوية (A09)", "Gastroenteritis (A09)"], ["محلول جفاف، أكل خفيف", "ORS, light diet"], {by: "m-m-rania"}],
-      ["m8a", "m-p8", "m-mona", "msh", "2026-11-14", 13.5, {weight: 8.45, height: 71, lenMethod: "length", hc: 44.1, temp: 37.2, tempSite: "axillary", pulse: 128, rr: 34, spo2: 98}, ["متابعة ٩ شهور + تطعيم الحصبة", "9-month check + measles vaccine"], ["أكل بيتي، فيتامين د", "Home food, vitamin D"], {by: "m-m-rania", appt: "m-a2"}],
+      ["m8a", "m-p8", "m-mona", "msh", "2026-11-14", 13.5, {weight: 8.45, height: 71, lenMethod: "length", hc: 44.1, temp: 37.2, tempSite: "axillary", pulse: 128, rr: 34, spo2: 98}, ["متابعة ٩ شهور + نقط شلل الأطفال", "9-month check + oral polio dose"], ["أكل بيتي، فيتامين د", "Home food, vitamin D"], {by: "m-m-rania", appt: "m-a2"}],
       ["m9a", "m-p9", "m-mona", "msh", "2026-09-26", 13, {weight: 16.5, height: 104, lenMethod: "height", temp: 37.4, tempSite: "tympanic", pulse: 112, rr: 32, spo2: 94}, ["ربو شعبي - نوبة خفيفة (J45.9)", "Asthma - mild attack (J45.9)"], ["جلسة نيبولايزر، بخاخة بالفاصل", "Nebuliser, inhaler with spacer"], {by: "m-m-rania"}],
       ["m9b", "m-p9", "m-mona", "msh", "2026-11-14", 14, {weight: 16.8, height: 104.9, lenMethod: "height", temp: 36.9, tempSite: "tympanic", pulse: 104, rr: 24, spo2: 98}, ["متابعة ربو - مستقر", "Asthma follow-up - stable"], ["بخاخة وقائية، خطة نوبة مكتوبة للأهل", "Preventer inhaler, written attack plan"], {by: "m-m-rania", appt: "m-a3"}],
       ["m12a", "m-p12", "m-mona", "msh", "2026-11-13", 13, {weight: 10.23, height: 83.1, lenMethod: "length", hc: 46.4, temp: 36.8, tempSite: "tympanic", pulse: 118}, ["متابعة توأم - نمو كويس", "Twin follow-up - growing well"], ["تطعيم سنة ونص في ميعاده", "18-month vaccine on time"], {by: "m-m-rania", appt: "m-y1"}],
@@ -1439,7 +1483,7 @@
     var LB = [
       ["n-p23", "2024-12-05", { creatinine: 1.3, hba1c: 7.9, uacr: 45, hb: 12.8 }], ["n-p23", "2025-04-10", { creatinine: 1.4 }], ["n-p23", "2025-08-07", { creatinine: 1.5, hba1c: 7.6 }],
       ["n-p23", "2025-12-11", { creatinine: 1.6, uacr: 120, albumin: 3.9 }], ["n-p23", "2026-04-09", { creatinine: 1.8, hba1c: 7.4, hb: 11.6 }], ["n-p23", "2026-08-06", { creatinine: 2.0, uacr: 260 }],
-      ["n-p23", "2026-11-05", { creatinine: 2.1, hba1c: 7.8, hb: 11.2, albumin: 3.6, ca: 8.6 }],
+      ["n-p23", "2026-11-05", { creatinine: 2.1, hb: 11.2, albumin: 3.6, ca: 8.6 }],
       ["n-p10", "2026-02-08", { hba1c: 9.1, fbs: 214, insulin: 14 }], ["n-p10", "2026-05-10", { hba1c: 8.4 }], ["n-p10", "2026-08-09", { hba1c: 7.8, tc: 210, hdl: 40, tg: 180 }], ["n-p10", "2026-11-12", { hba1c: 7.2, fbs: 134, creatinine: 0.9 }],
       ["n-p12", "2026-06-11", { hba1c: 8.6, creatinine: 1.1 }], ["n-p12", "2026-10-18", { hba1c: 8.9, tc: 236, hdl: 38, tg: 210, ldl: 156, alt: 34, ast: 29, plt: 240 }],
       ["n-p29", "2026-09-24", { tc: 245, hdl: 36, tg: 235, ldl: 162 }], ["n-p29", "2026-11-12", { tc: 198, hdl: 39, tg: 190, ldl: 121 }],
@@ -1448,7 +1492,8 @@
       ["n-p31", "2026-09-26", { hba1c: 8.8, creatinine: 1.2 }],
       ["n-p34", "2026-11-10", { hba1c: 8.2 }],
       ["s-p6", "2026-09-06", { creatinine: 1.2, hba1c: 7.4, ldl: 128 }], ["s-p1", "2026-09-20", { hba1c: 7.9, alt: 52, ast: 44, plt: 180, albumin: 4.1 }],
-      ["m-p5", "2026-11-08", { fbs: 92, tc: 182, hdl: 46, tg: 120 }], ["m-p6", "2026-06-04", { hb: 9.8 }], ["m-p6", "2026-11-11", { hb: 12.1 }], ["m-p3", "2026-08-12", { hb: 10.1 }], ["m-p3", "2026-10-11", { hb: 11.4 }]
+      ["m-p5", "2026-11-08", { fbs: 92, tc: 182, hdl: 46, tg: 120 }], ["m-p6", "2026-06-04", { hb: 9.8 }], ["m-p6", "2026-11-11", { hb: 12.1 }], ["m-p3", "2026-08-12", { hb: 10.1 }], ["m-p3", "2026-10-11", { hb: 11.4 }],
+      ["n-p23", "2026-07-11", { hba1c: 7.6 }]
     ];
     D.labs = [];
     LB.forEach(function (r, i) {
@@ -1576,10 +1621,10 @@
     /* contracts: a fixed discount on the consult line, printed on the invoice */
     var CONTRACTS = {
       selim: [Q("تعاقد نقابة المعلمين · خصم ١٠٪", "Teachers' syndicate contract · 10% off"), Q("تعاقد نقابة المحامين · خصم ١٥٪", "Lawyers' syndicate contract · 15% off")],
-      nile: [Q("تعاقد نقابة المهندسين · خصم ١٠٪", "Engineers' syndicate contract · 10% off"), Q("تعاقد العاملين بالجامعة · خصم ١٠٪", "University staff contract · 10% off"), Q("أسر العاملين بالمجمع · خصم ١٠٪", "Centre staff family · 10% off")],
+      nile: [Q("تعاقد نقابة المهندسين · خصم ٢٠٪", "Engineers' syndicate contract · 20% off"), Q("تعاقد العاملين بالجامعة · خصم ١٠٪", "University staff contract · 10% off"), Q("أسر العاملين بالمجمع · خصم ١٠٪", "Centre staff family · 10% off")],
       mona: [Q("تعاقد نقابة الأطباء · خصم ١٥٪", "Doctors' syndicate contract · 15% off"), Q("تعاقد نقابة التمريض · خصم ١٠٪", "Nursing syndicate contract · 10% off")]
     };
-    var PCT = { "١٠٪": 10, "١٥٪": 15, "٥٠٪": 50 };
+    var PCT = { "١٠٪": 10, "١٥٪": 15, "٢٠٪": 20, "٥٠٪": 50 };
     function contractPct(c) { for (var k in PCT) if (c.ar.indexOf(k) > -1) return PCT[k]; return 0; }
     D.patients.forEach(function (p, i) {
       if (!p.area) { var a = AREAS[(i * 7 + p.fileNo.charCodeAt(3)) % AREAS.length][1]; p.area = Q(a[0], a[1]); }
@@ -2044,22 +2089,23 @@
     var hasInv = {}; D.invoices.forEach(function (i) { if (i.appointment) hasInv[i.appointment] = 1; });
     var past = D.appointments.filter(function (a) { return a.status === "done" && a.date < T0 && !hasInv[a.id]; })
       .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.from - b.from; });
-    var lastConsult = {}, cnSeq = { main: 3, tor: 1, gam: 2, msh: 1 }, fresh_ = [];
+    var lastConsult = {}, freeUsed = {}, cnSeq = { main: 3, tor: 1, gam: 2, msh: 1 }, fresh_ = [];
     past.forEach(function (a) {
       var p = D.patient(a.patient), s = D.service(a.service), lines = [], note = null;
-      var lc = lastConsult[a.patient + "|" + a.doctor], free = s.kind === "followup" && s.freeWithinDays && lc && days(lc, a.date) <= s.freeWithinDays;
-      if (s.kind === "consult") lastConsult[a.patient + "|" + a.doctor] = a.date;
+      var lk = a.patient + "|" + a.doctor, lc = lastConsult[lk], free = s.kind === "followup" && s.freeWithinDays && lc && !freeUsed[lk] && days(lc, a.date) <= s.freeWithinDays;
+      if (s.kind === "consult") { lastConsult[lk] = a.date; freeUsed[lk] = false; }
+      if (free) freeUsed[lk] = true;
       var price = free ? 0 : D.price(s.id, a.doctor, a.branch), disc = 0;
       if (p.payer && p.payer.pct && price) { disc = Math.floor(price * p.payer.pct / 100); note = Q(p.payer.ar, p.payer.en); }
       else if (price && chance(0.04)) { disc = Math.floor(price * (D.member(CASHIER[a.branch]).discountCap || 10) / 100 / 5) * 5; note = disc ? Q("خصم مجاملة", "Courtesy discount") : null; }
       lines.push({ service: s.id, ar: s.ar, en: s.en, qty: 1, price: price, discount: Math.min(disc, price) });
-      if (free) note = Q("متابعة مجانية خلال " + F.count(s.freeWithinDays, "day", "ar"), "Free follow-up within " + s.freeWithinDays + " days");
+      if (free) note = Q("متابعة مجانية خلال " + F.count(s.freeWithinDays, "day", "ar") + " من الكشف", "Free follow-up within " + s.freeWithinDays + " days of the consult");
       (EXTRA[a.doctor] || []).forEach(function (x) {
         if (!chance(x[1])) return; var e = D.service(x[0]);
         lines.push({ service: e.id, ar: e.ar, en: e.en, qty: 1, price: D.price(e.id, a.doctor, a.branch), discount: 0 });
       });
       var total = lines.reduce(function (t, l) { return t + l.qty * l.price - l.discount; }, 0);
-      var method = wpick([[70, "cash"], [12, "instapay"], [10, "card"], [8, "wallet"]]), status = "paid", paid = total, cn = null;
+      var method = wpick([[86, "cash"], [6, "instapay"], [5, "card"], [3, "wallet"]]), status = "paid", paid = total, cn = null;
       var roll = p.gen ? rnd() : 1;        /* named patients keep their written balances */
       if (total > 0 && roll < 0.04) { status = "partial"; paid = Math.max(50, Math.floor(total * (0.3 + rnd() * 0.4) / 50) * 50); if (paid >= total) paid = total - 50; }
       else if (total > 0 && roll < 0.055) { status = "unpaid"; paid = 0; }
@@ -2067,6 +2113,7 @@
       else if (total > 0 && roll < 0.068) { status = "void"; paid = 0; note = Q("اتعملت على مريض تاني بالغلط، اتلغت واتعملت صح", "Issued to the wrong patient by mistake; voided and re-issued"); }
       var inv = { id: "inv-" + a.id, no: null, org: a.org, branch: a.branch, patient: a.patient, doctor: a.doctor, appointment: a.id, date: a.date,
         time: Math.round((a.from + a.dur / 60) * 100) / 100, lines: lines, total: total, paid: paid, method: method, status: status, cashier: CASHIER[a.branch], note: note };
+      if (free) inv.followup = true;
       if (cn) inv.creditNote = cn;
       D.invoices.push(inv); fresh_.push(inv);
     });
@@ -2112,7 +2159,941 @@
   })();
   for (var ik in idx) delete idx[ik];
 
+  /* =====================================================================
+     Clinic operations data (runs after the practice volume, so every invoice and
+     appointment exists): roles and permissions, branch hours per day, visit types and
+     sessions, price lists, follow-up policy, payers and claims, payments and receipts,
+     doctor commission and payouts, expenses, packages, lab and imaging orders,
+     vaccinations, the antenatal plan, medicines and family links, queue timings,
+     waitlist, stock costs and the cold chain.
+     ===================================================================== */
+  (function () {
+    var F = D.fmt, T0 = D.today;
+    function Q(ar, en) { return { ar: ar, en: en }; }
+    function pad(n, w) { var s = String(n); while (s.length < w) s = "0" + s; return s; }
+    function parse(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+    function days(a, b) { return Math.round((parse(b) - parse(a)) / 864e5); }
+    function hash(s) { var x = 7; s = String(s); for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) % 999983; return x; }
+    function r2(x) { return Math.round(x * 100) / 100; }
+    function svc(id) { return D.service(id); }
+    function clearIdx() { for (var k in idx) delete idx[k]; }
+
+    /* ---------------- Roles and permissions ---------------- */
+    D.perms = ["revenue.own", "revenue.all", "refund", "discount.10", "discount.25", "discount.any", "price.edit", "rx.sign", "rx.draft", "visit.sign", "cash.close", "expense.add", "settings"];
+    D.permLabels = {
+      "revenue.own": Q("يشوف إيراده هو بس", "Sees own revenue"), "revenue.all": Q("يشوف إيراد كل الدكاترة", "Sees all doctors' revenue"),
+      refund: Q("يرجّع فلوس (مرتجع)", "Refunds money"), "discount.10": Q("خصم لحد ١٠٪", "Discount up to 10%"), "discount.25": Q("خصم لحد ٢٥٪", "Discount up to 25%"),
+      "discount.any": Q("أي خصم أو مجاني", "Any discount or free"), "price.edit": Q("يعدّل الأسعار", "Edits prices"), "rx.sign": Q("يوقّع ويطبع الروشتة", "Signs and prints prescriptions"),
+      "rx.draft": Q("يكتب مسودة روشتة", "Drafts prescriptions"), "visit.sign": Q("يقفل الكشف", "Signs the visit"), "cash.close": Q("يقفل الخزنة", "Closes the cash drawer"),
+      "expense.add": Q("يسجّل مصروف", "Adds expenses"), settings: Q("الإعدادات", "Settings")
+    };
+    D.rolePerms = {
+      all: D.perms.slice(), owner: D.perms.slice(),
+      manager: ["revenue.all", "refund", "discount.10", "discount.25", "price.edit", "cash.close", "expense.add"],
+      doctor: ["revenue.own", "discount.any", "rx.sign", "rx.draft", "visit.sign"],     /* any discount: on his own patients only */
+      nurse: [],
+      reception: ["discount.10", "cash.close", "expense.add"],
+      cashier: ["discount.10", "cash.close", "expense.add"],
+      secretary: ["rx.draft"]
+    };
+    D.can = function (role, perm) { return (D.rolePerms[role] || []).indexOf(perm) > -1; };
+    /* may a viewer with `role` (and, for a doctor, his own doctor id) see `doctorId`'s money? */
+    D.canSeeRevenue = function (role, doctorId, viewerDoctorId) {
+      if (D.can(role, "revenue.all")) return true;
+      if (D.can(role, "revenue.own")) return !!doctorId && doctorId === viewerDoctorId;
+      return false;
+    };
+
+    /* ---------------- Staff: PIN, mobile login, device lock, the doctor's assistant ---------------- */
+    D.demoPin = "1234";
+    D.staff.push({ id: "m-n-nesma", org: "nile", ar: "نسمة عادل الشربيني", en: "Nesma Adel El-Sherbiny", ini: "نع", phone: "0100 000 2008",
+      grants: [{ role: "secretary", branches: ["tor"] }], assists: "n-tarek", discountCap: 0, lastActive: Q("النهارده ٤:٣٠ م", "Today 4:30 pm") });
+    D.staff.forEach(function (m) {
+      var roles = m.grants.map(function (g) { return g.role; });
+      m.pin = m.status !== "invited" && m.status !== "inactive";
+      m.mobileLogin = roles.indexOf("owner") > -1 || roles.indexOf("doctor") > -1 || roles.indexOf("manager") > -1;
+      var br = m.grants[0].branches === "all" ? null : m.grants[0].branches[0];
+      m.deviceLock = roles.indexOf("cashier") > -1 && br ? { kind: "device", value: "RCP-" + D.branchCode(br) + "-01", label: Q("كمبيوتر الاستقبال — " + D.branch(br).shortAr, "Reception PC — " + D.branch(br).shortEn) } : null;
+    });
+    /* doctor seats in the subscription (staff accounts are unlimited) */
+    var SEATS = { selim: 2, nile: 10, mona: 1 };   /* = the doctors billed on each subscription */
+    D.seatsOf = function (orgId) {
+      var docs = D.doctorsOf(orgId).length, limit = Math.max(docs, SEATS[orgId] || docs);
+      var staff = D.staff.filter(function (m) { return m.org === orgId && !m.doctor && m.status !== "inactive"; }).length;
+      return { doctors: docs, doctorLimit: limit, included: 1, extraDoctors: Math.max(0, limit - 1), extraPrice: D.launchPlan.periods.monthly.extraDoctor, staff: staff, staffUnlimited: true };
+    };
+
+    /* ---------------- Branches: hours per weekday and session, map, WhatsApp ---------------- */
+    var HOURS = { main: { am: [10, 15], pm: [15, 21] }, tor: { am: [10, 15], pm: [15, 23] }, gam: { pm: [16, 23] }, msh: { am: [12, 16], pm: [16, 21] } };
+    var GEO = { main: "31.0425,31.3807", tor: "31.0371,31.3626", gam: "31.0445,31.3533", msh: "31.0452,31.3549" };
+    var WA = { main: "0100 000 1199", tor: "0100 000 2299", gam: "0100 000 3399", msh: "0100 000 4499" };
+    D.branches.forEach(function (b) {
+      var h = HOURS[b.id] || { pm: [b.hours.from, b.hours.to] };
+      for (var d = 0; d < 7; d++) {
+        b.hours[d] = b.closedDays.indexOf(d) > -1 ? [] : ["am", "pm"].filter(function (s) { return h[s]; }).map(function (s) { return { session: s, from: h[s][0], to: h[s][1] }; });
+      }
+      b.map = "https://www.google.com/maps?q=" + (GEO[b.id] || "31.04,31.37");
+      b.whatsapp = WA[b.id] || b.phone;
+    });
+    D.branchHours = function (branchId, iso) { var b = D.branch(branchId); return b ? (b.hours[D.dayIndex(iso || T0)] || []) : []; };
+
+    /* ---------------- Visit types, durations, sessions and booking limits ---------------- */
+    D.visitTypes = [
+      { id: "new", ar: "كشف جديد", en: "New visit", min: 20, priceList: "normal", kind: "consult" },
+      { id: "followup", ar: "استشارة / متابعة", en: "Follow-up", min: 10, priceList: "normal", kind: "followup" },
+      { id: "urgent", ar: "كشف مستعجل", en: "Urgent visit", min: 15, priceList: "urgent", kind: "consult" },
+      { id: "home", ar: "زيارة منزلية", en: "Home visit", min: 60, priceList: "home", kind: "consult" },
+      { id: "procedure", ar: "إجراء أو جلسة", en: "Procedure or session", min: 30, priceList: "normal", kind: "procedure" }
+    ];
+    var DUR = { "n-hossam": { "new": 30, followup: 15 }, "n-tarek": { followup: 15 }, "n-heba": { followup: 15 }, "n-yasser": { procedure: 45 }, "m-mona": { "new": 15 }, "s-noha": { "new": 15 } };
+    D.doctors.forEach(function (d) { d.durations = DUR[d.id] || {}; });
+    D.visitTypesFor = function (doctorId) {
+      var o = (D.doctor(doctorId) || {}).durations || {};
+      return D.visitTypes.map(function (v) { var c = {}; for (var k in v) c[k] = v[k]; if (o[v.id]) c.min = o[v.id]; return c; });
+    };
+    D.visitType = function (id) { return D.visitTypes.filter(function (v) { return v.id === id; })[0] || null; };
+    D.SESSIONS = { am: Q("الصبح", "Morning"), pm: Q("بالليل", "Evening") };
+    D.shifts.forEach(function (s) {
+      s.session = s.from < 13 ? "am" : "pm";   /* a shift that starts after midday is the evening session */
+      var mins = D.visitTypesFor(s.doctor)[0].min;
+      s.limit = Math.max(6, Math.min(24, Math.floor((s.to - s.from) * 60 / mins)));
+    });
+    D.sessionsOf = function (doctorId, branchId, iso) {
+      iso = iso || T0;
+      return D.shiftsOn(doctorId, iso, branchId && branchId !== "all" ? [branchId] : null).map(function (s) {
+        var booked = D.appointments.filter(function (a) { return a.doctor === doctorId && a.date === iso && a.branch === s.branch && a.status !== "cancelled" && a.from >= s.from && a.from < s.to; }).length;
+        return { shift: s.id, branch: s.branch, session: s.session, from: s.from, to: s.to, limit: s.limit, booked: booked, free: Math.max(0, s.limit - booked), over: Math.max(0, booked - s.limit) };
+      });
+    };
+
+    /* ---------------- Price lists (normal / urgent / home / late / payer) ---------------- */
+    D.priceLists = [
+      { id: "normal", kind: "base", ar: "السعر العادي", en: "Normal", rule: null },
+      { id: "urgent", kind: "time", ar: "كشف مستعجل", en: "Urgent", rule: { pct: 50 } },
+      { id: "home", kind: "place", ar: "زيارة منزلية", en: "Home visit", rule: { pct: 100 } },
+      { id: "late", kind: "time", ar: "بعد ١٠ بالليل", en: "Late (after 10 pm)", rule: { pct: 25 }, after: 22 },
+      { id: "corp-delta", kind: "payer", ar: "أسعار عقد الدلتا للغزل والنسيج", en: "Delta Spinning contract prices", rule: { pct: -10 } },
+      { id: "ins-care", kind: "payer", ar: "أسعار الرعاية المتكاملة للتأمين", en: "Integrated Care insurance prices", rule: { pct: -15 } }
+    ];
+    D.prices.push({ org: "nile", service: "n-cd-c", doctor: null, branch: null, list: "ins-care", price: 320 },
+      { org: "nile", service: "n-im-c", doctor: "n-ahmed", branch: "tor", list: "urgent", price: 400 });
+    /* most specific row of that list wins (doctor+branch > doctor > branch); otherwise the list's rule on the normal price */
+    D.price = function (serviceId, doctorId, branchId, listId) {
+      var s = D.service(serviceId); if (!s) return 0;
+      var list = listId || "normal", best = null, bestScore = -1;
+      D.prices.forEach(function (p) {
+        if (p.service !== serviceId || (p.list || "normal") !== list) return;
+        if (p.doctor && p.doctor !== doctorId) return;
+        if (p.branch && p.branch !== branchId) return;
+        var score = (p.doctor ? 2 : 0) + (p.branch ? 1 : 0);
+        if (score > bestScore || (score === bestScore && p.session))  /* a session exception beats the sample row */ { best = p; bestScore = score; }
+      });
+      if (best) return best.price;
+      if (list === "normal") return s.base;
+      var L = D.priceLists.filter(function (x) { return x.id === list; })[0], base = D.price(serviceId, doctorId, branchId, "normal");
+      if (!L || !L.rule) return base;
+      if (L.rule.fixed != null) return L.rule.fixed;
+      return Math.round(base * (100 + L.rule.pct) / 100 / 5) * 5;
+    };
+    /* price exceptions set on the services & prices screen in this session (sessionStorage "tamargi.prices.overrides"),
+       checked and applied here so the cashier and every other screen charge the same price */
+    (function () {
+      var a = null, ss = null; try { ss = typeof window !== "undefined" ? window.sessionStorage : null; a = JSON.parse((ss && ss.getItem("tamargi.prices.overrides")) || "[]"); } catch (e) { a = null; }
+      if (!(a instanceof Array)) return;
+      var LIST_IDS = D.priceLists.map(function (l) { return l.id; });
+      a.slice(0, 200).forEach(function (p) {
+        if (!p || typeof p.service !== "string" || !D.service(p.service) || typeof p.price !== "number" || !(p.price >= 0 && p.price <= 100000)) return;
+        if (p.doctor != null && (typeof p.doctor !== "string" || !D.doctor(p.doctor))) return;
+        if (p.branch != null && typeof p.branch !== "string") return;
+        if (p.list != null && LIST_IDS.indexOf(p.list) < 0) return;
+        D.prices.push({ org: typeof p.org === "string" ? p.org : null, service: p.service, doctor: p.doctor || null, branch: p.branch || null, list: p.list || "normal", price: Math.round(p.price), session: true });
+      });
+      D._priceOverridesLoaded = true;
+    })();
+
+    /* ---------------- Follow-up policy: free, then reduced, then full ---------------- */
+    D.followupPolicy = { selim: { freeDays: 14, reducedDays: 30, reducedPct: 50 }, nile: { freeDays: 10, reducedDays: 30, reducedPct: 50 }, mona: { freeDays: 7, reducedDays: 21, reducedPct: 50 } };
+    /* -> { kind: "free"|"reduced"|"full", fee, full, until, consultOn } (one free follow-up per consult) */
+    D.followupFee = function (patientId, doctorId, iso, branchId) {
+      iso = iso || T0;
+      var d = D.doctor(doctorId); if (!d || !D.patient(patientId)) return null;
+      var br = branchId || D.doctorBranches(doctorId)[0], pol = D.followupPolicy[d.org] || { freeDays: 0, reducedDays: 0, reducedPct: 0 };
+      var cs = D.mainService(d.org, d.sp[0]), full = cs ? D.price(cs.id, doctorId, br) : 0;
+      var mine = D.appointments.filter(function (a) { return a.patient === patientId && a.doctor === doctorId && a.status === "done" && a.date < iso; });
+      var consults = mine.filter(function (a) { var s = svc(a.service); return s && s.kind === "consult"; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+      if (!consults.length) return { kind: "full", fee: full, full: full, until: null, consultOn: null };
+      var c0 = consults[0].date, gap = days(c0, iso);
+      var usedFree = mine.some(function (a) { var s = svc(a.service); return s && s.kind === "followup" && a.date > c0; });
+      if (gap <= pol.freeDays && !usedFree) return { kind: "free", fee: 0, full: full, until: D.addDays(c0, pol.freeDays), consultOn: c0 };
+      if (gap <= pol.reducedDays) return { kind: "reduced", fee: Math.round(full * (100 - pol.reducedPct) / 100 / 5) * 5, full: full, until: D.addDays(c0, pol.reducedDays), consultOn: c0 };
+      return { kind: "full", fee: full, full: full, until: null, consultOn: c0 };
+    };
+    /* one source for the free follow-up window: patient.followupUntil comes from D.followupFee for the doctor of the last consult,
+       so the banner, the queue, the booking and the cashier show the same end date */
+    D.patients.forEach(function (p) {
+      var last = D.appointments.filter(function (a) { var s = svc(a.service); return a.patient === p.id && a.status === "done" && a.date < T0 && s && s.kind === "consult"; })
+        .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; })[0];
+      var f = last ? D.followupFee(p.id, last.doctor, T0, last.branch) : null;
+      if (f && f.kind === "free") p.followupUntil = f.until; else delete p.followupUntil;
+    });
+
+    /* ---------------- Payers: companies, syndicates, insurance (fictional, marked as samples) ---------------- */
+    function PY(id, org, kind, ar, en, coverPct, discountPct, priceList, extra) {
+      var p = { id: id, org: org, kind: kind, ar: ar, en: en, coverPct: coverPct, discountPct: discountPct, priceList: priceList || "normal",
+        needsApproval: [], cardRequired: false, claimCycle: "monthly", contact: null, contract: null };
+      if (extra) for (var k in extra) p[k] = extra[k];
+      return p;
+    }
+    D.payerKinds = { corporate: Q("شركة", "Company"), syndicate: Q("نقابة", "Syndicate"), insurance: Q("تأمين طبي", "Insurance") };
+    D.payers = [
+      PY("pay-s-teach", "selim", "syndicate", "نقابة المعلمين بالدقهلية (نموذج)", "Dakahlia Teachers' Syndicate (sample)", 0, 10, "normal", { contract: "تعاقد نقابة المعلمين · خصم ١٠٪", cardRequired: true }),
+      PY("pay-s-law", "selim", "syndicate", "نقابة المحامين بالمنصورة (نموذج)", "Mansoura Lawyers' Syndicate (sample)", 0, 15, "normal", { contract: "تعاقد نقابة المحامين · خصم ١٥٪", cardRequired: true }),
+      PY("pay-n-eng", "nile", "syndicate", "نقابة المهندسين بالدقهلية (نموذج)", "Dakahlia Engineers' Syndicate (sample)", 0, 20, "normal", { contract: "تعاقد نقابة المهندسين · خصم ٢٠٪", cardRequired: true }),
+      PY("pay-n-uni", "nile", "corporate", "العاملين بالجامعة — عقد خصم (نموذج)", "University staff — discount contract (sample)", 0, 10, "normal", { contract: "تعاقد العاملين بالجامعة · خصم ١٠٪", cardRequired: true }),
+      PY("pay-n-fam", "nile", "corporate", "أسر العاملين بالمجمع", "Centre staff families", 0, 10, "normal", { contract: "أسر العاملين بالمجمع · خصم ١٠٪" }),
+      PY("pay-n-delta", "nile", "corporate", "شركة الدلتا للغزل والنسيج — عقد علاج الموظفين (نموذج)", "Delta Spinning & Weaving Co. — staff medical contract (sample)", 80, 0, "corp-delta",
+        { needsApproval: ["imaging", "n-echo", "n-or-inj"], cardRequired: true, contact: Q("إدارة الشؤون الطبية بالشركة · 050 000 7100", "Company medical affairs · 050 000 7100") }),
+      PY("pay-n-care", "nile", "insurance", "شركة الرعاية المتكاملة لإدارة التأمين الطبي (نموذج)", "Integrated Care Medical Insurance Administrator (sample)", 85, 0, "ins-care",
+        { needsApproval: ["imaging", "n-echo", "n-op-oct", "n-or-inj", "n-en-sc"], cardRequired: true, contact: Q("خدمة مقدمي الخدمة · 050 000 7200", "Provider service line · 050 000 7200") }),
+      PY("pay-m-doc", "mona", "syndicate", "نقابة الأطباء بالدقهلية (نموذج)", "Dakahlia Doctors' Syndicate (sample)", 0, 15, "normal", { contract: "تعاقد نقابة الأطباء · خصم ١٥٪", cardRequired: true }),
+      PY("pay-m-nurse", "mona", "syndicate", "نقابة التمريض (نموذج)", "Nursing Syndicate (sample)", 0, 10, "normal", { contract: "تعاقد نقابة التمريض · خصم ١٠٪" })
+    ];
+    D.payer = function (id) { return D.payers.filter(function (p) { return p.id === id; })[0] || null; };
+    function payerRef(pr, extra) {
+      var o = { id: pr.id, ar: pr.ar, en: pr.en, pct: pr.discountPct, cover: pr.coverPct };
+      for (var k in extra) o[k] = extra[k];
+      return o;
+    }
+    /* contract patients from the practice volume get their payer id and card */
+    D.patients.forEach(function (p) {
+      if (!p.payer || p.payer.id) return;
+      var pr = D.payers.filter(function (x) { return x.org === p.org && x.contract === p.payer.ar; })[0];
+      if (pr) p.payer = payerRef(pr, { memberNo: pr.id.split("-")[2].toUpperCase() + "-" + pad(hash(p.id) % 100000, 5), validTo: "2027-06-30", relation: "self" });
+    });
+    /* company and insurance patients (the company patient n-p18 has a visit today: n-a12) */
+    var COVER = [["n-p18", "pay-n-delta", "DSW-10482", "employee"], ["n-p28", "pay-n-delta", "DSW-11307", "employee"], ["n-p6", "pay-n-care", "ICM-552019", "self"], ["n-p29", "pay-n-care", "ICM-548112", "self"]];
+    D.patients.filter(function (p) { return p.org === "nile" && /^n-g\d+$/.test(p.id) && !p.payer && !p.child && hash(p.id) % 11 === 0; }).forEach(function (p, i) {
+      COVER.push([p.id, i % 2 ? "pay-n-care" : "pay-n-delta", (i % 2 ? "ICM-5" : "DSW-1") + pad(hash(p.id) % 100000, 5), i % 3 === 2 ? "spouse" : "self"]);
+    });
+    COVER.forEach(function (c) { var p = D.patient(c[0]), pr = D.payer(c[1]); if (p && pr) p.payer = payerRef(pr, { memberNo: c[2], validTo: "2027-03-31", relation: c[3] }); });
+    D.payerRelations = { self: Q("الموظف نفسه", "Member"), employee: Q("الموظف نفسه", "Employee"), spouse: Q("زوج / زوجة", "Spouse"), child: Q("ابن / بنت", "Child") };
+    /* {payer, patient} split of a total by the payer's cover % */
+    D.splitPayer = function (total, payerId) {
+      var pr = D.payer(payerId), t = Math.max(0, +total || 0);
+      var payer = pr && pr.coverPct ? Math.round(t * pr.coverPct / 100) : 0;
+      return { payer: payer, patient: t - payer };
+    };
+    function needsApproval(pr, serviceId) {
+      var s = svc(serviceId); if (!pr || !s) return false;
+      return pr.needsApproval.indexOf(serviceId) > -1 || (pr.needsApproval.indexOf("imaging") > -1 && s.kind === "test" && /سونار|أشعة|إيكو|OCT/.test(s.ar + s.en));
+    }
+    D.needsApproval = function (payerId, serviceId) { return needsApproval(D.payer(payerId), serviceId); };
+
+    /* payer invoices: payer share, patient share, approval; the patient paid his share */
+    var apprSeq = 3100;
+    D.invoices.forEach(function (i) {
+      var p = D.patient(i.patient), pr = p && p.payer && p.payer.cover ? D.payer(p.payer.id) : null;
+      if (!pr || i.status === "void" || i.date >= T0) return;
+      var sp = D.splitPayer(i.total, pr.id);
+      i.payer = pr.id; i.payerShare = sp.payer; i.patientShare = sp.patient; i.memberNo = p.payer.memberNo;
+      if (i.lines.some(function (l) { return needsApproval(pr, l.service); })) i.approval = { no: "APR-" + pad(++apprSeq, 6), by: Q("مراجع الجهة", "Payer reviewer"), date: D.addDays(i.date, -1) };
+      i.paid = sp.patient; i.status = "paid"; i.note = Q(pr.ar, pr.en);
+    });
+    /* monthly claims per payer: September paid, October partly paid (one rejected), November draft */
+    D.claims = [];
+    function claimState(ym) { return ym < "2026-10" ? "paid" : ym === "2026-10" ? "partly" : "draft"; }
+    D.payers.filter(function (pr) { return pr.coverPct > 0; }).forEach(function (pr) {
+      var months = {}; D.invoices.forEach(function (i) { if (i.payer === pr.id) months[i.date.slice(0, 7)] = 1; });
+      Object.keys(months).sort().forEach(function (ym) {
+        var invs = D.invoices.filter(function (i) { return i.payer === pr.id && i.payerShare > 0 && i.date.slice(0, 7) === ym; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+        if (!invs.length) return;
+        var st = claimState(ym), id = "CL-" + pr.id.split("-")[2].toUpperCase() + "-" + ym.replace("-", "");
+        var c = { id: id, org: pr.org, branch: null, payer: pr.id, month: ym, invoices: invs.map(function (i) { return i.id; }),
+          total: invs.reduce(function (t, i) { return t + i.payerShare; }, 0), status: st, submittedOn: null, paidOn: null, paidAmount: 0, rejected: [] };
+        var nextM = D.addDays(ym + "-28", 6).slice(0, 7);
+        if (st !== "draft") c.submittedOn = nextM + "-03";
+        if (st === "paid") { c.paidOn = nextM + "-21"; c.paidAmount = c.total; }
+        if (st === "partly") {
+          var bad = invs.filter(function (i) { return i.patient !== "n-p18"; }).pop() || invs[invs.length - 1];
+          c.rejected = [{ invoice: bad.id, amount: bad.payerShare, reason: Q("رقم الكارنيه مش مطابق لبيانات الجهة", "Member number does not match the payer's records") }];
+          c.paidAmount = c.total - bad.payerShare; c.paidOn = "2026-11-12";
+          if (invs.length === 1) c.status = "rejected";
+        }
+        invs.forEach(function (i) { i.claim = id; });
+        D.claims.push(c);
+      });
+    });
+    D.claim = function (id) { return D.claims.filter(function (c) { return c.id === id; })[0] || null; };
+    D.claimStatus = { draft: Q("مسودة", "Draft"), submitted: Q("اتبعتت", "Submitted"), paid: Q("اتدفعت", "Paid"), partly: Q("اتدفع جزء", "Partly paid"), rejected: Q("اترفضت", "Rejected") };
+    /* patient balances: a payer's share is a receivable from the payer, not patient debt */
+    D.patients.forEach(function (p) {
+      if (!p.payer || !p.payer.cover) return;
+      p.debt = D.invoices.filter(function (i) { return i.patient === p.id && i.status !== "void" && i.status !== "credit"; })
+        .reduce(function (t, i) { return t + Math.max(0, i.total - (i.payerShare || 0) - i.paid); }, 0);
+    });
+
+    /* ---------------- Payments, refunds, discounts, daily receipt numbers ---------------- */
+    D.settings = {
+      selim: { cardFeePct: 2, instapayRefRequired: true, depositAmount: 100, unpaidVisitRule: "warn", instapayAddress: "selimclinic@instapay" },
+      nile: { cardFeePct: 2, instapayRefRequired: true, depositAmount: 100, unpaidVisitRule: "lock-override", instapayAddress: "nilemedical@instapay" },
+      mona: { cardFeePct: 1.75, instapayRefRequired: true, depositAmount: 100, unpaidVisitRule: "warn", instapayAddress: "drmonapeds@instapay" }
+    };
+    D.discountTiers = [
+      { id: "d5", pct: 5, perm: "discount.10", reason: false, ar: "٥٪", en: "5%" },
+      { id: "d10", pct: 10, perm: "discount.10", reason: false, ar: "١٠٪", en: "10%" },
+      { id: "d25", pct: 25, perm: "discount.25", reason: true, ar: "٢٥٪", en: "25%" },
+      { id: "free", pct: 100, perm: "discount.any", reason: true, ar: "مجاني", en: "Free" }
+    ];
+    function payRef(method, key) {
+      var n = hash(key + method);
+      if (method === "instapay") return "IPN" + pad(n % 1000000000, 9);
+      if (method === "card") return "AUTH " + pad(n % 1000000, 6);
+      if (method === "wallet") return "WLT" + pad(n % 100000000, 8);
+      return null;
+    }
+    /* today's invoices of discount-contract patients (no cover) carry the contract discount, as a live checkout does */
+    D.invoices.forEach(function (i) {
+      var p = D.patient(i.patient), pr = p && p.payer && p.payer.id && !p.payer.cover ? D.payer(p.payer.id) : null;
+      if (!pr || !(pr.discountPct > 0) || i.date !== T0 || i.followup || i.status === "void" || !(i.total > 0)) return;
+      if (i.lines.some(function (l) { return l.discount > 0; })) return;
+      var oldTotal = i.total;
+      i.lines.forEach(function (l) { l.discount = Math.round(l.qty * l.price * pr.discountPct / 100); });
+      i.total = i.lines.reduce(function (t, l) { return t + l.qty * l.price - l.discount; }, 0);
+      i.paid = i.paid >= oldTotal ? i.total : Math.min(i.paid, i.total);
+      i.status = i.paid >= i.total ? "paid" : i.paid > 0 ? "partial" : "unpaid";
+      if (i.split) Object.keys(i.split).forEach(function (m) { i.split[m] = Math.min(i.split[m], i.paid); });
+      i.payer = pr.id; i.payerShare = 0; i.patientShare = i.total; i.memberNo = p.payer.memberNo || null; i.note = Q(p.payer.ar, p.payer.en);
+    });
+    /* a few past cash invoices were paid half cash, half InstaPay */
+    var splits = 0;
+    D.invoices.filter(function (i) { return i.date < T0 && i.status === "paid" && i.method === "cash" && i.total >= 300 && !i.payer && i.org !== "mona"; })
+      .sort(function (a, b) { return hash(a.id) - hash(b.id); }).forEach(function (i) {
+        if (splits >= 3) return; splits++; i.split = { instapay: Math.floor(i.total / 2 / 50) * 50 };
+      });
+    D.invoices.forEach(function (i) {
+      var at = i.time, by = i.cashier, list = [];
+      if (i.paid > 0) {
+        var rest = i.paid;
+        if (i.split) Object.keys(i.split).forEach(function (m) { var a = Math.min(rest, i.split[m]); if (a > 0) { list.push({ method: m, amount: a, ref: payRef(m, i.id), at: at, by: by }); rest -= a; } });
+        if (rest > 0) list.unshift({ method: i.method, amount: rest, ref: payRef(i.method, i.id), at: at, by: by });
+      }
+      i.payments = list;
+      if (list.length) i.method = list.slice().sort(function (a, b) { return b.amount - a.amount; })[0].method;
+      delete i.split;
+      i.refunds = i.creditNote ? [{ amount: i.creditNote.amount, method: i.method === "card" ? "card" : "cash", by: by, at: i.date, reason: i.creditNote.reason, cn: i.creditNote.no }] : [];
+      var disc = i.lines.reduce(function (t, l) { return t + (l.discount || 0); }, 0), gross = i.lines.reduce(function (t, l) { return t + l.qty * l.price; }, 0);
+      if (disc > 0) {
+        var pct = gross ? Math.round(disc / gross * 100) : 0, p = D.patient(i.patient), contract = p && p.payer && !p.payer.cover && i.note && i.note.ar === p.payer.ar;
+        i.discount = { tier: contract ? "contract" : pct <= 5 ? "d5" : pct <= 10 ? "d10" : pct <= 25 ? "d25" : "free", pct: pct, amount: disc, by: by,
+          reason: contract ? Q(p.payer.ar, p.payer.en) : i.note || Q("خصم مجاملة", "Courtesy discount") };
+      } else i.discount = null;
+    });
+    /* short receipt number: restarts every day per branch ("إيصال رقم ٢٧") */
+    D.dailyNo = function (inv) {
+      if (!inv) return null;
+      var same = D.invoices.filter(function (x) { return x.branch === inv.branch && x.date === inv.date; })
+        .sort(function (a, b) { return a.time - b.time || (a.no || "").localeCompare(b.no || "") || (a.id < b.id ? -1 : 1); });
+      var n = same.indexOf(inv) + 1;
+      if (!n) { same = same.concat([inv]); n = same.length; }
+      return { n: n, date: inv.date };
+    };
+    D.invoices.forEach(function (i) { i.daily = D.dailyNo(i).n; });
+    D.cardNet = function (amount, orgId) { var pct = (D.settings[orgId] || {}).cardFeePct || 0; var fee = Math.round(amount * pct) / 100; return { gross: amount, feePct: pct, fee: fee, net: r2(amount - fee) }; };
+
+    /* ---------------- Stock: costs, two units, suppliers, cold chain ---------------- */
+    var BOX = Q("علبة", "box"), AMP = Q("أمبول", "amp"), STRIP = Q("شريط", "strip"), PCS = Q("قطعة", "pc"), DOSE = Q("جرعة", "dose");
+    var COST = {   /* id: [unitCost per small unit, supplierPrice per big unit, per, supplier, lastPurchase, big, small] */
+      st1: [9, 50, 6, "v-shrq", "2026-10-02", BOX, AMP], st2: [38, 38, 1, "v-shrq", "2026-10-15"], st3: [6, 30, 5, "v-shrq", "2026-09-20", BOX, AMP],
+      st4: [210, 210, 1, "v-shrq", "2026-10-05"], st5: [950, 950, 1, "v-delta", "2026-08-11"], st6: [2, 180, 100, "v-delta", "2026-10-20", BOX, PCS],
+      st7: [140, 140, 1, "v-delta", "2026-10-20"], st8: [18, 360, 20, "v-delta", "2026-07-01", BOX, Q("كيس", "bag")], st9: [12, 600, 50, "v-delta", "2026-06-11", BOX, Q("كارتريدج", "cart.")],
+      st10: [22, 220, 12, "v-delta", "2026-09-02", BOX, PCS], st11: [420, 420, 1, "v-delta", "2026-09-02"], st12: [9, 50, 6, "v-shrq", "2026-10-02", BOX, AMP],
+      st13: [140, 140, 1, "v-delta", "2026-10-20"], st14: [45, 45, 1, "v-delta", "2026-08-20"], st15: [14, 160, 12, "v-delta", "2026-07-15", BOX, PCS],
+      st16: [1150, 1150, 1, "v-shrq", "2026-09-28"], st17: [65, 65, 1, "v-shrq", "2026-10-08"], st18: [70, 70, 1, "v-shrq", "2026-10-08"],
+      st19: [260, 260, 1, "v-delta", "2026-05-14"], st29: [95, 950, 10, "v-shrq", "2026-10-10", BOX, Q("خرطوشة", "cartridge")],
+      st20: [9, 50, 6, "v-s-sup", "2026-10-04", BOX, AMP], st21: [2, 180, 100, "v-s-sup", "2026-10-01", BOX, PCS], st22: [7, 60, 10, "v-s-sup", "2026-09-12", BOX, AMP],
+      st23: [3, 140, 50, "v-s-sup", "2026-08-30", BOX, PCS], st24: [5, 14, 3, "v-s-sup", "2026-10-04", BOX, AMP], st25: [140, 140, 1, "v-s-sup", "2026-10-01"],
+      st26: [5, 250, 50, "v-s-sup", "2026-10-25", BOX, Q("شريط", "strip")], st27: [180, 180, 1, "v-s-sup", "2026-11-02"], st28: [18, 18, 1, "v-s-sup", "2026-06-01"],
+      st30: [690, 690, 1, "v-m-sup", "2026-10-12"], st31: [1180, 1180, 1, "v-m-sup", "2026-10-12"], st32: [720, 720, 1, "v-m-sup", "2026-09-30"],
+      st33: [260, 260, 1, "v-m-sup", "2026-09-30"], st34: [480, 480, 1, "v-m-sup", "2026-10-12"], st35: [7, 60, 10, "v-m-sup", "2026-10-28", BOX, AMP],
+      st36: [21, 105, 5, "v-m-sup", "2026-10-28", BOX, AMP], st37: [35, 35, 1, "v-m-sup", "2026-08-19"], st38: [2, 150, 100, "v-m-sup", "2026-10-28", BOX, PCS],
+      st39: [11, 55, 5, "v-m-sup", "2026-10-28", BOX, AMP]
+    };
+    D.suppliers.push({ id: "v-m-sup", org: "mona", ar: "شركة الدلتا للمستلزمات الطبية", en: "Delta Medical Supplies Co.", kind: "supplies" },
+      { id: "v-m-vac", org: "mona", ar: "الشركة المصرية لتوزيع اللقاحات (نموذج)", en: "Egyptian Vaccine Distribution Co. (sample)", kind: "supplies" });
+    ["st30", "st31", "st32", "st33", "st34"].forEach(function (k) { COST[k][3] = "v-m-vac"; });
+    /* other suppliers' prices for the same item (supplier comparison) */
+    var ALT = { st1: [["v-delta", 55]], st6: [["v-shrq", 170]], st7: [["v-shrq", 150]], st16: [["v-delta", 1240]], st31: [["v-m-sup", 1220]], st38: [["v-m-vac", 160]] };
+    /* fridge logs: twice-daily readings, 2-8 °C (WHO); the clinic fridge read 9.4 °C this afternoon */
+    D.coldChain = {
+      tor: { device: "fridge", min: 2, max: 8, readings: [{ at: "2026-11-13 09:10", temp: 4.4, by: "m-n-amal" }, { at: "2026-11-13 17:05", temp: 5.0, by: "m-n-amal" }, { at: "2026-11-14 09:05", temp: 4.6, by: "m-n-amal" }, { at: "2026-11-14 17:00", temp: 5.1, by: "m-n-amal" }] },
+      msh: { device: null, label: Q("ثلاجة اللقاحات", "Vaccine fridge"), min: 2, max: 8, readings: [{ at: "2026-11-13 12:10", temp: 4.8, by: "m-m-rania" }, { at: "2026-11-13 20:40", temp: 5.3, by: "m-m-rania" }, { at: "2026-11-14 12:05", temp: 5.2, by: "m-m-rania" }, { at: "2026-11-14 17:10", temp: 9.4, by: "m-m-rania" }] }
+    };
+    D.stock.forEach(function (it) {
+      var c = COST[it.id]; if (!c) return;
+      it.unitCost = c[0]; it.supplierPrice = c[1]; it.supplier = c[3]; it.lastPurchase = c[4];
+      if (c[5]) it.units = { big: c[5], small: c[6], per: c[2] };
+      it.supplierPrices = [{ supplier: c[3], price: c[1], date: c[4] }].concat((ALT[it.id] || []).map(function (a) { return { supplier: a[0], price: a[1], date: "2026-09-15" }; }));
+      if (it.cold) { var cc = D.coldChain[it.branch]; it.cold = { min: 2, max: 8, fridge: it.branch, readings: cc ? cc.readings : [] }; }
+    });
+    D.coldStatus = function (branchId) {
+      var cc = D.coldChain[branchId]; if (!cc || !cc.readings.length) return null;
+      var last = cc.readings[cc.readings.length - 1];
+      return { last: last, ok: last.temp >= cc.min && last.temp <= cc.max, min: cc.min, max: cc.max };
+    };
+    /* "٣ علب و٤ شرايط": split a count of small units into big + small */
+    D.splitUnits = function (item, qtySmall) { var per = item.units ? item.units.per : 1; return { big: Math.floor(qtySmall / per), small: qtySmall % per, per: per }; };
+    D.serviceConsumption = [
+      { service: "n-lz-s", item: "st5", qty: 0.1 }, { service: "n-inj", item: "st6", qty: 1 }, { service: "n-inj", item: "st1", qty: 1 },
+      { service: "n-or-inj", item: "st16", qty: 1 }, { service: "n-or-inj", item: "st6", qty: 1 }, { service: "n-or-cast", item: "st15", qty: 3 },
+      { service: "n-dt-fl", item: "st11", qty: 0.25 }, { service: "n-dt-fl", item: "st9", qty: 1 }, { service: "n-dt-ex", item: "st9", qty: 2 }, { service: "n-dt-ex", item: "st10", qty: 1 },
+      { service: "n-gy-us", item: "st19", qty: 0.02 }, { service: "n-ecg", item: "st14", qty: 0.05 }, { service: "n-op-iop", item: "st17", qty: 0.05 },
+      { service: "n-ed-a1c", item: "st29", qty: 1 }, { service: "n-en-sc", item: "st7", qty: 0.02 },
+      { service: "s-neb", item: "st22", qty: 1 }, { service: "s-ecg", item: "st23", qty: 0.2 }, { service: "s-inj", item: "st21", qty: 1 }, { service: "s-inj", item: "st20", qty: 1 },
+      { service: "m-neb", item: "st35", qty: 1 }, { service: "m-neb", item: "st37", qty: 0.2 }, { service: "m-inj", item: "st38", qty: 1 }, { service: "m-inj", item: "st39", qty: 1 }
+    ];
+    var consCache = {};
+    D.consumptionCost = function (serviceId) {
+      if (consCache[serviceId] != null) return consCache[serviceId];
+      var t = 0; D.serviceConsumption.forEach(function (c) { if (c.service !== serviceId) return; var it = by("stock", c.item); if (it && it.unitCost) t += c.qty * it.unitCost; });
+      return (consCache[serviceId] = Math.round(t));
+    };
+
+    /* ---------------- Doctor commission ---------------- */
+    D.commissionRules = [
+      { org: "nile", doctor: "*", service: "*", pct: 60, basis: "net" },
+      { org: "nile", doctor: "*", service: "*", kind: "procedure", pct: 50, basis: "net" },
+      { org: "nile", doctor: "*", service: "*", kind: "test", pct: 50, basis: "net" },
+      { org: "nile", doctor: "*", service: "*", kind: "session", pct: 50, basis: "net" },
+      { org: "nile", doctor: "n-noha", service: "n-lz-s", pct: 40, basis: "net" },
+      { org: "nile", doctor: "n-yasser", service: "*", pct: 70, basis: "net" },
+      { org: "nile", doctor: "n-hossam", service: "*", pct: 0, basis: "net", owner: true },
+      { org: "selim", doctor: "s-noha", service: "*", pct: 50, basis: "net" },
+      { org: "selim", doctor: "s-ahmed", service: "*", pct: 0, basis: "net", owner: true },
+      { org: "mona", doctor: "m-mona", service: "*", pct: 0, basis: "net", owner: true }
+    ];
+    /* most specific rule: doctor (4) + exact service (2) or service kind (1) */
+    D.ruleFor = function (doctorId, serviceId) {
+      var d = D.doctor(doctorId), s = svc(serviceId); if (!d) return null;
+      var best = null, bs = -1;
+      D.commissionRules.forEach(function (r) {
+        if (r.org !== d.org || (r.doctor !== "*" && r.doctor !== doctorId)) return;
+        if (r.service !== "*" && r.service !== serviceId) return;
+        if (r.kind && (!s || s.kind !== r.kind)) return;
+        var sc = (r.doctor !== "*" ? 4 : 0) + (r.service !== "*" ? 2 : 0) + (r.kind ? 1 : 0);
+        if (sc > bs) { best = r; bs = sc; }
+      });
+      return best;
+    };
+    /* doctor / clinic split of one invoice. base = line price - discount - materials, after credit notes;
+       a payer's share counts only when its claim is paid (until then it shows as payerPending). */
+    D.doctorShare = function (inv) {
+      var out = { doctor: 0, clinic: 0, payerPending: 0, owner: false, lines: [] };
+      if (!inv || inv.status === "void" || !inv.lines) return out;
+      var total = inv.total || 0, cn = inv.creditNote ? inv.creditNote.amount || 0 : 0, keep = total > 0 ? Math.max(0, total - cn) / total : 0;
+      var cl = inv.claim ? D.claim(inv.claim) : null, rejected = cl && cl.rejected.some(function (x) { return x.invoice === inv.id; });
+      var payerPart = inv.payerShare && total ? inv.payerShare / total : 0, claimPaid = !!cl && (cl.status === "paid" || (cl.status === "partly" && !rejected));
+      inv.lines.forEach(function (l) {
+        var gross = l.qty * l.price, disc = l.discount || 0, mat = D.consumptionCost(l.service) * l.qty;
+        var revenue = (gross - disc) * keep, base = Math.max(0, revenue - mat * keep);
+        var pendRev = claimPaid ? 0 : revenue * payerPart, pendBase = claimPaid ? 0 : base * payerPart;
+        var r = D.ruleFor(inv.doctor, l.service), pct = r ? r.pct : 0;
+        if (r && r.owner) out.owner = true;
+        var doc = Math.round((base - pendBase) * pct / 100), clinic = Math.round(revenue - pendRev) - doc;
+        out.payerPending += Math.round(pendBase * pct / 100);
+        out.doctor += doc; out.clinic += clinic;
+        out.lines.push({ service: l.service, ar: l.ar, en: l.en, gross: gross, discount: disc, materials: Math.round(mat), base: Math.round(base - pendBase), pct: pct, doctor: doc, clinic: clinic });
+      });
+      return out;
+    };
+    D.doctorPayouts = [];
+    D.commissionFor = function (doctorId, fromIso, toIso) {
+      var o = { doctor: doctorId, from: fromIso, to: toIso, visits: 0, gross: 0, discounts: 0, materials: 0, payerPending: 0, doctorShare: 0, clinicShare: 0, paidOut: 0, due: 0, byService: {} };
+      D.invoices.forEach(function (i) {
+        if (i.doctor !== doctorId || i.status === "void" || i.date < fromIso || i.date > toIso) return;
+        var s = D.doctorShare(i); o.visits++;
+        s.lines.forEach(function (l) {
+          o.gross += l.gross; o.discounts += l.discount; o.materials += l.materials;
+          var b = o.byService[l.service] = o.byService[l.service] || { service: l.service, ar: l.ar, en: l.en, count: 0, gross: 0, base: 0, pct: l.pct, doctor: 0 };
+          b.count++; b.gross += l.gross; b.base += l.base; b.doctor += l.doctor;
+        });
+        o.payerPending += s.payerPending; o.doctorShare += s.doctor; o.clinicShare += s.clinic;
+      });
+      D.doctorPayouts.forEach(function (p) { if (p.doctor === doctorId && p.period.from >= fromIso && p.period.to <= toIso) o.paidOut += p.amount; });
+      o.due = o.doctorShare - o.paidOut;
+      return o;
+    };
+    /* payouts already handed over: October settlement (1 Nov) and the first week of November (8 Nov) */
+    var hoSeq = { main: 40, tor: 112, gam: 58, msh: 0 };
+    D.doctors.forEach(function (d) {
+      var r = D.ruleFor(d.id, (D.mainService(d.org, d.sp[0]) || {}).id);
+      if (!r || r.owner || !r.pct) return;
+      var br = D.doctorBranches(d.id)[0], giver = { main: "m-s-sara", tor: "m-n-walid", gam: "m-n-esraa" }[br];
+      [[{ from: "2026-10-01", to: "2026-10-31" }, "2026-11-01"], [{ from: "2026-11-01", to: "2026-11-07" }, "2026-11-08"]].forEach(function (x) {
+        var amt = D.commissionFor(d.id, x[0].from, x[0].to).doctorShare;
+        if (amt <= 0) return;
+        hoSeq[br] = (hoSeq[br] || 0) + 1;
+        D.doctorPayouts.push({ id: "ho-" + d.id + "-" + x[1], org: d.org, branch: br, doctor: d.id, date: x[1], amount: amt, method: "cash", by: giver, no: D.docNo("HO", br, hoSeq[br]), period: x[0] });
+      });
+    });
+
+    /* ---------------- Expenses, advances, salaries ---------------- */
+    D.expenseCats = [
+      { id: "supplies", ar: "مستلزمات", en: "Supplies" }, { id: "cleaning", ar: "نظافة", en: "Cleaning" }, { id: "utilities", ar: "كهربا ومية", en: "Electricity & water" },
+      { id: "buffet", ar: "بوفيه وضيافة", en: "Tea & hospitality" }, { id: "maint", ar: "صيانة", en: "Maintenance" }, { id: "transport", ar: "مواصلات", en: "Transport" },
+      { id: "salary", ar: "مرتبات", en: "Salaries" }, { id: "other", ar: "أخرى", en: "Other" }
+    ];
+    function EX(id, org, branch, date, shift, cat, amount, method, ar, en, by) { return { id: id, org: org, branch: branch, date: date, shift: shift, cat: cat, amount: amount, method: method, note: Q(ar, en), by: by }; }
+    D.expenses = [
+      EX("ex1", "nile", "tor", T0, "pm", "buffet", 85, "cash", "شاي وسكر ومية للاستقبال", "Tea, sugar and water for reception", "m-n-mahmoud"),
+      EX("ex2", "nile", "tor", T0, "pm", "transport", 60, "cash", "توصيل عينات للمعمل الخارجي", "Taking samples to the outside lab", "m-n-mahmoud"),
+      EX("ex3", "nile", "tor", T0, "am", "cleaning", 150, "cash", "عاملة النظافة — يومية", "Cleaner — daily wage", "m-n-doaa"),
+      EX("ex4", "nile", "gam", T0, "pm", "supplies", 240, "cash", "قطن وشاش وكحول", "Cotton, gauze and alcohol", "m-n-esraa"),
+      EX("ex5", "selim", "main", T0, "am", "buffet", 50, "cash", "قهوة وشاي", "Coffee and tea", "m-s-sara"),
+      EX("ex6", "mona", "msh", T0, "pm", "supplies", 120, "cash", "جوانتي ومناديل", "Gloves and tissues", "m-m-rania"),
+      EX("ex7", "nile", "tor", "2026-11-12", "pm", "maint", 350, "cash", "تصليح تكييف أوضة الانتظار", "Waiting-room AC repair", "m-n-walid"),
+      EX("ex8", "nile", "gam", "2026-11-11", "pm", "utilities", 900, "instapay", "فاتورة الكهربا", "Electricity bill", "m-n-esraa"),
+      EX("ex9", "selim", "main", "2026-11-10", "am", "cleaning", 400, "cash", "تنضيف السجاد", "Carpet cleaning", "m-s-sara"),
+      EX("ex10", "mona", "msh", "2026-11-09", "pm", "transport", 45, "cash", "مشوار للبنك", "Trip to the bank", "m-m-rania")
+    ];
+    D.advances = [
+      { id: "adv1", org: "nile", branch: "tor", staff: "m-n-doaa", date: T0, amount: 500, method: "cash", note: Q("سلفة لظرف عائلي", "Advance for a family need"), deductMonth: "2026-11", by: "m-n-walid" },
+      { id: "adv2", org: "selim", branch: "main", staff: "m-s-menna", date: "2026-11-09", amount: 300, method: "cash", note: Q("سلفة", "Advance"), deductMonth: "2026-11", by: "m-s-ahmed" },
+      { id: "adv3", org: "nile", branch: "gam", staff: "m-n-shahd", date: "2026-11-03", amount: 400, method: "cash", note: Q("سلفة", "Advance"), deductMonth: "2026-11", by: "m-n-walid" }
+    ];
+    var SAL = { reception: 4500, cashier: 4800, nurse: 4300, manager: 9500, secretary: 4000 };
+    D.salaries = D.staff.filter(function (m) { return !m.doctor && m.status !== "inactive" && m.status !== "invited"; }).map(function (m) {
+      var top = 0; m.grants.forEach(function (g) { top = Math.max(top, SAL[g.role] || 0); });
+      return { staff: m.id, org: m.org, monthly: top || 4000, payDay: 1, fromDrawer: m.org !== "nile" };
+    });
+
+    /* ---------------- Packages (prepaid sessions) ---------------- */
+    D.services.push({ id: "n-pt-s", org: "nile", sp: "ortho", kind: "session", ar: "جلسة علاج طبيعي", en: "Physiotherapy session", minutes: 45, base: 200 });
+    D.packageDefs = [
+      { id: "pk-laser6", org: "nile", sp: "laser", service: "n-lz-s", ar: "باقة ليزر ٦ جلسات (منطقة)", en: "Laser package, 6 sessions (one area)", sessions: 6, price: 4200, validityDays: 180, transferable: true, freezeMaxDays: 30, refund: { kind: "pro-rata", feePct: 10 } },
+      { id: "pk-physio10", org: "nile", sp: "ortho", service: "n-pt-s", ar: "باقة علاج طبيعي ١٠ جلسات", en: "Physiotherapy package, 10 sessions", sessions: 10, price: 1600, validityDays: 90, transferable: false, freezeMaxDays: 21, refund: { kind: "pro-rata", feePct: 10 } },
+      { id: "pk-anc", org: "nile", sp: "gyn", service: "n-gy-f", ar: "باقة متابعة الحمل (٨ زيارات + ٢ سونار)", en: "Antenatal care package (8 visits + 2 scans)", sessions: 8, price: 2400, validityDays: 280, transferable: false, freezeMaxDays: 0, refund: { kind: "pro-rata", feePct: 0 }, extras: [{ service: "n-gy-us", count: 2 }] },
+      { id: "pk-m-neb10", org: "mona", sp: null, service: "m-neb", ar: "باقة ١٠ جلسات نيبولايزر", en: "Nebuliser package, 10 sessions", sessions: 10, price: 650, validityDays: 120, transferable: true, freezeMaxDays: 30, refund: { kind: "pro-rata", feePct: 10 } }
+    ];
+    function used(list) { return list.map(function (u) { return { date: u[0], appt: u[1] || null, attended: u[2] !== false }; }); }
+    D.patientPackages = [
+      { id: "pp1", org: "nile", branch: "tor", patient: "n-p7", def: "pk-laser6", bought: "2026-07-05", paid: 4200, used: used([["2026-07-05"], ["2026-08-09"], ["2026-09-13"], ["2026-10-18"]]), frozen: null, expires: "2027-01-01", status: "active", transferredFrom: null },
+      { id: "pp2", org: "nile", branch: "tor", patient: "n-p36", def: "pk-laser6", bought: "2026-05-23", paid: 4200, used: used([["2026-05-23"], ["2026-06-27"], ["2026-08-01"], ["2026-09-05"], ["2026-10-10"]]), frozen: null, expires: "2026-11-19", status: "active", transferredFrom: null },
+      { id: "pp3", org: "nile", branch: "tor", patient: "n-p27", def: "pk-physio10", bought: "2026-10-20", paid: 1600, used: used([["2026-10-24"], ["2026-10-31"], ["2026-11-03", null, false], ["2026-11-07"]]), frozen: null, expires: "2027-01-18", status: "active", transferredFrom: null },
+      { id: "pp4", org: "nile", branch: "tor", patient: "n-p15", def: "pk-physio10", bought: "2026-10-01", paid: 1600, used: used([["2026-10-04"], ["2026-10-11"], ["2026-10-18"], ["2026-10-25"]]), frozen: { from: "2026-11-10", to: "2026-11-24", reason: Q("سفر", "Travel") }, expires: "2027-01-13", status: "frozen", transferredFrom: null },
+      { id: "pp5", org: "nile", branch: "gam", patient: "n-p19", def: "pk-anc", bought: "2026-06-13", paid: 1800, used: used([["2026-06-13"], ["2026-08-08"], ["2026-09-19"], ["2026-10-17"], ["2026-10-31"]]), frozen: null, expires: "2027-03-20", status: "active", transferredFrom: null },
+      { id: "pp6", org: "nile", branch: "tor", patient: "n-p1", def: "pk-laser6", bought: "2026-04-20", paid: 4200, used: used([["2026-04-20"], ["2026-05-25"], ["2026-06-29"]]), frozen: null, expires: "2026-10-17", status: "expired", transferredFrom: null },
+      { id: "pp7", org: "mona", branch: "msh", patient: "m-p12", def: "pk-m-neb10", bought: "2026-10-01", paid: 650, used: used([["2026-10-01"], ["2026-10-02"]]), frozen: null, expires: "2027-01-29", status: "active", transferredFrom: null }
+    ];
+    /* packages changed in this session on the packages screen (attendance, freeze, sale, refund): sessionStorage "tamargi.packages",
+       {pp: {id: package}, order: [new ids]}, read and checked here so every screen shows the same sessions left */
+    function sessionPackages() {
+      var s = null; try { s = JSON.parse((root.sessionStorage && root.sessionStorage.getItem("tamargi.packages")) || "null"); } catch (e) { s = null; }
+      if (!s || typeof s.pp !== "object" || !(s.order instanceof Array)) return { pp: {}, order: [] };
+      var ok = {}; Object.keys(s.pp).forEach(function (id) {
+        var x = s.pp[id];
+        if (x && x.id === id && typeof x.patient === "string" && D.patient(x.patient) && x.used instanceof Array && D.packageDefs.some(function (d) { return d.id === x.def; })) ok[id] = x;
+      });
+      return { pp: ok, order: s.order.filter(function (id) { return typeof id === "string" && ok[id]; }) };
+    }
+    D.packagesOf = function (patientId) {
+      var s = sessionPackages(), list = D.patientPackages.map(function (x) { return s.pp[x.id] || x; });
+      s.order.forEach(function (id) { if (!list.some(function (x) { return x.id === id; })) list.push(s.pp[id]); });
+      return list.filter(function (x) { return x.patient === patientId; });
+    };
+    D.packageLeft = function (pp) { var def = D.packageDefs.filter(function (d) { return d.id === pp.def; })[0]; return def ? def.sessions - pp.used.filter(function (u) { return u.attended; }).length : 0; };
+
+    /* ---------------- Lab and imaging: catalogue, bundles, orders, reminders ---------------- */
+    function TC(id, kind, ar, en, sampleAr, sampleEn, fasting, tatHours, labKeys) { return { id: id, kind: kind, ar: ar, en: en, sample: Q(sampleAr, sampleEn), fasting: fasting, tatHours: tatHours, labKeys: labKeys || [] }; }
+    D.testCatalog = [
+      TC("cbc", "lab", "صورة دم كاملة", "Complete blood count (CBC)", "دم (أنبوبة بنفسجي)", "Blood (EDTA tube)", 0, 6, ["hb", "plt"]),
+      TC("hba1c", "lab", "سكر تراكمي", "HbA1c", "دم (أنبوبة بنفسجي)", "Blood (EDTA tube)", 0, 24, ["hba1c"]),
+      TC("fbs", "lab", "سكر صايم", "Fasting blood glucose", "دم", "Blood", 8, 4, ["fbs"]),
+      TC("ppbs", "lab", "سكر فاطر (بعد ساعتين)", "2-hour post-prandial glucose", "دم", "Blood", 0, 4, []),
+      TC("ogtt", "lab", "منحنى سكر ٧٥ جم", "75 g oral glucose tolerance test", "دم ٣ مرات", "Blood × 3", 8, 6, []),
+      TC("lipid", "lab", "دهون كاملة", "Lipid profile", "دم", "Blood", 10, 24, ["tc", "hdl", "ldl", "tg"]),
+      TC("creat", "lab", "كرياتينين", "Creatinine", "دم", "Blood", 0, 6, ["creatinine"]),
+      TC("urea", "lab", "يوريا", "Urea", "دم", "Blood", 0, 6, []),
+      TC("k", "lab", "بوتاسيوم", "Potassium", "دم", "Blood", 0, 6, []),
+      TC("na", "lab", "صوديوم", "Sodium", "دم", "Blood", 0, 6, []),
+      TC("alt", "lab", "إنزيم كبد ALT", "ALT", "دم", "Blood", 0, 6, ["alt"]),
+      TC("ast", "lab", "إنزيم كبد AST", "AST", "دم", "Blood", 0, 6, ["ast"]),
+      TC("alb", "lab", "ألبومين", "Albumin", "دم", "Blood", 0, 6, ["albumin"]),
+      TC("ca", "lab", "كالسيوم", "Calcium", "دم", "Blood", 0, 6, ["ca"]),
+      TC("tsh", "lab", "هرمون الغدة الدرقية TSH", "TSH", "دم", "Blood", 0, 24, []),
+      TC("ferritin", "lab", "مخزون الحديد (فيريتين)", "Ferritin", "دم", "Blood", 0, 24, []),
+      TC("urine", "lab", "تحليل بول كامل", "Urine analysis", "بول (عينة الصبح)", "Urine (morning sample)", 0, 4, []),
+      TC("uacr", "lab", "زلال في البول (ACR)", "Urine albumin-to-creatinine ratio", "بول", "Urine", 0, 24, ["uacr"]),
+      TC("bgrh", "lab", "فصيلة الدم وRh", "Blood group and Rh", "دم", "Blood", 0, 4, []),
+      TC("hbsag", "lab", "فيروس ب (HBsAg)", "Hepatitis B surface antigen", "دم", "Blood", 0, 24, []),
+      TC("hcv", "lab", "فيروس سي (أجسام مضادة)", "Hepatitis C antibody", "دم", "Blood", 0, 24, []),
+      TC("crp", "lab", "CRP", "C-reactive protein", "دم", "Blood", 0, 6, []),
+      TC("vitd", "lab", "فيتامين د", "Vitamin D (25-OH)", "دم", "Blood", 0, 48, []),
+      TC("psa", "lab", "PSA للبروستاتا", "Prostate-specific antigen", "دم", "Blood", 0, 24, []),
+      TC("ecg", "imaging", "رسم قلب", "ECG", "في العيادة", "In clinic", 0, 1, []),
+      TC("cxr", "imaging", "أشعة عادية على الصدر", "Chest X-ray", "مركز أشعة", "Radiology centre", 0, 24, []),
+      TC("xray-knee", "imaging", "أشعة عادية على الركبة", "Knee X-ray", "مركز أشعة", "Radiology centre", 0, 24, []),
+      TC("us-abd", "imaging", "سونار على البطن", "Abdominal ultrasound", "مركز أشعة", "Radiology centre", 6, 24, []),
+      TC("us-obs", "imaging", "سونار حمل", "Obstetric ultrasound", "في العيادة", "In clinic", 0, 1, []),
+      TC("echo", "imaging", "إيكو على القلب", "Echocardiogram", "في العيادة", "In clinic", 0, 24, []),
+      TC("doppler-ll", "imaging", "دوبلر أوردة الرجلين", "Lower-limb venous Doppler", "مركز أشعة", "Radiology centre", 0, 48, []),
+      TC("mri-brain", "imaging", "رنين مغناطيسي على المخ", "Brain MRI", "مركز أشعة", "Radiology centre", 0, 72, [])
+    ];
+    D.test = function (id) { return D.testCatalog.filter(function (t) { return t.id === id; })[0] || null; };
+    D.testBundles = [
+      { id: "b-dm", sp: ["endo", "im", "cardio", "gp"], ar: "متابعة السكر", en: "Diabetes follow-up", tests: ["hba1c", "fbs", "creat", "uacr", "lipid"] },
+      { id: "b-anc1", sp: ["gyn"], ar: "أول زيارة حمل", en: "First antenatal visit", tests: ["cbc", "bgrh", "hbsag", "hcv", "urine", "fbs", "us-obs"] },
+      { id: "b-anemia", sp: ["peds", "gyn", "im", "gp"], ar: "أنيميا", en: "Anaemia", tests: ["cbc", "ferritin"] },
+      { id: "b-kidney", sp: ["im", "cardio", "endo", "gp"], ar: "وظائف كلى", en: "Kidney function", tests: ["creat", "urea", "k", "na", "uacr"] },
+      { id: "b-liver", sp: ["im", "gp"], ar: "وظائف كبد", en: "Liver function", tests: ["alt", "ast", "alb", "hbsag", "hcv"] },
+      { id: "b-preop", sp: ["ortho", "surg", "dent", "ent", "ophtha"], ar: "قبل العمليات", en: "Pre-operative", tests: ["cbc", "fbs", "creat", "hbsag", "hcv", "ecg"] },
+      { id: "b-lipid", sp: ["cardio", "im", "endo", "gp"], ar: "فحص دهون", en: "Lipid check", tests: ["lipid"] }
+    ];
+    D.labStatus = { ordered: Q("اتطلب", "Ordered"), sample: Q("العينة اتسحبت", "Sample taken"), ready: Q("النتيجة جاهزة", "Result ready"), reviewed: Q("الدكتور راجعها", "Reviewed") };
+    function labId(pid, date, key) { var l = D.labs.filter(function (x) { return x.patient === pid && x.date === date && x.test === key; })[0]; return l ? l.id : null; }
+    var LABN = Q("معمل النخبة للتحاليل (نموذج)", "Elite Labs (sample)"), RADN = Q("مركز المنصورة للأشعة (نموذج)", "Mansoura Radiology Centre (sample)");
+    var IN = { kind: "in-house", name: Q("معمل المجمع", "Centre lab") };
+    function OT(test, status, pid, date, readyAt) {
+      var t = D.test(test), key = t && t.labKeys[0], res = status === "ready" || status === "reviewed" ? (key && labId(pid, date, key)) : null;
+      return { test: test, status: status, result: res || null, readyAt: readyAt || (status === "ready" || status === "reviewed" ? date : null) };
+    }
+    var lrSeq = { tor: 210, gam: 96, main: 30, msh: 18 };
+    function LO(id, org, branch, pid, doc, appt, date, lab, tests, noteAr, noteEn) {
+      lrSeq[branch]++;
+      return { id: id, org: org, branch: branch, patient: pid, doctor: doc, appointment: appt, date: date, lab: lab, tests: tests, note: noteAr ? Q(noteAr, noteEn) : null, letterNo: D.docNo("LR", branch, lrSeq[branch]) };
+    }
+    D.labOrders = [
+      LO("lo1", "nile", "tor", "n-p23", "n-ahmed", null, "2026-11-03", { kind: "external", name: LABN }, [OT("creat", "reviewed", "n-p23", "2026-11-05"), OT("cbc", "reviewed", "n-p23", "2026-11-05"), OT("alb", "reviewed", "n-p23", "2026-11-05"), { test: "hba1c", status: "ready", result: null, readyAt: "2026-11-13" }],
+        "متابعة كلى وسكر كل ٣ شهور", "Kidney and diabetes check every 3 months"),
+      LO("lo2", "nile", "tor", "n-p12", "n-ahmed", null, "2026-10-15", IN, [OT("hba1c", "reviewed", "n-p12", "2026-10-18"), OT("lipid", "reviewed", "n-p12", "2026-10-18"), OT("alt", "reviewed", "n-p12", "2026-10-18"), OT("ast", "reviewed", "n-p12", "2026-10-18")]),
+      LO("lo3", "nile", "gam", "n-p10", "n-sara", null, "2026-11-10", IN, [OT("hba1c", "reviewed", "n-p10", "2026-11-12"), OT("fbs", "reviewed", "n-p10", "2026-11-12"), OT("creat", "reviewed", "n-p10", "2026-11-12"), { test: "uacr", status: "ordered", result: null, readyAt: null }],
+        "زلال البول اتبعت للمعمل الخارجي", "Urine albumin sent to the outside lab"),
+      LO("lo4", "nile", "gam", "n-p19", "n-heba", "n-a19", T0, IN, [{ test: "urine", status: "sample", result: null, readyAt: null }, { test: "cbc", status: "sample", result: null, readyAt: null }],
+        "زلال في البول بالشريط: محتاج تحليل كامل النهارده", "Protein on the dipstick: full urine test today"),
+      LO("lo5", "nile", "tor", "n-p24", "n-tarek", null, "2026-11-11", { kind: "external", name: LABN }, [{ test: "cbc", status: "ready", result: null, readyAt: "2026-11-13" }, { test: "creat", status: "ordered", result: null, readyAt: null }],
+        "قبل ضبط جرعة مسيل الدم", "Before adjusting the anticoagulant dose"),
+      LO("lo6", "nile", "tor", "n-p29", "n-tarek", null, "2026-11-10", IN, [OT("lipid", "ready", "n-p29", "2026-11-12")]),
+      LO("lo7", "nile", "tor", "n-p27", "n-hossam", "n-a36", T0, { kind: "external", name: RADN }, [{ test: "xray-knee", status: "ordered", result: null, readyAt: null }], "ركبة يمين وهو واقف، منظر أمامي وجانبي", "Right knee standing, AP and lateral"),
+      LO("lo8", "nile", "gam", "n-p8", "n-heba", "n-a16", T0, IN, [{ test: "ogtt", status: "ordered", result: null, readyAt: null }, { test: "cbc", status: "ordered", result: null, readyAt: null }], "الأسبوع ٢٨", "Week 28"),
+      LO("lo9", "mona", "msh", "m-p6", "m-mona", null, "2026-11-09", { kind: "external", name: LABN }, [OT("cbc", "reviewed", "m-p6", "2026-11-11")])
+    ];
+    D.labOrdersOf = function (patientId) { return D.labOrders.filter(function (o) { return o.patient === patientId; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }); };
+    D.openOrders = function (ctx) { return D.scoped("labOrders", ctx, function (o) { return o.tests.some(function (t) { return t.status !== "reviewed"; }); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }); };
+    /* a test is overdue when it is still waiting longer than its turnaround time (demo clock: today at D.now;
+       an order placed at a known hour counts from it, older demo orders from noon of their day) */
+    D.isOverdue = function (order, t) {
+      if (!order || !t || t.status === "ready" || t.status === "reviewed") return false;
+      var tc = D.test(t.test), hours = days(order.date, T0) * 24 + D.now - (typeof order.at === "number" ? order.at : 12);
+      return !!tc && hours > tc.tatHours;
+    };
+    D.labReminders = [
+      { org: "nile", patient: "n-p23", test: "hba1c", everyMonths: 3, last: "2026-07-11", due: "2026-10-11" },
+      { org: "nile", patient: "n-p23", test: "uacr", everyMonths: 6, last: "2026-08-06", due: "2027-02-06" },
+      { org: "nile", patient: "n-p10", test: "hba1c", everyMonths: 3, last: "2026-11-12", due: "2027-02-12" },
+      { org: "nile", patient: "n-p12", test: "lipid", everyMonths: 6, last: "2026-10-18", due: "2027-04-18" },
+      { org: "selim", patient: "s-p1", test: "hba1c", everyMonths: 3, last: "2026-09-20", due: "2026-12-20" }
+    ];
+    D.labRemindersOf = function (patientId, iso) {
+      iso = iso || T0;
+      return D.labReminders.filter(function (r) { return r.patient === patientId; }).map(function (r) {
+        var late = days(r.due, iso), o = {}; for (var k in r) o[k] = r[k];
+        o.daysLate = late; o.status = late > 0 ? "overdue" : late > -14 ? "due" : "ok"; return o;
+      });
+    };
+
+    /* ---------------- Vaccinations ----------------
+       Compulsory: Egypt Ministry of Health and Population childhood schedule as published by UNICEF Egypt (2024),
+       cross-checked with the WHO immunization data portal (Egypt). Optional (private, given at the clinic):
+       WHO position papers (rotavirus 2021, pneumococcal 2019, varicella 2014, hepatitis A 2022, meningococcal 2011, influenza 2022). */
+    var MOHP = { label: "وزارة الصحة والسكان — الجدول الزمني لتطعيمات الطفولة (يونيسف مصر ٢٠٢٤)", labelEn: "Ministry of Health and Population childhood immunization schedule (UNICEF Egypt, 2024)", url: "https://www.unicef.org/egypt/media/11676/file" };
+    var WHOP = { label: "منظمة الصحة العالمية — بوابة بيانات التطعيم (مصر)", labelEn: "WHO immunization data portal (Egypt)", url: "https://immunizationdata.who.int/global/wiise-detail-page/vaccination-schedule-for-egypt" };
+    var WHOPP = { label: "منظمة الصحة العالمية — أوراق موقف اللقاحات", labelEn: "WHO vaccine position papers", url: "https://www.who.int/teams/immunization-vaccines-and-biologicals/policies/position-papers" };
+    D.vaccineSources = [MOHP, WHOP, WHOPP];
+    function VX(id, vaccine, ar, en, ageDays, ageAr, ageEn, dose, route, optional, kind) {
+      return { id: id, vaccine: vaccine, ar: ar, en: en, ageDays: ageDays, age: Q(ageAr, ageEn), dose: dose, route: route, optional: !!optional, kind: kind || "vaccine", source: optional ? WHOPP : MOHP };
+    }
+    var IMR = Q("حقن في العضل — الفخذ اليمين", "IM, right thigh"), IML = Q("حقن في العضل — الفخذ الشمال", "IM, left thigh"), ORAL = Q("نقطتين بالفم", "2 drops by mouth"),
+      ID = Q("في الجلد — الكتف الشمال", "Intradermal, left shoulder"), SCR = Q("تحت الجلد — الدراع اليمين", "Subcutaneous, right arm"), PO = Q("بالفم", "By mouth"), IMA = Q("حقن في العضل — الدراع الشمال", "IM, left arm");
+    D.vaccineSchedule = [
+      VX("hepb0", "hepb", "الالتهاب الكبدي ب — الجرعة الصفرية", "Hepatitis B — birth dose", 1, "عند الميلاد (أول ٢٤ ساعة)", "At birth (first 24 h)", 0, IMR),
+      VX("opv0", "opv", "شلل الأطفال بالفم — الجرعة الصفرية", "Oral polio — dose 0", 30, "أول شهر", "First month", 0, ORAL),
+      VX("bcg", "bcg", "الدرن (BCG)", "Tuberculosis (BCG)", 30, "أول شهر", "First month", 1, ID),
+      VX("opv1", "opv", "شلل الأطفال بالفم — الأولى", "Oral polio — dose 1", 61, "شهرين", "2 months", 1, ORAL),
+      VX("ipv1", "ipv", "شلل الأطفال بالحقن — الأولى", "Injected polio (IPV) — dose 1", 61, "شهرين", "2 months", 1, IMR),
+      VX("penta1", "penta", "الخماسي — الأولى", "Pentavalent — dose 1", 61, "شهرين", "2 months", 1, IML),
+      VX("opv2", "opv", "شلل الأطفال بالفم — التانية", "Oral polio — dose 2", 122, "٤ شهور", "4 months", 2, ORAL),
+      VX("ipv2", "ipv", "شلل الأطفال بالحقن — التانية", "Injected polio (IPV) — dose 2", 122, "٤ شهور", "4 months", 2, IMR),
+      VX("penta2", "penta", "الخماسي — التانية", "Pentavalent — dose 2", 122, "٤ شهور", "4 months", 2, IML),
+      VX("opv3", "opv", "شلل الأطفال بالفم — التالتة", "Oral polio — dose 3", 183, "٦ شهور", "6 months", 3, ORAL),
+      VX("ipv3", "ipv", "شلل الأطفال بالحقن — التالتة", "Injected polio (IPV) — dose 3", 183, "٦ شهور", "6 months", 3, IMR),
+      VX("penta3", "penta", "الخماسي — التالتة", "Pentavalent — dose 3", 183, "٦ شهور", "6 months", 3, IML),
+      VX("vita1", "vita", "فيتامين أ — ١٠٠ ألف وحدة", "Vitamin A — 100,000 IU", 183, "٦ شهور", "6 months", 1, PO, false, "supplement"),
+      VX("opv4", "opv", "شلل الأطفال بالفم — الرابعة", "Oral polio — dose 4", 274, "٩ شهور", "9 months", 4, ORAL),
+      VX("opv5", "opv", "شلل الأطفال بالفم — جرعة السنة", "Oral polio — 12-month dose", 365, "سنة", "12 months", 5, ORAL),
+      VX("mmr1", "mmr", "الحصبة والنكاف والحصبة الألماني — الأولى", "Measles, mumps, rubella — dose 1", 365, "سنة", "12 months", 1, SCR),
+      VX("vita2", "vita", "فيتامين أ — ٢٠٠ ألف وحدة", "Vitamin A — 200,000 IU", 365, "سنة", "12 months", 2, PO, false, "supplement"),
+      VX("opv6", "opv", "شلل الأطفال بالفم — المنشطة", "Oral polio — booster", 548, "سنة ونص", "18 months", 6, ORAL),
+      VX("dtp-b", "dtp", "الثلاثي — المنشطة", "DTP — booster", 548, "سنة ونص", "18 months", 4, IML),
+      VX("mmr2", "mmr", "الحصبة والنكاف والحصبة الألماني — التانية", "Measles, mumps, rubella — dose 2", 548, "سنة ونص", "18 months", 2, SCR),
+      VX("vita3", "vita", "فيتامين أ — ٢٠٠ ألف وحدة", "Vitamin A — 200,000 IU", 548, "سنة ونص", "18 months", 3, PO, false, "supplement"),
+      VX("mena4", "men", "الالتهاب السحائي (مدرسي)", "Meningitis (school programme)", 1461, "٤ سنين", "4 years", 1, IMA),
+      VX("mena6", "men", "الالتهاب السحائي (مدرسي)", "Meningitis (school programme)", 2192, "٦ سنين", "6 years", 2, IMA),
+      VX("td7", "td", "الثنائي — الدفتريا والتيتانوس (مدرسي)", "Td — diphtheria and tetanus (school)", 2557, "٧ سنين", "7 years", 1, IMA),
+      VX("td10", "td", "الثنائي — الدفتريا والتيتانوس (مدرسي)", "Td — diphtheria and tetanus (school)", 3653, "١٠ سنين", "10 years", 2, IMA),
+      VX("mena12", "men", "الالتهاب السحائي (مدرسي)", "Meningitis (school programme)", 4383, "١٢ سنة", "12 years", 3, IMA),
+      VX("mena15", "men", "الالتهاب السحائي (مدرسي)", "Meningitis (school programme)", 5479, "١٥ سنة", "15 years", 4, IMA),
+      VX("rota1", "rota", "الروتا (اختياري) — الأولى", "Rotavirus (optional) — dose 1", 61, "شهرين", "2 months", 1, PO, true),
+      VX("rota2", "rota", "الروتا (اختياري) — التانية", "Rotavirus (optional) — dose 2", 122, "٤ شهور", "4 months", 2, PO, true),
+      VX("pcv1", "pcv", "المكورات الرئوية (اختياري) — الأولى", "Pneumococcal (optional) — dose 1", 61, "شهرين", "2 months", 1, IMR, true),
+      VX("pcv2", "pcv", "المكورات الرئوية (اختياري) — التانية", "Pneumococcal (optional) — dose 2", 122, "٤ شهور", "4 months", 2, IMR, true),
+      VX("pcv3", "pcv", "المكورات الرئوية (اختياري) — المنشطة", "Pneumococcal (optional) — booster", 365, "سنة", "12 months", 3, IMR, true),
+      VX("flu1", "flu", "الإنفلونزا الموسمية (اختياري)", "Seasonal influenza (optional)", 183, "من ٦ شهور، كل سنة", "From 6 months, yearly", 1, IMR, true),
+      VX("var1", "var", "الجديري المائي (اختياري)", "Varicella (optional)", 365, "سنة", "12 months", 1, SCR, true),
+      VX("hepa1", "hepa", "الالتهاب الكبدي أ (اختياري) — الأولى", "Hepatitis A (optional) — dose 1", 365, "سنة", "12 months", 1, IMR, true),
+      VX("hepa2", "hepa", "الالتهاب الكبدي أ (اختياري) — التانية", "Hepatitis A (optional) — dose 2", 548, "سنة ونص", "18 months", 2, IMR, true)
+    ];
+    D.vaccineDose = function (id) { return D.vaccineSchedule.filter(function (v) { return v.id === id; })[0] || null; };
+    var STOCKV = { rota: "st30", pcv: "st31", var: "st32", flu: "st33", hepa: "st34" };
+    var HO = Q("مكتب الصحة", "Health office"), CL = Q("في العيادة", "At the clinic"), HOSP = Q("المستشفى عند الولادة", "Birth hospital");
+    D.vaccinations = [];
+    /* who gave each dose: a staff id (null = the birth hospital) */
+    function give(pid, ids, date, who) {
+      ids.forEach(function (d) {
+        var v = D.vaccineDose(d), st = v && STOCKV[v.vaccine] ? by("stock", STOCKV[v.vaccine]) : null;
+        D.vaccinations.push({ id: "vx-" + pid + "-" + d, patient: pid, dose: d, date: date, by: d === "hepb0" ? null : who, place: d === "hepb0" ? HOSP : st ? CL : HO,
+          batch: st ? st.batch : null, stockItem: st ? st.id : null, site: v ? v.route : null });
+      });
+    }
+    var R = "m-m-rania";
+    /* m-p8 Sila (9 months): up to date, 9-month dose today */
+    give("m-p8", ["hepb0"], "2026-02-11", null); give("m-p8", ["bcg", "opv0"], "2026-02-25", R);
+    give("m-p8", ["opv1", "ipv1", "penta1", "rota1", "pcv1"], "2026-04-12", R); give("m-p8", ["opv2", "ipv2", "penta2", "rota2", "pcv2"], "2026-06-11", R);
+    give("m-p8", ["opv3", "ipv3", "penta3", "vita1"], "2026-08-12", R); give("m-p8", ["opv4"], T0, R);
+    /* m-p3 Adam (18 months today): due now */
+    give("m-p3", ["hepb0"], "2025-05-14", null); give("m-p3", ["bcg", "opv0"], "2025-05-22", R); give("m-p3", ["opv1", "ipv1", "penta1", "pcv1"], "2025-07-14", R);
+    give("m-p3", ["opv2", "ipv2", "penta2", "pcv2"], "2025-09-13", R); give("m-p3", ["opv3", "ipv3", "penta3", "vita1", "flu1"], "2025-11-13", R);
+    give("m-p3", ["opv4"], "2026-02-12", R); give("m-p3", ["opv5", "mmr1", "vita2", "pcv3", "var1"], "2026-05-14", R);
+    /* m-p2 Gana (4 months): 4-month dose due today */
+    give("m-p2", ["hepb0"], "2026-07-14", null); give("m-p2", ["bcg", "opv0"], "2026-07-28", R); give("m-p2", ["opv1", "ipv1", "penta1"], "2026-09-14", R);
+    /* m-p4 Laila (preterm, 6 months by actual age): 4-month dose missed = late */
+    give("m-p4", ["hepb0"], "2026-05-02", null); give("m-p4", ["bcg", "opv0"], "2026-06-02", R); give("m-p4", ["opv1", "ipv1", "penta1"], "2026-07-04", R);
+    /* m-p1 Youssef (3 weeks) */
+    give("m-p1", ["hepb0"], "2026-10-24", null);
+    /* twins (21 months): complete to 18 months */
+    ["m-p12", "m-p13"].forEach(function (pid) {
+      give(pid, ["hepb0"], "2025-01-20", null); give(pid, ["bcg", "opv0"], "2025-02-05", R); give(pid, ["opv1", "ipv1", "penta1"], "2025-03-22", R);
+      give(pid, ["opv2", "ipv2", "penta2"], "2025-05-21", R); give(pid, ["opv3", "ipv3", "penta3", "vita1"], "2025-07-21", R); give(pid, ["opv4"], "2025-10-20", R);
+      give(pid, ["opv5", "mmr1", "vita2"], "2026-01-20", R); give(pid, ["opv6", "dtp-b", "mmr2", "vita3"], "2026-07-20", R);
+    });
+    D.vaccinationsOf = function (patientId) { return D.vaccinations.filter(function (v) { return v.patient === patientId; }); };
+    /* -> [{dose, ar, en, due, status: given|late|due|upcoming, givenOn, optional, record}] (optional doses only when given or asked for) */
+    D.vaccineStatus = function (patientId, iso, opts) {
+      iso = iso || T0; opts = opts || {};
+      var p = D.patient(patientId); if (!p || !p.dob) return [];
+      var given = {}; D.vaccinationsOf(patientId).forEach(function (v) { given[v.dose] = v; });
+      return D.vaccineSchedule.filter(function (v) { return !v.optional || opts.optional || given[v.id]; }).map(function (v) {
+        var due = D.addDays(p.dob, v.ageDays), g = given[v.id], late = days(due, iso);
+        var status = g ? "given" : late > 14 ? "late" : late >= -7 ? "due" : "upcoming";
+        return { dose: v.id, vaccine: v.vaccine, ar: v.ar, en: v.en, age: v.age, due: due, status: status, givenOn: g ? g.date : null, optional: v.optional, kind: v.kind, record: g || null };
+      });
+    };
+
+    /* ---------------- Antenatal plan: WHO 2016 eight contacts; anti-D for Rh-negative mothers ---------------- */
+    var WHO_ANC = { label: "منظمة الصحة العالمية ٢٠١٦ — توصيات رعاية الحمل (٨ زيارات)", labelEn: "WHO 2016 antenatal care recommendations (8 contacts)", url: "https://www.who.int/publications/i/item/9789241549912" };
+    var NICE = { label: "NICE NG201 — رعاية الحمل (٢٠٢١)", labelEn: "NICE NG201 Antenatal care (2021)", url: "https://www.nice.org.uk/guidance/ng201" };
+    function AC(week, arTests, enTests, scan) { return { week: week, tests: Q(arTests, enTests), scan: scan || null }; }
+    D.antenatalPlan = {
+      sources: [WHO_ANC, NICE],
+      contacts: [
+        AC(12, "فصيلة الدم وRh، صورة دم، فيروس ب وسي، بول، سكر صايم، ضغط ووزن", "Blood group and Rh, CBC, hepatitis B and C, urine, fasting glucose, BP and weight", Q("سونار تحديد عمر الحمل", "Dating scan")),
+        AC(20, "ضغط، بول، ارتفاع الرحم", "BP, urine, fundal height", Q("سونار الأنومالي (١٨–٢٠ أسبوع)", "Anomaly scan (18–20 weeks)")),
+        AC(26, "منحنى سكر ٧٥ جم (٢٤–٢٨ أسبوع)، صورة دم، ضغط", "75 g OGTT (24–28 weeks), CBC, BP"),
+        AC(30, "ضغط، بول، ارتفاع الرحم، حركة الجنين", "BP, urine, fundal height, fetal movements"),
+        AC(34, "ضغط، بول، ارتفاع الرحم", "BP, urine, fundal height", Q("سونار نمو لو محتاج", "Growth scan if needed")),
+        AC(36, "وضع الجنين، ضغط، بول، خطة الولادة", "Fetal presentation, BP, urine, birth plan"),
+        AC(38, "ضغط، بول، ارتفاع الرحم", "BP, urine, fundal height"),
+        AC(40, "ضغط، بول، متابعة بعد ميعاد الولادة", "BP, urine, plan if past the due date")
+      ],
+      antiD: { week: 28, ar: "الأم Rh سالب: حقنة Anti-D في الأسبوع ٢٨ (أو جرعتين ٢٨ و٣٤)", en: "Rh-negative mother: anti-D at 28 weeks (or two doses at 28 and 34)", source: NICE }
+    };
+    function preg(pid, rh, scans) {
+      var p = D.patient(pid); if (!p || !p.pregnancy) return;
+      p.pregnancy.rh = rh; p.pregnancy.bloodGroup = p.bloodGroup || null; p.rh = rh;
+      p.pregnancy.edd = D.addDays(p.pregnancy.lmp, 280);
+      p.pregnancy.scans = (scans || []).map(function (s) { return { date: s[0], ga: s[1], kind: s[2], efw: s[3] || null, note: Q(s[4], s[5]) }; });
+    }
+    preg("n-p19", "+", [["2026-06-13", "12+0", "dating", null, "طول الجنين ٥٨ مم، نبض منتظم", "CRL 58 mm, regular heartbeat"], ["2026-08-08", "20+0", "anomaly", 330, "تشريح طبيعي، المشيمة خلفية عالية", "Normal anatomy, posterior high placenta"],
+      ["2026-10-17", "30+0", "growth", 1480, "نمو مناسب، السائل طبيعي", "Growth on track, normal liquor"]]);
+    preg("n-p8", "-", [["2026-07-25", "12+0", "dating", null, "طول الجنين ٥٦ مم", "CRL 56 mm"], ["2026-09-19", "20+0", "anomaly", 320, "تشريح طبيعي", "Normal anatomy"]]);
+    preg("n-p22", "+", [["2026-11-14", "9+0", "dating", null, "طول الجنين ٢٤ مم، نبض موجود", "CRL 24 mm, heartbeat seen"]]);
+    preg("n-p37", "+", [["2026-09-26", "11+0", "dating", null, "طول الجنين ٤٥ مم", "CRL 45 mm"]]);
+    var p8 = D.patient("n-p8"); if (p8) p8.pregnancy.antiD = { due: "2026-11-14", given: null };
+
+    /* ---------------- Patients: active medicines, family, contact, national ID, history ---------------- */
+    function M(ingredient, brand, strength, form, ar, en, since, by, until) { return { ingredient: ingredient, brand: brand, strength: strength, form: form, dose: Q(ar, en), since: since, until: until || null, chronic: !until, by: by }; }
+    var TAB = "tablet", ONCE = ["قرص مرة في اليوم", "1 tablet once daily"], TWICE = ["قرص مرتين في اليوم", "1 tablet twice daily"];
+    var MEDS = {
+      "n-p23": [M("amlodipine", "Norvasc", "5 mg", TAB, ONCE[0], ONCE[1], "2024-12-07", "n-ahmed"), M("bisoprolol", "Concor", "2.5 mg", TAB, ONCE[0], ONCE[1], "2026-06-13", "n-tarek"),
+        M("apixaban", "Eliquis", "5 mg", TAB, TWICE[0], TWICE[1], "2026-06-13", "n-tarek"), M("atorvastatin", "Ator", "20 mg", TAB, "قرص بالليل", "1 tablet at night", "2025-02-08", "n-ahmed"),
+        M("dapagliflozin", "Forxiga", "10 mg", TAB, "قرص الصبح", "1 tablet in the morning", "2025-10-11", "n-ahmed"), M("linagliptin", "Trajenta", "5 mg", TAB, ONCE[0], ONCE[1], "2026-04-11", "n-ahmed"),
+        M("furosemide", "Lasix", "40 mg", TAB, "قرص الصبح", "1 tablet in the morning", "2026-06-13", "n-tarek"), M("omeprazole", "Risek", "20 mg", "capsule", "كبسولة قبل الفطار", "1 capsule before breakfast", "2025-08-09", "n-ahmed")],
+      "n-p12": [M("bisoprolol", "Concor", "5 mg", TAB, ONCE[0], ONCE[1], "2026-10-20", "n-ahmed"), M("metformin", "Glucophage", "1000 mg", TAB, "قرص بعد الفطار والعشا", "1 tablet after breakfast and dinner", "2025-12-06", "n-ahmed"),
+        M("gliclazide", "Diamicron MR", "60 mg", TAB, "قرص مع الفطار", "1 tablet with breakfast", "2026-09-14", "n-ahmed")],
+      "n-p24": [M("bisoprolol", "Concor", "5 mg", TAB, ONCE[0], ONCE[1], "2026-07-11", "n-tarek"), M("apixaban", "Eliquis", "5 mg", TAB, TWICE[0], TWICE[1], "2026-07-11", "n-tarek"), M("amlodipine", "Norvasc", "5 mg", TAB, ONCE[0], ONCE[1], "2026-07-11", "n-tarek")],
+      "n-p29": [M("amlodipine", "Norvasc", "5 mg", TAB, ONCE[0], ONCE[1], "2026-09-26", "n-tarek"), M("atorvastatin", "Lipitor", "40 mg", TAB, "قرص بالليل", "1 tablet at night", T0, "n-tarek")],
+      "n-p10": [M("metformin", "Cidophage", "1000 mg", TAB, "قرص بعد الفطار والعشا", "1 tablet after breakfast and dinner", "2026-02-10", "n-sara"), M("gliclazide", "Diamicron MR", "60 mg", TAB, "قرص مع الفطار", "1 tablet with breakfast", "2026-02-10", "n-sara")],
+      "n-p26": [M("latanoprost", "Xalatan", "0.005%", "eye drops", "نقطة في كل عين بالليل", "1 drop each eye at night", "2026-03-09", "n-omar"), M("timolol", "Timolol", "0.5%", "eye drops", "نقطة في كل عين مرتين", "1 drop each eye twice daily", "2026-05-11", "n-omar"),
+        M("metformin", "Glucophage", "850 mg", TAB, TWICE[0], TWICE[1], "2024-06-01", "n-sara")],
+      "n-p34": [M("insulin glargine", "Lantus", "100 units/mL", "pen", "١٨ وحدة بالليل", "18 units at night", "2024-02-01", "n-sara"), M("insulin aspart", "NovoRapid", "100 units/mL", "pen", "حسب الوجبة (٤–٨ وحدات)", "With meals (4–8 units)", "2024-02-01", "n-sara")],
+      "s-p6": [M("amlodipine", "Norvasc", "5 mg", TAB, ONCE[0], ONCE[1], "2026-06-16", "s-ahmed"), M("metformin", "Glucophage", "850 mg", TAB, TWICE[0], TWICE[1], "2025-01-10", "s-ahmed")],
+      "s-p1": [M("metformin", "Glucophage", "1000 mg", TAB, TWICE[0], TWICE[1], "2026-05-19", "s-ahmed")],
+      "s-p12": [M("amlodipine", "Norvasc", "5 mg", TAB, ONCE[0], ONCE[1], "2026-07-07", "s-ahmed")],
+      "m-p9": [M("budesonide", "Pulmicort", "200 mcg/dose", "inhaler", "بخة مرتين في اليوم بالشفاط", "1 puff twice daily with a spacer", "2026-11-14", "m-mona")],
+      "n-p19": [M("ferrous sulfate", "Ferrotron", "150 mg", "capsule", "كبسولة بعد الغدا", "1 capsule after lunch", "2026-06-13", "n-heba", "2026-12-26"), M("calcium carbonate", "Calcimate", "500 mg", TAB, TWICE[0], TWICE[1], "2026-08-08", "n-heba", "2026-12-26")]
+    };
+    D.patients.forEach(function (p) { p.activeMeds = MEDS[p.id] || []; });
+    function fam(a, b, relAB, relBA) {
+      var x = D.patient(a), y = D.patient(b); if (!x || !y) return;
+      (x.family = x.family || []).push({ patient: b, rel: relAB }); (y.family = y.family || []).push({ patient: a, rel: relBA });
+    }
+    fam("m-p12", "m-p13", "sibling", "sibling");
+    D.patients.forEach(function (p) { if (!p.family) p.family = []; });
+    D.familyRels = { mother: Q("أم", "Mother"), father: Q("أب", "Father"), sibling: Q("أخ / أخت", "Sibling"), child: Q("ابن / بنت", "Child"), spouse: Q("زوج / زوجة", "Spouse") };
+    var tw = D.patient("m-p13"); if (tw) { tw.noMobile = true; tw.contactVia = "m-p12"; }
+    var NID = { "n-p23": "24803051201573", "n-p19": "29606061202848", "n-p12": "26403281201335", "s-p6": "26301051200917", "n-p18": "27103191201791", "n-p6": "29011021201555" };
+    Object.keys(NID).forEach(function (id) { var p = D.patient(id); if (p) p.nationalId = NID[id]; });
+    function HXR(m, s, f, so, o) { var h = { medical: Q(m[0], m[1]), surgical: Q(s[0], s[1]), family: Q(f[0], f[1]), social: Q(so[0], so[1]) }; if (o) h.obstetric = Q(o[0], o[1]); return h; }
+    var HIST = {
+      "n-p23": HXR(["ضغط من ٢٠ سنة، سكر نوع ٢ من ١٥ سنة، قصور كلى مرحلة ٣ب، رجفان أذيني من يونيو ٢٠٢٦", "Hypertension for 20 years, type 2 diabetes for 15 years, CKD stage 3b, atrial fibrillation since June 2026"],
+        ["استئصال المرارة بالمنظار ٢٠١٤، مياه بيضاء عين يمين ٢٠٢٠", "Laparoscopic cholecystectomy 2014, right cataract surgery 2020"], ["الأب جلطة في المخ في السبعين", "Father had a stroke at 70"],
+        ["بطّل سجاير من ١٠ سنين (٣٠ سنة تدخين)، أرمل، عايش مع ابنه", "Ex-smoker for 10 years (30 pack-years), widower, lives with his son"]),
+      "n-p19": HXR(["مفيش أمراض مزمنة قبل الحمل", "No chronic illness before pregnancy"], ["مفيش", "None"], ["الأم عندها ضغط", "Mother has hypertension"], ["مدرّسة، مش بتدخن", "Teacher, non-smoker"],
+        ["حمل أول (G1 P0)، الضغط بيعلى من الأسبوع ٣٢", "First pregnancy (G1 P0), BP rising since week 32"]),
+      "n-p8": HXR(["مفيش", "None"], ["قيصرية ٢٠٢٣", "Caesarean section 2023"], ["مفيش حاجة مهمة", "Nothing significant"], ["ربة منزل", "Homemaker"], ["G2 P1، فصيلة O سالب: محتاجة Anti-D", "G2 P1, blood group O negative: needs anti-D"]),
+      "n-p12": HXR(["ضغط وسكر نوع ٢ من ٨ سنين", "Hypertension and type 2 diabetes for 8 years"], ["فتق إربي ٢٠١٨", "Inguinal hernia repair 2018"], ["الأم سكر", "Mother diabetic"], ["مدخن — علبة في اليوم", "Smoker — 20 a day"]),
+      "n-p24": HXR(["ضغط من ١٢ سنة، رجفان أذيني من يوليو ٢٠٢٦", "Hypertension for 12 years, atrial fibrillation since July 2026"], ["استئصال رحم ٢٠١٠", "Hysterectomy 2010"], ["أخوها قلب", "Brother has heart disease"], ["عايشة لوحدها، بنتها بتيجي معاها", "Lives alone, her daughter comes with her"]),
+      "m-p3": HXR(["حساسية بيض", "Egg allergy"], ["مفيش", "None"], ["الأب عنده ربو", "Father has asthma"], ["في الحضانة من ٣ شهور", "At nursery for 3 months"])
+    };
+    Object.keys(HIST).forEach(function (id) { var p = D.patient(id); if (p) p.history = HIST[id]; });
+
+    /* ---------------- Appointments: visit type, session, priority, notes, deposit, timings ---------------- */
+    var VT = { consult: "new", followup: "followup", procedure: "procedure", test: "procedure", session: "procedure" };
+    var EXTRA_A = {
+      "n-a33": { priority: "elderly", late: 10, note: Q("بييجي مع ابنه، سمعه ضعيف — اندهي عليه بصوت عالي", "Comes with his son, hard of hearing — call him loudly") },
+      "n-a19": { priority: "pregnant", note: Q("حامل ٣٤ أسبوع والضغط عالي", "34 weeks pregnant, BP high") },
+      "n-a49": { priority: "urgent", visitType: "urgent", transferredFrom: "n-tarek", note: Q("مغص كلوي شديد — اتحوّل من د. طارق", "Severe renal colic — moved from Dr. Tarek") },
+      "m-a7": { priority: "child", note: Q("سخونية ٣٨٫٤ وبترضع أقل", "Fever 38.4 °C, feeding less") },
+      "n-a35": { deposit: { amount: 100, method: "instapay", ref: "IPN204118733" }, note: Q("حجز واتساب — دفعت عربون", "WhatsApp booking — deposit paid") },
+      "n-w1": { deposit: { amount: 100, method: "instapay", ref: "IPN204190512" } },
+      "n-a12": { note: Q("موظف شركة الدلتا — معاه الكارنيه", "Delta company employee — has his card") },
+      "n-a14": { note: Q("تأمين الرعاية المتكاملة", "Integrated Care insurance") },
+      "n-a11": { skipped: 1, note: Q("اتأجل مرة: كان بيعمل تحليل سكر", "Skipped once: was having a glucose test") },
+      "n-a18": { late: 25 },
+      "n-a36": { visitType: "procedure", note: Q("جلسة علاج طبيعي للركبة من الباقة", "Knee physiotherapy session from his package") },
+      "n-a13": { note: Q("عايز يتكلم مع الدكتور عن نتيجة التحليل", "Wants to discuss his test result") }
+    };
+    var VMIN = {}; D.doctors.forEach(function (d) { VMIN[d.id] = {}; D.visitTypesFor(d.id).forEach(function (v) { VMIN[d.id][v.id] = v.min; }); });
+    D.appointments.forEach(function (a) {
+      var s = svc(a.service), x = EXTRA_A[a.id] || {};
+      a.visitType = x.visitType || (s ? VT[s.kind] || "new" : "new");
+      var sh = D.shiftsOn(a.doctor, a.date, [a.branch]).filter(function (z) { return a.from >= z.from && a.from < z.to; })[0];
+      a.session = sh ? sh.session : a.from < 13 ? "am" : "pm";
+      a.priority = x.priority || "normal"; a.note = x.note || null; a.deposit = x.deposit || null;
+      a.late = x.late || 0; a.skipped = x.skipped || 0; a.transferredFrom = x.transferredFrom || null;
+    });
+    /* timings (decimal hours): arrived, called, in room, done; filled for every finished or live visit */
+    var byQueue = {};
+    D.appointments.forEach(function (a) {
+      if (!a.queueNo) return;
+      var k = a.branch + "|" + a.date + "|" + a.doctor; (byQueue[k] = byQueue[k] || []).push(a);
+    });
+    Object.keys(byQueue).forEach(function (k) {
+      var list = byQueue[k].sort(function (a, b) { return a.queueNo - b.queueNo; }), free = null;
+      list.forEach(function (a) {
+        var h = hash(a.id), walk = a.source === "walkin";
+        var arrived = walk ? a.from : a.from - 0.05 - (h % 10) / 60;
+        if (a.late) arrived = a.from + a.late / 60;
+        var mins = (VMIN[a.doctor] || {})[a.visitType] || a.dur || 15;
+        var start = Math.max(arrived + 0.05 + (h % 7) / 60, free == null ? arrived : free);
+        var t = { arrived: r2(arrived), called: null, inroom: null, done: null };
+        if (a.status === "done" || a.status === "inroom" || a.status === "called" || a.status === "left") {
+          if (a.date === T0 && a.status !== "done") start = Math.min(start, D.now - 0.08);
+          t.called = r2(start - 0.03); t.inroom = a.status === "called" ? null : r2(start);
+          if (a.status === "called") t.called = r2(D.now - 0.04);
+          if (a.status === "done") { t.done = r2(start + mins / 60 + ((h % 5) - 2) / 60); free = t.done; }
+          else if (a.status === "inroom") free = start + mins / 60;
+          if (a.status === "left") { t.called = null; t.inroom = null; t.left = r2(arrived + 0.6); }
+        }
+        if (a.date === T0 && (a.status === "waiting" || a.status === "arrived") && arrived > D.now) t.arrived = r2(D.now - 0.05);
+        a.t = t;
+      });
+    });
+    D.waitlist = [
+      { id: "wl1", org: "nile", branch: "tor", doctor: "n-tarek", patient: "n-p21", date: "2026-11-16", session: "pm", note: Q("أي ميعاد بدري يفضى", "Any earlier slot that frees up"), added: "2026-11-13" },
+      { id: "wl2", org: "nile", branch: "gam", doctor: "n-heba", patient: "n-p20", date: "2026-11-16", session: "pm", note: Q("مقدرتش تيجي النهارده", "Could not come today"), added: T0 },
+      { id: "wl3", org: "nile", branch: "tor", doctor: "n-hossam", patient: "n-p32", date: "2026-11-17", session: "pm", note: Q("متابعة الكاحل", "Ankle follow-up"), added: T0 },
+      { id: "wl4", org: "mona", branch: "msh", doctor: "m-mona", patient: "m-p7", date: "2026-11-15", session: "pm", note: Q("الأم عايزة بعد الساعة ٥", "Mother prefers after 5 pm"), added: "2026-11-13" },
+      { id: "wl5", org: "selim", branch: "main", doctor: "s-noha", patient: "s-p14", date: "2026-11-15", session: "pm", note: { ar: "عايز بعد الشغل، بعد ٦", en: "After work, after 6 pm" }, added: "2026-11-12" }
+    ];
+    /* queue position among the doctor's live queue (called first, then waiting by ticket); 0 = already in the room */
+    var LIVEQ = { called: 1, waiting: 1, arrived: 1 };
+    function liveAhead(appt) {
+      return D.queueOf(appt.doctor, appt.branch, appt.date).filter(function (a) { return LIVEQ[a.status] && a.queueNo; })
+        .sort(function (a, b) { return (a.status === "called" ? -1 : 0) - (b.status === "called" ? -1 : 0) || (b.priority === "urgent") - (a.priority === "urgent") || a.queueNo - b.queueNo; });
+    }
+    D.queuePosition = function (appt) {
+      if (typeof appt === "string") appt = by("appointments", appt);
+      if (!appt) return null;
+      if (appt.status === "inroom") return 0;
+      var list = liveAhead(appt), i = list.indexOf(appt);
+      return i < 0 ? null : i + 1;
+    };
+    /* minutes until this patient goes in: the people ahead x their visit-type minutes, plus what is left of the visit in the room */
+    D.expectedWait = function (appt, now) {
+      if (typeof appt === "string") appt = by("appointments", appt);
+      if (!appt) return null;
+      now = now == null ? D.now : now;
+      if (appt.status === "inroom") return 0;
+      var list = liveAhead(appt), i = list.indexOf(appt); if (i < 0) return null;
+      var mins = 0;
+      list.slice(0, i).forEach(function (a) { mins += (VMIN[a.doctor] || {})[a.visitType] || a.dur || 15; });
+      D.queueOf(appt.doctor, appt.branch, appt.date).filter(function (a) { return a.status === "inroom"; }).forEach(function (a) {
+        var m = (VMIN[a.doctor] || {})[a.visitType] || a.dur || 15, el = a.t && a.t.inroom != null ? (now - a.t.inroom) * 60 : 0;
+        mins += Math.max(2, Math.round(m - el));
+      });
+      return Math.round(mins);
+    };
+
+    clearIdx();
+  })();
+
   var root = typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this);
+
+  /* ---------------- patient details edited in this browser session (patient-file) ----------------
+     sessionStorage "tamargi.patientEdits" = {patientId: {ar, en, phone, dob, area}}; checked on read and applied to the patient. */
+  D.PATIENT_EDIT_KEY = "tamargi.patientEdits";
+  function cleanPatientEdit(e) {
+    var o = {}; if (!e || typeof e !== "object") return o;
+    /* names and area are plain text: markup characters are refused */
+    function plain(s, max) { return typeof s === "string" && s.trim().length >= 2 && s.length <= max && !/[<>&"'`]/.test(s); }
+    if (plain(e.ar, 120)) o.ar = e.ar.trim();
+    if (plain(e.en, 120)) o.en = e.en.trim();
+    if (typeof e.phone === "string" && /^[0-9 +]{8,20}$/.test(e.phone)) o.phone = e.phone.trim();
+    if (typeof e.dob === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.dob) && e.dob <= D.today) o.dob = e.dob;
+    if (plain(e.area, 80)) o.area = { ar: e.area.trim(), en: e.area.trim() };
+    return o;
+  }
+  function patientEdits() { try { var a = JSON.parse(root.sessionStorage.getItem(D.PATIENT_EDIT_KEY) || "{}"); return a && typeof a === "object" ? a : {}; } catch (e) { return {}; } }
+  function applyPatientEdit(p, e) { var c = cleanPatientEdit(e); for (var k in c) p[k] = c[k]; if (c.dob) p.age = yearsOn(c.dob, D.today); return c; }
+  /* -> the patient, or null when the id is unknown; fields that fail the checks are ignored */
+  D.savePatientEdit = function (id, fields) {
+    var p = D.patient(id); if (!p) return null;
+    var all = patientEdits(), c = cleanPatientEdit(fields), cur = all[id] && typeof all[id] === "object" ? all[id] : {};
+    for (var k in c) cur[k] = k === "area" ? c.area.ar : c[k];
+    all[id] = cur;
+    try { root.sessionStorage.setItem(D.PATIENT_EDIT_KEY, JSON.stringify(all)); } catch (e) { /* private mode: this page only */ }
+    applyPatientEdit(p, cur); return p;
+  };
+  (function () { var all = patientEdits(); Object.keys(all).forEach(function (id) { var p = D.patient(id); if (p) applyPatientEdit(p, all[id]); }); })();
 
   /* ---------------- invoices collected in this browser session (cashier-checkout) ----------------
      Kept in sessionStorage ("tamargi.collected"), validated, and added to D.invoices so the receipt, the invoice

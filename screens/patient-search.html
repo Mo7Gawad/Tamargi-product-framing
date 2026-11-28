@@ -32,7 +32,7 @@
     <header class="t-screen-head">
       <div>
         <h1 data-en="Patient search">البحث عن مريض</h1>
-        <p class="t-sub mb-0" data-en="One box for name, mobile, national ID or file number. Spelling differences don't matter.">خانة واحدة للاسم أو الموبايل أو الرقم القومي أو رقم الملف. اختلاف الإملاء مش مشكلة.</p>
+        <p class="t-sub mb-0" data-en="One box for name, mobile, national ID or file number. Spelling differences don't matter, and a patient without a mobile is found by the relative's number.">خانة واحدة للاسم أو الموبايل أو الرقم القومي أو رقم الملف. اختلاف الإملاء مش مشكلة، واللي ملوش موبايل بيتلاقي برقم قريبه.</p>
         <p class="t-small t-muted mb-0 mt-2" id="ps-scope"></p>
       </div>
       <div class="t-actions">
@@ -120,33 +120,50 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/queue-logic.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
   "use strict";
-  /* Patients come from assets/demo-data.js: the selected organization's file list (all its branches). */
-  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt;
+  /* Patients come from assets/demo-data.js (+ this tab's new registrations): the selected organization's file list (all its branches). */
+  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, Q = window.TamargiQueue, S = Q.store, NET = T.net;
   function L() { return C.lang === "en"; }
   function tx(ar, e) { return L() ? e : ar; }
   function t(r) { return F.t(r, C.lang); }
   function n(x) { return F.num(x, C.lang); }
-  var MON = [["يناير", "Jan"], ["فبراير", "Feb"], ["مارس", "Mar"], ["أبريل", "Apr"], ["مايو", "May"], ["يونيو", "Jun"], ["يوليو", "Jul"], ["أغسطس", "Aug"], ["سبتمبر", "Sep"], ["أكتوبر", "Oct"], ["نوفمبر", "Nov"], ["ديسمبر", "Dec"]];
-  function dShort(iso) { var p = iso.split("-"); return L() ? +p[2] + " " + MON[+p[1] - 1][1] : n(+p[2]) + " " + MON[+p[1] - 1][0]; }
+  function money(v) { return F.money(v) + " " + t(D.currency); }
+  function dShort(iso) { return F.dateLong(iso, C.lang, { noDay: true }); }
   function multi() { return D.branchesOf(C.org).length > 1; }
   function brShort(id) { var b = D.branch(id); return b ? tx(b.shortAr, b.shortEn) : ""; }
-  function brTag(id) { return '<span class="t-branch-tag"><svg class="t-icon"><use href="#i-pin"/></svg>' + brShort(id) + "</span>"; }
   function docShort(id) { var d = D.doctor(id); return d ? tx(d.shortAr, d.shortEn) : ""; }
+  function pById(id) { return D.patients.filter(function (p) { return p.id === id; })[0] || null; }
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, cls, kids, attrs) {
+    var e = document.createElement(tag); if (cls) e.className = cls;
+    if (attrs) Object.keys(attrs).forEach(function (k) { if (attrs[k] != null && attrs[k] !== false) e.setAttribute(k, attrs[k] === true ? "" : attrs[k]); });
+    (kids == null ? [] : [].concat(kids)).forEach(function (k) { if (k != null && k !== false && k !== "") e.appendChild(typeof k === "object" ? k : document.createTextNode(String(k))); });
+    return e;
+  }
+  function ic(name) { var s = document.createElementNS(NS, "svg"), u = document.createElementNS(NS, "use"); s.setAttribute("class", "t-icon"); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", "#i-" + name); s.appendChild(u); return s; }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
+  function brTag(id) { return el("span", "t-branch-tag", [ic("pin"), brShort(id)]); }
+  function ageText(p) { var a = D.ageOf(p); return a ? t(a.label) : n(p.age); }
   /* demo query per org, so the "results" state always has hits */
   var DEMO = { selim: "محمد عبد الله", nile: "محمود", mona: "رزق" }, NONE = "إبراهيم السيد عوض";
 
-  /* last visit = newest finished appointment or invoice of this patient (any branch of the org) */
   function lastVisit(p) {
     var best = null;
     D.patientAppointments(p.id).forEach(function (a) { if (a.status === "done" && a.date <= D.today && (!best || a.date > best.date)) best = { date: a.date, doctor: a.doctor, branch: a.branch }; });
     D.patientInvoices(p.id).forEach(function (i) { if (!best || i.date > best.date) best = { date: i.date, doctor: i.doctor, branch: i.branch }; });
     return best;
   }
-  function todayAppt(p) { return D.appointmentsOn(C).filter(function (a) { return a.patient === p.id; })[0] || null; }
+  function todayAppt(p) { return D.appointmentsOn(C).filter(function (a) { return a.patient === p.id && a.status !== "cancelled"; })[0] || null; }
+  /* the number we call: own mobile, or the relative's when the patient has none */
+  function contact(p) {
+    if (!p.noMobile) return { phone: p.phone, via: null };
+    var v = p.contactVia ? pById(p.contactVia) : null;
+    return v ? { phone: v.phone, via: v } : { phone: p.phone || "", via: null, none: !p.phone };
+  }
 
   /* Arabic normaliser that keeps a map back to the original string (for highlighting) */
   function nchar(c) {
@@ -155,48 +172,57 @@
   }
   function nmap(s) { var out = "", map = []; for (var i = 0; i < s.length; i++) { if (/\s/.test(s[i])) continue; out += nchar(s[i]); map.push(i); } return { s: out, map: map }; }
   function hl(name, q) {
-    var N = nmap(name), i = N.s.indexOf(q); if (!q || i < 0) return name;
+    var N = nmap(name), i = N.s.indexOf(q); if (!q || i < 0) return [name];
     var a = N.map[i], b = N.map[i + q.length - 1] + 1;
-    return name.slice(0, a) + "<mark>" + name.slice(a, b) + "</mark>" + name.slice(b);
+    return [name.slice(0, a), el("mark", null, name.slice(a, b)), name.slice(b)];
   }
   function pills(p) {
-    var h = "";
-    if (p.allergies.length) h += '<span class="t-chip danger plain">' + tx("حساسية: ", "Allergy: ") + p.allergies.map(t).join(tx("، ", ", ")) + "</span>";
-    if (p.debt) h += '<span class="t-chip debt plain">' + tx("عليه " + F.money(p.debt) + " ج.م", "Owes " + F.money(p.debt) + " EGP") + "</span>";
-    if (p.deposit) h += '<span class="t-chip paid plain">' + tx("رصيد " + F.money(p.deposit) + " ج.م", "Deposit " + F.money(p.deposit) + " EGP") + "</span>";
-    if (p.followupUntil && p.followupUntil >= D.today) h += '<span class="t-chip free">' + tx("متابعة مجانية حتى " + dShort(p.followupUntil), "Free follow-up until " + dShort(p.followupUntil)) + "</span>";
-    return h || '<span class="t-faint t-small">' + tx("صفر", "Clear") + "</span>";
+    var h = [];
+    if (p.allergies && p.allergies.length) h.push(el("span", "t-chip danger plain", tx("حساسية: ", "Allergy: ") + p.allergies.map(t).join(tx("، ", ", "))));
+    if (p.debt) h.push(el("span", "t-chip debt plain", tx("عليه " + money(p.debt), "Owes " + money(p.debt))));
+    if (p.deposit) h.push(el("span", "t-chip paid plain", tx("رصيد " + money(p.deposit), "Deposit " + money(p.deposit))));
+    if (p.followupUntil && p.followupUntil >= D.today) h.push(el("span", "t-chip free", tx("متابعة مجانية حتى " + dShort(p.followupUntil), "Free follow-up until " + dShort(p.followupUntil))));
+    if (p.payer && p.payer.id && D.payer(p.payer.id)) h.push(el("span", "t-chip info", t(D.payerKinds[D.payer(p.payer.id).kind]) + (p.payer.memberNo ? " · " + p.payer.memberNo : "")));
+    return h.length ? h : [el("span", "t-faint t-small", tx("صفر", "Clear"))];
   }
   function row(p, q, recent) {
-    var lv = lastVisit(p), ta = todayAppt(p), when;
-    if (recent && ta) when = t(D.apptStatus[ta.status]) + " · " + docShort(ta.doctor) + (C.all ? " " + brTag(ta.branch) : "");
-    else if (lv) when = (lv.date === D.today ? tx("النهارده", "Today") : dShort(lv.date)) + " · " + docShort(lv.doctor) + (multi() ? " " + brTag(lv.branch) : "");
-    else when = '<span class="t-faint">' + tx("لسه مفيش زيارات", "No visits yet") + "</span>";
+    var lv = lastVisit(p), ta = todayAppt(p), when, c = contact(p);
+    if (recent && ta) when = [t(D.apptStatus[ta.status]) + " · " + docShort(ta.doctor), C.all ? " " : null, C.all ? brTag(ta.branch) : null];
+    else if (lv) when = [(lv.date === D.today ? tx("النهارده", "Today") : dShort(lv.date)) + " · " + docShort(lv.doctor), multi() ? " " : null, multi() ? brTag(lv.branch) : null];
+    else when = [el("span", "t-faint", tx("لسه مفيش زيارات", "No visits yet"))];
+    var fam = (p.family || []).map(function (f) { var x = pById(f.patient); return x ? t(D.familyRels[f.rel] || D.familyRels.sibling) + ": " + t(x).split(" ")[0] : ""; }).filter(Boolean);
+    var meta = [tx("ملف ", "File "), el("span", "t-ltr", p.fileNo), multi() && p.regBranch ? " · " + tx("اتسجل في ", "registered in ") + brShort(p.regBranch) : null,
+      p.nationalId ? " · " + tx("رقم قومي ✓", "NID ✓") : null, fam.length ? " · " + fam.join(tx("، ", ", ")) : null];
+    var phone = c.none ? el("span", "t-faint t-small", tx("من غير رقم", "No number")) : el("span", null, [el("span", "t-ltr", c.phone), c.via ? el("span", "t-meta", tx("رقم " + t(c.via).split(" ")[0], t(c.via).split(" ")[0] + "’s number")) : null]);
     var name = t(p);
-    return '<tr tabindex="-1" data-p="' + p.id + '">' +
-      '<td><span class="t-name">' + hl(name, q) + '</span><span class="t-meta">' + tx("ملف", "File") + ' <span class="t-ltr">' + p.fileNo + "</span>" +
-        (multi() ? " · " + tx("اتسجل في ", "registered in ") + brShort(p.regBranch) : "") + (p.child ? " · " + tx("طفل — رقم ولي الأمر", "Child — guardian's phone") : "") + "</span></td>" +
-      '<td class="ps-hide-sm">' + n(p.age) + " · " + tx(p.sex === "F" ? "أنثى" : "ذكر", p.sex) + "</td>" +
-      '<td><span class="t-ltr">' + p.phone + "</span></td>" +
-      '<td class="ps-hide-sm">' + when + "</td>" +
-      '<td><div class="ps-pills">' + pills(p) + "</div></td>" +
-      '<td class="actions"><button class="t-btn sm soft" type="button" data-q>' + tx("إضافة للدور", "Add to queue") + "</button></td></tr>";
+    return el("tr", null, [
+      el("td", null, [el("span", "t-name t-trunc", hl(name, q), { title: name }), el("span", "t-meta", meta)]),
+      el("td", "ps-hide-sm", ageText(p) + " · " + tx(p.sex === "F" ? "أنثى" : "ذكر", p.sex)),
+      el("td", null, phone),
+      el("td", "ps-hide-sm", when),
+      el("td", null, el("div", "ps-pills", pills(p))),
+      el("td", "actions", el("button", "t-btn sm soft", tx("إضافة للدور", "Add to queue"), { type: "button", "data-q": "" }))
+    ], { tabindex: "-1", "data-p": p.id });
   }
 
   var input = document.getElementById("ps-q"), body = document.getElementById("ps-body"), sel = 0, hits = [];
   function search() {
-    var raw = input.value.trim(), q = nmap(raw).s;
+    var raw = input.value.trim(), q = nmap(Q.norm(raw)).s;
     if (!q) { T.setState("recent"); sel = 0; mark(); return; }
-    var digits = /^[0-9]+$/.test(q);
-    hits = D.scoped("patients", C).filter(function (p) {
-      return digits ? (p.phone.replace(/\s/g, "").indexOf(q) > -1 || p.fileNo.indexOf(q) > -1) : (nmap(p.ar).s.indexOf(q) > -1 || nmap(p.en).s.indexOf(q) > -1);
+    var digits = /^[0-9]+$/.test(q), list = D.scoped("patients", C);
+    hits = list.filter(function (p) {
+      if (digits) {
+        var c = contact(p);
+        return (q.length >= 3 && (Q.digits(p.phone).indexOf(q) > -1 || Q.digits(c.phone).indexOf(q) > -1)) || p.fileNo.indexOf(q) > -1 || (q.length >= 6 && p.nationalId && p.nationalId.indexOf(q) > -1);
+      }
+      return nmap(Q.norm(p.ar)).s.indexOf(q) > -1 || nmap(p.en).s.indexOf(q) > -1;
     }).sort(function (a, b) { var la = lastVisit(a), lb = lastVisit(b); return (lb ? lb.date : "") < (la ? la.date : "") ? -1 : 1; });
     if (!hits.length) {
       document.getElementById("ps-reg").href = "patient-quick-register.html?q=" + encodeURIComponent(raw);
-      document.getElementById("ps-reg-label").textContent = tx("سجّل «" + raw + "»", "Register “" + raw + "”");
+      document.getElementById("ps-reg-label").textContent = tx("سجّل «" + raw.slice(0, 40) + "»", "Register “" + raw.slice(0, 40) + "”");
       T.setState("no-results"); return;
     }
-    body.innerHTML = hits.map(function (p) { return row(p, digits ? "" : q); }).join("");
+    clear(body); hits.slice(0, 50).forEach(function (p) { body.appendChild(row(p, digits ? "" : q)); });
     var c = hits.length;
     document.getElementById("ps-count").textContent = L() ? c + (c === 1 ? " patient matches" : " patients match") : n(c) + (c === 1 ? " مريض مطابق" : " مرضى مطابقين");
     sel = 0; mark(); T.setState("results");
@@ -210,45 +236,49 @@
     document.getElementById("ps-scope").textContent = nb > 1
       ? tx("بتدوّر في ملفات " + o.ar + " كلها (" + n(nP) + " ملف · " + (nb === 2 ? "فرعين" : n(nb) + " فروع") + "): ملف واحد للمريض في كل الفروع.", "Searching all " + o.en + " files (" + nP + " files · " + nb + " branches): one file per patient across branches.")
       : tx("بتدوّر في ملفات " + o.ar + " (" + n(nP) + " ملف).", "Searching " + o.en + " files (" + nP + " files).");
-    /* recent = patients with an appointment today in the selected branch(es), then free follow-ups */
     var seen = {}, rec = [];
     D.appointmentsOn(C).filter(function (a) { return a.status !== "booked" && a.status !== "confirmed" && a.status !== "cancelled"; }).reverse()
-      .forEach(function (a) { if (!seen[a.patient]) { seen[a.patient] = 1; rec.push(D.patient(a.patient)); } });
-    document.getElementById("ps-recent").innerHTML = rec.slice(0, 8).map(function (p) { return row(p, "", true); }).join("");
+      .forEach(function (a) { var p = pById(a.patient); if (p && !seen[a.patient]) { seen[a.patient] = 1; rec.push(p); } });
+    var rb = clear(document.getElementById("ps-recent"));
+    rec.slice(0, 8).forEach(function (p) { rb.appendChild(row(p, "", true)); });
     search();
   }
 
   input.addEventListener("input", search);
   document.getElementById("ps-clear").addEventListener("click", function () { input.value = ""; search(); input.focus(); });
-
-  function patientOf(tr) { return D.patient(tr.getAttribute("data-p")); }
-  function openFile(tr) { if (tr) location.href = "patient-file.html?p=" + tr.getAttribute("data-p"); }
-  /* Spec-strip state switcher: keep the input in sync */
+  function openFile(tr) { if (tr) location.href = "patient-file.html?p=" + encodeURIComponent(tr.getAttribute("data-p")); }
   document.addEventListener("click", function (e) {
     var s = e.target.closest("[data-set-state]");
-    if (s) {
-      var v = s.getAttribute("data-set-state");
-      input.value = v === "results" ? DEMO[C.org] || "" : v === "no-results" ? NONE : "";
-      search(); return;
-    }
+    if (s) { var v = s.getAttribute("data-set-state"); input.value = v === "results" ? DEMO[C.org] || "" : v === "no-results" ? NONE : ""; search(); return; }
     var q = e.target.closest("[data-q]");
     if (q) { e.stopPropagation(); addToQueue(q.closest("tr")); return; }
     var tr = e.target.closest(".ps-table tbody tr");
     if (tr) openFile(tr);
   });
-  /* queue: the doctor working now in this branch (paediatrics first for a child), fee from the shared price list */
+  /* queue: the doctor working now in this branch (paediatrics first for a child); saved on this device first */
   function addToQueue(tr) {
-    var p = patientOf(tr);
+    var p = pById(tr.getAttribute("data-p"));
     if (C.all) { T.toast(tx("اختار فرع واحد الأول عشان تضيف للدور", "Pick one branch first to add to the queue")); return; }
     var ta = todayAppt(p);
-    if (ta && ta.queueNo) { T.toast(tx(t(p) + " في الدور بالفعل مع " + docShort(ta.doctor), t(p) + " is already in " + docShort(ta.doctor) + "'s queue")); return; }
+    if (ta && ta.queueNo && D.isLive(ta)) { NET.toast(p.ar + " في الدور بالفعل مع " + D.doctor(ta.doctor).shortAr + " — " + D.ticket(ta), p.en + " is already in " + D.doctor(ta.doctor).shortEn + "'s queue — " + D.ticket(ta)); return; }
     var day = D.dayIndex(D.today), sh = D.shifts.filter(function (x) { return x.org === C.org && x.branch === C.branch && x.days.indexOf(day) > -1 && x.to > D.now; });
-    var pick = (p.child && sh.filter(function (x) { return x.sp === "peds"; })[0]) || sh.filter(function (x) { return x.sp !== "gyn" || p.sex === "F"; })[0];
-    if (!pick) { T.toast(tx("مفيش طبيب شغال دلوقتي في " + t(C.branchRec), "No doctor working now in " + t(C.branchRec))); return; }
-    var free = p.followupUntil && p.followupUntil >= D.today, svc = D.mainService(C.org, pick.sp), fee = svc ? D.price(svc.id, pick.doctor, C.branch) : 0;
-    var room = D.room(pick.room);
-    T.toast(free ? tx("اتضاف لدور " + docShort(pick.doctor) + " · " + t(room) + " · متابعة مجانية", "Added to " + docShort(pick.doctor) + "'s queue · " + t(room) + " · free follow-up")
-                 : tx("اتضاف لدور " + docShort(pick.doctor) + " · " + t(room) + " · " + svc.ar + " " + F.money(fee) + " ج.م", "Added to " + docShort(pick.doctor) + "'s queue · " + t(room) + " · " + svc.en + " " + F.money(fee) + " EGP"));
+    var pick = (ta && sh.filter(function (x) { return x.doctor === ta.doctor; })[0]) || (p.child && sh.filter(function (x) { return x.sp === "peds"; })[0]) || sh.filter(function (x) { return x.sp !== "peds" && (x.sp !== "gyn" || p.sex === "F"); })[0] || sh[0];
+    if (!pick) { T.toast(tx("مفيش دكتور شغال دلوقتي في " + t(C.branchRec), "No doctor working now in " + t(C.branchRec))); return; }
+    var ff = D.followupFee(p.id, pick.doctor, D.today, C.branch), svc = D.mainService(C.org, pick.sp);
+    var fu = D.services.filter(function (s) { return s.org === C.org && s.sp === pick.sp && s.kind === "followup"; })[0];
+    var isFu = ff && ff.kind !== "full" && fu, fee = isFu ? ff.fee : svc ? D.price(svc.id, pick.doctor, C.branch) : 0, room = D.roomOf(pick.doctor, C.branch);
+    var no = 1; D.appointmentsOn(C).forEach(function (a) { if (a.doctor === pick.doctor && a.queueNo >= no) no = a.queueNo + 1; });
+    var a;
+    if (ta && (ta.status === "booked" || ta.status === "confirmed")) { a = ta; S.patch(a, { status: "waiting", queueNo: no, t: { arrived: D.now } }); }
+    else {
+      a = { id: "x-q-" + Date.now().toString(36), org: C.org, branch: C.branch, room: room ? room.id : pick.room, doctor: pick.doctor, patient: p.id, date: D.today, from: D.now, dur: (isFu ? fu : svc || {}).minutes || 15,
+        service: (isFu ? fu : svc || {}).id || null, status: "waiting", source: "walkin", queueNo: no, visitType: isFu ? "followup" : "new", priority: p.age >= 65 ? "elderly" : p.child && p.age < 6 ? "child" : "normal", session: D.now < 15 ? "am" : "pm", t: { arrived: D.now }, qk: D.now + 0.4 };
+      S.addAppt(a);
+    }
+    NET.enqueue({ kind: "queue", ar: "اتضاف للدور — " + D.ticket(a) + " · " + p.ar, en: "Added to queue — " + D.ticket(a) + " · " + p.en, screen: "patient-search", ref: a.id });
+    NET.toast("اتضاف لدور " + D.doctor(pick.doctor).shortAr + " — " + D.ticket(a) + " · " + (isFu && fee === 0 ? "متابعة مجانية" : (isFu ? "متابعة " : "كشف ") + fee + " ج.م"),
+      "Added to " + D.doctor(pick.doctor).shortEn + "'s queue — " + D.ticket(a) + " · " + (isFu && fee === 0 ? "free follow-up" : (isFu ? "follow-up " : "visit ") + fee + " EGP"));
+    render();
   }
 
   window.addEventListener("keydown", function (e) {
@@ -263,10 +293,11 @@
     else if (e.key === "Escape" && document.activeElement === input) { input.value = ""; search(); }
   }, true);
 
-  /* Initial state from hash or default */
   var h = (location.hash.match(/state=([\w-]+)/) || [])[1];
-  input.value = h === "no-results" ? NONE : h === "recent" ? "" : DEMO[C.org] || "";
-  T.onCtx(function (c, reason) { if (reason === "org" && input.value && !h) input.value = DEMO[C.org] || ""; render(); });
+  var askedQ = (location.search.match(/[?&]q=([^&#]*)/) || [])[1];
+  try { askedQ = askedQ ? decodeURIComponent(askedQ.replace(/\+/g, " ")).slice(0, 60) : ""; } catch (e) { askedQ = ""; }
+  input.value = askedQ || (h === "no-results" ? NONE : h === "recent" ? "" : DEMO[C.org] || "");
+  T.onCtx(function (c, reason) { if (reason === "org" && input.value && !h && !askedQ) input.value = DEMO[C.org] || ""; render(); });
   render(); input.focus();
 })();
 </script>

@@ -174,3 +174,30 @@ test("prefillFor: calculator values carry one source phrasing (nurse reading / l
   assert.match(W.chipText(r.from[k], "ar"), /^من قياس (الممرضة|الدكتور) [٠-٩]+ نوفمبر$/);
   assert.deepEqual(W.prefillFor(ids[0], null), { inputs: {}, from: {} }, "no patient, no pre-fill");
 });
+
+test("planned tools: new specialties use widgetsPlanned (catalogue ids only); gyn gets the antenatal schedule", () => {
+  assert.deepEqual(W.idsForSp(["neuro"], "visit"), ["gcs", "abcd2", "bp_category"]);
+  assert.deepEqual(W.idsForSp(["uro"], "file"), ["ipss"]);
+  assert.deepEqual(W.idsForSp(["onco"], "visit"), ["ecog", "bmi_bsa", "cockcroft_gault", "khorana"]);
+  assert.deepEqual(W.idsForSp(["vasc"], "tools"), ["abi", "wells_dvt"]);
+  assert.ok(W.idsForSp(["gyn"], "visit").includes("anc_schedule"));
+  assert.ok(W.idsForSp(["gyn"], "file").includes("anc_schedule"));
+  for (const sp of Object.keys(D.specialties)) for (const id of W.idsForSp([sp], "tools")) assert.ok(W.known(id), sp + " " + id);
+});
+
+test("my tools (per doctor, per page): replace, reorder, hide, reset; unknown ids are dropped", () => {
+  const doc = "n-heba", def = W.idsFor(doc, "visit");
+  assert.deepEqual(def, W.defaultsFor(doc, "visit"));
+  assert.ok(W.setMine(doc, "visit", ["bishop", "preg_dating", "nope", "bishop"]));
+  assert.deepEqual(W.idsFor(doc, "visit"), ["bishop", "preg_dating"], "order kept, unknown and duplicate ids dropped");
+  assert.deepEqual(W.idsFor(doc, "home"), W.defaultsFor(doc, "home"), "other pages keep the specialty default");
+  assert.ok(W.idsFor(doc, "tools").includes("bishop"));
+  W.setMine(doc, "visit", def.filter((x) => x !== "preg_bp_flag"));
+  assert.ok(!W.idsFor(doc, "visit").includes("preg_bp_flag"), "a hidden tool leaves that doctor's visit page");
+  assert.ok(W.idsFor("n-noha", "visit").length >= 0 && !W.mineOf("n-noha").visit, "other doctors are not affected");
+  W.resetMine(doc, "visit");
+  assert.deepEqual(W.idsFor(doc, "visit"), def);
+  store["tamargi.widgets.mine." + doc] = "{broken";
+  assert.deepEqual(W.idsFor(doc, "visit"), def, "broken storage is ignored");
+  W.resetMine(doc);
+});

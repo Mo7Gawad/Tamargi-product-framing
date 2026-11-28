@@ -50,7 +50,21 @@
      buttons and returns {ok, reason}. Tamargi.clearNotice(key). Tamargi.tx(ar, en).
    - Feedback: floating "ملاحظات / Feedback" button on every page (opt out with
      body data-feedback="off"). Posts to /api/feedback; unsent items queue in localStorage.
-   No external dependencies. Persists lang/theme/role/notes/org/branch in
+   - Connection + offline mode: Tamargi.net {online(), mode(), set("online"|"offline"), pending(), list(),
+     enqueue({kind, ar, en, screen, ref}) -> id, syncNow(), onChange(fn) -> unsubscribe, toast(ar, en), hint(),
+     progress(), lastSync(), seedDemo(), clearSent(), kinds}. Outbox in localStorage "tamargi.outbox", mode in
+     "tamargi.net", deep link ?net=offline|online, html.is-offline, a top-bar pill (all modes but public) and an
+     offline strip. kinds: queue, register, vitals, visit, rx, print, payment, cashclose, booking, message.
+   - Feedback + Feature guide: icon buttons in the top bar at every width (app pages, hub and public site), <= 640 px
+     inside a "more" menu; nothing floats over the page. Tamargi.debugOverlap() lists fixed layers
+     (and sticky ones marked [data-floating]) that cover a visible control.
+   - People: role "secretary" (doctor's assistant). Tamargi.ctx.user (staff id) and ctx.doctor; Tamargi.can(perm)
+     from D.rolePerms; Tamargi.switchUser({title, onDone}) = pick a person + 4-digit PIN (demo 1234, 3 wrong tries
+     -> 30 s wait), also from the top-bar avatar. Fires onCtx(fn) with reason "user".
+   - Helpers for screens: Tamargi.timeSelect({value: "17:30", from, to, step, lang, id, label}) -> <select> with
+     Arabic clock labels; Tamargi.patientBanner(host, patientId, {appt, doctor, compact, sticky, debt: "full"|
+     "discreet"|"hidden"}); Tamargi.icon(name, cls) -> <svg>; Tamargi.refresh().
+   No external dependencies. Persists lang/theme/role/notes/org/branch/user/net in
    localStorage (wrapped in try/catch; page works without it).
    ===================================================================== */
 (function () {
@@ -74,16 +88,23 @@
     { f: "patient-search",         g: "reception",  icon: "search",   roles: ["reception", "doctor", "nurse"], ar: "البحث عن مريض", en: "Patient search" },
     { f: "patient-quick-register", g: "reception",  icon: "user",     roles: ["reception"], ar: "تسجيل سريع",               en: "Quick register" },
     { f: "chat-inbox",             g: "reception",  icon: "chat",     roles: ["reception"], ar: "رسائل المرضى",            en: "Patient chat inbox" },
+    { f: "sync-status",            g: "reception",  icon: "wifi",     roles: ["reception", "owner", "doctor", "nurse"], ar: "الشغل من غير نت والمزامنة", en: "Offline & sync" },
     /* Patient file & visit */
     { f: "doctor-home",            g: "clinical",   icon: "home",     roles: ["doctor"], home: "doctor", ar: "يوم الطبيب",          en: "Doctor's day" },
     { f: "nurse-vitals",           g: "clinical",   icon: "heart",    roles: ["nurse"], home: "nurse", ar: "التمريض والعلامات الحيوية", en: "Nurse station & vitals" },
     { f: "patient-file",           g: "clinical",   icon: "file",     roles: ["doctor", "nurse", "reception"], ar: "ملف المريض", en: "Patient file" },
     { f: "visit-note",             g: "clinical",   icon: "edit",     roles: ["doctor"], ar: "الكشف",                   en: "Visit workspace" },
     { f: "specialty-tools",        g: "clinical",   icon: "stethoscope", roles: ["doctor", "nurse", "owner"], ar: "أدوات التخصص", en: "Specialty tools" },
+    { f: "lab-orders",             g: "clinical",   icon: "flask",    roles: ["doctor", "nurse", "reception"], ar: "التحاليل والأشعة المطلوبة", en: "Lab & imaging tracking" },
+    { f: "vaccination-card",       g: "clinical",   icon: "syringe",  roles: ["doctor", "nurse", "reception"], ar: "التطعيمات وكارت التطعيم", en: "Vaccinations & card" },
     /* Prescriptions */
     { f: "prescription-builder",   g: "rx",         icon: "rx",       roles: ["doctor"], ar: "كتابة الروشتة",           en: "Write prescription" },
     { f: "prescription-print",     g: "rx",         icon: "print",    roles: ["doctor", "reception"], ar: "طباعة الروشتة والشهادات", en: "Rx & certificate print" },
     { f: "rx-favourites",          g: "rx",         icon: "star",     roles: ["doctor"], ar: "المفضلة وروشتات جاهزة",   en: "Favourites & Rx sets" },
+    { f: "drug-directory",         g: "rx",         icon: "pill",     roles: ["doctor"], ar: "دليل الأدوية",            en: "Drug directory" },
+    { f: "lab-request-print",      g: "rx",         icon: "flask",    roles: ["doctor", "reception"], ar: "طلب التحاليل والأشعة", en: "Lab & imaging request" },
+    { f: "sick-leave-print",       g: "rx",         icon: "letter",   roles: ["doctor", "reception"], ar: "شهادة الإجازة المرضية", en: "Sick-leave certificate" },
+    { f: "referral-letter",        g: "rx",         icon: "letter",   roles: ["doctor"], ar: "خطاب تحويل",              en: "Referral letter" },
     /* Scheduling */
     { f: "appointments-calendar",  g: "scheduling", icon: "calendar", roles: ["reception", "doctor", "owner"], ar: "جدول المواعيد", en: "Appointments calendar" },
     { f: "appointment-book",       g: "scheduling", icon: "plus",     roles: ["reception"], ar: "حجز موعد",                en: "Book appointment" },
@@ -95,9 +116,11 @@
     { f: "patient-account",        g: "billing",    icon: "wallet",   roles: ["reception", "owner"], ar: "حساب المريض (مديونية ورصيد)", en: "Patient account (debt & deposit)" },
     { f: "cash-close",             g: "billing",    icon: "lock",     roles: ["reception", "owner"], ar: "تقفيل الخزنة",        en: "Cashier shift close" },
     { f: "packages-plans",         g: "billing",    icon: "template", roles: ["reception", "doctor", "owner"], tier: 2, ar: "الباقات وخطط العلاج", en: "Packages & treatment plans" },
+    { f: "insurance-billing",      g: "billing",    icon: "building", roles: ["reception", "owner"], ar: "الشركات والتأمين",         en: "Companies & insurance" },
     /* Owner dashboard & reports */
     { f: "owner-dashboard",        g: "owner",      icon: "chart",    roles: ["owner"], home: "owner", ar: "لوحة المالك",        en: "Owner dashboard" },
     { f: "reports",                g: "owner",      icon: "download", roles: ["owner"], ar: "التقارير وسجل النشاط",     en: "Reports & activity log" },
+    { f: "commission-settlement",  g: "owner",      icon: "wallet",   roles: ["owner", "doctor"], ar: "تسوية نسبة الدكاترة",   en: "Doctor commission settlement" },
     /* Setup & settings */
     { f: "onboarding-wizard",      g: "setup",      icon: "check",    roles: ["owner"], ar: "تجهيز العيادة (التجربة)",  en: "Clinic setup (trial)" },
     { f: "settings-clinic",        g: "setup",      icon: "settings", roles: ["owner"], ar: "بيانات العيادة والقواعد",  en: "Clinic profile & rules" },
@@ -111,12 +134,12 @@
     { f: "org-branches",           g: "multi",      icon: "building", roles: ["owner"], tier: 2, ar: "المنشأة والفروع",          en: "Organization & branches" },
     { f: "rooms",                  g: "multi",      icon: "door",     roles: ["owner", "reception"], tier: 2, ar: "الغرف والعيادات",   en: "Rooms & chairs" },
     { f: "doctors-branches",       g: "multi",      icon: "users",    roles: ["owner", "doctor"], tier: 2, ar: "الأطباء والفروع",     en: "Doctors & branches" },
-    { f: "stock",                  g: "multi",      icon: "box",      roles: ["owner", "nurse", "reception"], phase: "later", ar: "مخزون العيادة", en: "Clinic stock" },
+    { f: "stock",                  g: "multi",      icon: "box",      roles: ["owner", "nurse", "reception"], ar: "مخزون العيادة", en: "Clinic stock" },
     { f: "equipment",              g: "multi",      icon: "device",   roles: ["owner"], phase: "later", ar: "سجل الأجهزة",          en: "Equipment register" },
     /* Website & sign-up (public: no sign-in) */
     { f: "site-home",              g: "site",       icon: "globe",    roles: ["public"], ar: "موقع تمرجي",               en: "Tamargi website" },
     { f: "signup",                 g: "site",       icon: "user",     roles: ["public"], ar: "إنشاء حساب",               en: "Sign up" },
-    { f: "signup-verify",          g: "site",       icon: "mail",     roles: ["public"], ar: "تأكيد الإيميل",            en: "Verify email" },
+    { f: "signup-verify",          g: "site",       icon: "mail",     roles: ["public"], ar: "تأكيد الموبايل",           en: "Confirm mobile" },
     { f: "signup-plan",            g: "site",       icon: "tag",      roles: ["public"], ar: "اختيار الباقة",             en: "Choose a plan" },
     { f: "checkout-paymob",        g: "site",       icon: "card",     roles: ["public"], ar: "صفحة الدفع",               en: "Checkout" },
     { f: "checkout-instapay",      g: "site",       icon: "qr",       roles: ["public"], ar: "الدفع بإنستاباي",           en: "Pay with InstaPay" },
@@ -159,7 +182,8 @@
     { id: "reception", ar: "الاستقبال",   en: "Receptionist" },
     { id: "doctor",    ar: "الطبيب",      en: "Doctor" },
     { id: "nurse",     ar: "التمريض",     en: "Nurse" },
-    { id: "owner",     ar: "المالك",      en: "Owner / manager" }
+    { id: "owner",     ar: "المالك",      en: "Owner / manager" },
+    { id: "secretary", ar: "سكرتارية الدكتور", en: "Doctor's assistant" }
   ];
   /* ---------- Tenancy model: Organization (tenant) → Branch → Room ----------
      Built from the shared FAKE dataset (assets/demo-data.js). The demo person (Dr. Ahmed)
@@ -176,7 +200,7 @@
            branches: [ { id: "main", ar: "الفرع الرئيسي", en: "Main branch", rooms: 1, doctors: 1 } ] } ];
   if (!DATA && window.console) console.warn("Tamargi: load assets/demo-data.js before shell.js");
   /* Branches each role may see in the demo (reception/nurse are assigned to one branch). */
-  var ROLE_BRANCHES = { reception: ["main", "tor", "msh"], nurse: ["main", "tor", "msh"] };   /* orgs not listed fall back to their first branch */
+  var ROLE_BRANCHES = { reception: ["main", "tor", "msh"], nurse: ["main", "tor", "msh"], secretary: ["main", "tor", "msh"] };   /* orgs not listed fall back to their first branch */
 
   /* ---------- Icon sprite ---------- */
   var I = {
@@ -238,7 +262,17 @@
     stethoscope: '<path d="M6 3v6a5 5 0 0 0 10 0V3"/><path d="M11 14v2a5 5 0 0 0 10 0v-1"/><circle cx="21" cy="13" r="1.5"/>',
     baby: '<circle cx="12" cy="8" r="4.5"/><path d="M10.3 8h.01M13.7 8h.01M10.5 10.2a2 2 0 0 0 3 0"/><path d="M7 21c0-3 2.2-5 5-5s5 2 5 5"/>',
     scale: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9a5 5 0 0 1 8 0M12 9l1.5-2"/>',
-    ruler: '<rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>'
+    ruler: '<rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>',
+    flask: '<path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7.5 15h9"/>',
+    syringe: '<path d="M18 2l4 4M20 4l-3 3M17 7l-9.5 9.5L4 20M14 4l6 6M7 13l4 4M10 10l2 2M13 7l2 2"/>',
+    wifi: '<path d="M2 8.8a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><path d="M12 20h.01"/>',
+    "wifi-off": '<path d="M3 3l18 18M8.5 16a5 5 0 0 1 7 0M5 12.5a10 10 0 0 1 4.2-2.6M2 8.8a15 15 0 0 1 5.4-3.3M14.5 9.6A10 10 0 0 1 19 12.5M16.6 5.5A15 15 0 0 1 22 8.8"/><path d="M12 20h.01"/>',
+    pill: '<rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M8.5 8.5l7 7"/>',
+    letter: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 12h8M8 16h5"/><circle cx="16.5" cy="17" r="1.5"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>',
+    upload: '<path d="M12 20V9M7 14l5-5 5 5M4 4h16"/>',
+    "whatsapp-line": '<path d="M20.5 11.8A8.5 8.5 0 0 1 8 19.3L3.5 20.5l1.2-4.3A8.5 8.5 0 1 1 20.5 11.8z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 1A4 4 0 0 1 11 11l1-1-1-2z"/>',
+    sync: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/>'
   };
 
   /* ---------- Storage (never required) ---------- */
@@ -257,12 +291,15 @@
     notes: load("notes", "off") === "on",
     org: load("org", null),
     branch: null,
-    menu: null          /* "org" | "branch" | null — which switcher menu is open */
+    menu: null,         /* "org" | "branch" | "net" | "more" | null — which top-bar menu is open */
+    user: null          /* staff id picked with "switch user" (null = the default person for the role) */
   };
   var pageOrg = body.getAttribute("data-org");
   if (!state.org) state.org = body.getAttribute("data-org-default") || ORGS[0].id;   /* viewer never picked one */
   if (pageOrg) state.org = pageOrg;          /* static screen pins its sample org at load (not saved) */
   if (!ORGS.some(function (o) { return o.id === state.org; })) state.org = ORGS[0].id;
+  if (!ROLES.some(function (r) { return r.id === state.role; })) state.role = "all";
+  state.user = load("user." + state.org, null);
   /* deep link: ?org=<id>[&branch=<id>] (validated; unknown ids are ignored) */
   (function () {
     var q = {}; String(location.search || "").replace(/^\?/, "").split("&").forEach(function (kv) {
@@ -345,6 +382,7 @@
         '<a class="t-btn primary sm" href="' + screensBase + 'signup.html">' + (en() ? "Start free" : "ابدأ مجانًا") + "</a>" +
         '<button class="t-btn sm" type="button" data-shell-lang title="' + (en() ? "التبديل للعربية" : "Switch to English") + '">' + icon("globe", "sm") + "<span>" + (en() ? "عربي" : "English") + "</span></button>" +
         '<button class="t-btn icon ghost" type="button" data-shell-theme aria-label="' + (en() ? "Light / dark" : "فاتح / داكن") + '" title="' + (en() ? "Light / dark" : "فاتح / داكن") + '">' + icon(isDark ? "sun" : "moon") + "</button>" +
+        renderFabButtons() +
       "</div>";
     setThemeColor(isDark);
   }
@@ -377,11 +415,13 @@
       '<div class="t-topbar-tools">' +
         (bare ? "" : paidPlan() ? '<a class="t-trial-pill t-hide-sm" href="' + screensBase + 'subscription-plan.html#state=subscribed">' + (state.lang === "en" ? "Plan active" : "الاشتراك مفعّل") + "</a>"
           : '<a class="t-trial-pill t-hide-sm" href="' + screensBase + 'subscription-plan.html">' + (state.lang === "en" ? "Free trial: " + trialLeft() + " days left" : "تجربة مجانية: باقي " + (DATA && DATA.fmt.count ? DATA.fmt.count(trialLeft(), "day", "ar") : "١٢ يوم")) + "</a>") +
+        renderNetPill() +
         '<label class="t-sr" for="t-role">' + (state.lang === "en" ? "View as role" : "عرض كـ") + "</label>" +
         '<select id="t-role" class="t-select" style="height:34px;width:auto;font-size:13px" title="' + (state.lang === "en" ? "View as role (prototype)" : "عرض كدور (للنموذج)") + '">' + roleOpts + "</select>" +
         '<button class="t-btn sm" type="button" data-shell-lang title="' + (state.lang === "en" ? "التبديل للعربية" : "Switch to English") + '">' + icon("globe", "sm") + "<span>" + (state.lang === "en" ? "عربي" : "English") + "</span></button>" +
         '<button class="t-btn icon ghost" type="button" data-shell-theme aria-label="Theme" title="' + (state.lang === "en" ? "Light / dark" : "فاتح / داكن") + '">' + icon(isDark ? "sun" : "moon") + "</button>" +
-        (bare ? "" : '<span class="t-avatar sm t-hide-sm" title="' + (state.lang === "en" ? "Signed in" : "مسجل الدخول") + '">' + (state.lang === "en" ? "SR" : "سر") + "</span>") +
+        renderFabButtons() +
+        (bare ? "" : renderUserChip()) +
       "</div>";
   }
 
@@ -471,6 +511,9 @@
     ctx.orgRec = DATA ? DATA.org(state.org) : o;
     ctx.branchRec = isAll ? null : (DATA ? DATA.branch(state.branch) : o.branches.filter(function (b) { return b.id === state.branch; })[0] || null);
     ctx.branchName = branchName(state.branch);
+    var u = currentUser();
+    ctx.user = u ? u.id : null;
+    ctx.doctor = u ? (u.doctor || u.assists || null) : null;
     return ctx;
   }
   /* reason defaults to whatever the last action set (org/branch/role), then "lang" for re-renders */
@@ -545,7 +588,7 @@
   function pickOrg(id, branch) {
     if (!ORGS.some(function (o) { return o.id === id; })) return;
     if (id === state.org) { setMenu(null); if (branch && branch !== state.branch) pickBranch(branch); return; }
-    state.org = id; state.branch = null; save("org", id);
+    state.org = id; state.branch = null; save("org", id); state.user = load("user." + id, null);
     if (branch) save("branch." + id, branch);
     resolveBranch(); state.menu = null;
     nextReason = "org"; renderTopbar(); applyScope();
@@ -568,7 +611,7 @@
         var isHome = state.role !== "all" && s.home === state.role;
         out += '<a class="t-nav-link' + (dim ? " is-dim" : "") + '" href="' + screensBase + s.f + '.html"' + (s.f === current ? ' aria-current="page"' : "") + ">" +
           icon(s.icon, "sm") + "<span>" + t(s) + "</span>" + (isHome ? '<span class="t-nav-home">' + (state.lang === "en" ? "home" : "الرئيسية") + "</span>" : "") +
-          (s.tier === 2 ? '<span class="t-tier" title="' + (state.lang === "en" ? "Polyclinic plan, not in solo MVP" : "باقة المجمعات، ليست في نسخة العيادة الفردية") + '">' + (state.lang === "en" ? "Tier 2" : "المرحلة ٢") + "</span>" : "") +
+          (s.tier === 2 ? '<span class="t-tier" title="' + (state.lang === "en" ? "Polyclinic plan, not in solo MVP" : "باقة المجمعات، ليست في نسخة العيادة الفردية") + '">' + (state.lang === "en" ? "Tier 2" : "مجمعات") + "</span>" : "") +
           (s.phase === "later" ? '<span class="t-tier t-phase" title="' + (state.lang === "en" ? "Coming in a later release" : "متاح في إصدار لاحق") + '">' + (state.lang === "en" ? "Later" : "مرحلة لاحقة") + "</span>" : "") + "</a>";
       });
       out += "</div>";
@@ -600,7 +643,7 @@
   function renderSpec() {
     if (!main) return;
     var roleTxt = meta ? meta.roles.map(function (r) { var R = ROLES.filter(function (x) { return x.id === r; })[0]; return R ? t(R) : meta.g === "site" ? (state.lang === "en" ? "Website visitor (no sign-in)" : "زاير الموقع (من غير دخول)") : (state.lang === "en" ? "Patient (public)" : "المريض (عام)"); }).join("، ") : "";
-    var h = "<b>" + (state.lang === "en" ? "Spec" : "مواصفات") + ":</b> " + (meta ? current + ".html — " + t(meta) + (roleTxt ? " — " + (state.lang === "en" ? "for " : "لـ ") + roleTxt : "") + (meta.tier === 2 ? ' <span class="t-tier">' + (state.lang === "en" ? "Tier 2 — polyclinic plan" : "المرحلة ٢ — باقة المجمعات") + "</span>" : "") + (meta.phase === "later" ? ' <span class="t-tier t-phase">' + (state.lang === "en" ? "Later phase — post-v1 module" : "مرحلة لاحقة — بعد النسخة الأولى") + "</span>" : "") : current);
+    var h = "<b>" + (state.lang === "en" ? "Spec" : "مواصفات") + ":</b> " + (meta ? current + ".html — " + t(meta) + (roleTxt ? " — " + (state.lang === "en" ? "for " : "لـ ") + roleTxt : "") + (meta.tier === 2 ? ' <span class="t-tier">' + (state.lang === "en" ? "Tier 2 — polyclinic plan" : "باقة المجمعات") + "</span>" : "") + (meta.phase === "later" ? ' <span class="t-tier t-phase">' + (state.lang === "en" ? "Later phase — post-v1 module" : "مرحلة لاحقة — بعد النسخة الأولى") + "</span>" : "") : current);
     if (stateNames.length > 1) {
       h += '<span class="t-states t-seg" role="group" aria-label="States">' + stateNames.map(function (s) {
         return '<button type="button" data-set-state="' + s + '" aria-pressed="' + (s === activeState) + '">' + s + "</button>";
@@ -675,10 +718,434 @@
   /* ---------- Toasts ---------- */
   var toastHost = el("div", { "class": "t-toasts", "aria-live": "polite" });
   body.appendChild(toastHost);
+  /* Toast text may carry a little markup (b, strong, span, small, br, em, i) from callers. Any other
+     tag and every attribute except class are dropped, so a name typed by a patient can never run.
+     It is parsed in an inert <template>, so nothing in msg loads or runs while it is cleaned. */
+  var TOAST_TAGS = { B: 1, STRONG: 1, SPAN: 1, SMALL: 1, BR: 1, EM: 1, I: 1 };
+  function safeFrag(src) {
+    var t = document.createElement("template"); t.innerHTML = String(src == null ? "" : src);
+    (function clean(node) {
+      Array.prototype.slice.call(node.childNodes).forEach(function (c) {
+        if (c.nodeType === 3) return;
+        if (c.nodeType !== 1 || !TOAST_TAGS[c.tagName]) { node.replaceChild(document.createTextNode(c.nodeType === 1 ? c.textContent || "" : ""), c); return; }
+        Array.prototype.slice.call(c.attributes).forEach(function (a) { if (a.name !== "class") c.removeAttribute(a.name); });
+        clean(c);
+      });
+    })(t.content);
+    return t.content;
+  }
   function toast(msg, actionLabel) {
-    var n = el("div", { "class": "t-toast", role: "status" }, icon("check") + "<span>" + msg + "</span>" + (actionLabel ? '<button class="t-toast-action" type="button">' + actionLabel + "</button>" : ""));
+    var n = el("div", { "class": "t-toast", role: "status" }, icon("check"));
+    var sp = document.createElement("span"); sp.appendChild(safeFrag(msg)); n.appendChild(sp);
+    if (actionLabel) { var ab = document.createElement("button"); ab.className = "t-toast-action"; ab.type = "button"; ab.appendChild(safeFrag(actionLabel)); n.appendChild(ab); }
     toastHost.appendChild(n);
     setTimeout(function () { n.remove(); }, 4000);
+  }
+
+
+  /* ---------- Small DOM helpers for the parts below (createElement + textContent) ---------- */
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function tx2(ar, enTxt) { return en() ? enTxt : ar; }
+  function n2(x) { return DATA && DATA.fmt ? DATA.fmt.num(x, state.lang) : String(x); }
+  function mk(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function iconNode(name, cls) {
+    var s = document.createElementNS(SVGNS, "svg"); s.setAttribute("class", "t-icon" + (cls ? " " + cls : "")); s.setAttribute("aria-hidden", "true");
+    var u = document.createElementNS(SVGNS, "use"); u.setAttribute("href", "#i-" + name); s.appendChild(u); return s;
+  }
+
+  /* ---------- Connection status + simulated offline mode (Tamargi.net) ----------
+     The app keeps working without internet: work is saved on the device and listed in an outbox
+     (localStorage "tamargi.outbox"); when the connection is back it is sent ("synced") with a
+     progress state. Mode persists in localStorage "tamargi.net"; deep link ?net=offline|online;
+     the browser's real online/offline events also switch it. html.is-offline while offline. */
+  var NET_KINDS = {
+    queue: { ar: "الدور", en: "Queue" }, register: { ar: "تسجيل مريض", en: "Patient registration" }, vitals: { ar: "العلامات الحيوية", en: "Vitals" },
+    visit: { ar: "الكشف", en: "Visit note" }, rx: { ar: "الروشتة", en: "Prescription" }, print: { ar: "طباعة", en: "Print" },
+    payment: { ar: "تحصيل", en: "Payment" }, cashclose: { ar: "تقفيل الخزنة", en: "Cash close" }, booking: { ar: "حجز", en: "Booking" },
+    message: { ar: "رسالة واتساب", en: "WhatsApp message" }
+  };
+  var net = (function () {
+    var mem = [], subs = [], viaEvent = false, timer = null, progress = null;
+    function valid(x) { return x && typeof x.id === "string" && NET_KINDS[x.kind] && typeof x.ar === "string" && typeof x.en === "string" && (x.status === "pending" || x.status === "sent"); }
+    function read() { try { var a = JSON.parse(localStorage.getItem("tamargi.outbox") || "null"); return Array.isArray(a) ? a.filter(valid) : mem; } catch (e) { return mem; } }
+    function write(a) { a = a.slice(-60); mem = a; try { localStorage.setItem("tamargi.outbox", JSON.stringify(a)); } catch (e) { /* private mode: this page only */ } }
+    var mode = load("net", "online"); if (mode !== "offline") mode = "online";
+    var q = /[?&]net=(offline|online)\b/.exec(location.search || "");
+    if (q) { mode = q[1]; save("net", mode); }
+    /* the demo clock (TamargiData.now), so outbox times match the rest of the screens */
+    function hoursNow() { if (DATA && typeof DATA.now === "number") return DATA.now; var d = new Date(); return Math.round((d.getHours() + d.getMinutes() / 60) * 100) / 100; }
+    function pendingList() { return read().filter(function (x) { return x.status === "pending"; }); }
+    function snapshot() { return { mode: mode, online: mode !== "offline", pending: pendingList().length, total: read().length, progress: progress }; }
+    function emit() {
+      html.classList.toggle("is-offline", mode === "offline");
+      html.classList.toggle("is-syncing", mode === "syncing");
+      updateStrip();
+      if (topbar && !pub) { var keep = state.menu === "net" ? "net" : state.menu; state.menu = keep; renderTopbar(); }
+      var snap = snapshot();
+      subs.slice().forEach(function (fn) { try { fn(snap); } catch (err) { if (window.console) console.error(err); } });
+      try { document.dispatchEvent(new CustomEvent("tamargi:net", { detail: snap })); } catch (e) { /* old browser */ }
+    }
+    function finishSync(count) {
+      progress = null; mode = "online"; save("net", "online"); save("net.lastSync", new Date().toISOString());
+      emit();
+      toast(count ? (en() ? "Everything was sent (" + count + ")" : "اتبعت كل حاجة (" + n2(count) + ")") : (en() ? "Back online — nothing waiting" : "رجعت متصل — مفيش حاجة مستنية"));
+    }
+    function startSync() {
+      if (timer) return;
+      var list = pendingList(), total = list.length, sentCount = 0;
+      if (!total) { finishSync(0); return; }
+      mode = "syncing"; progress = { done: 0, total: total }; emit();
+      var step = Math.max(1, Math.ceil(total / 5));
+      timer = setInterval(function () {
+        var a = read(), left = 0, did = 0;
+        a.forEach(function (x) { if (x.status === "pending" && did < step) { x.status = "sent"; x.sentAt = new Date().toISOString(); did++; } });
+        a.forEach(function (x) { if (x.status === "pending") left++; });
+        /* work saved while syncing joins this run: the total is what was sent plus what is still waiting */
+        sentCount += did; total = sentCount + left;
+        write(a); progress = { done: sentCount, total: total };
+        if (!left) { clearInterval(timer); timer = null; finishSync(sentCount); } else emit();
+      }, 650);
+    }
+    var api = {
+      kinds: NET_KINDS,
+      online: function () { return mode !== "offline"; },
+      mode: function () { return mode; },
+      pending: function () { return pendingList().length; },
+      list: function () { return read().slice().reverse(); },
+      progress: function () { return progress; },
+      lastSync: function () { return load("net.lastSync", null); },
+      state: snapshot,
+      /* item: {kind, ar, en, screen?, ref?} -> id. Online it is sent at once; offline it waits in the outbox. */
+      enqueue: function (item) {
+        item = item || {};
+        if (!NET_KINDS[item.kind]) item.kind = "visit";
+        var rec = { id: "ob-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 1e6).toString(36), at: new Date().toISOString(), h: hoursNow(),
+          kind: item.kind, ar: String(item.ar || NET_KINDS[item.kind].ar).slice(0, 160), en: String(item.en || NET_KINDS[item.kind].en).slice(0, 160),
+          screen: String(item.screen || current || "").replace(/[^a-z0-9-]/g, "").slice(0, 40), ref: item.ref ? String(item.ref).slice(0, 60) : null,
+          by: ctx && ctx.user ? ctx.user : null, status: mode === "offline" ? "pending" : "sent" };
+        if (rec.status === "sent") rec.sentAt = rec.at;
+        var a = read(); a.push(rec); write(a); emit();
+        return rec.id;
+      },
+      /* "saved" toast; offline it adds the line that it will be sent when the internet is back */
+      toast: function (ar, enTxt) {
+        var msg = esc(en() ? enTxt : ar);
+        if (mode !== "online") msg += '<span class="t-toast-sub">' + esc(en() ? "Saved on this device; it will be sent when the internet is back." : "اتحفظ على الجهاز، وهيتبعت أول ما النت يرجع.") + "</span>";
+        toast(msg);
+      },
+      hint: function () { return en() ? "Will be sent when the internet is back" : "هيتبعت أول ما النت يرجع"; },
+      set: function (m) {
+        if (m === "offline") {
+          if (timer) { clearInterval(timer); timer = null; } progress = null;
+          mode = "offline"; save("net", "offline"); emit();
+          toast(en() ? "Internet off (demo). Keep working as usual." : "النت فصل (تجربة). كمّل شغلك عادي.");
+        } else if (m === "online" || m === "syncing") {
+          save("net", "online");
+          if (pendingList().length) startSync(); else if (mode !== "online") finishSync(0);
+        }
+      },
+      syncNow: function () { if (mode === "syncing") return; if (pendingList().length) startSync(); else toast(en() ? "Nothing waiting to be sent" : "مفيش حاجة مستنية تتبعت"); },
+      onChange: function (fn) { subs.push(fn); return function () { var i = subs.indexOf(fn); if (i > -1) subs.splice(i, 1); }; },
+      /* sample outbox for the offline demo (only when it is empty) */
+      seedDemo: function () {
+        if (pendingList().length) return;
+        var now = hoursNow(), st = mode === "online" ? "sent" : "pending", tag = Date.now().toString(36);
+        write(read().concat([
+          { id: "ob-demo-1-" + tag, at: new Date(Date.now() - 18 * 60000).toISOString(), h: Math.max(0, now - 0.3), kind: "register", ar: "تسجيل مريض جديد: محمد السيد عبد الغني", en: "New patient registered: Mohamed El-Sayed Abdelghani", screen: "patient-quick-register", ref: null, by: ctx.user, status: st },
+          { id: "ob-demo-2-" + tag, at: new Date(Date.now() - 12 * 60000).toISOString(), h: Math.max(0, now - 0.2), kind: "payment", ar: "تحصيل كاش 300 ج.م — إيصال رقم 27", en: "Cash payment 300 EGP — receipt 27", screen: "cashier-checkout", ref: null, by: ctx.user, status: st },
+          { id: "ob-demo-3-" + tag, at: new Date(Date.now() - 6 * 60000).toISOString(), h: Math.max(0, now - 0.1), kind: "vitals", ar: "علامات حيوية: رحاب صلاح عيد", en: "Vitals: Rehab Salah Eid", screen: "nurse-vitals", ref: "n-a19", by: ctx.user, status: st }
+        ]));
+        emit();
+      },
+      clearSent: function () { write(read().filter(function (x) { return x.status === "pending"; })); emit(); },
+      /* a sync cut short by leaving the page resumes on the next page */
+      _ready: function () { emit(); if (mode === "online" && pendingList().length) startSync(); }
+    };
+    window.addEventListener("offline", function () { if (mode === "online") { viaEvent = true; api.set("offline"); } });
+    window.addEventListener("online", function () { if (viaEvent) { viaEvent = false; api.set("online"); } });
+    return api;
+  })();
+  function renderNetPill() {
+    if (pub) return "";
+    var m = net.mode(), n = net.pending(), open = state.menu === "net", pr = net.progress();
+    var label = m === "offline" ? (en() ? "Offline — still working" : "مفيش نت — شغالين عادي") : m === "syncing" ? (en() ? "Syncing…" : "بيزامن…") + (pr ? " " + n2(pr.done) + "/" + n2(pr.total) : "") : (en() ? "Online" : "متصل");
+    var waiting = n ? (en() ? n + " waiting to be sent" : (n === 1 ? "حاجة واحدة مستنية تتبعت" : n2(n) + " مستنيين يتبعتوا")) : (en() ? "Nothing waiting" : "مفيش حاجة مستنية");
+    var msg = m === "offline" ? (en() ? "No internet. Everything you do is saved here and sent by itself when it is back." : "النت فاصل. كل اللي بتعمله بيتحفظ هنا وهيتبعت لوحده أول ما يرجع.")
+      : m === "syncing" ? (en() ? "Sending the saved work…" : "بنبعت الشغل اللي اتحفظ…") : (en() ? "Connected. Work is saved and sent right away." : "متصل. الشغل بيتحفظ ويتبعت على طول.");
+    return '<div class="t-net-wrap"><button type="button" class="t-net-pill ' + m + '" data-net-toggle aria-haspopup="menu" aria-expanded="' + open + '" title="' + esc(waiting) + '">' +
+      '<span class="t-net-label">' + esc(label) + "</span>" + (n ? '<span class="t-net-count" aria-label="' + esc(waiting) + '">' + n2(n) + "</span>" : "") + "</button>" +
+      '<div class="t-net-menu" role="menu"' + (open ? "" : " hidden") + '><p class="t-net-msg">' + esc(msg) + "</p><p class=\"t-net-msg\"><b>" + esc(waiting) + "</b></p>" +
+      (m === "offline" ? '<button class="t-btn sm" type="button" role="menuitem" data-net-mode="online">' + icon("wifi", "sm") + "<span>" + esc(en() ? "Bring the internet back (demo)" : "رجّع النت (تجربة)") + "</span></button>"
+        : '<button class="t-btn sm" type="button" role="menuitem" data-net-mode="offline">' + icon("wifi-off", "sm") + "<span>" + esc(en() ? "Try internet-down mode (demo)" : "جرّب وضع النت مقطوع (تجربة)") + "</span></button>") +
+      '<button class="t-btn sm" type="button" role="menuitem" data-net-sync' + (n && m !== "offline" ? "" : " disabled") + ">" + icon("sync", "sm") + "<span>" + esc(en() ? "Sync now" : "زامن دلوقتي") + "</span></button>" +
+      '<a class="t-btn sm ghost" role="menuitem" href="' + screensBase + 'sync-status.html">' + icon("info", "sm") + "<span>" + esc(en() ? "Offline work and sync" : "الشغل من غير نت والمزامنة") + "</span></a>" +
+      "</div></div>";
+  }
+  var strip = null;
+  function updateStrip() {
+    if (pub || !main) return;
+    if (!strip) { strip = mk("div", "t-offline-strip no-print"); strip.setAttribute("role", "status"); strip.hidden = true; main.insertBefore(strip, main.firstChild); }
+    var m = net.mode(); strip.hidden = m === "online";
+    while (strip.firstChild) strip.removeChild(strip.firstChild);
+    if (m === "online") return;
+    strip.appendChild(iconNode(m === "offline" ? "wifi-off" : "sync", "sm"));
+    var n = net.pending();
+    strip.appendChild(mk("span", null, m === "offline" ? tx2("النت فاصل. كل اللي بتعمله بيتحفظ هنا وهيتبعت لوحده أول ما يرجع.", "The internet is down. Everything you do is saved here and sent by itself when it is back.") +
+      (n ? " " + tx2("(" + n2(n) + " مستنيين)", "(" + n + " waiting)") : "") : tx2("النت رجع، بنبعت الشغل اللي اتحفظ…", "Back online, sending the saved work…")));
+    var a = mk("a", "t-btn sm", tx2("التفاصيل", "Details")); a.href = screensBase + "sync-status.html"; strip.appendChild(a);
+  }
+
+  /* ---------- Floating buttons as top-bar icons on tablet / phone ---------- */
+  var feedbackOn = body.getAttribute("data-feedback") !== "off" && current !== "feedback-admin";
+  function renderFabButtons() {
+    var nt = en() ? "Feature guide" : "شرح المزايا", fb = en() ? "Feedback" : "ملاحظات", mo = en() ? "More" : "المزيد", open = state.menu === "more";
+    return '<div class="t-topbar-fabs">' +
+      '<button class="t-btn icon' + (state.notes ? " notes-on" : "") + '" type="button" data-fab-direct data-fab-notes aria-pressed="' + state.notes + '" aria-label="' + nt + '" title="' + nt + ' (Alt+N)">' + icon("note") + "</button>" +
+      (feedbackOn ? '<button class="t-btn icon" type="button" data-fab-direct data-fab-feedback aria-label="' + fb + '" title="' + fb + '">' + icon("chat") + "</button>" : "") +
+      '<button class="t-btn icon" type="button" data-fab-more aria-haspopup="menu" aria-expanded="' + open + '" aria-label="' + mo + '" title="' + mo + '">' + icon("more") + "</button>" +
+      '<div class="t-menu t-more-menu" role="menu"' + (open ? "" : " hidden") + ">" +
+        '<button type="button" role="menuitem" data-fab-notes>' + icon("note", "sm") + "<span>" + nt + (state.notes ? (en() ? " (on)" : " (شغّال)") : "") + "</span></button>" +
+        (feedbackOn ? '<button type="button" role="menuitem" data-fab-feedback>' + icon("chat", "sm") + "<span>" + fb + "</span></button>" : "") +
+        '<button type="button" role="menuitem" class="t-more-sm" data-shell-lang>' + icon("globe", "sm") + "<span>" + (en() ? "عربي" : "English") + "</span></button>" +
+        '<button type="button" role="menuitem" class="t-more-sm" data-shell-theme>' + icon(isDarkNow() ? "sun" : "moon", "sm") + "<span>" + (en() ? "Light / dark" : "فاتح / داكن") + "</span></button>" +
+        (bare || pub ? "" : '<button type="button" role="menuitem" class="t-more-sm" data-user-switch>' + icon("user", "sm") + "<span>" + (en() ? "Switch user" : "بدّل المستخدم") + "</span></button>") +
+      "</div></div>";
+  }
+
+  /* ---------- Users, roles, permissions, switch user with PIN ---------- */
+  var ROLE_OF_GRANT = { owner: "owner", manager: "owner", doctor: "doctor", nurse: "nurse", reception: "reception", cashier: "reception", secretary: "secretary" };
+  var ROLE_WANT = { all: ["owner"], owner: ["owner", "manager"], reception: ["reception", "cashier"], doctor: ["doctor"], nurse: ["nurse"], secretary: ["secretary"] };
+  function staffOf(orgId) { return DATA ? DATA.staff.filter(function (m) { return m.org === orgId && m.status !== "inactive" && m.status !== "invited"; }) : []; }
+  function inBranch(m, roles) {
+    var br = state.branch === "all" ? null : state.branch;
+    return m.grants.some(function (g) { return (!roles || roles.indexOf(g.role) > -1) && (g.branches === "all" || !br || g.branches.indexOf(br) > -1); });
+  }
+  function currentUser() {
+    if (!DATA) return null;
+    var list = staffOf(state.org), u = state.user && list.filter(function (m) { return m.id === state.user; })[0];
+    if (u) return u;
+    var want = ROLE_WANT[state.role] || ["owner"];
+    if (state.role === "doctor") { var me = list.filter(function (m) { return m.person === DATA.me && inBranch(m, want); })[0]; if (me) return me; }
+    return list.filter(function (m) { return inBranch(m, want); })[0] || list.filter(function (m) { return m.grants.some(function (g) { return want.indexOf(g.role) > -1; }); })[0] || list[0] || null;
+  }
+  function userName(m) { return m && DATA ? DATA.memberName(m, state.lang) : ""; }
+  function userIni(m) {
+    if (!m) return en() ? "SR" : "سر";
+    if (!en()) { var d = m.doctor && DATA.doctor(m.doctor); return m.ini || (d && d.ini) || userName(m).charAt(0); }
+    return userName(m).replace(/^(Dr\.|Prof\.)\s*/, "").split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join("");
+  }
+  function renderUserChip() {
+    var u = currentUser(), t = (en() ? "Switch user — " : "بدّل المستخدم — ") + userName(u);
+    return '<button type="button" class="t-user-chip t-hide-sm" data-user-switch aria-label="' + esc(t) + '" title="' + esc(t) + '"><span class="t-avatar sm">' + esc(userIni(u)) + "</span></button>";
+  }
+  /* Tamargi.can("refund") etc. from D.rolePerms for the role in use ("all screens" = everything) */
+  function can(perm) { if (state.role === "all") return true; return !!(DATA && DATA.can && DATA.can(state.role, perm)); }
+  var pinTries = 0, lockUntil = 0, pinScrim = null;
+  /* opts: { title:{ar,en}, onDone(member) } — the shared-PC switch: pick a person, type the 4-digit PIN (demo 1234) */
+  function switchUser(opts) {
+    opts = opts || {};
+    if (pinScrim) pinScrim.remove();
+    var pick = null, entered = "", last = document.activeElement, lockTimer = null;
+    var scrimEl = mk("div", "t-scrim no-print"); scrimEl.setAttribute("data-dismissable", "");
+    var modal = mk("div", "t-modal"); modal.setAttribute("role", "dialog"); modal.setAttribute("aria-modal", "true"); modal.setAttribute("aria-labelledby", "t-pin-title");
+    var head = mk("div", "t-modal-head"), h2 = mk("h2", null, opts.title ? (en() ? opts.title.en : opts.title.ar) : tx2("بدّل المستخدم", "Switch user")); h2.id = "t-pin-title";
+    var x = mk("button", "t-btn icon ghost"); x.type = "button"; x.setAttribute("aria-label", tx2("إغلاق", "Close")); x.title = tx2("إغلاق", "Close"); x.appendChild(iconNode("close"));
+    head.appendChild(h2); head.appendChild(x);
+    var bodyEl = mk("div", "t-modal-body t-stack");
+    bodyEl.appendChild(mk("p", "t-muted mb-0", tx2("الجهاز ده مشترك؟ كل واحد يختار اسمه ويدخل الـ PIN بتاعه، من غير ما حد يخرج.", "Shared computer? Each person picks their name and types their own PIN, nobody signs out.")));
+    var listEl = mk("div", "t-user-list"); bodyEl.appendChild(listEl);
+    var pinBox = mk("div"); pinBox.hidden = true; bodyEl.appendChild(pinBox);
+    var who = mk("p", "mb-0"), dots = mk("div", "t-pin-dots"), err = mk("p", "t-error mb-0"), hint = mk("p", "t-hint mb-0", tx2("PIN التجربة ١٢٣٤", "Demo PIN 1234"));
+    err.setAttribute("role", "alert");
+    for (var i = 0; i < 4; i++) dots.appendChild(mk("i"));
+    var pad = mk("div", "t-pin-pad");
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "back", "0", "ok"].forEach(function (k) {
+      var b = mk("button", null, k === "back" ? "⌫" : k === "ok" ? "✓" : k); b.type = "button"; b.setAttribute("data-k", k);
+      if (k === "back") b.setAttribute("aria-label", tx2("امسح رقم", "Delete digit")); if (k === "ok") b.setAttribute("aria-label", tx2("تأكيد", "Confirm"));
+      pad.appendChild(b);
+    });
+    pinBox.appendChild(who); pinBox.appendChild(dots); pinBox.appendChild(pad); pinBox.appendChild(err); pinBox.appendChild(hint);
+    modal.appendChild(head); modal.appendChild(bodyEl); scrimEl.appendChild(modal); body.appendChild(scrimEl); pinScrim = scrimEl;
+    var people = staffOf(state.org).filter(function (m) { return m.pin && inBranch(m, null); });
+    var cur = currentUser();
+    people.forEach(function (m) {
+      var b = mk("button"); b.type = "button"; b.setAttribute("aria-pressed", String(!!cur && cur.id === m.id));
+      var av = mk("span", "t-avatar sm", userIni(m)); b.appendChild(av);
+      var t = mk("span"); t.appendChild(mk("b", "t-trunc", userName(m)));
+      var roles = DATA.rolesIn(m, state.branch === "all" ? (m.grants[0].branches === "all" ? "" : m.grants[0].branches[0]) : state.branch);
+      t.appendChild(mk("small", "t-trunc t-muted", roles.map(function (r) { return DATA.roles[r] ? (en() ? DATA.roles[r].en : DATA.roles[r].ar) : r; }).join("، ")));
+      b.title = userName(m); b.appendChild(t);
+      b.addEventListener("click", function () {
+        pick = m; entered = ""; Array.prototype.forEach.call(listEl.children, function (c) { c.setAttribute("aria-pressed", String(c === b)); });
+        who.textContent = tx2("اكتب الـ PIN بتاع ", "Type the PIN for ") + userName(m); pinBox.hidden = false; paint(); var f = pad.querySelector("button"); if (f) f.focus();
+      });
+      listEl.appendChild(b);
+    });
+    function locked() { return Date.now() < lockUntil; }
+    function paint() {
+      Array.prototype.forEach.call(dots.children, function (d, k) { d.className = k < entered.length ? "on" : ""; });
+      var lk = locked();
+      Array.prototype.forEach.call(pad.children, function (b) { b.disabled = lk; });
+      if (lk) {
+        var s = Math.ceil((lockUntil - Date.now()) / 1000);
+        err.textContent = tx2("٣ محاولات غلط. استنى " + n2(s) + " ثانية وجرّب تاني.", "3 wrong tries. Wait " + s + " seconds and try again.");
+        if (!lockTimer) lockTimer = setInterval(function () { if (!locked()) { clearInterval(lockTimer); lockTimer = null; pinTries = 0; err.textContent = ""; } paint(); }, 1000);
+      }
+    }
+    function close() { if (lockTimer) clearInterval(lockTimer); document.removeEventListener("keydown", onKey, true); scrimEl.remove(); pinScrim = null; if (last && last.focus && document.contains(last)) last.focus(); }
+    function submit() {
+      if (!pick || locked() || entered.length < 4) return;
+      if (entered === (DATA.demoPin || "1234")) {
+        pinTries = 0; state.user = pick.id; save("user." + state.org, pick.id);
+        var r = null; DATA.rolesIn(pick, state.branch === "all" ? (pick.grants[0].branches === "all" ? state.branch : pick.grants[0].branches[0]) : state.branch).some(function (g) { r = ROLE_OF_GRANT[g]; return !!r; });
+        if (!r) r = ROLE_OF_GRANT[pick.grants[0].role] || "all";
+        state.role = r; save("role", r); resolveBranch(); state.menu = null;
+        nextReason = "user"; renderTopbar(); renderNav(); if (!bare) applyScope(); else emitCtx("user");
+        close();
+        toast(en() ? "Now signed in as " + esc(userName(pick)) : "إنت دلوقتي داخل باسم " + esc(userName(pick)));
+        if (opts.onDone) opts.onDone(pick);
+        return;
+      }
+      pinTries++; entered = "";
+      if (pinTries >= 3) lockUntil = Date.now() + 30000;
+      else err.textContent = tx2("الـ PIN غلط. فاضل " + (3 - pinTries === 1 ? "محاولة واحدة" : "محاولتين") + ".", "Wrong PIN. " + (3 - pinTries) + (3 - pinTries === 1 ? " try left." : " tries left."));
+      paint();
+    }
+    function press(k) {
+      if (!pick || locked()) return;
+      if (k === "back") entered = entered.slice(0, -1);
+      else if (k === "ok") { submit(); return; }
+      else if (entered.length < 4) entered += k;
+      if (entered.length === 4) { paint(); setTimeout(submit, 120); return; }
+      paint();
+    }
+    function onKey(e) {
+      if (!document.contains(scrimEl)) return;
+      if (e.key === "Escape") { e.stopPropagation(); close(); return; }
+      if (/^[0-9]$/.test(e.key)) { press(e.key); e.preventDefault(); }
+      else if (e.key === "Backspace") { press("back"); e.preventDefault(); }
+      else if (e.key === "Enter" && !pinBox.hidden) { submit(); e.preventDefault(); }
+    }
+    pad.addEventListener("click", function (e) { var b = e.target.closest("[data-k]"); if (b) press(b.getAttribute("data-k")); });
+    x.addEventListener("click", close);
+    scrimEl.addEventListener("click", function (e) { if (e.target === scrimEl) close(); });
+    document.addEventListener("keydown", onKey, true);
+    var first = listEl.querySelector('[aria-pressed="true"]') || listEl.firstChild; if (first) first.focus();
+    paint();
+    return { close: close };
+  }
+
+  /* ---------- Arabic time select: Tamargi.timeSelect({ value: "17:30", from: 7, to: 24, step: 15, lang }) ----------
+     A <select> whose labels follow the language ("٥:٣٠ م" / "5:30 pm"); its value is always "HH:MM". */
+  function hhmmOf(mins) { var h = Math.floor(mins / 60) % 24, m = mins % 60; return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m; }
+  function timeSelect(o) {
+    o = o || {};
+    var lang = o.lang || state.lang, from = o.from != null ? o.from : 7, to = o.to != null ? o.to : 24, step = o.step || 15;
+    var sel = document.createElement("select"); sel.className = "t-select t-time-select";
+    if (o.id) sel.id = o.id; if (o.name) sel.name = o.name;
+    if (o.label) { sel.setAttribute("aria-label", o.label); sel.title = o.label; }
+    var val = o.value == null ? null : typeof o.value === "number" ? hhmmOf(Math.round(o.value * 60)) : String(o.value);
+    var seen = {};
+    function add(v) {
+      if (seen[v]) return; seen[v] = 1;
+      var op = document.createElement("option"); op.value = v; op.textContent = DATA ? DATA.fmt.clock(v, lang) : v; sel.appendChild(op);
+    }
+    for (var m = Math.round(from * 60); m < Math.round(to * 60) || (to < 24 && m === Math.round(to * 60)); m += step) add(hhmmOf(m));
+    if (val && !seen[val]) { add(val); Array.prototype.slice.call(sel.options).sort(function (a, b) { return a.value < b.value ? -1 : 1; }).forEach(function (op) { sel.appendChild(op); }); }
+    if (val) sel.value = val;
+    return sel;
+  }
+
+  /* ---------- Patient banner: Tamargi.patientBanner(host, patientId, { appt, doctor, compact, sticky, debt: "full"|"discreet"|"hidden" }) ----------
+     The same safety strip on every clinical / billing screen: name, age/sex, file no., tap-to-call phone,
+     allergies (red), chronic conditions, active medicines count, payer, pregnancy, follow-up price, debt. */
+  function medsLabel(n) {
+    if (en()) return n + (n === 1 ? " regular medicine" : " regular medicines");
+    return n === 1 ? "دوا واحد مستمر" : n === 2 ? "دوايين مستمرين" : n <= 10 ? n2(n) + " أدوية مستمرة" : n2(n) + " دوا مستمر";
+  }
+  function patientBanner(host, patientId, o) {
+    o = o || {};
+    if (!DATA) return null;
+    var p = typeof patientId === "string" ? DATA.patient(patientId) : patientId; if (!p) return null;
+    var F = DATA.fmt, L = state.lang, T = function (r) { return r ? (L === "en" ? r.en : r.ar) : ""; };
+    var appt = o.appt ? (typeof o.appt === "string" ? DATA.by("appointments", o.appt) : o.appt) : null;
+    var docId = o.doctor || (appt && appt.doctor) || null;
+    var debtMode = o.debt || (state.role === "nurse" || state.role === "secretary" ? "hidden" : state.role === "doctor" ? "discreet" : "full");
+    var sec = mk("section", "t-banner t-pbanner" + (o.compact ? " compact" : "") + (o.sticky ? " sticky" : ""));
+    sec.setAttribute("aria-label", tx2("بيانات المريض", "Patient")); sec.setAttribute("data-patient", p.id);
+    var idBox = mk("div", "t-banner-id"), name = T(p);
+    idBox.appendChild(mk("span", "t-avatar", DATA.initials ? DATA.initials(p, L) : name.charAt(0)));
+    var col = mk("div"), nm = mk("div", "t-banner-name t-trunc", name); nm.title = name; col.appendChild(nm);
+    var facts = mk("div", "t-banner-facts");
+    var age = DATA.ageOf(p);
+    var f1 = mk("span"); f1.appendChild(mk("b", null, age ? (L === "en" ? age.label.en : age.label.ar) : "")); f1.appendChild(document.createTextNode(" · " + (p.sex === "F" ? tx2("أنثى", "F") : tx2("ذكر", "M")))); facts.appendChild(f1);
+    var f2 = mk("span"); f2.appendChild(document.createTextNode(tx2("ملف ", "File "))); var fb = mk("b", "t-ltr", p.fileNo); f2.appendChild(fb); facts.appendChild(f2);
+    if (p.noMobile && p.contactVia) {
+      var via = DATA.patient(p.contactVia), f3 = mk("span");
+      f3.appendChild(document.createTextNode(tx2("مفيش موبايل · التواصل عن طريق ", "No mobile · contact via ")));
+      if (via) { var va = mk("a", "t-ltr", via.phone); va.href = "tel:" + via.phone.replace(/\s/g, ""); va.title = T(via); f3.appendChild(va); }
+      facts.appendChild(f3);
+    } else if (p.phone) {
+      var tel = mk("a", "t-ltr", p.phone); tel.href = "tel:" + p.phone.replace(/\s/g, ""); tel.title = tx2("اضغط للاتصال", "Tap to call");
+      var f4 = mk("span"); f4.appendChild(iconNode("phone", "sm")); f4.appendChild(document.createTextNode(" ")); f4.appendChild(tel); facts.appendChild(f4);
+    }
+    if (p.bloodGroup) { var f5 = mk("span"); f5.appendChild(document.createTextNode(tx2("فصيلة ", "Blood "))); f5.appendChild(mk("b", "t-ltr", p.bloodGroup)); facts.appendChild(f5); }
+    col.appendChild(facts); idBox.appendChild(col); sec.appendChild(idBox);
+    var al = mk("div", "t-banner-alerts");
+    if (p.allergies && p.allergies.length) p.allergies.forEach(function (a) { al.appendChild(mk("span", "t-allergy", "⚠ " + tx2("حساسية: ", "Allergy: ") + T(a))); });
+    else al.appendChild(mk("span", "t-allergy none", tx2("مفيش حساسية مسجلة", "No allergies recorded")));
+    (p.chronic || []).forEach(function (c) { al.appendChild(mk("span", "t-cond", T(c))); });
+    var meds = (p.activeMeds || []).filter(function (m) { return !m.until || m.until >= DATA.today; }).length;
+    if (meds) { var mc = mk("span", "t-meds-count"); mc.appendChild(iconNode("pill", "sm")); mc.appendChild(document.createTextNode(medsLabel(meds))); mc.title = (p.activeMeds || []).map(function (m) { return m.brand + " " + m.strength; }).join("، "); al.appendChild(mc); }
+    if (p.pregnancy && p.pregnant !== false) {
+      var ga = Math.floor((new Date(DATA.today) - new Date(p.pregnancy.lmp)) / 864e5 / 7);
+      if (ga >= 0 && ga <= 42) al.appendChild(mk("span", "t-flag", tx2("حامل — الأسبوع " + n2(ga), "Pregnant — week " + ga) + (p.pregnancy.rh === "-" ? tx2(" · Rh سالب", " · Rh negative") : "")));
+    }
+    if (p.payer) { var py = mk("span", "t-payer-chip", T(p.payer) + (p.payer.cover ? tx2(" · بتغطي " + n2(p.payer.cover) + "٪", " · covers " + p.payer.cover + "%") : p.payer.pct ? tx2(" · خصم " + n2(p.payer.pct) + "٪", " · " + p.payer.pct + "% off") : "")); py.title = T(p.payer) + (p.payer.memberNo ? " · " + p.payer.memberNo : ""); al.appendChild(py); }
+    if (docId && DATA.followupFee) {
+      var fu = DATA.followupFee(p.id, docId, appt ? appt.date : DATA.today, appt ? appt.branch : null);
+      if (fu && fu.kind === "free") al.appendChild(mk("span", "t-balance followup", tx2("متابعة مجانية لحد ", "Free follow-up until ") + F.dayMonth(fu.until, L)));
+      else if (fu && fu.kind === "reduced") al.appendChild(mk("span", "t-balance followup", tx2("متابعة بنص السعر لحد ", "Half-price follow-up until ") + F.dayMonth(fu.until, L)));
+    } else if (p.followupUntil && p.followupUntil >= DATA.today) al.appendChild(mk("span", "t-balance followup", tx2("متابعة مجانية لحد ", "Free follow-up until ") + F.dayMonth(p.followupUntil, L)));
+    if (p.debt > 0 && debtMode === "full") al.appendChild(mk("span", "t-balance debt", tx2("عليه ", "Owes ") + F.money(p.debt) + " " + tx2("ج.م", "EGP")));
+    else if (p.debt > 0 && debtMode === "discreet") { var dd = mk("span", "t-debt-dot", tx2("عليه حساب", "Has a balance")); dd.title = tx2("التفاصيل عند الاستقبال", "Details at reception"); al.appendChild(dd); }
+    if (p.deposit > 0 && debtMode === "full") al.appendChild(mk("span", "t-balance deposit", tx2("رصيد ", "Credit ") + F.money(p.deposit) + " " + tx2("ج.م", "EGP")));
+    sec.appendChild(al);
+    if (host) { while (host.firstChild) host.removeChild(host.firstChild); host.appendChild(sec); }
+    return sec;
+  }
+
+  /* ---------- Tamargi.debugOverlap(): fixed / sticky boxes that cover a visible control ----------
+     Checks five points (centre, left/right and top/bottom quarter points) of every visible button, link-button and field in the viewport:
+     the element on top there must be the control itself (or inside it), not a fixed / sticky layer. */
+  /* fixed layers float over the page; sticky bars keep their own place in the flow, so only a sticky
+     element marked [data-floating] counts as a cover */
+  function coverOf(n) {
+    for (; n && n.nodeType === 1 && n !== body && n !== html; n = n.parentElement) {
+      var p = getComputedStyle(n).position; if (p === "fixed" || (p === "sticky" && n.hasAttribute("data-floating"))) return n;
+    }
+    return null;
+  }
+  function describe(n) { var s = n.tagName.toLowerCase(); if (n.id) s += "#" + n.id; if (n.className && typeof n.className === "string") s += "." + n.className.trim().split(/\s+/).slice(0, 3).join("."); var t = (n.textContent || n.value || n.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 40); return t ? s + " \"" + t + "\"" : s; }
+  function debugOverlap() {
+    var out = [], W = window.innerWidth, H = window.innerHeight, seen = {};
+    Array.prototype.forEach.call(document.querySelectorAll("button, a.t-btn, input, select, textarea"), function (t) {
+      if (t.type === "hidden" || t.closest("[hidden]") || t.closest(".t-sr")) return;
+      var r = t.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return;
+      var cs = getComputedStyle(t); if (cs.visibility === "hidden" || +cs.opacity === 0) return;
+      if (r.top < 0 || r.bottom > H || r.left < 0 || r.right > W) return;
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      [[cx, cy], [r.left + r.width * 0.2, cy], [r.right - r.width * 0.2, cy], [cx, r.top + r.height * 0.25], [cx, r.bottom - r.height * 0.25]].forEach(function (pt) {
+        var top = document.elementFromPoint(pt[0], pt[1]);
+        if (!top || top === t || t.contains(top) || top.contains(t)) return;
+        var c = coverOf(top); if (!c || c.contains(t)) return;
+        var lab = t.closest("label"); if (lab && (lab === top || lab.contains(top))) return;
+        var key = describe(c) + "|" + describe(t); if (seen[key]) return; seen[key] = 1;
+        out.push({ cover: describe(c), target: describe(t), x: Math.round(pt[0]), y: Math.round(pt[1]) });
+      });
+    });
+    return out;
   }
 
   /* ---------- Render all ---------- */
@@ -703,16 +1170,24 @@
     if ((b = e.target.closest("[data-scope-toggle]"))) { var m = b.getAttribute("data-scope-toggle"); setMenu(state.menu === m ? null : m); return; }
     if ((b = e.target.closest("[data-scope-org]"))) { pickOrg(b.getAttribute("data-scope-org"), b.getAttribute("data-scope-branch")); return; }
     if ((b = e.target.closest("[data-scope-branch]"))) { pickBranch(b.getAttribute("data-scope-branch")); return; }
-    if (state.menu && !e.target.closest(".t-scope-item")) setMenu(null);
-    if ((b = e.target.closest("[data-shell-lang]"))) { state.lang = state.lang === "en" ? "ar" : "en"; save("lang", state.lang); renderAll(); return; }
+    if ((b = e.target.closest("[data-net-toggle]"))) { setMenu(state.menu === "net" ? null : "net"); return; }
+    if ((b = e.target.closest("[data-net-mode]"))) { net.set(b.getAttribute("data-net-mode")); setMenu(null); return; }
+    if ((b = e.target.closest("[data-net-sync]"))) { setMenu(null); net.syncNow(); return; }
+    if ((b = e.target.closest("[data-fab-more]"))) { setMenu(state.menu === "more" ? null : "more"); return; }
+    if ((b = e.target.closest("[data-fab-notes]"))) { state.notes = !state.notes; save("notes", state.notes ? "on" : "off"); if (state.menu) setMenu(null); renderNotes(); renderTopbar(); return; }
+    if ((b = e.target.closest("[data-fab-feedback]"))) { if (state.menu) setMenu(null); if (feedback) feedback.open(); return; }
+    if ((b = e.target.closest("[data-user-switch]"))) { if (state.menu) setMenu(null); switchUser(); return; }
+    if (state.menu && !e.target.closest(".t-scope-item, .t-net-wrap, .t-topbar-fabs")) setMenu(null);
+    if ((b = e.target.closest("[data-shell-lang]"))) { state.menu = null; state.lang = state.lang === "en" ? "ar" : "en"; save("lang", state.lang); renderAll(); return; }
     if ((b = e.target.closest("[data-shell-theme]"))) {
+      state.menu = null;
       var dark = html.getAttribute("data-theme") === "dark" || (!html.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
       state.theme = dark ? "light" : "dark"; save("theme", state.theme); applyTheme(); renderTopbar(); return;
     }
     if ((b = e.target.closest("[data-shell-menu]"))) {
       if (pub) return; if (bare) sidenav.hidden = !sidenav.hidden; else html.classList.toggle("nav-open"); return;
     }
-    if (e.target === fab || fab.contains(e.target)) { state.notes = !state.notes; save("notes", state.notes ? "on" : "off"); renderNotes(); return; }
+    if (e.target === fab || fab.contains(e.target)) { state.notes = !state.notes; save("notes", state.notes ? "on" : "off"); renderNotes(); renderTopbar(); return; }
     if ((b = e.target.closest("[data-set-state],[data-show-state]"))) {
       activeState = b.getAttribute("data-set-state") || b.getAttribute("data-show-state");
       try { history.replaceState(null, "", "#state=" + activeState); } catch (err) { /* file:// */ }
@@ -725,7 +1200,7 @@
     if (html.classList.contains("nav-open") && !e.target.closest(".t-sidenav")) html.classList.remove("nav-open");
   });
   document.addEventListener("change", function (e) {
-    if (e.target && e.target.id === "t-role") { state.role = e.target.value; save("role", state.role); resolveBranch(); renderNav(); renderTopbar(); nextReason = "role"; applyScope(); var r = document.getElementById("t-role"); if (r) r.focus(); }
+    if (e.target && e.target.id === "t-role") { state.role = e.target.value; save("role", state.role); state.user = null; save("user." + state.org, ""); resolveBranch(); renderNav(); renderTopbar(); nextReason = "role"; applyScope(); var r = document.getElementById("t-role"); if (r) r.focus(); }
   });
   document.addEventListener("keydown", function (e) {
     var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "") || (e.target && e.target.isContentEditable);
@@ -744,7 +1219,7 @@
       Array.prototype.forEach.call(document.querySelectorAll(".t-scrim:not(.inline),.t-drawer:not(.inline)"), function (m) { m.hidden = true; });
       html.classList.remove("nav-open");
     }
-    if (!typing && e.altKey && (e.key === "n" || e.key === "N")) { state.notes = !state.notes; save("notes", state.notes ? "on" : "off"); renderNotes(); }
+    if (!typing && e.altKey && (e.key === "n" || e.key === "N")) { state.notes = !state.notes; save("notes", state.notes ? "on" : "off"); renderNotes(); renderTopbar(); }
   });
   document.addEventListener("keydown", function (e) {
     if (e.target && e.target.matches && e.target.matches("[data-shell-search]") && e.key === "Enter") location.href = screensBase + "patient-search.html";
@@ -1007,5 +1482,8 @@
     role: function () { return state.role; },
     onCtx: function (fn) { subs.push(fn); return function () { var i = subs.indexOf(fn); if (i > -1) subs.splice(i, 1); }; },
     setCtx: function (o) { o = o || {}; if (o.org && o.org !== state.org) pickOrg(o.org, o.branch); else if (o.branch && o.branch !== state.branch) pickBranch(o.branch); },
-    scopeNotice: scopeNotice, clearNotice: clearNotice, branchName: branchName };
+    scopeNotice: scopeNotice, clearNotice: clearNotice, branchName: branchName,
+    net: net, can: can, user: currentUser, switchUser: switchUser, timeSelect: timeSelect, patientBanner: patientBanner,
+    debugOverlap: debugOverlap, icon: iconNode, refresh: function () { renderAll(); } };
+  net._ready();
 })();

@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Lab & imaging tracking — Tamargi">التحاليل والأشعة المطلوبة — تمرجي</title>
+  <link rel="stylesheet" href="../assets/tamargi.css">
+  <style>
+    /* lab-orders: tokens only */
+    .lo-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); margin-block-end: var(--s-4); }
+    .lo-count { display: flex; flex-direction: column; gap: 2px; padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); text-align: start; cursor: pointer; font: inherit; color: inherit; min-height: 44px; }
+    .lo-count b { font-size: var(--fs-2xl); font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .lo-count span { font-size: var(--fs-xs); color: var(--text-2); }
+    .lo-count[aria-pressed="true"] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+    .lo-count.over b { color: var(--danger-fg); }
+    .lo-filters { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin-block-end: var(--s-4); }
+    .lo-filters .t-input-wrap { flex: 1 1 220px; min-width: 0; }
+    .lo-filters .t-select { width: auto; max-width: 100%; }
+    .lo-list { display: flex; flex-direction: column; gap: var(--s-3); }
+    .lo-order { padding: 0; overflow: hidden; }
+    .lo-ohead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); padding: var(--s-3) var(--s-4); border-block-end: 1px solid var(--line); }
+    .lo-oname { font-weight: var(--fw-sb); min-width: 0; }
+    .lo-oname a { color: inherit; text-decoration: none; }
+    .lo-oname a:hover { text-decoration: underline; }
+    .lo-ometa { font-size: var(--fs-xs); color: var(--text-3); flex-basis: 100%; }
+    .lo-tests { list-style: none; margin: 0; padding: 0; }
+    .lo-test { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); padding: var(--s-2) var(--s-4); border-block-end: 1px dashed var(--line); }
+    .lo-test:last-child { border-block-end: 0; }
+    .lo-test .t-grow { min-width: 140px; }
+    .lo-test small { display: block; color: var(--text-3); font-size: var(--fs-xs); }
+    .lo-test.is-over { background: var(--danger-bg); }
+    .lo-ofoot { display: flex; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-2) var(--s-4) var(--s-3); background: var(--surface-sunk); border-block-start: 1px solid var(--line); }
+    .lo-res { display: grid; gap: var(--s-3); }
+    .lo-rtest { padding: var(--s-4); }
+    .lo-rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: var(--s-3); }
+    .lo-rgrid .t-field { gap: 4px; }
+    .lo-rrange { font-size: var(--fs-xs); color: var(--text-3); }
+    .lo-rgrid .t-affix { white-space: nowrap; font-size: var(--fs-xs); }
+    .lo-flag { font-size: var(--fs-xs); font-weight: var(--fw-sb); }
+    .lo-flag.high, .lo-flag.low { color: var(--danger-fg); }
+    .lo-flag.ok { color: var(--success-fg); }
+    .lo-photo { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; padding: var(--s-3); border: 1px dashed var(--line-strong); border-radius: var(--r-md); background: var(--surface-sunk); }
+    .lo-photo img { width: 96px; height: 96px; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--line); }
+    .lo-read { font-size: var(--fs-xs); color: var(--warning-fg); }
+    .lo-src { font-size: var(--fs-xs); color: var(--text-3); }
+    .lo-src a { color: inherit; }
+    @media (max-width: 640px) { .lo-hint { display: none; } #loBar .t-btn { flex: 1 1 auto; } }
+    @media (max-width: 640px) { .lo-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lo-filters .t-select { flex: 1 1 140px; } }
+  </style>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body data-screen="lab-orders" data-org-default="nile">
+<main id="screen">
+  <div class="t-container">
+
+    <header class="t-screen-head">
+      <div>
+        <h1 data-en="Lab & imaging tracking">التحاليل والأشعة المطلوبة</h1>
+        <p class="t-sub mb-0" data-en="Every ordered test and scan, until the result arrives and the doctor reviews it.">كل التحاليل والأشعة اللي اتطلبت لحد ما النتيجة توصل والدكتور يراجعها.</p>
+      </div>
+      <div class="t-actions">
+        <div class="t-seg" role="group" aria-label="العرض" data-en-aria-label="View">
+          <button type="button" data-set-state="open" data-en="Waiting">المستني</button>
+          <button type="button" data-set-state="results" data-en="Enter results">إدخال النتايج</button>
+        </div>
+        <a class="t-btn primary" href="visit-note.html"><svg class="t-icon sm"><use href="#i-flask"/></svg><span data-en="Order from the visit">اطلب من الكشف</span></a>
+      </div>
+    </header>
+
+    <section data-state="open" aria-label="المستني" data-en-aria-label="Waiting">
+      <div class="lo-counts" id="loCounts"
+           data-note="Counters by status: ordered, sample taken, result ready, overdue. Overdue = still waiting longer than the test's usual turnaround time. Tap a counter to filter the list."
+           data-note-ar="العدادات حسب الحالة: اتطلب، العينة اتسحبت، النتيجة جاهزة، متأخر. المتأخر = مستني أكتر من الوقت المعتاد للتحليل ده. اضغط على أي رقم يفلتر القايمة."></div>
+      <div class="lo-filters" id="loFilters"></div>
+      <div class="lo-list" id="loList"
+           data-note="One card per request: patient with allergies, doctor, lab (centre lab or the outside lab by name), letter number. Each test moves ordered → sample taken → result ready → reviewed, with one button for the next step."
+           data-note-ar="كارت لكل طلب: المريض وحساسيته، الدكتور، المعمل (معمل المجمع أو المعمل الخارجي باسمه)، رقم الطلب. كل تحليل بيمشي اتطلب ← العينة اتسحبت ← النتيجة جاهزة ← الدكتور راجعها، بزرار واحد للخطوة اللي بعدها."></div>
+    </section>
+
+    <section data-state="results" aria-label="إدخال النتايج" data-en-aria-label="Enter results">
+      <div class="t-field mb-4" style="max-width:560px">
+        <label class="t-label" for="loPick" data-en="Request">الطلب</label>
+        <select id="loPick" class="t-select"></select>
+      </div>
+      <div id="loBanner"></div>
+      <div class="lo-res" id="loRes"
+           data-note="Results entry: values with units and the adult reference range, flagged high or low as you type. Or take a photo of the paper result: the photo stays on this device, 'Read the numbers' fills the fields for you to check, then save."
+           data-note-ar="إدخال النتيجة: القيم بوحداتها والمعدل الطبيعي للكبار، وبيتعلّم عالي أو واطي وإنت بتكتب. أو صوّر ورقة النتيجة: الصورة بتفضل على الجهاز، و«اقرأ الأرقام» بتملا الخانات عشان تراجعها، وبعدين احفظ."></div>
+      <div class="t-actionbar" id="loBar"
+           data-note="Doctor's review closes the loop: the reviewed result shows in the patient file with its date, and the patient can be told by WhatsApp."
+           data-note-ar="مراجعة الدكتور بتقفل الدايرة: النتيجة اللي اتراجعت بتظهر في ملف المريض بتاريخها، وممكن تبلّغ المريض على واتساب."></div>
+    </section>
+
+  </div>
+</main>
+<script src="../assets/demo-data.js"></script>
+<script src="../assets/demo-clinical.js"></script>
+<script src="../assets/visit-tools.js"></script>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, VT = window.TamargiVisitTools;
+  var store = VT.labStore(window.sessionStorage);
+  var $ = function (id) { return document.getElementById(id); };
+  function tx(a, e) { return C.lang === "en" ? e : a; }
+  function t(r) { return F.t(r, C.lang); }
+  function n(x) { return F.num(x, C.lang); }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function say(ar, en) { Tamargi.toast(esc(tx(ar, en))); }
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  function clear(x) { while (x.firstChild) x.removeChild(x.firstChild); return x; }
+  function btn(cls, label, icon) { var b = el("button", "t-btn " + (cls || "")); b.type = "button"; if (icon) b.appendChild(Tamargi.icon(icon, "sm")); b.appendChild(el("span", null, label)); return b; }
+  function link(cls, href, label, icon) { var a = el("a", "t-btn " + (cls || "")); a.href = href; if (icon) a.appendChild(Tamargi.icon(icon, "sm")); a.appendChild(el("span", null, label)); return a; }
+  function docShort(id) { var d = D.doctor(id); return d ? tx(d.shortAr, d.shortEn) : ""; }
+  var Q = new URLSearchParams(location.search), wantP = Q.get("p"), wantO = Q.get("o");
+  var flt = { status: "all", doctor: "all", q: "" }, pick = null, draft = {}, photo = {};
+
+  /* ---------- data ---------- */
+  function all() { return store.merged(D.labOrders); }
+  function inScope(o) { return o.org === C.org && (C.all || C.branches.indexOf(o.branch) > -1); }
+  function hoursWaiting(o) { return D.daysTo(o.date) * -24 + D.now - (typeof o.at === "number" ? o.at : 12); }
+  /* Arabic count of hours: ساعة، ساعتين، ٣–١٠ ساعات، ١١ ساعة فأكتر */
+  function hrsAr(x) { return x === 1 ? "ساعة" : x === 2 ? "ساعتين" : x >= 3 && x <= 10 ? n(x) + " ساعات" : n(x) + " ساعة"; }
+  function overdue(o, x) { if (x.status === "ready" || x.status === "reviewed") return 0; var tc = D.test(x.test); if (!tc) return 0; var late = hoursWaiting(o) - tc.tatHours; return late > 0 ? Math.round(late) : 0; }
+  function openOrders() { return all().filter(function (o) { return inScope(o) && o.tests.some(function (x) { return x.status !== "reviewed"; }); }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.session ? 1 : 0) - (a.session ? 1 : 0); }); }
+  function labName(o) { return o.lab.kind === "in-house" ? tx("معمل المجمع", "Centre lab") + (o.lab.name ? " · " + t(o.lab.name) : "") : (o.lab.name ? t(o.lab.name) : tx("معمل خارجي", "Outside lab")); }
+  function stText(tc, st) { return tc && tc.kind === "imaging" && st === "sample" ? tx("اتعملت · مستني التقرير", "Done · report pending") : t(D.labStatus[st]); }
+  function greet(p) { var first = (C.lang === "en" ? p.en : p.ar).split(" ")[0]; return tx((p.sex === "F" ? "أهلًا يا أستاذة " : "أهلًا يا أستاذ ") + first, "Hello " + first); }
+
+  /* ---------- open orders ---------- */
+  function counts(list) {
+    var c = { ordered: 0, sample: 0, ready: 0, over: 0 };
+    list.forEach(function (o) { o.tests.forEach(function (x) { if (c[x.status] != null) c[x.status]++; if (overdue(o, x)) c.over++; }); });
+    return c;
+  }
+  function renderCounts(list) {
+    var host = clear($("loCounts")), c = counts(list);
+    [["ordered", tx("اتطلب", "Ordered"), c.ordered], ["sample", tx("العينة اتسحبت", "Sample taken"), c.sample], ["ready", tx("النتيجة جاهزة", "Result ready"), c.ready], ["over", tx("متأخر", "Overdue"), c.over]].forEach(function (k) {
+      var b = el("button", "lo-count" + (k[0] === "over" ? " over" : "")); b.type = "button"; b.setAttribute("data-flt", k[0]);
+      b.setAttribute("aria-pressed", String(flt.status === k[0]));
+      b.appendChild(el("b", null, n(k[2]))); b.appendChild(el("span", null, k[1])); host.appendChild(b);
+    });
+  }
+  function renderFilters(list) {
+    var host = clear($("loFilters"));
+    var wrap = el("div", "t-input-wrap"); wrap.appendChild(Tamargi.icon("search"));
+    var q = el("input", "t-input"); q.id = "loQ"; q.value = flt.q; q.placeholder = tx("اسم المريض أو رقم الملف أو الموبايل", "Patient name, file no. or mobile"); q.setAttribute("aria-label", q.placeholder);
+    wrap.appendChild(q); host.appendChild(wrap);
+    var ds = el("select", "t-select"); ds.id = "loDoc"; ds.setAttribute("aria-label", tx("الدكتور", "Doctor"));
+    var o0 = el("option", null, tx("كل الدكاترة", "All doctors")); o0.value = "all"; ds.appendChild(o0);
+    var docs = []; list.forEach(function (o) { if (docs.indexOf(o.doctor) === -1) docs.push(o.doctor); });
+    docs.forEach(function (d) { var o = el("option", null, docShort(d)); o.value = d; ds.appendChild(o); });
+    ds.value = docs.indexOf(flt.doctor) > -1 ? flt.doctor : "all"; host.appendChild(ds);
+    if (flt.status !== "all" || flt.doctor !== "all" || flt.q || wantP) { var r = btn("ghost sm", tx("شيل الفلاتر", "Clear filters")); r.setAttribute("data-clear", "1"); host.appendChild(r); }
+  }
+  function matches(o) {
+    var p = D.patient(o.patient);
+    if (wantP && o.patient !== wantP) return false;
+    if (flt.doctor !== "all" && o.doctor !== flt.doctor) return false;
+    if (flt.q) { var hay = VT.norm(p.ar + " " + p.en + " " + p.fileNo + " " + p.phone.replace(/\s/g, "")); if (hay.indexOf(VT.norm(flt.q).replace(/\s/g, "")) === -1 && hay.indexOf(VT.norm(flt.q)) === -1) return false; }
+    if (flt.status === "over") return o.tests.some(function (x) { return overdue(o, x); });
+    if (flt.status !== "all") return o.tests.some(function (x) { return x.status === flt.status; });
+    return true;
+  }
+  var NEXT = { ordered: ["sample", "العينة اتسحبت", "Sample taken"], sample: ["result", "النتيجة وصلت", "Result arrived"], ready: ["result", "راجع النتيجة", "Review result"] };
+  function orderCard(o) {
+    var p = D.patient(o.patient), card = el("article", "t-card lo-order");
+    var hd = el("div", "lo-ohead"), nm = el("div", "lo-oname t-trunc"), a = el("a", null, t(p));
+    a.href = "patient-file.html?org=" + encodeURIComponent(o.org) + "&p=" + encodeURIComponent(p.id); a.title = t(p); nm.appendChild(a); hd.appendChild(nm);
+    if ((p.allergies || []).length) p.allergies.forEach(function (al) { hd.appendChild(el("span", "t-chip danger plain", "⚠ " + t(al))); });
+    else hd.appendChild(el("span", "t-chip plain", tx("مفيش حساسية مسجلة", "No allergies recorded")));
+    if (o.urgent) hd.appendChild(el("span", "t-chip urgent", tx("مستعجل", "Urgent")));
+    if (o.session) hd.appendChild(el("span", "t-chip info plain", tx("اتطلب النهارده من الكشف", "Ordered today in the visit")));
+    hd.appendChild(el("div", "lo-ometa", docShort(o.doctor) + " · " + F.dateLong(o.date, C.lang, { noDay: true }) + " · " + labName(o) + (o.letterNo ? " · " + o.letterNo : "") +
+      (C.branches.length > 1 ? " · " + tx(D.branch(o.branch).shortAr, D.branch(o.branch).shortEn) : "") + (o.note ? " · " + t(o.note) : "")));
+    card.appendChild(hd);
+    var ul = el("ul", "lo-tests");
+    o.tests.forEach(function (x) {
+      var tc = D.test(x.test) || { ar: x.test, en: x.test, kind: "lab", sample: null }, late = overdue(o, x);
+      var li = el("li", "lo-test" + (late ? " is-over" : "")), g = el("div", "t-grow");
+      g.appendChild(el("span", null, t(tc)));
+      g.appendChild(el("small", null, (tc.kind === "imaging" ? tx("أشعة", "Imaging") : tx("تحليل", "Lab")) + (tc.sample ? " · " + t(tc.sample) : "") + (tc.fasting ? " · " + tx("صيام " + hrsAr(tc.fasting), tc.fasting + " h fasting") : "") + " · " + tx("النتيجة عادة خلال " + hrsAr(tc.tatHours), "usually ready in " + tc.tatHours + " h")));
+      li.appendChild(g);
+      li.appendChild(el("span", "t-chip " + x.status, stText(tc, x.status)));
+      if (late) li.appendChild(el("span", "t-chip late", tx("متأخر " + hrsAr(late), late + " h overdue")));
+      var nx = tc.kind === "imaging" && x.status === "ordered" ? ["sample", "الأشعة اتعملت", "Scan done"] : NEXT[x.status];
+      if (nx) { var b = btn(x.status === "ready" ? "sm primary" : "sm", tx(nx[1], nx[2])); b.setAttribute("data-step", nx[0]); b.setAttribute("data-o", o.id); b.setAttribute("data-t", x.test); li.appendChild(b); }
+      ul.appendChild(li);
+    });
+    card.appendChild(ul);
+    var ft = el("div", "lo-ofoot"), tel = (p.phone || "").replace(/\s/g, "");
+    if (tel) ft.appendChild(link("sm ghost", "tel:" + tel, tx("اتصل بالمريض", "Call the patient"), "phone"));
+    if (o.lab.kind === "in-house") { var br = D.branch(o.branch); if (br && br.phone) ft.appendChild(link("sm ghost", "tel:" + br.phone.replace(/\s/g, ""), tx("اتصل بالمعمل", "Call the lab"), "call")); }
+    var ready = o.tests.some(function (x) { return x.status === "ready"; });
+    var msg = ready ? greet(p) + tx("، نتيجة التحاليل وصلت العيادة والدكتور هيراجعها. لو حابب تيجي أو نكلمك نبلّغك.", ", your results reached the clinic and the doctor will review them. We will call you with the doctor's advice.")
+      : greet(p) + tx("، نتيجة " + o.tests.filter(function (x) { return x.status !== "reviewed"; }).map(function (x) { return t(D.test(x.test) || {}); }).join(" و") + " جهزت؟ ابعتلنا صورتها هنا أو هاتها معاك في الميعاد.", ", is your " + o.tests.filter(function (x) { return x.status !== "reviewed"; }).map(function (x) { return t(D.test(x.test) || {}); }).join(" and ") + " result ready? Send us a photo here or bring it to your visit.");
+    if (!p.noMobile) { var wa = link("sm ghost", VT.waLink(p.phone, msg), ready ? tx("بلّغه على واتساب", "Tell on WhatsApp") : tx("النتيجة جاهزة؟ (واتساب)", "Result ready? (WhatsApp)"), "whatsapp-line"); wa.target = "_blank"; wa.rel = "noopener"; wa.setAttribute("data-wa", p.id); wa.setAttribute("data-wa-ar", msg); ft.appendChild(wa); }
+    var go = btn("sm soft", tx("ادخل النتايج", "Enter results"), "edit"); go.setAttribute("data-step", "result"); go.setAttribute("data-o", o.id); ft.appendChild(go);
+    card.appendChild(ft);
+    return card;
+  }
+  function renderOpen() {
+    var list = openOrders();
+    renderCounts(list); renderFilters(list);
+    var host = clear($("loList")), shown = list.filter(matches);
+    if (!list.length || !shown.length) {
+      var em = el("div", "t-empty t-card"), art = el("div", "t-empty-art"); art.appendChild(Tamargi.icon("flask")); em.appendChild(art);
+      em.appendChild(el("h3", null, list.length ? tx("مفيش طلبات بالفلتر ده", "No requests match these filters") : tx("مفيش تحاليل أو أشعة مستنية", "No tests or scans are waiting")));
+      em.appendChild(el("p", null, list.length ? tx("غيّر الفلتر أو شيله عشان تشوف كل الطلبات.", "Change or clear the filters to see every request.") : tx("أي تحليل الدكتور يطلبه من الكشف بيظهر هنا لحد ما نتيجته تتراجع.", "Every test the doctor orders in the visit shows here until its result is reviewed.")));
+      if (list.length) { var cb = btn("primary", tx("شيل الفلاتر", "Clear filters")); cb.setAttribute("data-clear", "1"); em.appendChild(cb); }
+      else em.appendChild(link("primary", "visit-note.html", tx("افتح الكشف", "Open the visit")));
+      host.appendChild(em); return;
+    }
+    shown.forEach(function (o) { host.appendChild(orderCard(o)); });
+  }
+
+  /* ---------- results entry ---------- */
+  function candidates() {
+    var list = all().filter(function (o) { return inScope(o) && (o.tests.some(function (x) { return x.status !== "reviewed"; }) || o.tests.some(function (x) { return x.reviewedAt; })); });
+    return list.sort(function (a, b) { return (b.session ? 1 : 0) - (a.session ? 1 : 0) || (a.date < b.date ? 1 : a.date > b.date ? -1 : 0); });
+  }
+  function defaultPick(list) {
+    if (wantO && list.some(function (o) { return o.id === wantO; })) return wantO;
+    if (pick && list.some(function (o) { return o.id === pick; })) return pick;
+    var pList = wantP ? list.filter(function (o) { return o.patient === wantP; }) : list;
+    var ses = pList.filter(function (o) { return o.session; })[0];
+    if (ses) return ses.id;
+    var today = function (o) { return D.appointments.some(function (a) { return a.patient === o.patient && a.date === D.today && a.status !== "cancelled"; }) ? 1 : 0; };
+    var rd = pList.filter(function (o) { return o.tests.some(function (x) { return x.status === "ready"; }); }).sort(function (a, b) { return today(b) - today(a); })[0];
+    return (rd || pList[0] || list[0] || {}).id || null;
+  }
+  function renderPick(list) {
+    var s = clear($("loPick"));
+    list.forEach(function (o) {
+      var p = D.patient(o.patient), op = el("option", null, t(p).split(" ").slice(0, 3).join(" ") + " · " + o.tests.map(function (x) { return t(D.test(x.test) || {}); }).join("، ") + " · " + F.dayMonth(o.date, C.lang));
+      op.value = o.id; s.appendChild(op);
+    });
+    s.value = pick || "";
+  }
+  function keysOf(x) { var tc = D.test(x.test); return tc ? tc.labKeys : []; }
+  function draftOf(o, x) { var k = o.id + ":" + x.test; if (!draft[k]) draft[k] = JSON.parse(JSON.stringify(x.values || {})); return draft[k]; }
+  function testCard(o, x, p) {
+    var tc = D.test(x.test) || { ar: x.test, en: x.test, kind: "lab", labKeys: [] }, card = el("section", "t-card lo-rtest"), vals = draftOf(o, x);
+    var hd = el("div", "t-card-head"); hd.appendChild(el("h2", null, t(tc))); hd.appendChild(el("span", "t-chip " + x.status, stText(tc, x.status)));
+    if (x.reviewedAt) hd.appendChild(el("span", "t-small t-muted", tx("راجعها ", "Reviewed by ") + (x.by ? D.byName(x.by, C.lang) : docShort(o.doctor))));
+    card.appendChild(hd);
+    var keys = keysOf(x), grid = el("div", "lo-rgrid");
+    if (keys.length) keys.forEach(function (k) {
+      var r = VT.rangeOf(k, p.sex), f = el("div", "t-field"), id = "v-" + o.id + "-" + k, lab = el("label", "t-label", VT.labelOf(k, C.lang)); lab.htmlFor = id; f.appendChild(lab);
+      var aff = el("div", "t-input-affix"), inp = el("input", "t-input ltr"); inp.id = id; inp.inputMode = "decimal"; inp.value = vals[k] != null ? String(vals[k]) : ""; inp.setAttribute("data-val", o.id + ":" + x.test + ":" + k);
+      aff.appendChild(inp); aff.appendChild(el("span", "t-affix", (r && r.unit) || D.labUnits[k] || "")); f.appendChild(aff);
+      var fl = VT.flag(k, inp.value, p.sex), fs = el("span", "lo-flag " + (fl || ""), fl === "high" ? tx("عالي", "High") : fl === "low" ? tx("واطي", "Low") : fl === "ok" ? tx("في المعدل", "In range") : "");
+      fs.id = "f-" + id; f.appendChild(fs);
+      if (r) { var rr = el("span", "lo-rrange", tx("المعدل ", "Range ")); rr.appendChild(el("bdi", "t-ltr", (r.hi >= 999 ? "≥ " + r.lo : r.lo + "–" + r.hi) + " " + r.unit)); if (r.noteAr) rr.appendChild(document.createTextNode(" · " + tx(r.noteAr, r.noteEn))); f.appendChild(rr); }
+      grid.appendChild(f);
+    });
+    else {
+      var f2 = el("div", "t-field"), id2 = "v-" + o.id + "-" + x.test, l2 = el("label", "t-label", tc.kind === "imaging" ? tx("ملخص التقرير", "Report summary") : tx("النتيجة (زي ما هي في الورقة)", "Result (as on the paper)")); l2.htmlFor = id2; f2.appendChild(l2);
+      var ta = el(tc.kind === "imaging" ? "textarea" : "input", tc.kind === "imaging" ? "t-textarea" : "t-input"); ta.id = id2; ta.value = vals.text || ""; ta.setAttribute("data-val", o.id + ":" + x.test + ":text");
+      f2.appendChild(ta); f2.appendChild(el("span", "lo-rrange", tx("المعدل حسب مرجع المعمل المكتوب في الورقة", "Range as printed by the lab"))); grid.appendChild(f2); f2.style.gridColumn = "1 / -1";
+    }
+    card.appendChild(grid);
+    var ph = el("div", "lo-photo mt-4"), fid = "ph-" + o.id + "-" + x.test, fl2 = el("label", "t-btn sm"); fl2.htmlFor = fid; fl2.appendChild(Tamargi.icon("upload", "sm")); fl2.appendChild(el("span", null, tx("صوّر ورقة النتيجة", "Photo of the paper result")));
+    var fin = el("input"); fin.type = "file"; fin.accept = "image/*"; fin.setAttribute("capture", "environment"); fin.id = fid; fin.className = "t-sr"; fin.setAttribute("data-photo", o.id + ":" + x.test);
+    ph.appendChild(fl2); ph.appendChild(fin);
+    var pk = o.id + ":" + x.test;
+    if (photo[pk]) { var im = el("img"); im.src = photo[pk]; im.alt = tx("صورة النتيجة", "Result photo"); ph.insertBefore(im, ph.firstChild); }
+    if (keys.length) { var rd = btn("sm soft", tx("اقرأ الأرقام", "Read the numbers"), "eye"); rd.setAttribute("data-read", pk); rd.disabled = !photo[pk]; if (!photo[pk]) rd.title = tx("صوّر الورقة الأول", "Take the photo first"); ph.appendChild(rd); }
+    if (!photo[pk]) { var sp = btn("sm ghost", tx("جرّب بورقة نموذج", "Try a sample sheet")); sp.setAttribute("data-sample", pk); ph.appendChild(sp); }
+    ph.appendChild(el("span", "t-hint t-grow", tx("الصورة بتفضل على الجهاز ده بس.", "The photo stays on this device only.")));
+    if (vals._read) ph.appendChild(el("span", "lo-read", tx("الأرقام اتقرت من الصورة — راجعها قبل الحفظ", "Numbers read from the photo — check them before saving")));
+    card.appendChild(ph);
+    var srcs = []; keys.forEach(function (k) { var r = VT.rangeOf(k); if (r && srcs.indexOf(r.src) === -1) srcs.push(r.src); });
+    if (srcs.length) { var s = el("p", "lo-src mt-2 mb-0", tx("المعدلات للكبار ومرجع كل معمل بيختلف شوية. المصدر: ", "Adult ranges; each lab's own range may differ slightly. Source: ")); srcs.forEach(function (x2, i) { if (i) s.appendChild(document.createTextNode(" · ")); var a = el("a", null, x2.label); a.href = x2.url; a.target = "_blank"; a.rel = "noopener"; s.appendChild(a); }); card.appendChild(s); }
+    return card;
+  }
+  function renderResults() {
+    var list = candidates(); pick = defaultPick(list); renderPick(list);
+    var host = clear($("loRes")), bar = clear($("loBar")), o = list.filter(function (x) { return x.id === pick; })[0];
+    if (!o) {
+      clear($("loBanner"));
+      var em = el("div", "t-empty t-card"), art = el("div", "t-empty-art"); art.appendChild(Tamargi.icon("flask")); em.appendChild(art);
+      em.appendChild(el("h3", null, tx("مفيش نتايج مستنية إدخال", "No results waiting to be entered")));
+      em.appendChild(el("p", null, tx("لما الدكتور يطلب تحليل من الكشف هتقدر تدخل نتيجته هنا.", "When the doctor orders a test in the visit you can enter its result here.")));
+      var ob = btn("primary", tx("شوف المستني", "See what is waiting")); ob.setAttribute("data-set-state", "open"); em.appendChild(ob);
+      host.appendChild(em); bar.hidden = true; return;
+    }
+    bar.hidden = false;
+    var p = D.patient(o.patient);
+    Tamargi.patientBanner($("loBanner"), p.id, { doctor: o.doctor });
+    var info = el("div", "t-alert info"); info.appendChild(Tamargi.icon("info"));
+    info.appendChild(el("span", null, docShort(o.doctor) + " · " + F.dateLong(o.date, C.lang, { noDay: true }) + " · " + labName(o) + (o.letterNo ? " · " + o.letterNo : "") + (o.note ? " · " + t(o.note) : "")));
+    host.appendChild(info);
+    o.tests.forEach(function (x) { host.appendChild(testCard(o, x, p)); });
+    var canReview = Tamargi.can("visit.sign");
+    var allReviewed = o.tests.every(function (x) { return x.status === "reviewed"; });
+    var g = el("span", "t-grow t-small t-muted lo-hint", allReviewed ? tx("الدكتور راجع النتيجة، وهي في ملف المريض.", "The doctor reviewed the result; it is in the patient file.") : canReview ? tx("احفظ النتيجة، وبعد ما تراجعها اضغط «راجعتها».", "Save the result, then press 'Reviewed' once you have read it.") : tx("الاستقبال والتمريض بيدخلوا النتيجة، والمراجعة للدكتور.", "Reception and nurses enter results; the doctor reviews them."));
+    bar.appendChild(g);
+    bar.appendChild(link("", "patient-file.html?org=" + encodeURIComponent(o.org) + "&p=" + encodeURIComponent(p.id), tx("افتح ملف المريض", "Open patient file"), "file"));
+    if (!allReviewed) {
+      var sv = btn("", tx("احفظ النتيجة", "Save result"), "check"); sv.id = "loSave"; bar.appendChild(sv);
+      var rv = btn("primary", tx("راجعتها", "Reviewed"), "check"); rv.id = "loReview"; rv.disabled = !canReview; if (!canReview) rv.title = tx("المراجعة للدكتور بس", "Only a doctor can review"); bar.appendChild(rv);
+    }
+  }
+  function collect(o) {
+    var any = false;
+    o.tests.forEach(function (x) { var v = draftOf(o, x); Object.keys(v).forEach(function (k) { if (k !== "_read" && String(v[k]).trim() !== "") any = true; }); });
+    return any;
+  }
+  function saveResults(review) {
+    var o = candidates().filter(function (x) { return x.id === pick; })[0]; if (!o) return;
+    if (!review && !collect(o) && !o.tests.some(function (x) { return photo[o.id + ":" + x.test]; })) { say("اكتب قيمة واحدة على الأقل أو صوّر الورقة", "Enter at least one value or add a photo"); var f = document.querySelector("[data-val]"); if (f) f.focus(); return; }
+    var p = D.patient(o.patient);
+    o.tests.forEach(function (x) {
+      var v = draftOf(o, x), clean = {}, has = false;
+      Object.keys(v).forEach(function (k) { if (k === "_read") return; var s = String(v[k]).trim(); if (s !== "") { clean[k] = k === "text" ? s.slice(0, 500) : VT.latinDigits(s); has = true; } });
+      var withPhoto = !!photo[o.id + ":" + x.test];
+      if (review) { if (x.status !== "reviewed" && (has || withPhoto || x.status === "ready")) store.patch(o.id, x.test, { status: "reviewed", reviewedAt: D.today, by: C.user || null, values: has ? clean : (x.values || null) }); }
+      else if (has || withPhoto) store.patch(o.id, x.test, { status: x.status === "reviewed" ? "reviewed" : "ready", readyAt: D.today, values: clean, photo: withPhoto });
+    });
+    Tamargi.net.enqueue({ kind: "visit", ar: (review ? "مراجعة نتيجة " : "نتيجة تحاليل ") + p.ar.split(" ").slice(0, 2).join(" "), en: (review ? "Reviewed result " : "Lab result ") + p.en.split(" ").slice(0, 2).join(" "), screen: "lab-orders", ref: o.id });
+    Tamargi.net.toast(review ? "اتراجعت النتيجة وبقت في ملف المريض" : "النتيجة اتحفظت · مستنية مراجعة الدكتور", review ? "Result reviewed; it is now in the patient file" : "Result saved · waiting for the doctor's review");
+    render();
+  }
+
+  /* a drawn sample of a paper lab result (local data URL; colours from the page tokens) */
+  function samplePhoto() {
+    var cs = getComputedStyle(document.documentElement), ink = (cs.getPropertyValue("--text-2") || "").trim() || "currentColor", paper = (cs.getPropertyValue("--surface") || "").trim() || "white", line = (cs.getPropertyValue("--line") || "").trim() || ink;
+    var rows = ""; for (var i = 0; i < 6; i++) rows += '<rect x="14" y="' + (40 + i * 14) + '" width="' + (60 + (i * 17) % 40) + '" height="5" rx="2" fill="' + ink + '" opacity=".55"/><rect x="104" y="' + (40 + i * 14) + '" width="22" height="5" rx="2" fill="' + ink + '"/>';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140"><rect width="140" height="140" fill="' + paper + '"/><rect x="8" y="8" width="124" height="124" fill="none" stroke="' + line + '"/><rect x="14" y="16" width="70" height="8" rx="2" fill="' + ink + '"/>' + rows + "</svg>";
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+
+  /* ---------- render + events ---------- */
+  function render() { renderOpen(); renderResults(); }
+  Tamargi.onCtx(function () { render(); });
+  render();
+
+  document.addEventListener("click", function (e) {
+    var b;
+    if ((b = e.target.closest("[data-flt]"))) { var v = b.getAttribute("data-flt"); flt.status = flt.status === v ? "all" : v; renderOpen(); return; }
+    if ((b = e.target.closest("[data-clear]"))) { flt = { status: "all", doctor: "all", q: "" }; wantP = null; renderOpen(); return; }
+    if ((b = e.target.closest("[data-step]"))) {
+      var oid = b.getAttribute("data-o"), tid = b.getAttribute("data-t"), step = b.getAttribute("data-step");
+      if (step === "sample") {
+        store.patch(oid, tid, { status: "sample" });
+        Tamargi.net.enqueue({ kind: "visit", ar: "العينة اتسحبت: " + t(D.test(tid)), en: "Sample taken: " + (D.test(tid) || {}).en, screen: "lab-orders", ref: oid });
+        Tamargi.net.toast("العينة اتسحبت", "Sample taken"); renderOpen(); renderResults(); return;
+      }
+      pick = oid; Tamargi.setState("results"); try { history.replaceState(null, "", location.pathname + location.search + "#state=results"); } catch (err) { /* file:// */ }
+      renderResults(); window.scrollTo(0, 0); return;
+    }
+    if ((b = e.target.closest("[data-wa]"))) {
+      if (!Tamargi.net.online()) { e.preventDefault(); var pw = D.patient(b.getAttribute("data-wa")); Tamargi.net.enqueue({ kind: "message", ar: "واتساب لـ " + pw.ar.split(" ")[0], en: "WhatsApp to " + pw.en.split(" ")[0], screen: "lab-orders", ref: pw.id }); say("محتاج نت — الرسالة مستنية وهتتبعت أول ما النت يرجع", "Needs internet — the message waits and goes when the internet is back"); }
+      return;
+    }
+    if ((b = e.target.closest("[data-read]"))) {
+      var pr = b.getAttribute("data-read").split(":"), o = all().filter(function (x) { return x.id === pr[0]; })[0], x0 = o && o.tests.filter(function (x) { return x.test === pr[1]; })[0];
+      if (!x0) return;
+      var vals = VT.demoRead(pr[1], D.testCatalog), d = draftOf(o, x0); Object.keys(vals).forEach(function (k) { d[k] = vals[k]; }); d._read = true;
+      renderResults(); say("الأرقام اتقرت من الصورة — راجعها", "Numbers read from the photo — check them"); return;
+    }
+    if ((b = e.target.closest("[data-sample]"))) { photo[b.getAttribute("data-sample")] = samplePhoto(); renderResults(); say("ورقة النموذج اتضافت — اضغط «اقرأ الأرقام»", "Sample sheet added — press 'Read the numbers'"); return; }
+    if (e.target.closest("#loSave")) { saveResults(false); return; }
+    if (e.target.closest("#loReview")) { saveResults(true); return; }
+  });
+  document.addEventListener("input", function (e) {
+    var tg = e.target;
+    if (tg.id === "loQ") { flt.q = tg.value; var pos = tg.selectionStart; renderOpen(); var q = $("loQ"); q.focus(); try { q.setSelectionRange(pos, pos); } catch (err) { /* */ } return; }
+    if (tg.hasAttribute("data-val")) {
+      var k = tg.getAttribute("data-val").split(":"), key = k[0] + ":" + k[1];
+      draft[key] = draft[key] || {}; draft[key][k[2]] = tg.value;
+      var fs = $("f-" + tg.id); if (fs) { var p = D.patient((all().filter(function (o) { return o.id === k[0]; })[0] || {}).patient) || {}, fl = VT.flag(k[2], tg.value, p.sex); fs.className = "lo-flag " + (fl || ""); fs.textContent = fl === "high" ? tx("عالي", "High") : fl === "low" ? tx("واطي", "Low") : fl === "ok" ? tx("في المعدل", "In range") : ""; }
+    }
+  });
+  document.addEventListener("change", function (e) {
+    var tg = e.target;
+    if (tg.id === "loDoc") { flt.doctor = tg.value; renderOpen(); return; }
+    if (tg.id === "loPick") { pick = tg.value; renderResults(); return; }
+    if (tg.hasAttribute("data-photo") && tg.files && tg.files[0]) {
+      var f = tg.files[0]; if (!/^image\//.test(f.type)) { say("اختار صورة", "Choose an image"); return; }
+      photo[tg.getAttribute("data-photo")] = URL.createObjectURL(f); renderResults(); say("الصورة اتضافت — اضغط «اقرأ الأرقام» أو اكتبها بنفسك", "Photo added — press 'Read the numbers' or type them");
+    }
+  });
+})();
+</script>
+</body>
+</html>

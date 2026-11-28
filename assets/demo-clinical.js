@@ -380,7 +380,8 @@
   /* ---------- Formatting helpers ---------- */
   K.t = function (pair, lang) { return lang === "en" ? pair[1] : pair[0]; };
   K.enOf = function (list, ar) { for (var i = 0; i < list.length; i++) if (list[i][0] === ar) return list[i][1]; return K.INSTR_EN[ar] || ar; };
-  K.sigAr = function (f) { return f.dose + " " + f.freq + (f.instr ? " " + f.instr : "") + (f.dur === "مستمر" || f.dur === "عند اللزوم" ? " — " + f.dur : " لمدة " + f.dur); };
+  /* a regular medicine with an end date prints that date on its own line ("مستمر — لحد …"), so the sig drops the duration */
+  K.sigAr = function (f) { var base = f.dose + " " + f.freq + (f.instr ? " " + f.instr : ""); if (f.chronic && f.until) return base; return base + (!f.dur ? "" : f.dur === "مستمر" || f.dur === "عند اللزوم" ? " — " + f.dur : " لمدة " + f.dur); };
   K.sigEn = function (f) {
     var dur = K.enOf(K.DUR, f.dur);
     return (f.doseEn || f.dose) + " " + K.enOf(K.FREQ, f.freq).toLowerCase() + (f.instr ? ", " + K.enOf(K.INSTR, f.instr).toLowerCase() : "") + (f.dur === "مستمر" || f.dur === "عند اللزوم" ? " — " + dur.toLowerCase() : " for " + dur);
@@ -523,7 +524,8 @@
 
   /* ---------- one visit draft per appointment (sessionStorage "tamargi.visit.<appt>") ----------
      The visit note, the prescription builder and the printout read and write the same draft:
-     { rx: [line], dx: [icd codes], fu: follow-up days (0 = none), notes: advice text }.
+     { rx: [line], dx: [icd codes], fu: follow-up days (0 = none), notes: advice text,
+       cc: chief complaint typed by the nurse, ccBy: staff id, nurseNote: the nursing note }.
      A line = { id, drug, g, dose, doseEn, freq, dur, instr, cls, preg, cont, ovr } (id = drug key, or null if typed). */
   var LINE_KEYS = ["id", "drug", "g", "dose", "doseEn", "freq", "dur", "instr", "cls"];
   function cleanLine(l) {
@@ -551,16 +553,220 @@
       if (d.dx instanceof Array) out.dx = d.dx.filter(function (c) { return typeof c === "string" && K.icd[c]; }).slice(0, 10);
       if (typeof d.fu === "number" && d.fu >= 0 && d.fu <= 365) out.fu = Math.round(d.fu);
       if (typeof d.notes === "string") out.notes = d.notes.slice(0, 1000);
+      if (typeof d.cc === "string") out.cc = d.cc.slice(0, 500);                 /* chief complaint typed by the nurse */
+      if (typeof d.nurseNote === "string") out.nurseNote = d.nurseNote.slice(0, 1000);
+      if (typeof d.ccBy === "string") out.ccBy = d.ccBy.slice(0, 40);
       return out;
     } catch (e) { return null; }
   };
   K.saveDraft = function (apptId, patch) {
     if (!apptId) return null;
-    var cur = K.loadDraft(apptId) || {};
+    /* merge onto the stored draft so fields owned by other screens (rxMeta, orders, line extras) survive */
+    var cur = null;
+    try { cur = JSON.parse(window.sessionStorage.getItem(K.draftKey(apptId)) || "null"); } catch (e) { cur = null; }
+    if (!cur || typeof cur !== "object" || cur instanceof Array) cur = {};
     for (var key in patch) if (Object.prototype.hasOwnProperty.call(patch, key)) cur[key] = patch[key];
     try { window.sessionStorage.setItem(K.draftKey(apptId), JSON.stringify(cur)); } catch (e) { /* private mode */ }
-    return cur;
+    return K.loadDraft(apptId) || cur;
   };
+
+  /* ---------- New specialties: drug lines, Rx sets and visit templates (keyed by specialty id) ----------
+     neuro, uro, physio, surg, vasc, gp, onco share a content pack in D.specialties (im / ortho); these are their own sets
+     on top of it. K.setsFor(sp) / K.templatesFor(sp) return the specialty's own items first, then the pack's. */
+  var MORE = {
+    keppra:     R("Keppra 500 mg", "levetiracetam", "أقراص", "قرص", "1 tab", "كل ١٢ ساعة", "مستمر", ""),
+    lyrica:     R("Lyrica 75 mg", "pregabalin", "كبسول", "كبسولة", "1 cap", "مرتين يوميًا", "شهر", ""),
+    plavix:     R("Plavix 75 mg", "clopidogrel", "أقراص", "قرص", "1 tab", "مرة يوميًا", "مستمر", "بعد الأكل"),
+    imigran:    R("Imigran 50 mg", "sumatriptan", "أقراص", "قرص", "1 tab", "عند اللزوم", "عند اللزوم", "أول ما الصداع يبدأ"),
+    omnic:      R("Omnic Ocas 0.4 mg", "tamsulosin", "أقراص", "قرص", "1 tab", "مرة يوميًا", "مستمر", "بعد الفطار"),
+    proscar:    R("Proscar 5 mg", "finasteride", "أقراص", "قرص", "1 tab", "مرة يوميًا", "مستمر", ""),
+    vesicare:   R("Vesicare 5 mg", "solifenacin", "أقراص", "قرص", "1 tab", "مرة يوميًا", "شهر", ""),
+    uralyt:     R("Uralyt-U granules", "potassium sodium citrate", "أكياس", "مكيال في كوب ماء", "1 scoop", "٣ مرات يوميًا", "شهر", "بعد الأكل"),
+    zinnat:     R("Zinnat 500 mg", "cefuroxime", "أقراص", "قرص", "1 tab", "كل ١٢ ساعة", "٧ أيام", "بعد الأكل", { fam: "ceph" }),
+    ketolac:    R("Ketolac 10 mg", "ketorolac", "أقراص", "قرص", "1 tab", "كل ٨ ساعات", "٣ أيام", "بعد الأكل", { fam: "nsaid", preg: true }),
+    daflon:     R("Daflon 500 mg", "diosmin + hesperidin", "أقراص", "قرص", "1 tab", "مرتين يوميًا", "شهر", "مع الأكل"),
+    pletal:     R("Pletal 100 mg", "cilostazol", "أقراص", "قرص", "1 tab", "مرتين يوميًا", "مستمر", "قبل الأكل بنص ساعة"),
+    xarelto:    R("Xarelto 20 mg", "rivaroxaban", "أقراص", "قرص", "1 tab", "مرة يوميًا", "مستمر", "مع العشا"),
+    zofran:     R("Zofran 8 mg", "ondansetron", "أقراص", "قرص", "1 tab", "كل ١٢ ساعة", "٣ أيام", "قبل الكيماوي بساعة"),
+    clexane:    R("Clexane 40 mg", "enoxaparin", "حقن", "حقنة تحت الجلد", "1 SC injection", "مرة يوميًا", "١٠ أيام", ""),
+    dexa4:      R("Dexamethasone 4 mg", "dexamethasone", "أقراص", "قرص", "1 tab", "مرتين يوميًا", "٣ أيام", "بعد الأكل")
+  };
+  Object.keys(MORE).forEach(function (k) { if (!K.drugs[k]) K.drugs[k] = MORE[k]; });
+  K.INSTR_EN["أول ما الصداع يبدأ"] = "At headache onset"; K.INSTR_EN["بعد الفطار"] = "After breakfast";
+  K.INSTR_EN["قبل الأكل بنص ساعة"] = "30 min before meals"; K.INSTR_EN["مع العشا"] = "With dinner"; K.INSTR_EN["قبل الكيماوي بساعة"] = "1 h before chemotherapy";
+  var ICD_MORE = {
+    "G43.9": ["صداع نصفي", "Migraine"], "G40.9": ["صرع", "Epilepsy"], "G45.9": ["نوبة نقص تروية عابرة", "Transient ischaemic attack"], "G62.9": ["التهاب أعصاب طرفية", "Polyneuropathy"],
+    "N40.1": ["تضخم البروستاتا مع أعراض", "BPH with lower urinary tract symptoms"], "N20.0": ["حصوة كلى", "Kidney stone"], "N32.81": ["مثانة عصبية مفرطة النشاط", "Overactive bladder"],
+    "M54.2": ["ألم الرقبة", "Neck pain"], "M75.1": ["التهاب أوتار الكتف", "Rotator cuff syndrome"], "Z98.89": ["تأهيل بعد عملية", "Post-operative rehabilitation"],
+    "K35.80": ["التهاب الزايدة الحاد", "Acute appendicitis"], "K40.90": ["فتق إربي", "Inguinal hernia"], "L02.9": ["خراج جلد", "Skin abscess"], "Z48.0": ["غيار على جرح", "Wound dressing"],
+    "I73.9": ["قصور الشرايين الطرفية", "Peripheral artery disease"], "I83.9": ["دوالي الساقين", "Varicose veins of legs"], "I80.2": ["جلطة الأوردة العميقة", "Deep vein thrombosis"],
+    "J06.9": K.icd["J06.9"], "Z00.0": ["كشف دوري", "General health check"], "C50.9": ["ورم الثدي", "Breast cancer"], "R11.2": ["غثيان وترجيع", "Nausea with vomiting"], "Z51.1": ["جلسة علاج كيماوي", "Chemotherapy session"]
+  };
+  Object.keys(ICD_MORE).forEach(function (c) { if (!K.icd[c]) K.icd[c] = ICD_MORE[c]; });
+  K.spSets = {
+    neuro: [{ ar: "صداع نصفي", en: "Migraine", dx: "G43.9", items: ["imigran", "panadol"], uses: 22 }, { ar: "صرع — متابعة", en: "Epilepsy follow-up", dx: "G40.9", items: ["keppra"], uses: 14 },
+            { ar: "التهاب أعصاب سكري", en: "Diabetic neuropathy", dx: "G62.9", items: ["lyrica"], uses: 18 }, { ar: "بعد نقص تروية عابر", en: "After TIA", dx: "G45.9", items: ["plavix", "atorva"], uses: 9 }],
+    uro:   [{ ar: "تضخم البروستاتا", en: "Benign prostatic enlargement", dx: "N40.1", items: ["omnic", "proscar"], uses: 31 }, { ar: "حصوة كلى صغيرة", en: "Small kidney stone", dx: "N20.0", items: ["uralyt", "buscopan"], uses: 17 },
+            { ar: "مثانة مفرطة النشاط", en: "Overactive bladder", dx: "N32.81", items: ["vesicare"], uses: 11 }],
+    physio: [{ ar: "ألم الرقبة", en: "Neck pain", dx: "M54.2", items: ["voltarenGel", "myolgin"], uses: 26 }, { ar: "ألم أسفل الظهر", en: "Low back pain", dx: "M54.5", items: ["voltarenGel", "panadol"], uses: 33 }],
+    surg:  [{ ar: "بعد عملية صغيرة", en: "After minor surgery", dx: "Z48.0", items: ["zinnat", "ketolac"], uses: 29 }, { ar: "خراج جلد بعد الفتح", en: "Skin abscess after drainage", dx: "L02.9", items: ["fluclox", "panadol"], uses: 16 }],
+    vasc:  [{ ar: "قصور شرايين الرجل", en: "Peripheral artery disease", dx: "I73.9", items: ["pletal", "aspocid", "atorva"], uses: 15 }, { ar: "دوالي الساقين", en: "Varicose veins", dx: "I83.9", items: ["daflon"], uses: 24 },
+            { ar: "جلطة أوردة عميقة", en: "Deep vein thrombosis", dx: "I80.2", items: ["xarelto"], uses: 7 }],
+    gp:    [{ ar: "نزلة برد — بالغين", en: "URTI — adult", dx: "J06.9", items: ["panadol", "congestal", "vitacid"], uses: 64 }, { ar: "ضغط مرتفع — بداية", en: "Hypertension — start", dx: "I10", items: ["amlodipine"], uses: 28 }],
+    onco:  [{ ar: "وقاية من الترجيع مع الكيماوي", en: "Chemotherapy nausea prevention", dx: "R11.2", items: ["zofran", "dexa4"], uses: 19 }, { ar: "وقاية من الجلطات", en: "Thromboprophylaxis", dx: "Z51.1", items: ["clexane"], uses: 8 }]
+  };
+  function ST(ar, en) { return { ar: ar, en: en }; }
+  K.spTemplates = {
+    neuro: [T("mig", "صداع نصفي", "Migraine", 22, ["G43.9"], ["imigran"], [], [ST("صداع نص الراس نابض من ___ ساعة، مع غثيان وحساسية للضوء.", "Throbbing one-sided headache for ___ h, nausea, photophobia."),
+      ST("الضغط ___/___، فحص الأعصاب طبيعي، قاع العين ___.", "BP ___/___, neurological exam normal, fundi ___."), ST("مذكرة صداع، نوم منتظم، يرجع فورًا لو صداع مفاجئ شديد أو ضعف.", "Headache diary, regular sleep, return at once with sudden severe headache or weakness.")])],
+    uro:   [T("bph", "تضخم البروستاتا", "Benign prostatic enlargement", 31, ["N40.1"], ["omnic"], [], [ST("بيصحى ___ مرات بالليل، البول ضعيف، IPSS ___.", "Nocturia ___ times, weak stream, IPSS ___."),
+      ST("فحص شرجي: البروستاتا ___، البول المتبقي ___ مل.", "DRE: prostate ___, post-void residual ___ mL."), ST("تقليل السوايل بالليل، PSA وسونار، متابعة بعد ٦ أسابيع.", "Less fluid at night, PSA and ultrasound, review in 6 weeks.")])],
+    physio: [T("lbp", "ألم أسفل الظهر — جلسات", "Low back pain — sessions", 33, ["M54.5"], [], [], [ST("ألم أسفل الظهر من ___ أسابيع، الألم ___ من ١٠، مفيش تنميل أو ضعف.", "Low back pain for ___ weeks, pain ___/10, no numbness or weakness."),
+      ST("مدى الحركة ___، اختبار رفع الرجل ___، TUG ___ ثانية.", "Range of motion ___, straight-leg raise ___, TUG ___ s."), ST("١٠ جلسات: تمارين تقوية وإطالة، حرارة، تعليم وضع الجسم.", "10 sessions: strengthening and stretching, heat, posture education.")])],
+    surg:  [T("app", "اشتباه زايدة", "Suspected appendicitis", 12, ["K35.80"], [], [], [ST("ألم حوالين السرة نزل تحت يمين من ___ ساعة، فقدان شهية، ___.", "Periumbilical pain moving to the right iliac fossa for ___ h, anorexia, ___."),
+      ST("الحرارة ___، ألم وRebound تحت يمين، Alvarado ___.", "Temperature ___, RIF tenderness and rebound, Alvarado ___."), ST("صورة دم وسونار بطن، صايم، تحويل للطوارئ لو Alvarado ٧ أو أكتر.", "CBC and abdominal ultrasound, nil by mouth, refer to ER if Alvarado 7 or more.")])],
+    vasc:  [T("pad", "قصور شرايين الرجل", "Peripheral artery disease", 15, ["I73.9"], ["pletal", "aspocid"], [], [ST("ألم في السمانة مع المشي بعد ___ متر، بيروح بالراحة.", "Calf pain on walking after ___ m, relieved by rest."),
+      ST("النبض في الرجل ___، ABI يمين ___ شمال ___.", "Foot pulses ___, ABI right ___ left ___."), ST("بطّل سجاير، مشي منتظم، دوبلر شرايين، متابعة بعد شهر.", "Stop smoking, structured walking, arterial Doppler, review in 1 month.")])],
+    gp:    [T("chk", "كشف دوري", "General health check", 40, ["Z00.0"], [], [], [ST("كشف دوري، مفيش شكوى، تاريخ العيلة ___.", "Routine check, no complaints, family history ___."),
+      ST("الضغط ___/___، الوزن ___، مؤشر الكتلة ___، FINDRISC ___.", "BP ___/___, weight ___, BMI ___, FINDRISC ___."), ST("تحاليل دورية: سكر صايم ودهون، نشاط بدني، كشف كل سنة.", "Routine labs: fasting glucose and lipids, physical activity, yearly check.")])],
+    onco:  [T("chemo", "متابعة قبل جلسة كيماوي", "Pre-chemotherapy review", 19, ["Z51.1"], ["zofran"], [], [ST("قبل الجلسة رقم ___، الأكل ___، الترجيع ___، الحرارة ___.", "Before cycle ___, appetite ___, vomiting ___, fever ___."),
+      ST("ECOG ___، الوزن ___، صورة الدم: كرات بيضا ___ صفايح ___.", "ECOG ___, weight ___, CBC: WBC ___ platelets ___."), ST("الجلسة في ميعادها لو صورة الدم مناسبة، Khorana ___، يتصل فورًا لو حرارة ٣٨ أو أكتر.", "Proceed if counts allow, Khorana ___, call at once with fever 38 °C or more.")])]
+  };
+  K.setsFor = function (sp) { return (K.spSets[sp] || []).concat(K.sets[K.packOf(sp)] || []); };
+  K.templatesFor = function (sp) { return (K.spTemplates[sp] || []).concat(K.templates[K.packOf(sp)] || []); };
+
+  /* ---------- Chief complaint chips the nurse taps, by specialty (the draft's "cc") ---------- */
+  var CC_GEN = [["متابعة", "Follow-up"], ["سخونية", "Fever"], ["ألم", "Pain"], ["كحة", "Cough"], ["دوخة", "Dizziness"]];
+  K.ccChips = {
+    peds: [["سخونية", "Fever"], ["كحة", "Cough"], ["إسهال", "Diarrhoea"], ["ترجيع", "Vomiting"], ["تطعيم", "Vaccination"], ["متابعة نمو", "Growth check"]],
+    gyn: [["متابعة حمل", "Antenatal visit"], ["نزيف", "Bleeding"], ["ألم بطن", "Abdominal pain"], ["قلة حركة الجنين", "Reduced fetal movements"], ["صداع وزغللة", "Headache, blurred vision"]],
+    im: [["متابعة ضغط", "BP follow-up"], ["متابعة سكر", "Diabetes follow-up"], ["ألم معدة", "Stomach pain"], ["سخونية وكحة", "Fever and cough"], ["دوخة", "Dizziness"]],
+    cardio: [["ألم صدر", "Chest pain"], ["نهجان", "Breathlessness"], ["خفقان", "Palpitations"], ["تورم الرجلين", "Leg swelling"], ["متابعة ضغط", "BP follow-up"]],
+    endo: [["متابعة سكر", "Diabetes follow-up"], ["هبوط سكر", "Low sugar episode"], ["عطش وكترة تبول", "Thirst, frequent urination"], ["متابعة غدة", "Thyroid follow-up"]],
+    derma: [["حكة", "Itching"], ["طفح", "Rash"], ["حب شباب", "Acne"], ["متابعة صدفية", "Psoriasis follow-up"]],
+    laser: [["جلسة ليزر", "Laser session"], ["احمرار بعد الجلسة", "Redness after session"]],
+    dent: [["ألم سنان", "Toothache"], ["تورم", "Swelling"], ["نزيف لثة", "Bleeding gums"], ["كشف دوري", "Check-up"]],
+    ophtha: [["ضعف نظر", "Blurred vision"], ["احمرار", "Red eye"], ["متابعة ضغط العين", "Glaucoma follow-up"]],
+    ortho: [["ألم ركبة", "Knee pain"], ["ألم ضهر", "Back pain"], ["التواء", "Sprain"], ["متابعة كسر", "Fracture follow-up"]],
+    ent: [["ألم ودن", "Earache"], ["التهاب حلق", "Sore throat"], ["انسداد أنف", "Blocked nose"], ["ضعف سمع", "Hearing loss"]],
+    chest: [["كحة", "Cough"], ["نهجان", "Breathlessness"], ["أزمة ربو", "Asthma attack"]],
+    nephro: [["تورم", "Swelling"], ["متابعة كلى", "Kidney follow-up"], ["قلة البول", "Less urine"]],
+    psych: [["قلق", "Anxiety"], ["قلة نوم", "Poor sleep"], ["مزاج مكتئب", "Low mood"]],
+    nutrition: [["متابعة وزن", "Weight follow-up"], ["زيادة وزن", "Weight gain"]],
+    neuro: [["صداع", "Headache"], ["تنميل", "Numbness"], ["تشنجات", "Seizure"], ["ضعف في ناحية", "One-sided weakness"], ["دوخة", "Dizziness"]],
+    uro: [["حرقان في البول", "Burning urine"], ["كترة تبول بالليل", "Night-time urination"], ["مغص كلوي", "Renal colic"], ["دم في البول", "Blood in urine"]],
+    physio: [["جلسة علاج طبيعي", "Physio session"], ["ألم رقبة", "Neck pain"], ["ألم ضهر", "Back pain"], ["تيبّس مفصل", "Joint stiffness"]],
+    surg: [["ألم بطن", "Abdominal pain"], ["غيار على جرح", "Wound dressing"], ["فك غرز", "Stitch removal"], ["ورم", "Lump"]],
+    vasc: [["ألم السمانة مع المشي", "Calf pain on walking"], ["دوالي", "Varicose veins"], ["تورم رجل واحدة", "One swollen leg"], ["جرح مبيلمش", "Non-healing wound"]],
+    gp: CC_GEN.concat([["كشف دوري", "General check"]]),
+    onco: [["قبل جلسة كيماوي", "Before chemotherapy"], ["ترجيع", "Vomiting"], ["سخونية", "Fever"], ["تعب شديد", "Severe fatigue"]]
+  };
+  K.ccFor = function (spIds) {
+    var out = [], seen = {};
+    (spIds || []).forEach(function (sp) { (K.ccChips[sp] || []).forEach(function (c) { if (!seen[c[0]]) { seen[c[0]] = 1; out.push(c); } }); });
+    return out.length ? out : CC_GEN;
+  };
+
+  /* ---------- Session overlay: what the staff changed in this browser session ----------
+     sessionStorage, validated on read, applied to the demo data as this file loads (so every screen that loads it
+     shows the same allergies, medicines, history, lab results, urgent flags, vaccinations and fridge readings):
+       "tamargi.patient.<id>" = { allergies: [{ar, en, kind, reaction, severity}], nka: bool, history: {medical..obstetric},
+                                  meds: { <ingredient>: { stopped: iso } | { renewed: iso } }, labs: [{test, value, date}] }
+       "tamargi.urgent"  = [appointment ids marked urgent by the nurse]
+       "tamargi.vax"     = [{ id, patient, dose, date, by, batch, stockItem, site }]
+       "tamargi.cold"    = [{ branch, at: "YYYY-MM-DD HH:MM", temp, by }] */
+  function ssGet(key) { try { var v = window.sessionStorage.getItem(key); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function ssSet(key, val) { try { window.sessionStorage.setItem(key, JSON.stringify(val)); return true; } catch (e) { return false; } }
+  function str(x, n) { return typeof x === "string" ? x.slice(0, n || 200) : ""; }
+  var KINDS = ["drug", "food", "other"], SEV = ["mild", "severe"], HX = ["medical", "surgical", "family", "social", "obstetric"];
+  function cleanPatient(o) {
+    var out = { allergies: [], nka: false, history: {}, meds: {}, labs: [] };
+    if (!o || typeof o !== "object") return out;
+    if (o.allergies instanceof Array) out.allergies = o.allergies.filter(function (a) { return a && typeof a.ar === "string" && a.ar; }).slice(0, 12).map(function (a) {
+      return { ar: str(a.ar, 80), en: str(a.en || a.ar, 80), kind: KINDS.indexOf(a.kind) > -1 ? a.kind : "drug", reaction: str(a.reaction, 120), severity: SEV.indexOf(a.severity) > -1 ? a.severity : "mild" };
+    });
+    out.nka = o.nka === true && !out.allergies.length;
+    if (o.history && typeof o.history === "object") HX.forEach(function (k) { if (typeof o.history[k] === "string") out.history[k] = str(o.history[k], 600); });
+    if (o.meds && typeof o.meds === "object") Object.keys(o.meds).slice(0, 30).forEach(function (k) {
+      var m = o.meds[k]; if (!m || typeof m !== "object") return;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(m.stopped)) out.meds[k] = { stopped: m.stopped }; else if (/^\d{4}-\d{2}-\d{2}$/.test(m.renewed)) out.meds[k] = { renewed: m.renewed };
+    });
+    if (o.labs instanceof Array) out.labs = o.labs.filter(function (l) { return l && typeof l.test === "string" && isFinite(+l.value) && /^\d{4}-\d{2}-\d{2}$/.test(l.date); }).slice(0, 40)
+      .map(function (l) { return { test: str(l.test, 20), value: +l.value, date: l.date }; });
+    return out;
+  }
+  K.patientSession = function (pid) { return cleanPatient(ssGet("tamargi.patient." + pid)); };
+  K.savePatientSession = function (pid, patch) {
+    var cur = K.patientSession(pid);
+    for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) cur[k] = patch[k];
+    cur = cleanPatient(cur); ssSet("tamargi.patient." + pid, cur); applyPatient(pid, cur); return cur;
+  };
+  var BASE = {};   /* the demo data as loaded, before this session's changes */
+  function applyPatient(pid, s) {
+    var p = D.patient(pid); if (!p) return;
+    if (!BASE[pid]) BASE[pid] = { allergies: p.allergies.slice(), history: p.history ? JSON.parse(JSON.stringify(p.history)) : null, meds: (p.activeMeds || []).map(function (m) { return { ingredient: m.ingredient, until: m.until }; }) };
+    var b = BASE[pid];
+    p.allergies = s.nka ? [] : b.allergies.concat(s.allergies.filter(function (a) { return !b.allergies.some(function (x) { return x.en.toLowerCase() === a.en.toLowerCase(); }); }));
+    p.allergyInfo = s.allergies; p.nka = s.nka;
+    if (Object.keys(s.history).length) { p.history = p.history || {}; Object.keys(s.history).forEach(function (k) { p.history[k] = { ar: s.history[k], en: s.history[k] }; }); }
+    (p.activeMeds || []).forEach(function (m) {
+      var o = s.meds[m.ingredient], base = b.meds.filter(function (x) { return x.ingredient === m.ingredient; })[0];
+      if (o && o.stopped) { m.until = o.stopped; m.stoppedNow = true; m.renewedOn = null; }
+      else if (o && o.renewed) { m.until = base && base.until ? D.addDays(o.renewed, 90) : null; m.renewedOn = o.renewed; m.stoppedNow = false; }
+      else if (base) { m.until = base.until; m.stoppedNow = false; m.renewedOn = null; }
+    });
+    D.labs = D.labs.filter(function (l) { return !(l.patient === pid && l.session); });
+    s.labs.forEach(function (l, i) { D.labs.push({ id: "ss-lab-" + pid + "-" + i, org: p.org, patient: pid, date: l.date, test: l.test, value: l.value, unit: (D.labUnits || {})[l.test] || "", session: true }); });
+  }
+  K.urgentList = function () { var a = ssGet("tamargi.urgent"); return a instanceof Array ? a.filter(function (x) { return typeof x === "string"; }).slice(0, 100) : []; };
+  K.markUrgent = function (apptId, on) {
+    var a = K.urgentList().filter(function (x) { return x !== apptId; }); if (on !== false) a.push(apptId); ssSet("tamargi.urgent", a);
+    var ap = D.by("appointments", apptId); if (ap) { if (on !== false) { ap.priorityWas = ap.priorityWas || ap.priority; ap.priority = "urgent"; } else if (ap.priorityWas) ap.priority = ap.priorityWas; }
+    return a;
+  };
+  K.vaxSession = function () {
+    var a = ssGet("tamargi.vax"); if (!(a instanceof Array)) return [];
+    return a.filter(function (v) { return v && typeof v.patient === "string" && typeof v.dose === "string" && D.vaccineDose && D.vaccineDose(v.dose) && /^\d{4}-\d{2}-\d{2}$/.test(v.date); }).slice(0, 100)
+      .map(function (v) { return { id: "ss-" + str(v.patient, 20) + "-" + str(v.dose, 20), patient: str(v.patient, 20), dose: str(v.dose, 20), date: v.date, by: str(v.by, 30) || null, batch: str(v.batch, 30) || null, stockItem: str(v.stockItem, 20) || null, site: null, place: { ar: "في العيادة", en: "At the clinic" }, session: true }; });
+  };
+  K.recordVaccination = function (rec) {
+    var a = K.vaxSession().filter(function (v) { return !(v.patient === rec.patient && v.dose === rec.dose); });
+    a.push(rec); ssSet("tamargi.vax", a.map(function (v) { return { patient: v.patient, dose: v.dose, date: v.date, by: v.by, batch: v.batch, stockItem: v.stockItem }; }));
+    applyVax(); return a;
+  };
+  var COUNTED = {};   /* session doses already taken out of the fridge stock */
+  function applyVax() {
+    if (!D.vaccinations) return;
+    for (var i = D.vaccinations.length - 1; i >= 0; i--) if (D.vaccinations[i].session) D.vaccinations.splice(i, 1);
+    K.vaxSession().forEach(function (v) {
+      var d = D.vaccineDose(v.dose); v.site = d ? d.route : null;
+      if (!D.vaccinations.some(function (x) { return x.patient === v.patient && x.dose === v.dose; })) {
+        D.vaccinations.push(v);
+        var st = v.stockItem ? D.by("stock", v.stockItem) : null; if (st && st.qty > 0 && !COUNTED[v.id]) { st.qty -= 1; COUNTED[v.id] = 1; }
+      }
+    });
+  }
+  K.coldSession = function () {
+    var a = ssGet("tamargi.cold"); if (!(a instanceof Array)) return [];
+    return a.filter(function (r) { return r && typeof r.branch === "string" && isFinite(+r.temp) && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(r.at); }).slice(0, 60).map(function (r) { return { branch: str(r.branch, 20), at: r.at, temp: Math.round(+r.temp * 10) / 10, by: str(r.by, 30) || null, session: true }; });
+  };
+  K.addColdReading = function (r) { var a = K.coldSession(); a.push(r); ssSet("tamargi.cold", a); applyCold(); return a; };
+  function applyCold() {
+    if (!D.coldChain) return;
+    Object.keys(D.coldChain).forEach(function (b) { var cc = D.coldChain[b]; for (var i = cc.readings.length - 1; i >= 0; i--) if (cc.readings[i].session) cc.readings.splice(i, 1); });
+    K.coldSession().forEach(function (r) { var cc = D.coldChain[r.branch]; if (cc) cc.readings.push(r); });
+  }
+  K.applySession = function () {
+    try {
+      for (var i = 0; i < window.sessionStorage.length; i++) {
+        var k = window.sessionStorage.key(i), m = /^tamargi\.patient\.([\w-]+)$/.exec(k || "");
+        if (m && D.patient(m[1])) applyPatient(m[1], K.patientSession(m[1]));
+      }
+    } catch (e) { /* no storage */ }
+    K.urgentList().forEach(function (id) { var ap = D.by("appointments", id); if (ap) { ap.priorityWas = ap.priorityWas || ap.priority; ap.priority = "urgent"; } });
+    applyVax(); applyCold();
+  };
+  K.applySession();
 
   window.TamargiClinical = K;
 })();

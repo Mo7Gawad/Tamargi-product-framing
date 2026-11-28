@@ -6,27 +6,55 @@
   <title data-en="Clinic stock — Tamargi">مخزون العيادة — تمرجي</title>
   <link rel="stylesheet" href="../assets/tamargi.css">
   <style>
-    /* page-specific CSS: tokens only */
-    .st-kpis { display: grid; gap: var(--s-3); grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block-end: var(--s-4); }
+    /* stock: tokens only */
+    .st-kpis { display: grid; gap: var(--s-3); grid-template-columns: repeat(5, minmax(0, 1fr)); margin-block-end: var(--s-4); }
     .st-kpis .t-card { padding: var(--s-3) var(--s-4); }
     .st-kpis .t-stat-value { font-size: var(--fs-2xl); }
     .st-kpis .is-warn .t-stat-value { color: var(--warning-fg); }
     .st-kpis .is-danger .t-stat-value { color: var(--danger-fg); }
-    @media (max-width: 760px) { .st-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 900px) { .st-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .st-toolbar { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin-block-end: var(--s-3); }
     .st-toolbar .t-input-wrap { flex: 1 1 240px; max-width: 360px; }
-    .st-qty { font-variant-numeric: tabular-nums; font-weight: var(--fw-sb); }
-    .st-qty small { font-weight: var(--fw-r); color: var(--text-3); margin-inline-start: 4px; }
+    .st-qty { font-variant-numeric: tabular-nums; font-weight: var(--fw-sb); white-space: nowrap; }
+    .st-qty small { display: block; font-weight: var(--fw-r); color: var(--text-3); font-size: var(--fs-xs); }
     .st-flags { display: flex; flex-wrap: wrap; gap: 4px; }
     .st-cold { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding-inline: 8px; border-radius: var(--r-xs); background: var(--info-bg); color: var(--info-fg); font-size: var(--fs-xs); }
+    .st-cold.bad { background: var(--danger-bg); color: var(--danger-fg); font-weight: var(--fw-sb); }
     .st-in { color: var(--success-fg); font-weight: var(--fw-sb); font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; display: inline-block; }
     .st-out { color: var(--danger-fg); font-weight: var(--fw-sb); font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; display: inline-block; }
-    .st-lines .t-input, .st-lines .t-select { height: 34px; font-size: var(--fs-sm); }
-    .st-lines td { padding-block: 6px; height: auto; }
     .st-diff-0 { color: var(--text-3); }
     .st-diff-neg { color: var(--danger-fg); font-weight: var(--fw-sb); }
     .st-diff-pos { color: var(--success-fg); font-weight: var(--fw-sb); }
     .st-count { width: 90px; }
+    #st-items { min-width: 1040px; }
+    #st-items td:first-child { min-width: 190px; }
+    #st-items .st-cold { white-space: nowrap; }
+    #st-items td:nth-child(5), #st-items td:nth-child(6), #st-items td:nth-child(7) { white-space: nowrap; }
+    #st-items td.actions { white-space: nowrap; }
+    .st-sup { min-width: 760px; }
+    .st-tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; }
+    .st-tabs .t-tab { white-space: nowrap; }
+    .st-form { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); align-items: end; }
+    .st-conv { font-size: var(--fs-sm); color: var(--text-2); min-height: 22px; }
+    .st-conv b { color: var(--text); }
+    .st-moves-new tr td:first-child { white-space: nowrap; }
+    .st-svc { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+    .st-svc .t-card { padding: var(--s-3) var(--s-4); }
+    .st-svc h3 { font-size: var(--fs-md); margin: 0 0 var(--s-1); }
+    .st-svc ul { list-style: none; margin: var(--s-2) 0; padding: 0; font-size: var(--fs-sm); }
+    .st-svc li { display: flex; justify-content: space-between; gap: var(--s-2); padding-block: 3px; border-block-end: 1px dashed var(--line); }
+    .st-svc .tot { display: flex; justify-content: space-between; gap: var(--s-2); font-weight: var(--fw-sb); }
+    .st-bar { height: 8px; border-radius: var(--r-pill); background: var(--surface-sunk); overflow: hidden; margin-block-start: var(--s-2); }
+    .st-bar > i { display: block; height: 100%; background: var(--accent); }
+    .st-cold-chart svg { width: 100%; height: auto; display: block; }
+    .st-cold-chart .band { fill: var(--success-bg); }
+    .st-cold-chart .ln { fill: none; stroke: var(--primary); stroke-width: 2; }
+    .st-cold-chart .pt { fill: var(--primary); }
+    .st-cold-chart .pt.bad { fill: var(--danger); }
+    .st-cold-chart text { fill: var(--text-3); font-size: 11px; }
+    .st-steps { margin: var(--s-2) 0 0; padding-inline-start: var(--s-5); }
+    .st-steps li { margin-block-end: 2px; }
+    .st-sup td .t-chip { margin-inline-start: 4px; }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -37,33 +65,40 @@
 
     <header class="t-screen-head">
       <div>
-        <h1><span data-en="Clinic stock">مخزون العيادة</span> <span class="t-tier t-phase" data-en="Later phase">مرحلة لاحقة</span></h1>
+        <h1 data-en="Clinic stock">مخزون العيادة</h1>
         <p class="t-sub mb-0"><span data-en="Injections, vaccines and consumables used in visits. Store:">الحقن واللقاحات والمستلزمات اللي بتتصرف في الكشف. المخزن:</span> <b data-branch-name></b></p>
       </div>
       <div class="t-actions">
-        <button class="t-btn" type="button" data-toast="التحويل بين الفروع: صرف من مخزن واستلام في التاني، الاتنين بيتسجلوا" data-toast-en="Transfer: issued from one store, received in the other, both logged"><svg class="t-icon sm"><use href="#i-swap"/></svg><span data-en="Transfer to branch">تحويل لفرع</span></button>
+        <button class="t-btn" type="button" data-goto-tab="dispense"><svg class="t-icon sm"><use href="#i-swap"/></svg><span data-en="Dispense">صرف</span></button>
         <button class="t-btn primary" type="button" data-goto-tab="receive"><svg class="t-icon sm"><use href="#i-plus"/></svg><span data-en="Receive from supplier">استلام من مورد</span><span class="t-kbd">F2</span></button>
       </div>
     </header>
 
     <div class="t-alert info mb-4"
-         data-note="Clinic stock only: this is clinic stock, not a pharmacy. Items are used during a visit (an injection, a vaccine, dental anaesthetic) and appear on that visit's invoice. Selling medicines over the counter needs a separate pharmacy licence in Egypt (Law 127/1955), so there is no retail sale screen."
-         data-note-ar="حدود الموديول: ده مخزون عيادة مش صيدلية. الأصناف بتتصرف جوه الكشف (حقنة، لقاح، بنج أسنان) وبتظهر في فاتورة الزيارة. بيع الأدوية للجمهور محتاج ترخيص صيدلية منفصل في مصر (قانون ١٢٧ لسنة ١٩٥٥)، فمفيش شاشة بيع.">
+         data-note="Clinic stock only: items are used during a visit (an injection, a vaccine, dental anaesthetic) and appear on that visit's invoice. There is no over-the-counter sale screen."
+         data-note-ar="ده مخزون عيادة: الأصناف بتتصرف جوه الكشف (حقنة، لقاح، بنج أسنان) وبتظهر في فاتورة الزيارة. مفيش شاشة بيع للجمهور.">
       <svg class="t-icon"><use href="#i-info"/></svg>
       <span data-en="Clinic stock, not a pharmacy: items are used inside a visit and billed on that visit. No over-the-counter sales.">مخزون عيادة مش صيدلية: الصنف بيتصرف جوه الكشف وبيتحسب على فاتورة الزيارة. مفيش بيع للجمهور.</span>
     </div>
 
+    <div id="st-cold-alert"></div>
+
     <div class="st-kpis" aria-live="polite">
       <div class="t-card t-stat"><span class="t-stat-label" data-en="Items in store">أصناف في المخزن</span><span class="t-stat-value t-num" id="k-items">0</span></div>
+      <div class="t-card t-stat"><span class="t-stat-label" data-en="Stock value (cost)">قيمة المخزون (بالتكلفة)</span><span class="t-stat-value t-num" id="k-value">0</span></div>
       <div class="t-card t-stat is-warn"><span class="t-stat-label" data-en="Below minimum">قرب يخلص</span><span class="t-stat-value t-num" id="k-low">0</span></div>
       <div class="t-card t-stat is-warn"><span class="t-stat-label" data-en="Expire within 60 days">ينتهي خلال ٦٠ يوم</span><span class="t-stat-value t-num" id="k-exp">0</span></div>
       <div class="t-card t-stat is-danger"><span class="t-stat-label" data-en="Expired (quarantine)">منتهي (اعزله)</span><span class="t-stat-value t-num" id="k-dead">0</span></div>
     </div>
 
-    <div class="t-tabs" role="tablist">
+    <div class="t-tabs st-tabs" role="tablist">
       <button class="t-tab" role="tab" aria-selected="true" data-tab="items" data-en="Items">الأصناف</button>
-      <button class="t-tab" role="tab" aria-selected="false" data-tab="receive" data-en="Receive from supplier">استلام من مورد</button>
-      <button class="t-tab" role="tab" aria-selected="false" data-tab="moves" data-en="Stock movements">حركة المخزون</button>
+      <button class="t-tab" role="tab" aria-selected="false" data-tab="cost" data-en="Service cost">تكلفة الخدمة</button>
+      <button class="t-tab" role="tab" aria-selected="false" data-tab="cold" data-en="Fridge (cold chain)">الثلاجة</button>
+      <button class="t-tab" role="tab" aria-selected="false" data-tab="suppliers" data-en="Suppliers & prices">الموردين والأسعار</button>
+      <button class="t-tab" role="tab" aria-selected="false" data-tab="receive" data-en="Receive">استلام</button>
+      <button class="t-tab" role="tab" aria-selected="false" data-tab="dispense" data-en="Dispense">صرف</button>
+      <button class="t-tab" role="tab" aria-selected="false" data-tab="moves" data-en="Movements">حركة المخزون</button>
       <button class="t-tab" role="tab" aria-selected="false" data-tab="count" data-en="Stock count">جرد</button>
     </div>
 
@@ -71,7 +106,7 @@
     <section data-panel="items">
       <div class="st-toolbar">
         <div class="t-input-wrap"><svg class="t-icon"><use href="#i-search"/></svg><input class="t-input" type="search" id="st-q" placeholder="اسم الصنف أو رقم التشغيلة" data-en-placeholder="Item name or batch no."></div>
-        <div class="t-seg" role="group" id="st-filter" aria-label="Filter" data-en-aria-label="Filter">
+        <div class="t-seg" role="group" id="st-filter" aria-label="فلتر" data-en-aria-label="Filter">
           <button type="button" aria-pressed="true" data-f="all" data-en="All">الكل</button>
           <button type="button" aria-pressed="false" data-f="low" data-en="Low">قرب يخلص</button>
           <button type="button" aria-pressed="false" data-f="exp" data-en="Expiring">قرب ينتهي</button>
@@ -79,14 +114,16 @@
         </div>
       </div>
       <div class="t-table-wrap"
-           data-note="Quantity is per branch store, and every quantity is made of batches with an expiry date. The row shows the NEAREST expiry, because that batch must be used first (first-expiry, first-out). Low-stock and expiry are words plus colour, never colour alone."
-           data-note-ar="الكمية لكل مخزن فرع، وكل كمية متقسمة تشغيلات ليها تاريخ انتهاء. الصف بيعرض أقرب انتهاء لأن التشغيلة دي لازم تتصرف الأول. قرب يخلص وقرب ينتهي كلمة ولون، مش لون بس.">
+           data-note="Quantity in two units (for example 3 boxes and 4 strips), the unit cost and the stock value at cost. The row shows the nearest expiry, because that batch is used first. Low stock and expiry are words plus colour."
+           data-note-ar="الكمية بوحدتين (زي ٣ علب و٤ شرايط) وتكلفة الوحدة وقيمة المخزون بالتكلفة. الصف بيعرض أقرب انتهاء لأن التشغيلة دي بتتصرف الأول. قرب يخلص وقرب ينتهي كلمة ولون.">
         <table class="t-table" id="st-items">
           <thead><tr>
             <th data-en="Item">الصنف</th>
             <th class="t-only-all" data-en="Store">المخزن</th>
             <th class="num" data-en="Qty">الكمية</th>
             <th class="num" data-en="Min">الحد الأدنى</th>
+            <th class="num" data-en="Unit cost">تكلفة الوحدة</th>
+            <th class="num" data-en="Value">القيمة</th>
             <th data-en="Nearest expiry · batch">أقرب انتهاء · التشغيلة</th>
             <th data-en="Status">الحالة</th>
             <th></th>
@@ -99,53 +136,56 @@
         <h3 data-en="No items match">مفيش أصناف مطابقة</h3>
         <p data-en="Try another name or clear the filter.">جرّب اسم تاني أو شيل الفلتر.</p>
       </div>
-      <p class="t-hint mt-2" data-en="The same item has its own quantity in each branch store. Owner sees both stores under All branches.">نفس الصنف ليه كمية مستقلة في مخزن كل فرع. المالك يشوف المخزنين في كل الفروع.</p>
+    </section>
+
+    <!-- ============ SERVICE COST ============ -->
+    <section data-panel="cost" hidden>
+      <p class="t-sub" data-en="What each service uses from the store and what it costs, so the price and the doctor's share are worked out on the net.">كل خدمة بتستهلك إيه من المخزن وتكلفتها كام، عشان السعر ونسبة الدكتور يتحسبوا على الصافي.</p>
+      <div class="st-svc" id="st-svc"
+           data-note="Service cost: the materials recipe of each service (for example an injection = 1 ampoule + 1 syringe) at today's unit cost, the total and its share of the service price."
+           data-note-ar="تكلفة الخدمة: مكوّنات كل خدمة (زي الحقنة = أمبول + سرنجة) بتكلفة الوحدة النهارده، والإجمالي ونسبته من سعر الخدمة."></div>
+    </section>
+
+    <!-- ============ COLD CHAIN ============ -->
+    <section data-panel="cold" hidden id="st-coldp">
+      <div id="st-cold"
+           data-note="Vaccine fridge log: readings twice a day; anything outside 2-8 °C raises a red alert with the steps to take, and the vaccines in that fridge are flagged until the doctor decides."
+           data-note-ar="سجل ثلاجة اللقاحات: قراية مرتين في اليوم؛ أي قراية برا ٢–٨° بتطلع تنبيه أحمر بالخطوات، واللقاحات اللي في الثلاجة بتتعلّم لحد ما الدكتور يقرر."></div>
+    </section>
+
+    <!-- ============ SUPPLIERS ============ -->
+    <section data-panel="suppliers" hidden>
+      <div class="t-table-wrap"
+           data-note="Supplier price per box, the last purchase date and the other suppliers' prices for the same item, with the cheapest marked and the difference in percent."
+           data-note-ar="سعر المورد للعلبة وتاريخ آخر شراء وأسعار الموردين التانيين لنفس الصنف، والأرخص متعلّم والفرق بالنسبة.">
+        <table class="t-table st-sup">
+          <thead><tr><th data-en="Item">الصنف</th><th data-en="Current supplier">المورد الحالي</th><th class="num" data-en="Price">السعر</th><th data-en="Last purchase">آخر شراء</th><th data-en="Compare">مقارنة</th></tr></thead>
+          <tbody id="st-sup-body"></tbody>
+        </table>
+      </div>
     </section>
 
     <!-- ============ RECEIVE ============ -->
     <section data-panel="receive" hidden>
-      <div class="t-split aside-end">
-        <div class="t-card"
-             data-note="Receiving = one supplier invoice, one store, several lines; every line needs a batch number and an expiry date, because expiry drives the warnings and the issue order. A photo of the supplier invoice is attached instead of typing every field. No purchase orders or approvals in this phase."
-             data-note-ar="الاستلام = فاتورة مورد واحدة لمخزن واحد وكذا سطر؛ كل سطر لازم رقم تشغيلة وتاريخ انتهاء، لأن الانتهاء هو اللي بيحرّك التنبيهات وترتيب الصرف. بتتصور فاتورة المورد بدل ما تكتب كل خانة. مفيش أوامر شراء ولا موافقات في المرحلة دي.">
-          <div class="t-card-head"><h2 data-en="Receive from supplier">استلام من مورد</h2></div>
-          <div class="t-form-grid mb-4">
-            <div class="t-field"><label class="t-label" for="rc-sup"><span data-en="Supplier">المورد</span><span class="req">*</span></label>
-              <select id="rc-sup" class="t-select"><option data-en="Delta Medical Supplies Co.">شركة الدلتا للمستلزمات الطبية</option><option data-en="Al-Shorouk Pharma & Supplies">منشأة الشروق للأدوية والمستلزمات</option><option data-en="+ New supplier">+ مورد جديد</option></select></div>
-            <div class="t-field"><label class="t-label" for="rc-inv"><span data-en="Supplier invoice no.">رقم فاتورة المورد</span><span class="req">*</span></label><input id="rc-inv" class="t-input ltr" value="DMS-88412"></div>
-            <div class="t-field"><label class="t-label" for="rc-store" data-en="Into store">في مخزن</label>
-              <select id="rc-store" class="t-select"></select></div>
-            <div class="t-field"><label class="t-label" for="rc-date" data-en="Received on">تاريخ الاستلام</label><input id="rc-date" class="t-input ltr" type="date" value="2026-11-14"></div>
-          </div>
-          <div class="t-table-wrap">
-            <table class="t-table st-lines">
-              <thead><tr><th data-en="Item">الصنف</th><th data-en="Batch">التشغيلة</th><th data-en="Expiry">الانتهاء</th><th class="num" data-en="Qty">الكمية</th><th class="num" data-en="Unit cost">سعر الوحدة</th><th class="num" data-en="Total">الإجمالي</th></tr></thead>
-              <tbody id="rc-lines">
-                <tr><td><select class="t-select" aria-label="Item" data-en-aria-label="Item"><option data-en="Ceftriaxone 1 g vial">سيفترياكسون ١ جم فيال</option></select></td><td><input class="t-input ltr" value="CF-5598" aria-label="Batch" data-en-aria-label="Batch"></td><td><input class="t-input ltr" type="month" value="2027-08" aria-label="Expiry" data-en-aria-label="Expiry"></td><td class="num"><input class="t-input ltr rc-q" type="number" value="30" style="width:80px" aria-label="Qty" data-en-aria-label="Qty"></td><td class="num"><input class="t-input ltr rc-c" type="number" value="38" style="width:90px" aria-label="Unit cost" data-en-aria-label="Unit cost"></td><td class="num"><span class="t-money rc-t">1140</span></td></tr>
-                <tr><td><select class="t-select" aria-label="Item" data-en-aria-label="Item"><option data-en="Laser gel (5 L)">جل ليزر (٥ لتر)</option></select></td><td><input class="t-input ltr" value="LG-131" aria-label="Batch" data-en-aria-label="Batch"></td><td><input class="t-input ltr" type="month" value="2028-10" aria-label="Expiry" data-en-aria-label="Expiry"></td><td class="num"><input class="t-input ltr rc-q" type="number" value="3" style="width:80px" aria-label="Qty" data-en-aria-label="Qty"></td><td class="num"><input class="t-input ltr rc-c" type="number" value="420" style="width:90px" aria-label="Unit cost" data-en-aria-label="Unit cost"></td><td class="num"><span class="t-money rc-t">1260</span></td></tr>
-                <tr><td><select class="t-select" aria-label="Item" data-en-aria-label="Item"><option data-en="Vitamin B12 ampoule">فيتامين ب١٢ أمبول</option></select></td><td><input class="t-input ltr" value="B12-1002" aria-label="Batch" data-en-aria-label="Batch"></td><td><input class="t-input ltr is-invalid" type="month" value="2027-01" aria-label="Expiry" data-en-aria-label="Expiry"></td><td class="num"><input class="t-input ltr rc-q" type="number" value="20" style="width:80px" aria-label="Qty" data-en-aria-label="Qty"></td><td class="num"><input class="t-input ltr rc-c" type="number" value="12" style="width:90px" aria-label="Unit cost" data-en-aria-label="Unit cost"></td><td class="num"><span class="t-money rc-t">240</span></td></tr>
-              </tbody>
-              <tfoot><tr><td colspan="5"><button class="t-btn sm ghost" type="button" data-toast="سطر جديد" data-toast-en="New line"><svg class="t-icon sm"><use href="#i-plus"/></svg><span data-en="Add line">ضيف سطر</span></button></td><td class="num"><span class="t-money" id="rc-total">2640</span><span class="t-small t-muted" data-en=" EGP"> ج.م</span></td></tr></tfoot>
-            </table>
-          </div>
-          <div class="t-alert warning mt-4"><svg class="t-icon"><use href="#i-alert"/></svg><span data-en="Line 3 expires in less than 90 days (Jan 2027). Accept anyway or return to the supplier.">السطر ٣ بينتهي في أقل من ٩٠ يوم (يناير ٢٠٢٧). استلمه برضه ولا رجّعه للمورد.</span></div>
-        </div>
-        <aside class="t-stack">
-          <div class="t-card">
-            <h3 class="mb-2" style="font-size:var(--fs-sm)" data-en="Supplier invoice photo">صورة فاتورة المورد</h3>
-            <button class="t-btn block" type="button" data-toast="امسح الكود بالموبايل وصوّر الفاتورة" data-toast-en="Scan the code with your phone and photograph the invoice"><svg class="t-icon sm"><use href="#i-phone"/></svg><span data-en="Attach from phone">ارفع من الموبايل</span></button>
-            <p class="t-hint mt-2 mb-0" data-en="Kept with the receipt for audit and supplier disputes.">بتتحفظ مع الاستلام للمراجعة ولو فيه خلاف مع المورد.</p>
-          </div>
-          <div class="t-card sunk">
-            <dl class="t-totals">
-              <dt data-en="Lines">السطور</dt><dd>3</dd>
-              <dt data-en="Units">الوحدات</dt><dd id="rc-units">53</dd>
-              <dt class="grand" data-en="Total">الإجمالي</dt><dd class="grand"><span class="t-money" id="rc-total2">2640</span></dd>
-            </dl>
-            <p class="t-hint mt-2 mb-0" data-en="Paying the supplier is outside Tamargi in this phase (cash book).">دفع فلوس المورد بره تمرجي في المرحلة دي (دفتر الخزنة).</p>
-          </div>
-          <button class="t-btn primary block" type="button" data-toast="اتسجل الاستلام — الكميات زادت في المخزن" data-toast-en="Receipt saved — store quantities updated"><span data-en="Save receipt">سجّل الاستلام</span><span class="t-kbd">Ctrl S</span></button>
-        </aside>
+      <div class="t-card"
+           data-note="Receive in boxes (or units): the screen converts to the small unit the clinic dispenses, adds the batch and expiry, and the store quantity goes up at once."
+           data-note-ar="الاستلام بالعلبة (أو بالوحدة): الشاشة بتحوّل للوحدة الصغيرة اللي بتتصرف، وبتسجل التشغيلة والانتهاء، والكمية في المخزن بتزيد على طول.">
+        <div class="t-card-head"><h2 data-en="Receive from supplier">استلام من مورد</h2></div>
+        <div class="st-form" id="st-rc"></div>
+      </div>
+    </section>
+
+    <!-- ============ DISPENSE ============ -->
+    <section data-panel="dispense" hidden>
+      <div class="t-card"
+           data-note="Dispense in strips, ampoules or whole boxes: the quantity is checked against the store, then taken out first-expiry first and logged with the visit."
+           data-note-ar="الصرف بالشريط أو الأمبول أو العلبة كاملة: الكمية بتتراجع على المخزن، وبتتخصم الأقرب انتهاءً الأول وبتتسجل على الزيارة.">
+        <div class="t-card-head"><h2 data-en="Dispense in a visit">صرف في زيارة</h2></div>
+        <div class="st-form" id="st-ds"></div>
+      </div>
+      <div class="t-card mt-4">
+        <div class="t-card-head"><h3 data-en="This session's movements">حركة الجلسة دي</h3></div>
+        <div class="t-table-wrap"><table class="t-table st-moves-new"><thead><tr><th data-en="When">إمتى</th><th data-en="Type">النوع</th><th data-en="Item">الصنف</th><th class="num" data-en="Qty">الكمية</th><th data-en="Note">ملاحظة</th></tr></thead><tbody id="st-new-moves"></tbody></table></div>
       </div>
     </section>
 
@@ -201,119 +241,351 @@
 </main>
 
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/demo-clinical.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
   "use strict";
-  var L = function () { return window.Tamargi && Tamargi.lang() === "en"; };
-  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, KC = window.TamargiClinical || null, NET = T.net || null;
+  var $ = function (id) { return document.getElementById(id); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var AD = "٠١٢٣٤٥٦٧٨٩";
-  function num(n) { return L() ? String(n) : String(n).replace(/\d/g, function (d) { return AD[d]; }); }
+  function L() { return C.lang === "en"; }
+  function tx(a, e) { return L() ? e : a; }
+  function t(r) { return F.t(r, C.lang); }
+  function n(x) { return F.num(x, C.lang); }
+  function money(x) { return F.money(Math.round(x)) + " " + tx("ج.م", "EGP"); }
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  function wipe(x) { while (x.firstChild) x.removeChild(x.firstChild); }
+  function td(cls, text) { return el("td", cls, text); }
+  function dShort(iso) { return F.dateLong(iso, C.lang, { noDay: true, year: iso.slice(0, 4) !== D.today.slice(0, 4) }); }
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function sv(tag, attrs, text) { var x = document.createElementNS(SVGNS, tag); Object.keys(attrs || {}).forEach(function (k) { x.setAttribute(k, attrs[k]); }); if (text != null) x.textContent = text; return x; }
 
-  /* tabs */
-  function showTab(n) {
-    $$(".t-tab[data-tab]").forEach(function (x) { x.setAttribute("aria-selected", String(x.getAttribute("data-tab") === n)); });
-    $$("[data-panel]").forEach(function (p) { p.hidden = p.getAttribute("data-panel") !== n; });
-    if (window.Tamargi) Tamargi.setState(undefined);
+  /* ---------- tabs ---------- */
+  function showTab(name) {
+    $$(".t-tab[data-tab]").forEach(function (x) { x.setAttribute("aria-selected", String(x.getAttribute("data-tab") === name)); });
+    $$("[data-panel]").forEach(function (p) { p.hidden = p.getAttribute("data-panel") !== name; });
   }
-  $$(".t-tab[data-tab]").forEach(function (t) { t.addEventListener("click", function () { showTab(t.getAttribute("data-tab")); }); });
-  document.addEventListener("click", function (e) { var b = e.target.closest("[data-goto-tab]"); if (b) { showTab(b.getAttribute("data-goto-tab")); window.scrollTo({ top: 0, behavior: "smooth" }); } });
+  $$(".t-tab[data-tab]").forEach(function (b) { b.addEventListener("click", function () { showTab(b.getAttribute("data-tab")); }); });
 
-  /* items: rendered from assets/demo-data.js (Tamargi.data.stock) for the current org/branch */
-  var D = Tamargi.data, C = Tamargi.ctx;
-  function t(rec) { return D.fmt.t(rec, C.lang); }
-  var MON = [["يناير", "Jan"], ["فبراير", "Feb"], ["مارس", "Mar"], ["أبريل", "Apr"], ["مايو", "May"], ["يونيو", "Jun"], ["يوليو", "Jul"], ["أغسطس", "Aug"], ["سبتمبر", "Sep"], ["أكتوبر", "Oct"], ["نوفمبر", "Nov"], ["ديسمبر", "Dec"]];
-  function chip(cls, ar, en) { return '<span class="t-chip ' + cls + '" data-en="' + en + '">' + ar + "</span>"; }
-  function renderItems() {
-    var rows = D.scoped("stock", C).map(function (it) {
-      var st = D.stockStatus(it), fl = st.flags, br = D.branch(it.branch);
-      var p = it.expiry.split("-"), last = new Date(+p[0], +p[1], 0).getDate(), m = MON[+p[1] - 1];
-      var expAr = "ينتهي " + D.fmt.num(last, "ar") + " " + m[0] + " (" + D.fmt.num(st.days, "ar") + " يوم)", expEn = "Expires " + last + " " + m[1] + " (" + st.days + " days)";
-      var status;
-      if (fl[0] === "dead") status = chip("expired", "منتهي — معزول، مينفعش يتصرف", "Expired — quarantined, cannot be issued");
-      else if (fl.length > 1) status = '<div class="st-flags">' + chip("expiring", expAr, expEn) + chip("low", "ناقص " + D.fmt.num(st.short, "ar"), "Low: " + st.short + " below") + "</div>";
-      else if (fl[0] === "exp") status = chip("expiring", expAr, expEn);
-      else if (fl[0] === "low") status = chip("low", "قرب يخلص: ناقص " + D.fmt.num(st.short, "ar"), "Low: " + st.short + " below min");
-      else status = chip("ok", "متوفر", "OK");
-      /* surplus of the same item in another branch store of this org -> transfer instead of reorder */
-      var donor = fl.indexOf("low") > -1 && D.stock.filter(function (x) { return x.org === it.org && x.branch !== it.branch && x.en === it.en && x.qty - x.min >= st.short; })[0];
-      var act;
-      if (fl[0] === "dead") act = '<button class="t-btn sm danger-ghost" type="button" data-toast="اتسجل هالك ' + D.fmt.num(it.qty, "ar") + " " + it.unit.ar + ' بسبب الانتهاء" data-toast-en="' + it.qty + " " + it.unit.en + ' written off as expired" data-en="Write off">هالك</button>';
-      else if (donor) { var db = D.branch(donor.branch); act = '<button class="t-btn sm" type="button" data-toast="اتعمل طلب تحويل ' + D.fmt.num(st.short + 2, "ar") + " " + it.unit.ar + " من " + db.shortAr + '" data-toast-en="Transfer request: ' + (st.short + 2) + " " + it.unit.en + " from " + db.shortEn + '" data-en="Ask ' + db.shortEn + '">اطلب من ' + db.shortAr + "</button>"; }
-      else if (fl.indexOf("low") > -1) act = '<button class="t-btn sm" type="button" data-goto-tab="receive" data-en="Reorder">اطلب</button>';
-      else if (it.cold) act = '<a class="t-btn sm ghost" href="equipment.html" data-en="Fridge log">سجل الثلاجة</a>';
-      else act = '<button class="t-btn sm ghost" type="button" data-goto-tab="moves" data-en="Movements">الحركة</button>';
-      return '<tr data-s="' + fl.join(" ") + '"><td><span class="t-name" data-en="' + it.en + '">' + it.ar + "</span>" +
-        (it.cold ? '<span class="t-meta"><span class="st-cold" data-en="Fridge 2–8 °C">ثلاجة ٢–٨°</span></span>' : '<span class="t-meta" data-en="' + it.cat.en + '">' + it.cat.ar + "</span>") + "</td>" +
-        '<td class="t-only-all"><span class="t-branch-tag" data-en="' + br.shortEn + '">' + br.shortAr + "</span></td>" +
-        '<td class="num"><span class="st-qty">' + it.qty + '<small data-en="' + it.unit.en + '">' + it.unit.ar + "</small></span></td>" +
-        '<td class="num">' + it.min + '</td><td><span class="t-ltr">' + p[1] + "/" + p[0] + '</span> · <span class="t-ltr t-faint">' + it.batch + "</span></td>" +
-        "<td>" + status + '</td><td class="actions">' + act + "</td></tr>";
-    }).join("");
-    var body = $("#st-items-body"); body.innerHTML = rows;
-    /* apply the current language to the freshly rendered data-en nodes */
-    if (C.lang === "en") $$("[data-en]", body).forEach(function (n) { n.setAttribute("data-ar", n.innerHTML); n.innerHTML = n.getAttribute("data-en"); });
+  /* ---------- units: "٣ علب و٤ شرايط" ---------- */
+  var PLURAL = { "علبة": "علب", "شريط": "شرايط", "أمبول": "أمبولات", "قطعة": "قطع", "كيس": "أكياس", "كارتريدج": "كارتريدج", "خرطوشة": "خراطيش", "جرعة": "جرعات", "فيال": "فيالات", "جركن": "جراكن", "سرنجة": "سرنجات" };
+  function unitWord(u, k) { if (L()) return k === 1 ? u.en : u.en + (/s$|\.$/.test(u.en) ? "" : "s"); return k === 1 || k > 10 ? u.ar : PLURAL[u.ar] || u.ar; }
+  function qtyText(it, q) {
+    if (it.units && it.units.per > 1) {
+      var s = D.splitUnits(it, q), parts = [];
+      if (s.big) parts.push(n(s.big) + " " + unitWord(it.units.big, s.big));
+      if (s.small || !s.big) parts.push(n(s.small) + " " + unitWord(it.units.small, s.small));
+      return parts.join(tx(" و", " and "));
+    }
+    return n(q) + " " + unitWord(it.unit, q);
   }
+  function smallUnit(it) { return it.units && it.units.per > 1 ? it.units.small : it.unit; }
+  function supplierName(id) { var s = D.suppliers.filter(function (x) { return x.id === id; })[0]; return s ? t(s) : "—"; }
+  var MOVES = [];   /* receipts and dispensing in this session */
 
-  /* items: filter + search + KPIs (rows are already scoped) */
+  /* ---------- items ---------- */
   var filter = "all";
-  function applyItems() {
-    var q = ($("#st-q").value || "").trim().toLowerCase(), shown = 0;
-    var k = { items: 0, low: 0, exp: 0, dead: 0 };
-    $$("#st-items tbody tr").forEach(function (r) {
-      var inScope = !r.classList.contains("is-other-branch");
-      var s = r.getAttribute("data-s").split(" ");
-      if (inScope) { k.items++; s.forEach(function (x) { if (k[x] !== undefined) k[x]++; }); }
-      var okF = filter === "all" || s.indexOf(filter) > -1;
-      var okQ = !q || r.textContent.toLowerCase().indexOf(q) > -1;
-      r.hidden = !(okF && okQ);
-      if (inScope && okF && okQ) shown++;
-    });
-    $("#st-none").hidden = shown > 0;
-    $("#k-items").textContent = num(k.items); $("#k-low").textContent = num(k.low); $("#k-exp").textContent = num(k.exp); $("#k-dead").textContent = num(k.dead);
+  function statusEl(it, st) {
+    var fl = st.flags, wrap = el("div", "st-flags");
+    function chip(cls, text) { wrap.appendChild(el("span", "t-chip " + cls, text)); }
+    var p = it.expiry.split("-"), last = new Date(+p[0], +p[1], 0).getDate();
+    var exp = tx("ينتهي " + n(last) + " " + D.months[+p[1] - 1].ar + " (" + n(st.days) + " يوم)", "Expires " + last + " " + D.months[+p[1] - 1].en + " (" + st.days + " days)");
+    if (fl[0] === "dead") chip("expired", tx("منتهي — معزول، مينفعش يتصرف", "Expired — quarantined, cannot be issued"));
+    else { if (fl.indexOf("exp") > -1) chip("expiring", exp); if (fl.indexOf("low") > -1) chip("low", tx("قرب يخلص: ناقص ", "Low: ") + qtyText(it, st.short)); if (fl[0] === "ok") chip("ok", tx("متوفر", "OK")); }
+    if (it.cold) { var cs = D.coldStatus(it.branch); if (cs && !cs.ok) chip("urgent", tx("الثلاجة برا ٢–٨° — متستخدمش قبل التقييم", "Fridge out of 2–8° — hold until assessed")); }
+    return wrap;
   }
-  $("#st-q").addEventListener("input", applyItems);
-  $("#st-filter").addEventListener("click", function (e) {
+  function actionEl(it, st) {
+    var fl = st.flags, b;
+    if (fl[0] === "dead") { b = el("button", "t-btn sm danger-ghost", tx("هالك", "Write off")); b.type = "button"; b.setAttribute("data-writeoff", it.id); return b; }
+    var donor = fl.indexOf("low") > -1 && D.stock.filter(function (x) { return x.org === it.org && x.branch !== it.branch && x.en === it.en && x.qty - x.min >= st.short; })[0];
+    if (donor) { b = el("button", "t-btn sm", tx("اطلب من ", "Ask ") + tx(D.branch(donor.branch).shortAr, D.branch(donor.branch).shortEn)); b.type = "button"; b.setAttribute("data-transfer", it.id + ">" + donor.id); return b; }
+    if (fl.indexOf("low") > -1) { b = el("button", "t-btn sm", tx("اطلب", "Reorder")); b.type = "button"; b.setAttribute("data-receive", it.id); return b; }
+    if (it.cold) { b = el("button", "t-btn sm ghost", tx("سجل الثلاجة", "Fridge log")); b.type = "button"; b.setAttribute("data-goto-tab", "cold"); return b; }
+    b = el("button", "t-btn sm ghost", tx("اصرف", "Dispense")); b.type = "button"; b.setAttribute("data-dispense", it.id); return b;
+  }
+  function renderItems() {
+    var body = $("st-items-body"); wipe(body);
+    var q = ($("st-q").value || "").trim().toLowerCase(), k = { items: 0, low: 0, exp: 0, dead: 0, value: 0 }, shown = 0;
+    D.scoped("stock", C).forEach(function (it) {
+      var st = D.stockStatus(it), fl = st.flags;
+      k.items++; fl.forEach(function (x) { if (k[x] !== undefined) k[x]++; }); k.value += (it.unitCost || 0) * it.qty;
+      var okF = filter === "all" || fl.indexOf(filter) > -1, okQ = !q || (it.ar + " " + it.en + " " + it.batch).toLowerCase().indexOf(q) > -1;
+      if (!okF || !okQ) return;
+      shown++;
+      var tr = el("tr"), c0 = el("td"); var nm = el("span", "t-name", t(it)); c0.appendChild(nm);
+      var meta = el("span", "t-meta"); if (it.cold) { var cs = D.coldStatus(it.branch); meta.appendChild(el("span", "st-cold" + (cs && !cs.ok ? " bad" : ""), tx("ثلاجة ٢–٨°", "Fridge 2–8 °C"))); } else meta.textContent = t(it.cat);
+      c0.appendChild(meta); tr.appendChild(c0);
+      var cb = el("td", "t-only-all"); cb.appendChild(el("span", "t-branch-tag", tx(D.branch(it.branch).shortAr, D.branch(it.branch).shortEn))); tr.appendChild(cb);
+      var cq = el("td", "num"), qs = el("span", "st-qty", qtyText(it, it.qty)); if (it.units && it.units.per > 1) qs.appendChild(el("small", null, tx("= ", "= ") + n(it.qty) + " " + unitWord(it.units.small, it.qty) + tx(" · العلبة ", " · box of ") + n(it.units.per))); cq.appendChild(qs); tr.appendChild(cq);
+      tr.appendChild(td("num", qtyText(it, it.min)));
+      tr.appendChild(td("num", it.unitCost != null ? money(it.unitCost) : "—"));
+      tr.appendChild(td("num", it.unitCost != null ? money(it.unitCost * it.qty) : "—"));
+      var ce = el("td"); var p = it.expiry.split("-"); ce.appendChild(el("span", "t-ltr", p[1] + "/" + p[0])); ce.appendChild(document.createTextNode(" · ")); ce.appendChild(el("span", "t-ltr t-faint", it.batch)); tr.appendChild(ce);
+      var cs2 = el("td"); cs2.appendChild(statusEl(it, st)); tr.appendChild(cs2);
+      var ca = el("td", "actions"); ca.appendChild(actionEl(it, st)); tr.appendChild(ca);
+      body.appendChild(tr);
+    });
+    $("st-none").hidden = shown > 0;
+    $("k-items").textContent = n(k.items); $("k-low").textContent = n(k.low); $("k-exp").textContent = n(k.exp); $("k-dead").textContent = n(k.dead); $("k-value").textContent = money(k.value);
+  }
+  $("st-q").addEventListener("input", renderItems);
+  $("st-filter").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return; filter = b.getAttribute("data-f");
-    $$("#st-filter button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); applyItems();
+    $$("#st-filter button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); renderItems();
   });
 
-  /* receive: line totals */
-  function recalc() {
-    var tot = 0, units = 0;
-    $$("#rc-lines tr").forEach(function (r) {
-      var q = +$(".rc-q", r).value || 0, c = +$(".rc-c", r).value || 0; tot += q * c; units += q;
-      $(".rc-t", r).textContent = (q * c).toLocaleString("en-US");
+  /* ---------- service cost ---------- */
+  function renderCost() {
+    var host = $("st-svc"); wipe(host);
+    var svcIds = []; D.serviceConsumption.forEach(function (c) { var s = D.service(c.service); if (s && s.org === C.org && svcIds.indexOf(c.service) === -1) svcIds.push(c.service); });
+    if (!svcIds.length) { host.appendChild(el("div", "t-empty-inline", tx("مفيش خدمات بتستهلك من المخزن في المنشأة دي.", "No services use store items in this organization."))); return; }
+    svcIds.forEach(function (sid) {
+      var s = D.service(sid), cost = D.consumptionCost(sid), card = el("div", "t-card");
+      card.appendChild(el("h3", null, t(s)));
+      card.appendChild(el("span", "t-meta", tx("السعر الأساسي ", "Base price ") + money(s.base)));
+      var ul = el("ul");
+      D.serviceConsumption.filter(function (c) { return c.service === sid; }).forEach(function (c) {
+        var it = D.by("stock", c.item); if (!it) return;
+        var li = el("li"); li.appendChild(el("span", null, t(it) + " × " + n(c.qty) + " " + unitWord(smallUnit(it), c.qty >= 1 ? Math.round(c.qty) : 1)));
+        li.appendChild(el("span", "t-ltr", money(c.qty * (it.unitCost || 0)))); ul.appendChild(li);
+      });
+      card.appendChild(ul);
+      var tot = el("div", "tot"); tot.appendChild(el("span", null, tx("تكلفة الخامات", "Materials cost"))); tot.appendChild(el("span", null, money(cost))); card.appendChild(tot);
+      var pct = s.base ? Math.round(cost / s.base * 100) : 0, bar = el("div", "st-bar"), fill = el("i"); fill.style.width = Math.min(100, pct) + "%"; bar.appendChild(fill); card.appendChild(bar);
+      card.appendChild(el("span", "t-hint", tx(n(pct) + "٪ من السعر · الصافي " + money(s.base - cost), pct + "% of the price · net " + money(s.base - cost))));
+      host.appendChild(card);
     });
-    $("#rc-total").textContent = tot.toLocaleString("en-US"); $("#rc-total2").textContent = tot.toLocaleString("en-US"); $("#rc-units").textContent = units;
   }
-  $("#rc-lines").addEventListener("input", recalc); recalc();
 
-  /* count: differences */
+  /* ---------- cold chain ---------- */
+  var COLD_SRC = { label: "منظمة الصحة العالمية — حساسية اللقاحات للحرارة (حفظ ٢–٨°)", labelEn: "WHO: Temperature sensitivity of vaccines (store at 2-8 °C)", url: "https://www.who.int/publications/i/item/WHO-IVB-06.10" };
+  function fridgeBranches() { return (C.all ? D.branchesOf(C.org) : [D.branch(C.branch)]).filter(function (b) { return b && D.coldChain && D.coldChain[b.id]; }); }
+  function clockOf(at) { return D.fmt.clock(at.slice(11), C.lang); }
+  function coldAlert(host, b, cs) {
+    var al = el("div", "t-vital-alert mb-4"); al.setAttribute("role", "alert"); al.appendChild(T.icon("alert"));
+    var g = el("div", "t-grow"), temp = L() ? String(cs.last.temp) : F.num(String(cs.last.temp).replace(".", "٫"), "ar");
+    g.appendChild(el("b", null, tx("ثلاجة " + D.branch(b.id).shortAr + ": " + temp + "° الساعة " + clockOf(cs.last.at) + " — برا ٢–٨°", "Fridge " + D.branch(b.id).shortEn + ": " + temp + "° at " + clockOf(cs.last.at) + " — outside 2–8°")));
+    var ol = el("ol", "st-steps");
+    [["متستخدمش اللقاحات اللي في الثلاجة لحد ما الدكتور يقيّم.", "Do not use the vaccines in this fridge until the doctor assesses them."],
+     ["علّمها «متستخدمش» وسيبها في الثلاجة، متتخلصش منها.", "Label them 'do not use' and keep them in the fridge; do not throw them away."],
+     ["سجّل الوقت والحرارة ومدة الخروج عن ٢–٨°، واقرا ترمومتر تاني.", "Record the time, the temperature and how long it was out of 2–8 °C; check a second thermometer."],
+     ["كلّم المورد ووكيل اللقاح وقول التشغيلات، واتبع ردهم.", "Call the supplier with the batch numbers and follow their advice."]].forEach(function (x) { ol.appendChild(el("li", null, tx(x[0], x[1]))); });
+    g.appendChild(ol); al.appendChild(g);
+    var bt = el("button", "t-btn sm", tx("افتح سجل الثلاجة", "Open the fridge log")); bt.type = "button"; bt.setAttribute("data-goto-tab", "cold"); al.appendChild(bt);
+    host.appendChild(al);
+  }
+  function chart(cc) {
+    var rs = cc.readings.slice(-10), W = 520, H = 150, l = 30, r = 10, tp = 10, bt = 22, lo = 0, hi = 12;
+    var x = function (i) { return l + (rs.length > 1 ? i * (W - l - r) / (rs.length - 1) : (W - l - r) / 2); }, y = function (v) { return tp + (hi - Math.max(lo, Math.min(hi, v))) / (hi - lo) * (H - tp - bt); };
+    var s = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": tx("قرايات الثلاجة", "Fridge readings") });
+    s.appendChild(sv("rect", { "class": "band", x: l, y: y(cc.max), width: W - l - r, height: y(cc.min) - y(cc.max) }));
+    [2, 8].forEach(function (v) { s.appendChild(sv("text", { x: 4, y: y(v) + 4 }, String(v) + "°")); });
+    s.appendChild(sv("polyline", { "class": "ln", points: rs.map(function (p, i) { return x(i) + "," + y(p.temp); }).join(" ") }));
+    rs.forEach(function (p, i) { var c = sv("circle", { "class": "pt" + (p.temp < cc.min || p.temp > cc.max ? " bad" : ""), cx: x(i), cy: y(p.temp), r: 4 }); c.appendChild(sv("title", null, p.at + " · " + p.temp + "°")); s.appendChild(c); });
+    var wrap = el("div", "st-cold-chart"); wrap.dir = "ltr"; wrap.appendChild(s); return wrap;
+  }
+  function renderCold() {
+    var top = $("st-cold-alert"), host = $("st-cold"); wipe(top); wipe(host);
+    var list = fridgeBranches();
+    list.forEach(function (b) { var cs = D.coldStatus(b.id); if (cs && !cs.ok) coldAlert(top, b, cs); });
+    if (!list.length) { host.appendChild(el("div", "t-empty-inline", tx("مفيش ثلاجة لقاحات متسجلة في الفرع ده.", "No vaccine fridge in this branch."))); return; }
+    list.forEach(function (b) {
+      var cc = D.coldChain[b.id], cs = D.coldStatus(b.id), card = el("div", "t-card mb-4");
+      var hd = el("div", "t-card-head"); hd.appendChild(el("h2", null, (cc.label ? t(cc.label) : tx("ثلاجة اللقاحات", "Vaccine fridge")) + " · " + tx(b.shortAr, b.shortEn)));
+      hd.appendChild(el("span", "t-chip " + (cs && cs.ok ? "paid" : "urgent"), cs ? (cs.ok ? tx("آخر قراية في المعدل", "Last reading in range") : tx("آخر قراية برا المعدل", "Last reading out of range")) : tx("مفيش قرايات", "No readings")));
+      card.appendChild(hd);
+      card.appendChild(chart(cc));
+      var tw = el("div", "t-table-wrap mt-2"), tb = el("table", "t-table"), th = el("thead"), tr = el("tr");
+      [tx("اليوم", "Day"), tx("الساعة", "Time"), tx("الحرارة", "Temp"), tx("الحالة", "Status"), tx("بواسطة", "By")].forEach(function (x) { tr.appendChild(el("th", null, x)); }); th.appendChild(tr); tb.appendChild(th);
+      var bd = el("tbody");
+      cc.readings.slice().reverse().forEach(function (rd) {
+        var r = el("tr"), ok = rd.temp >= cc.min && rd.temp <= cc.max;
+        r.appendChild(td(null, rd.at.slice(0, 10) === D.today ? tx("النهارده", "Today") : dShort(rd.at.slice(0, 10)))); r.appendChild(td(null, clockOf(rd.at)));
+        r.appendChild(td(ok ? null : "st-diff-neg", (L() ? String(rd.temp) : F.num(String(rd.temp).replace(".", "٫"), "ar")) + "°"));
+        var c = el("td"); c.appendChild(el("span", "t-chip " + (ok ? "paid" : "urgent"), ok ? tx("في المعدل", "In range") : tx("برا ٢–٨°", "Out of 2–8°"))); r.appendChild(c);
+        var m = rd.by && D.member ? D.member(rd.by) : null; r.appendChild(td(null, m ? D.memberName(m, C.lang).split(" ")[0] : "—"));
+        bd.appendChild(r);
+      });
+      tb.appendChild(bd); tw.appendChild(tb); card.appendChild(tw);
+      /* add a reading (twice a day) */
+      var f = el("div", "st-form mt-4"), f1 = el("div", "t-field"), l1 = el("label", "t-label", tx("الساعة", "Time")); l1.htmlFor = "cold-time-" + b.id; f1.appendChild(l1);
+      f1.appendChild(T.timeSelect({ value: "20:00", from: 7, to: 24, step: 15, lang: C.lang, id: "cold-time-" + b.id }));
+      var f2 = el("div", "t-field"), l2 = el("label", "t-label", tx("الحرارة (°م)", "Temperature (°C)")); l2.htmlFor = "cold-temp-" + b.id; f2.appendChild(l2);
+      var i2 = el("input", "t-input ltr"); i2.id = "cold-temp-" + b.id; i2.inputMode = "decimal"; i2.placeholder = "4.5"; f2.appendChild(i2);
+      var f3 = el("div", "t-field"), sb = el("button", "t-btn primary", tx("سجّل القراية", "Record reading")); sb.type = "button"; sb.setAttribute("data-cold-save", b.id); f3.appendChild(sb);
+      f.appendChild(f1); f.appendChild(f2); f.appendChild(f3); card.appendChild(f);
+      card.appendChild(el("p", "t-hint mb-0", tx("القراية مرتين في اليوم: أول ما العيادة تفتح وقبل ما تقفل.", "Read twice a day: when the clinic opens and before it closes.")));
+      var vax = D.stock.filter(function (it) { return it.cold && it.branch === b.id; });
+      if (vax.length) card.appendChild(el("p", "t-small mt-2 mb-0", tx("في الثلاجة: ", "In this fridge: ") + vax.map(function (it) { return t(it) + " (" + it.batch + ")"; }).join(tx("، ", ", "))));
+      var src = el("p", "t-widget-src mb-0"), a = el("a", null, tx(COLD_SRC.label, COLD_SRC.labelEn)); a.href = COLD_SRC.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      src.appendChild(document.createTextNode(tx("المرجع: ", "Source: "))); src.appendChild(a); card.appendChild(src);
+      host.appendChild(card);
+    });
+  }
+  function saveCold(bid) {
+    var raw = String($("cold-temp-" + bid).value || "").replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); }).replace("٫", "."), v = parseFloat(raw), tm = $("cold-time-" + bid).value;
+    if (!isFinite(v) || v < -30 || v > 40) { $("cold-temp-" + bid).classList.add("is-invalid"); $("cold-temp-" + bid).focus(); T.toast(tx("اكتب الحرارة صح (مثلًا ٤٫٥)", "Type a valid temperature (e.g. 4.5)")); return; }
+    var cc = D.coldChain[bid], last = cc.readings[cc.readings.length - 1], at = D.today + " " + tm;
+    if (last && at <= last.at) { T.toast(tx("الساعة لازم تكون بعد آخر قراية", "The time must be after the last reading")); return; }
+    if (KC && KC.addColdReading) KC.addColdReading({ branch: bid, at: at, temp: Math.round(v * 10) / 10, by: T.ctx.user || null }); else cc.readings.push({ at: at, temp: v, by: T.ctx.user || null });
+    var ok = v >= cc.min && v <= cc.max;
+    T.toast(ok ? tx("اتسجلت القراية — في المعدل", "Reading recorded — in range") : tx("اتسجلت القراية — برا ٢–٨°، اتبع الخطوات", "Reading recorded — outside 2–8°, follow the steps"));
+    render(); showTab("cold");
+  }
+
+  /* ---------- suppliers ---------- */
+  function renderSuppliers() {
+    var body = $("st-sup-body"); wipe(body);
+    D.scoped("stock", C).filter(function (it) { return it.supplierPrice != null; }).forEach(function (it) {
+      var tr = el("tr"), c0 = el("td"); c0.appendChild(el("span", "t-name", t(it))); c0.appendChild(el("span", "t-meta", it.units && it.units.per > 1 ? tx("العلبة = ", "Box = ") + n(it.units.per) + " " + unitWord(it.units.small, it.units.per) : t(it.unit))); tr.appendChild(c0);
+      tr.appendChild(td(null, supplierName(it.supplier)));
+      tr.appendChild(td("num", money(it.supplierPrice) + (it.units && it.units.per > 1 ? tx(" / علبة", " / box") : "")));
+      tr.appendChild(td(null, it.lastPurchase ? dShort(it.lastPurchase) : "—"));
+      var cmp = el("td"), prices = (it.supplierPrices || []).slice().sort(function (a, b) { return a.price - b.price; });
+      if (prices.length < 2) cmp.appendChild(el("span", "t-faint", tx("مورد واحد", "One supplier")));
+      else prices.forEach(function (pr, i) {
+        var line = el("div", "t-small"); line.appendChild(document.createTextNode(supplierName(pr.supplier) + ": " + money(pr.price)));
+        if (i === 0) line.appendChild(el("span", "t-chip paid", tx("الأرخص", "Cheapest")));
+        else line.appendChild(el("span", "t-chip plain", "+" + n(Math.round((pr.price - prices[0].price) / prices[0].price * 100)) + tx("٪", "%")));
+        if (pr.supplier === it.supplier && i > 0) line.appendChild(el("span", "t-chip partial", tx("المورد الحالي أغلى", "Current supplier costs more")));
+        cmp.appendChild(line);
+      });
+      tr.appendChild(cmp); body.appendChild(tr);
+    });
+  }
+
+  /* ---------- receive (boxes) / dispense (strips) ---------- */
+  function itemSelect(id, sel, coldFirst) {
+    var s = el("select", "t-select"); s.id = id;
+    D.scoped("stock", C).forEach(function (it) { var o = el("option", null, t(it) + (C.all ? " · " + tx(D.branch(it.branch).shortAr, D.branch(it.branch).shortEn) : "")); o.value = it.id; if (it.id === sel) o.selected = true; s.appendChild(o); });
+    void coldFirst; return s;
+  }
+  function unitSelect(id, it, prefer) {
+    var s = el("select", "t-select"); s.id = id;
+    if (it.units && it.units.per > 1) {
+      [["big", it.units.big], ["small", it.units.small]].forEach(function (u) { var o = el("option", null, L() ? u[1].en : u[1].ar); o.value = u[0]; if (u[0] === prefer) o.selected = true; s.appendChild(o); });
+    } else { var o = el("option", null, L() ? it.unit.en : it.unit.ar); o.value = "small"; s.appendChild(o); }
+    return s;
+  }
+  function field(label, ctl, forId) { var f = el("div", "t-field"), l = el("label", "t-label", label); l.htmlFor = forId; f.appendChild(l); f.appendChild(ctl); return f; }
+  var rcItem = null, dsItem = null;
+  function renderReceive() {
+    var host = $("st-rc"); wipe(host);
+    var items = D.scoped("stock", C); if (!items.length) return;
+    if (!rcItem || !items.some(function (x) { return x.id === rcItem; })) rcItem = (items.filter(function (x) { return x.units; })[0] || items[0]).id;
+    var it = D.by("stock", rcItem);
+    host.appendChild(field(tx("الصنف", "Item"), itemSelect("rc-item", rcItem), "rc-item"));
+    var q = el("input", "t-input ltr"); q.id = "rc-qty"; q.type = "number"; q.min = "1"; q.value = "3"; q.inputMode = "numeric";
+    host.appendChild(field(tx("الكمية", "Quantity"), q, "rc-qty"));
+    host.appendChild(field(tx("الوحدة", "Unit"), unitSelect("rc-unit", it, "big"), "rc-unit"));
+    var b = el("input", "t-input ltr"); b.id = "rc-batch"; b.value = it.batch.replace(/\d+$/, function (d) { return String(+d + 1); }); host.appendChild(field(tx("التشغيلة", "Batch"), b, "rc-batch"));
+    var e = el("input", "t-input ltr"); e.id = "rc-exp"; e.type = "month"; e.value = (+D.today.slice(0, 4) + 1) + D.today.slice(4, 7); host.appendChild(field(tx("الانتهاء", "Expiry"), e, "rc-exp"));
+    var sup = el("select", "t-select"); sup.id = "rc-sup"; D.suppliers.filter(function (s) { return s.org === C.org && s.kind === "supplies"; }).forEach(function (s) { var o = el("option", null, t(s)); o.value = s.id; if (s.id === it.supplier) o.selected = true; sup.appendChild(o); });
+    host.appendChild(field(tx("المورد", "Supplier"), sup, "rc-sup"));
+    var conv = el("div", "st-conv"); conv.id = "rc-conv"; host.appendChild(conv);
+    var sv2 = el("button", "t-btn primary", tx("سجّل الاستلام", "Save receipt")); sv2.type = "button"; sv2.id = "rc-save"; host.appendChild(sv2);
+    convRc();
+  }
+  function toSmall(it, qty, unit) { return unit === "big" && it.units ? qty * it.units.per : qty; }
+  function convRc() {
+    var it = D.by("stock", $("rc-item").value), q = +$("rc-qty").value || 0, u = $("rc-unit").value, sm = toSmall(it, q, u), c = $("rc-conv"); wipe(c);
+    c.appendChild(document.createTextNode(tx("= ", "= "))); c.appendChild(el("b", null, n(sm) + " " + unitWord(smallUnit(it), sm)));
+    if (it.supplierPrice != null) c.appendChild(document.createTextNode(tx(" · الإجمالي ", " · total ") + money(it.units && u === "big" ? q * it.supplierPrice : sm * (it.unitCost || 0))));
+    c.appendChild(document.createTextNode(tx(" · بعد الاستلام: ", " · after receipt: ") + qtyText(it, it.qty + sm)));
+  }
+  function saveReceive() {
+    var it = D.by("stock", $("rc-item").value), q = +$("rc-qty").value, u = $("rc-unit").value, batch = $("rc-batch").value.trim(), exp = $("rc-exp").value;
+    if (!(q > 0) || Math.round(q) !== q) { $("rc-qty").classList.add("is-invalid"); T.toast(tx("اكتب كمية صحيحة", "Enter a whole quantity")); return; }
+    if (!batch || !/^\d{4}-\d{2}$/.test(exp)) { T.toast(tx("التشغيلة وتاريخ الانتهاء مطلوبين", "Batch and expiry are required")); return; }
+    if (exp <= D.today.slice(0, 7)) { T.toast(tx("التشغيلة دي منتهية — رجّعها للمورد", "This batch has expired — return it to the supplier")); return; }
+    var sm = toSmall(it, q, u); it.qty += sm; it.lastPurchase = D.today; it.supplier = $("rc-sup").value;
+    MOVES.unshift({ at: D.now, kind: "in", item: it, qty: sm, note: batch + " · " + supplierName(it.supplier) });
+    T.toast(tx("اتسجل الاستلام: ", "Received: ") + qtyText(it, sm) + " — " + t(it));
+    render(); showTab("dispense");
+  }
+  function renderDispense() {
+    var host = $("st-ds"); wipe(host);
+    var items = D.scoped("stock", C).filter(function (x) { return D.stockStatus(x).flags[0] !== "dead"; }); if (!items.length) return;
+    if (!dsItem || !items.some(function (x) { return x.id === dsItem; })) dsItem = (items.filter(function (x) { return x.units; })[0] || items[0]).id;
+    var it = D.by("stock", dsItem), s = itemSelect("ds-item", dsItem); Array.prototype.slice.call(s.options).forEach(function (o) { if (!items.some(function (x) { return x.id === o.value; })) o.remove(); });
+    host.appendChild(field(tx("الصنف", "Item"), s, "ds-item"));
+    var q = el("input", "t-input ltr"); q.id = "ds-qty"; q.type = "number"; q.min = "1"; q.value = "1"; host.appendChild(field(tx("الكمية", "Quantity"), q, "ds-qty"));
+    host.appendChild(field(tx("الوحدة", "Unit"), unitSelect("ds-unit", it, "small"), "ds-unit"));
+    var ap = el("select", "t-select"); ap.id = "ds-appt";
+    D.appointmentsOn(C, D.today).filter(function (a) { return D.isLive(a) || a.status === "done"; }).slice(0, 30).forEach(function (a) { var o = el("option", null, D.ticket(a) + " · " + t(D.patient(a.patient))); o.value = a.id; ap.appendChild(o); });
+    var o0 = el("option", null, tx("بدون زيارة (هالك أو استخدام داخلي)", "No visit (waste or internal use)")); o0.value = ""; ap.appendChild(o0);
+    host.appendChild(field(tx("على زيارة", "For visit"), ap, "ds-appt"));
+    var conv = el("div", "st-conv"); conv.id = "ds-conv"; host.appendChild(conv);
+    var b = el("button", "t-btn primary", tx("اصرف", "Dispense")); b.type = "button"; b.id = "ds-save"; host.appendChild(b);
+    convDs();
+  }
+  function convDs() {
+    var it = D.by("stock", $("ds-item").value), q = +$("ds-qty").value || 0, sm = toSmall(it, q, $("ds-unit").value), c = $("ds-conv"); wipe(c);
+    c.appendChild(document.createTextNode(tx("هيتخصم ", "Takes ") )); c.appendChild(el("b", null, n(sm) + " " + unitWord(smallUnit(it), sm)));
+    c.appendChild(document.createTextNode(tx(" · الباقي ", " · left ") + (sm > it.qty ? tx("مش كفاية!", "not enough!") : qtyText(it, it.qty - sm))));
+  }
+  function saveDispense() {
+    var it = D.by("stock", $("ds-item").value), q = +$("ds-qty").value, sm = toSmall(it, q, $("ds-unit").value), ap = $("ds-appt").value;
+    if (!(q > 0) || Math.round(q) !== q) { $("ds-qty").classList.add("is-invalid"); T.toast(tx("اكتب كمية صحيحة", "Enter a whole quantity")); return; }
+    if (sm > it.qty) { T.toast(tx("الكمية مش كفاية في المخزن — الموجود ", "Not enough in store — available ") + qtyText(it, it.qty)); return; }
+    if (it.cold) { var cs = D.coldStatus(it.branch); if (cs && !cs.ok) { T.toast(tx("الثلاجة برا ٢–٨° — اللقاح متوقف لحد ما الدكتور يقيّم", "Fridge outside 2–8° — vaccine on hold until the doctor assesses it")); return; } }
+    it.qty -= sm;
+    var a = ap ? D.by("appointments", ap) : null;
+    MOVES.unshift({ at: D.now, kind: "out", item: it, qty: sm, note: a ? D.ticket(a) + " · " + t(D.patient(a.patient)) : tx("بدون زيارة", "No visit") });
+    if (NET) NET.enqueue({ kind: "visit", ar: "صرف " + it.ar + " (" + sm + ")", en: "Dispensed " + it.en + " (" + sm + ")", screen: "stock", ref: it.id });
+    T.toast(tx("اتصرف ", "Dispensed ") + qtyText(it, sm) + tx(" — الباقي ", " — left ") + qtyText(it, it.qty));
+    render(); showTab("dispense");
+  }
+  function renderMoves() {
+    var body = $("st-new-moves"); wipe(body);
+    if (!MOVES.length) { var r = el("tr"), c = el("td", "t-faint", tx("لسه مفيش حركة في الجلسة دي.", "No movements in this session yet.")); c.colSpan = 5; r.appendChild(c); body.appendChild(r); return; }
+    MOVES.forEach(function (m) {
+      var r = el("tr"); r.appendChild(td(null, tx("النهارده ", "Today ") + D.fmt.clock(m.at, C.lang)));
+      var k = el("td"); k.appendChild(el("span", "t-chip " + (m.kind === "in" ? "paid" : "done"), m.kind === "in" ? tx("استلام", "Received") : tx("صرف", "Issued"))); r.appendChild(k);
+      r.appendChild(td(null, t(m.item))); var q = el("td", "num"); q.appendChild(el("span", m.kind === "in" ? "st-in" : "st-out", (m.kind === "in" ? "+" : "−") + m.qty)); r.appendChild(q);
+      r.appendChild(td(null, m.note)); body.appendChild(r);
+    });
+  }
+
+  /* ---------- count: differences (sample rows) ---------- */
   function diffs() {
     $$("#st-count tbody tr").forEach(function (r) {
-      var sys = +r.querySelector("[data-sys]").getAttribute("data-sys"), v = $(".st-count", r).value, d = $(".st-d", r);
+      var sys = +r.querySelector("[data-sys]").getAttribute("data-sys"), v = r.querySelector(".st-count").value, d = r.querySelector(".st-d");
       if (v === "") { d.textContent = "—"; d.className = "num st-d st-diff-0"; return; }
-      var n = +v - sys; d.textContent = (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n);
-      d.className = "num st-d " + (n < 0 ? "st-diff-neg" : n > 0 ? "st-diff-pos" : "st-diff-0");
+      var k = +v - sys; d.textContent = (k > 0 ? "+" : k < 0 ? "−" : "") + Math.abs(k);
+      d.className = "num st-d " + (k < 0 ? "st-diff-neg" : k > 0 ? "st-diff-pos" : "st-diff-0");
     });
   }
-  $("#st-count").addEventListener("input", diffs); diffs();
+  $("st-count").addEventListener("input", diffs); diffs();
 
-  /* default receive store follows the branch picked in the top bar; movements/count hold Nile sample rows */
-  function syncStore() {
-    $("#rc-store").innerHTML = D.branchesOf(C.org).map(function (b) {
-      return '<option value="' + b.id + '"' + (b.id === C.branch ? " selected" : "") + ">" + (C.lang === "en" ? b.shortEn + " store" : "مخزن " + b.shortAr) + "</option>";
-    }).join("");
-    renderItems(); applyItems();
+  function render() {
+    renderItems(); renderCost(); renderCold(); renderSuppliers(); renderReceive(); renderDispense(); renderMoves();
     var what = { ar: "بيانات العينة في التبويب ده", en: "This tab's sample data" };
-    Tamargi.scopeNotice({ org: "nile", what: what, key: "st-moves", host: $("#st-moves") });
-    Tamargi.scopeNotice({ org: "nile", what: what, key: "st-count", host: $("#st-countp") });
+    T.scopeNotice({ org: "nile", what: what, key: "st-moves", host: $("st-moves") });
+    T.scopeNotice({ org: "nile", what: what, key: "st-count", host: $("st-countp") });
   }
-  Tamargi.onCtx(syncStore); syncStore();
-
+  document.addEventListener("click", function (e) {
+    var b;
+    if ((b = e.target.closest("[data-goto-tab]"))) { showTab(b.getAttribute("data-goto-tab")); return; }
+    if ((b = e.target.closest("[data-cold-save]"))) { saveCold(b.getAttribute("data-cold-save")); return; }
+    if ((b = e.target.closest("#rc-save"))) { saveReceive(); return; }
+    if ((b = e.target.closest("#ds-save"))) { saveDispense(); return; }
+    if ((b = e.target.closest("[data-receive]"))) { rcItem = b.getAttribute("data-receive"); renderReceive(); showTab("receive"); $("rc-qty").focus(); return; }
+    if ((b = e.target.closest("[data-dispense]"))) { dsItem = b.getAttribute("data-dispense"); renderDispense(); showTab("dispense"); $("ds-qty").focus(); return; }
+    if ((b = e.target.closest("[data-writeoff]"))) { var it = D.by("stock", b.getAttribute("data-writeoff")); MOVES.unshift({ at: D.now, kind: "out", item: it, qty: it.qty, note: tx("هالك — منتهي", "Written off — expired") }); var q0 = it.qty; it.qty = 0; T.toast(tx("اتسجل هالك ", "Written off ") + qtyText(it, q0)); render(); return; }
+    if ((b = e.target.closest("[data-transfer]"))) { var ids = b.getAttribute("data-transfer").split(">"), a = D.by("stock", ids[0]), d = D.by("stock", ids[1]), need = D.stockStatus(a).short + 2; T.toast(tx("اتعمل طلب تحويل ", "Transfer request: ") + qtyText(a, need) + tx(" من ", " from ") + tx(D.branch(d.branch).shortAr, D.branch(d.branch).shortEn)); return; }
+  });
+  document.addEventListener("input", function (e) { if (/^rc-/.test(e.target.id)) convRc(); if (/^ds-/.test(e.target.id)) convDs(); });
+  document.addEventListener("change", function (e) {
+    if (e.target.id === "rc-item") { rcItem = e.target.value; renderReceive(); $("rc-item").focus(); }
+    else if (e.target.id === "ds-item") { dsItem = e.target.value; renderDispense(); $("ds-item").focus(); }
+    else if (/^rc-/.test(e.target.id)) convRc(); else if (/^ds-/.test(e.target.id)) convDs();
+  });
   document.addEventListener("keydown", function (e) { if (e.key === "F2") { e.preventDefault(); showTab("receive"); } });
+  T.onCtx(render); render();
+  if (/^#(cold|cost|suppliers|receive|dispense|moves|count)$/.test(location.hash)) showTab(location.hash.slice(1));
 })();
 </script>
 </body>

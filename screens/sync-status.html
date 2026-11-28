@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Offline work and sync — Tamargi">الشغل من غير نت والمزامنة — تمرجي</title>
+  <link rel="stylesheet" href="../assets/tamargi.css">
+  <style>
+    /* page-specific CSS: tokens only */
+    .ss-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+    @media (max-width: 960px) { .ss-grid { grid-template-columns: minmax(0, 1fr); } }
+    .ss-status { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3) var(--s-4); }
+    .ss-status .ss-big { font-size: var(--fs-xl); font-weight: var(--fw-b); }
+    .ss-status .t-btn { margin-inline-start: auto; }
+    .ss-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); }
+    @media (max-width: 640px) { .ss-two { grid-template-columns: 1fr; } }
+    .ss-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+    .ss-list li { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-sm); }
+    .ss-list .ok { color: var(--success-fg); } .ss-list .no { color: var(--warning-fg); }
+    .ss-outbox { list-style: none; margin: 0; padding: 0; }
+    .ss-outbox li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-1) var(--s-3); align-items: center; padding: var(--s-3) 0; border-block-end: 1px solid var(--line); }
+    .ss-outbox li:last-child { border-block-end: 0; }
+    .ss-outbox .ss-when { font-variant-numeric: tabular-nums; color: var(--text-2); font-size: var(--fs-sm); min-width: 64px; }
+    .ss-outbox .ss-what { min-width: 0; }
+    .ss-outbox .ss-meta { font-size: var(--fs-xs); color: var(--text-3); }
+    .ss-outbox .ss-meta a { color: var(--primary); }
+    .ss-dev { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) 0; border-block-end: 1px dashed var(--line); font-size: var(--fs-sm); }
+    .ss-dev:last-child { border-block-end: 0; }
+    .ss-dev .t-grow { min-width: 0; }
+    .ss-progress { width: 100%; height: 10px; accent-color: var(--primary); }
+    .ss-conflict { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+    @media (max-width: 640px) { .ss-conflict { grid-template-columns: 1fr; } }
+    .ss-conflict > div { padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-md); font-size: var(--fs-sm); }
+    .ss-conflict .win { border-color: var(--success-line); background: var(--success-bg); }
+    .ss-conflict .log { border-style: dashed; }
+  </style>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body data-screen="sync-status" data-org-default="nile">
+<main id="screen">
+  <div class="t-container">
+
+    <header class="t-screen-head">
+      <div>
+        <h1 data-en="Offline work and sync">الشغل من غير نت والمزامنة</h1>
+        <p class="t-sub mb-0" data-en="The clinic keeps working when the internet drops; everything is saved on the device and sent by itself when it is back.">العيادة بتكمّل شغلها لو النت قطع؛ كل حاجة بتتحفظ على الجهاز وبتتبعت لوحدها أول ما يرجع.</p>
+      </div>
+      <div class="t-actions">
+        <button class="t-btn" type="button" id="ssToggle"></button>
+        <button class="t-btn primary" type="button" id="ssSync"
+                data-note="Sync now sends everything saved while offline. It also happens by itself the moment the connection is back."
+                data-note-ar="زامن دلوقتي بيبعت كل اللي اتحفظ وقت ما النت كان قاطع. وده بيحصل لوحده أول ما النت يرجع.">
+          <svg class="t-icon sm"><use href="#i-sync"/></svg><span data-en="Sync now">زامن دلوقتي</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Current mode (one view per state) -->
+    <section data-state="online" class="t-card mb-4" aria-live="polite"
+             data-note="The status follows the real connection and the demo switch in the top bar: online, offline (still working) or syncing."
+             data-note-ar="الحالة بتمشي مع النت الحقيقي ومع زرار التجربة في الشريط اللي فوق: متصل، أو مفيش نت (وشغالين عادي)، أو بيزامن.">
+      <div class="ss-status">
+        <span class="t-chip synced" data-en="Online">متصل</span>
+        <span class="ss-big" data-en="Connected: work is sent right away">متصل: الشغل بيتبعت على طول</span>
+        <span class="t-muted t-small" id="ssLast"></span>
+      </div>
+    </section>
+    <section data-state="offline" class="t-card mb-4" aria-live="polite">
+      <div class="ss-status">
+        <span class="t-chip pending-sync" data-en="Offline">مفيش نت</span>
+        <span class="ss-big" data-en="No internet — the clinic keeps working">مفيش نت — العيادة شغالة عادي</span>
+        <span class="t-muted t-small" id="ssWaiting"></span>
+        <button class="t-btn" type="button" data-ss-mode="online"><svg class="t-icon sm"><use href="#i-wifi"/></svg><span data-en="Internet is back (demo)">النت رجع (تجربة)</span></button>
+      </div>
+    </section>
+    <section data-state="syncing" class="t-card mb-4" aria-live="polite">
+      <div class="ss-status">
+        <span class="t-chip called" data-en="Syncing">بيزامن</span>
+        <span class="ss-big" id="ssProgTxt" data-en="Sending the saved work…">بنبعت الشغل اللي اتحفظ…</span>
+      </div>
+      <progress class="ss-progress mt-2" id="ssProg" max="1" value="0" aria-label="Sync progress" data-en-aria-label="Sync progress"></progress>
+    </section>
+
+    <div class="ss-grid">
+      <div class="t-stack">
+        <section class="t-card" aria-labelledby="ssOutH"
+                 data-note="Outbox: every action saved while offline, with the time, who did it and the screen it came from. Each one turns 'sent' after the sync."
+                 data-note-ar="صندوق الحاجات المستنية: كل حاجة اتعملت والنت قاطع، بالوقت ومين عملها والشاشة اللي اتعملت منها. كل واحدة بتبقى 'اتبعتت' بعد المزامنة.">
+          <div class="t-card-head">
+            <h2 id="ssOutH" data-en="Saved on this device">اللي اتحفظ على الجهاز ده</h2>
+            <div class="t-actions"><span class="t-badge" id="ssCount">0</span>
+              <button class="t-btn sm ghost" type="button" id="ssClear" data-en="Clear sent">امسح اللي اتبعت</button></div>
+          </div>
+          <ul class="ss-outbox" id="ssOutbox"></ul>
+        </section>
+
+        <section class="t-card" aria-labelledby="ssConfH"
+                 data-note="When the same file was changed on two devices while offline, the latest change is kept and the other one stays in the file's history, nothing is lost."
+                 data-note-ar="لو نفس الملف اتعدل على جهازين والنت قاطع، آخر تعديل هو اللي بيتحفظ، والتاني بيفضل في سجل الملف، ومفيش حاجة بتضيع.">
+          <div class="t-card-head"><h2 id="ssConfH" data-en="Same patient edited on two devices">نفس المريض اتعدل على جهازين</h2></div>
+          <div class="ss-conflict" id="ssConflict"></div>
+          <p class="t-small t-muted mt-2 mb-0" data-en="The latest change was saved; the other one is in the file's history.">آخر تعديل اتحفظ، والتاني في السجل.</p>
+        </section>
+      </div>
+
+      <div class="t-stack">
+        <section class="t-card" aria-labelledby="ssWorkH"
+                 data-note="What keeps working without internet, and what needs it. Things that need the internet (WhatsApp, online payment, codes) wait in the outbox."
+                 data-note-ar="إيه اللي بيكمّل من غير نت، وإيه اللي محتاج نت. الحاجات اللي محتاجة نت (واتساب، الدفع أونلاين، كود التأكيد) بتستنى في الصندوق.">
+          <div class="t-card-head"><h2 id="ssWorkH" data-en="Without internet">من غير نت</h2></div>
+          <div class="ss-two">
+            <div>
+              <h3 class="t-small mb-2" data-en="Keeps working">بيكمّل شغال</h3>
+              <ul class="ss-list" id="ssWorks"></ul>
+            </div>
+            <div>
+              <h3 class="t-small mb-2" data-en="Needs the internet">محتاج نت</h3>
+              <ul class="ss-list" id="ssNeeds"></ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="t-card" aria-labelledby="ssDevH"
+                 data-note="Each device of the branch and when it last synced, so the owner can see which computer still has unsent work."
+                 data-note-ar="كل جهاز في الفرع وآخر مرة زامن، عشان المالك يعرف أنهي جهاز لسه عليه شغل ما اتبعتش.">
+          <div class="t-card-head"><h2 id="ssDevH" data-en="Devices in this branch">أجهزة الفرع</h2></div>
+          <div id="ssDevices"></div>
+        </section>
+
+        <section class="t-card sunk" aria-labelledby="ssPowH"
+                 data-note="Power cuts: work is saved as you go, so a cut loses nothing; keep the reception laptop on a UPS and a phone hotspot as a backup connection."
+                 data-note-ar="لو الكهربا قطعت: الشغل بيتحفظ أول بأول فمفيش حاجة بتضيع؛ خلّي لابتوب الاستقبال على UPS وموبايل كنقطة نت احتياطي.">
+          <div class="t-card-head"><h2 id="ssPowH" data-en="If the power goes off">لو الكهربا قطعت</h2></div>
+          <ul class="ss-list" id="ssPower"></ul>
+        </section>
+      </div>
+    </div>
+
+  </div>
+</main>
+<script src="../assets/demo-data.js"></script>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  "use strict";
+  var T = window.Tamargi, D = T.data, C = T.ctx, NET = T.net;
+  function tx(ar, en) { return T.tx(ar, en); }
+  function $(id) { return document.getElementById(id); }
+  function h(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function num(x) { return D.fmt.num(x, C.lang); }
+  function clock(hh) { return D.fmt.clock(hh, C.lang); }
+
+  var WORKS = [["الدور والنداء", "Queue and calling patients"], ["تسجيل المرضى", "Registering patients"], ["العلامات الحيوية", "Vitals"], ["الكشف", "The visit note"],
+    ["الروشتة والطباعة", "Prescriptions and printing"], ["التحصيل كاش وإيصال برقم يومي", "Cash payments with a daily receipt number"], ["تقفيل الخزنة", "Closing the cash drawer"]];
+  var NEEDS = [["رسايل واتساب (بتستنى وتتبعت بعدين)", "WhatsApp messages (they wait and go later)"], ["الدفع أونلاين وتأكيد الفيزا وإنستاباي", "Online payment, card and InstaPay confirmation"],
+    ["كود التأكيد على الموبايل", "Verification codes by SMS / WhatsApp"], ["صفحة العيادة والحجز أونلاين", "The clinic page and online booking"]];
+  var POWER = [["الشغل بيتحفظ على الجهاز أول بأول، فلو الكهربا قطعت مفيش حاجة بتضيع.", "Work is saved on the device as you go, so a power cut loses nothing."],
+    ["لابتوب الاستقبال على UPS يكفي ساعة على الأقل.", "Keep the reception laptop on a UPS that lasts at least an hour."],
+    ["موبايل كنقطة نت احتياطي لو الراوتر فصل.", "Use a phone hotspot as a backup connection when the router is off."],
+    ["الطابعة الحرارية بتشتغل على نفس الـ UPS عشان الإيصالات.", "Put the receipt printer on the same UPS."]];
+
+  function list(host, rows, ok) {
+    clear(host);
+    rows.forEach(function (r) {
+      var li = h("li"); li.appendChild(T.icon(ok ? "check" : "wifi-off", "sm " + (ok ? "ok" : "no")));
+      li.appendChild(h("span", null, tx(r[0], r[1]))); host.appendChild(li);
+    });
+  }
+
+  function staffName(id) { var m = id && D.member(id); return m ? D.memberName(m, C.lang) : tx("الجهاز ده", "This device"); }
+  function renderOutbox() {
+    var items = NET.list(), box = $("ssOutbox"); clear(box);
+    var pend = items.filter(function (x) { return x.status === "pending"; }).length;
+    $("ssCount").textContent = num(pend);
+    $("ssClear").disabled = !items.some(function (x) { return x.status === "sent"; });
+    if (!items.length) {
+      var li = h("li"); li.style.display = "block";
+      var e = h("div", "t-empty-inline"); e.appendChild(T.icon("check", "sm")); e.appendChild(h("span", null, tx("مفيش حاجة مستنية تتبعت. لما النت يقطع، كل اللي بتعمله هيظهر هنا.", "Nothing waiting to be sent. When the internet drops, everything you do shows up here.")));
+      li.appendChild(e); box.appendChild(li); return;
+    }
+    items.forEach(function (x) {
+      var li = h("li"); li.appendChild(h("span", "ss-when", clock(x.h)));
+      var what = h("div", "ss-what"), k = NET.kinds[x.kind] || { ar: x.kind, en: x.kind };
+      var t = h("div", "t-trunc", tx(x.ar, x.en)); t.title = tx(x.ar, x.en); what.appendChild(t);
+      var meta = h("div", "ss-meta"); meta.appendChild(document.createTextNode(tx(k.ar, k.en) + " · " + staffName(x.by)));
+      var sc = T.screens.filter(function (s) { return s.f === x.screen; })[0];
+      if (sc) { meta.appendChild(document.createTextNode(" · ")); var a = h("a", null, tx(sc.ar, sc.en)); a.href = sc.f + ".html" + (x.ref && /^[a-z0-9-]+$/.test(x.ref) ? "?appt=" + x.ref : ""); meta.appendChild(a); }
+      what.appendChild(meta); li.appendChild(what);
+      li.appendChild(h("span", "t-chip " + (x.status === "pending" ? "pending-sync" : "synced"), x.status === "pending" ? tx("مستني", "Waiting") : tx("اتبعت", "Sent")));
+      box.appendChild(li);
+    });
+  }
+
+  function renderDevices() {
+    var host = $("ssDevices"); clear(host);
+    var br = C.branch === "all" ? D.branchesOf(C.org)[0].id : C.branch;
+    var last = NET.lastSync(), lastH = last ? (function (d) { return d.getHours() + d.getMinutes() / 60; })(new Date(last)) : D.now;
+    var devs = [{ ar: "الجهاز ده", en: "This device", who: C.user, h: NET.mode() === "online" && !NET.pending() ? null : lastH, me: true }];
+    var people = D.staff.filter(function (m) { return m.org === C.org && !m.doctor && m.status !== "inactive" && m.status !== "invited" && m.grants.some(function (g) { return g.branches === "all" || g.branches.indexOf(br) > -1; }); });
+    people.slice(0, 3).forEach(function (m, i) {
+      var label = m.deviceLock ? m.deviceLock.label : m.grants.some(function (g) { return g.role === "nurse"; }) ? { ar: "تابلت التمريض", en: "Nurse tablet" } : { ar: "موبايل " + m.ar.split(" ")[0], en: m.en.split(" ")[0] + "'s phone" };
+      devs.push({ ar: label.ar, en: label.en, who: m.id, h: D.now - 0.08 * (i + 1) - (i === 2 ? 0.6 : 0) });
+    });
+    devs.forEach(function (d) {
+      var row = h("div", "ss-dev"); row.appendChild(T.icon(d.me ? "device" : "device", "sm"));
+      var g = h("div", "t-grow"); g.appendChild(h("b", "t-trunc", tx(d.ar, d.en))); g.appendChild(h("div", "t-small t-muted t-trunc", staffName(d.who))); row.appendChild(g);
+      var ago = d.h == null ? tx("دلوقتي", "Now") : tx("آخر مزامنة ", "Last sync ") + clock(d.h);
+      var pending = d.me && NET.pending();
+      row.appendChild(h("span", "t-chip " + (pending ? "pending-sync" : d.h != null && D.now - d.h > 0.5 ? "late" : "synced"), pending ? tx(num(pending) + " مستنيين", pending + " waiting") : ago));
+      host.appendChild(row);
+    });
+  }
+
+  function renderConflict() {
+    var host = $("ssConflict"); clear(host);
+    var p = D.patient("n-p19") || D.patients.filter(function (x) { return x.org === C.org; })[0];
+    var rec = D.staff.filter(function (m) { return m.org === p.org && m.grants.some(function (g) { return g.role === "reception"; }); })[0];
+    var nur = D.staff.filter(function (m) { return m.org === p.org && m.grants.some(function (g) { return g.role === "nurse"; }); })[0];
+    function card(cls, head, who, at, what) {
+      var d = h("div", cls); d.appendChild(h("b", null, head));
+      d.appendChild(h("div", "t-small t-muted", staffName(who) + " · " + clock(at)));
+      d.appendChild(h("div", "mt-2", what)); return d;
+    }
+    host.appendChild(card("log", tx("جهاز الاستقبال (في السجل)", "Reception PC (kept in history)"), rec && rec.id, D.now - 0.3, tx("غيّر رقم موبايل " + p.ar.split(" ")[0] + " لـ ٠١٠٠ ٠٠٠ ٠٩٩٩", "Changed " + p.en.split(" ")[0] + "'s mobile to 0100 000 0999")));
+    host.appendChild(card("win", tx("تابلت التمريض (آخر تعديل — اتحفظ)", "Nurse tablet (latest — saved)"), nur && nur.id, D.now - 0.2, tx("سجّلت إن عندها حساسية من البنسلين وغيّرت الموبايل لـ ٠١٠٠ ٠٠٠ ٠٢١٩", "Added a penicillin allergy and set the mobile to 0100 000 0219")));
+  }
+
+  function renderStatus() {
+    var s = NET.state();
+    var last = NET.lastSync();
+    $("ssLast").textContent = last ? tx("آخر مزامنة ", "Last sync ") + clock((function (d) { return d.getHours() + d.getMinutes() / 60; })(new Date(last))) : "";
+    $("ssWaiting").textContent = s.pending ? tx(num(s.pending) + " حاجات مستنية تتبعت", s.pending + " items waiting to be sent") : tx("مفيش حاجة مستنية", "Nothing waiting");
+    var pr = NET.progress();
+    $("ssProg").max = pr ? pr.total : 1; $("ssProg").value = pr ? pr.done : 0;
+    $("ssProgTxt").textContent = pr ? tx("بنبعت " + num(pr.done) + " من " + num(pr.total) + "…", "Sending " + pr.done + " of " + pr.total + "…") : tx("بنبعت الشغل اللي اتحفظ…", "Sending the saved work…");
+    var off = s.mode === "offline", tg = $("ssToggle"); clear(tg);
+    tg.appendChild(T.icon(off ? "wifi" : "wifi-off", "sm")); tg.appendChild(h("span", null, off ? tx("رجّع النت (تجربة)", "Bring the internet back (demo)") : tx("جرّب وضع النت مقطوع", "Try internet-down mode")));
+    tg.setAttribute("data-ss-mode", off ? "online" : "offline");
+    tg.hidden = off;   /* offline, the status card holds the one "internet is back" button */
+    $("ssSync").disabled = !s.pending || off || s.mode === "syncing";
+    T.setState(s.mode);
+  }
+  function render() {
+    list($("ssWorks"), WORKS, true); list($("ssNeeds"), NEEDS, false); list($("ssPower"), POWER, true);
+    renderStatus(); renderOutbox(); renderDevices(); renderConflict();
+  }
+
+  /* the state switcher (#state=…) drives the demo connection too */
+  function applyMode(m) {
+    if (m === "offline" && NET.mode() !== "offline") NET.set("offline");
+    else if (m === "online" && NET.mode() === "offline") NET.set("online");
+    else if (m === "online" && NET.mode() === "online" && NET.pending()) NET.syncNow();
+    else if (m === "syncing" && NET.mode() !== "syncing") {
+      if (NET.mode() !== "offline") NET.set("offline");
+      NET.seedDemo();
+      NET.set("online");
+    }
+  }
+  var start = (location.hash.match(/state=([\w-]+)/) || [])[1];
+  if (start === "offline" || start === "syncing") { if (NET.mode() !== "offline") NET.set("offline"); NET.seedDemo(); }
+  if (start) applyMode(start);
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-set-state]");
+    if (b) { applyMode(b.getAttribute("data-set-state")); return; }
+    if ((b = e.target.closest("[data-ss-mode]"))) { NET.set(b.getAttribute("data-ss-mode")); return; }
+    if (e.target.closest("#ssSync")) { NET.syncNow(); return; }
+    if (e.target.closest("#ssClear")) { NET.clearSent(); }
+  });
+  NET.onChange(function () { renderStatus(); renderOutbox(); renderDevices(); });
+  T.onCtx(render); render();
+})();
+</script>
+</body>
+</html>

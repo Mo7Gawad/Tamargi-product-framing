@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Doctor commission settlement — Tamargi">تسوية نسبة الدكاترة — تمرجي</title>
+  <link rel="stylesheet" href="../assets/tamargi.css">
+  <style id="cs-page">@page { size: A4 portrait; margin: 12mm; }</style>
+  <style>
+    .cs-bar { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: end; }
+    .cs-bar .t-field { min-width: 180px; flex: 1; }
+    .cs-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
+    @media (max-width: 760px) { .cs-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .cs-kpis .t-card { padding: var(--s-3) var(--s-4); }
+    .cs-kpis .v { font-size: var(--fs-2xl); font-weight: var(--fw-b); font-variant-numeric: tabular-nums; }
+    .cs-kpis .due .v { color: var(--primary); }
+    .cs-svc { display: flex; flex-direction: column; }
+    .cs-row { display: grid; grid-template-columns: minmax(0, 1fr) 48px 84px 84px 52px 84px; gap: var(--s-2) var(--s-3); align-items: center; padding: var(--s-3) var(--s-4); border-block-end: 1px solid var(--line); font-size: var(--fs-sm); }
+    .cs-row.head { background: var(--surface-sunk); color: var(--text-2); font-size: var(--fs-xs); font-weight: var(--fw-m); }
+    .cs-row.foot { background: var(--surface-sunk); font-weight: var(--fw-sb); }
+    .cs-row .n { text-align: end; font-variant-numeric: tabular-nums; }
+    @media (max-width: 600px) {
+      .cs-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .cs-row > :first-child { grid-column: 1 / -1; }
+      .cs-row.head { display: none; }
+      .cs-row .n::before { content: attr(data-l) " "; color: var(--text-3); font-size: var(--fs-xs); }
+    }
+    .cs-dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px var(--s-4); margin: 0; font-size: var(--fs-sm); }
+    .cs-dl dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
+    .cs-dl .tot { border-block-start: 1px solid var(--line); padding-block-start: 6px; font-weight: var(--fw-b); }
+    .cs-sheet { width: 210mm; max-width: 100%; margin-inline: auto; background: var(--n-0); color: var(--n-900); padding: 12mm; box-shadow: var(--e-2); font-size: 12px; display: flex; flex-direction: column; gap: 4mm; }
+    .cs-sheet h2 { text-align: center; color: var(--brand-600); font-size: 17px; margin: 0; }
+    .cs-sheet .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2mm 6mm; color: var(--n-600); font-size: 11.5px; }
+    .cs-sheet table { width: 100%; border-collapse: collapse; }
+    .cs-sheet th, .cs-sheet td { text-align: start; padding: 1.6mm 2mm; border-block-end: 1px solid var(--n-200); }
+    .cs-sheet th { color: var(--n-600); font-weight: 600; border-block-end-color: var(--n-900); }
+    .cs-sheet .n { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .cs-sheet .tot td { font-weight: 700; border-block-start: 1px solid var(--n-900); }
+    .cs-sheet .due { font-size: 16px; font-weight: 800; border: 1.5px solid var(--n-900); border-radius: 2mm; padding: 3mm; display: flex; justify-content: space-between; }
+    .cs-sheet .sig { display: flex; justify-content: space-between; gap: 8mm; margin-block-start: 10mm; }
+    .cs-sheet .sig span { flex: 1; border-block-start: 1px solid var(--n-400); padding-block-start: 1.5mm; text-align: center; color: var(--n-600); font-size: 11px; }
+    .cs-stage { overflow-x: auto; padding: var(--s-4); background: var(--print-stage); border-radius: var(--r-md); }
+    .cs-ltr { font-family: var(--font-en); direction: ltr; unicode-bidi: isolate; }
+    @media print { body * { visibility: hidden; } .cs-sheet, .cs-sheet * { visibility: visible; } .cs-sheet { position: absolute; inset: 0 auto auto 0; box-shadow: none; width: 100%; } }
+    @media (max-width: 1024px) { #screen .t-btn:not(.sm), #screen .t-select { min-height: 44px; } }
+  </style>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body data-screen="commission-settlement" data-org-default="nile">
+<main id="screen">
+  <span data-state="month"></span><span data-state="print"></span>
+  <div class="t-container">
+    <header class="t-screen-head">
+      <div>
+        <h1 data-en="Doctor commission settlement">تسوية نسبة الدكاترة</h1>
+        <p class="t-sub mb-0" data-en="Each doctor's monthly share by service, what was handed over and what is due.">نصيب كل دكتور في الشهر حسب الخدمة، واللي اتسلّم له، والباقي.</p>
+      </div>
+      <div class="t-actions" id="cs-actions"></div>
+    </header>
+    <div id="app"></div>
+  </div>
+</main>
+<script src="../assets/demo-data.js"></script>
+<script src="../assets/money.js"></script>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, M = window.TamargiMoney;
+  function tx(ar, en) { return C.lang === "en" ? en : ar; }
+  function T(r) { return F.t(r, C.lang); }
+  function N(n) { return F.num(n, C.lang); }
+  function fm(n) { return F.money(M.r2(n)); }
+  function $(s) { return document.querySelector(s); }
+  function add(n, c) { if (c == null || c === false) return; if (Array.isArray(c)) { c.forEach(function (x) { add(n, x); }); return; } n.appendChild(typeof c === "object" ? c : document.createTextNode(String(c))); }
+  function h(tag, p) {
+    var n = document.createElement(tag);
+    if (p) Object.keys(p).forEach(function (k) { var v = p[k]; if (v == null || v === false) return; if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else if (k.indexOf("on") === 0) n.addEventListener(k.slice(2), v); else if (k === "value" || k === "disabled" || k === "selected" || k === "hidden") n[k] = v; else n.setAttribute(k, v === true ? "" : v); });
+    for (var i = 2; i < arguments.length; i++) add(n, arguments[i]);
+    return n;
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
+  function ico(name, cls) { return Tamargi.icon(name, cls == null ? "sm" : cls); }
+  function egp(n, cls) { return h("span", { "class": "t-money" + (cls ? " " + cls : "") }, fm(n), h("span", { "class": "cur", text: tx(" ج.م", " EGP") })); }
+  function curState() { var p = document.querySelector('main > [data-state="print"]'); return p && !p.hidden ? "print" : "month"; }
+  function dname(d) { return C.lang === "en" ? d.shortEn : d.shortAr; }
+  function monthEnd(ym) { var d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)); return d.toISOString().slice(0, 10); }
+  var S = { doctor: (location.search.match(/[?&]d=([\w-]+)/) || [])[1] || null, month: D.today.slice(0, 7) };
+
+  function eligible() { return D.doctors.filter(function (d) { if (d.org !== C.org) return false; var r = D.ruleFor(d.id, (D.mainService(d.org, d.sp[0]) || {}).id); return r && !r.owner && r.pct > 0; }); }
+  function months() { var out = [], d = D.today.slice(0, 7); for (var i = 0; i < 4; i++) { out.push(d); var y = +d.slice(0, 4), m = +d.slice(5, 7) - 1; if (m === 0) { y--; m = 12; } d = y + "-" + (m < 10 ? "0" : "") + m; } return out; }
+  function monthLabel(ym) { return T(D.months[+ym.slice(5, 7) - 1]) + " " + ym.slice(0, 4); }
+  function period() { var to = monthEnd(S.month); if (to > D.today) to = D.today; return { from: S.month + "-01", to: to, open: monthEnd(S.month) > D.today }; }
+  function viewerDoctor() { return C.role === "doctor" ? C.doctor : null; }
+  function allowed() { return Tamargi.can("revenue.all") || (Tamargi.can("revenue.own") && !!viewerDoctor()); }
+  function stNo(docId) { var br = D.doctorBranches(docId)[0] || "main", n = 30 + months().indexOf(S.month) * -1 + (+S.month.slice(5, 7)) * 3 + eligible().map(function (d) { return d.id; }).indexOf(docId); return D.docNo("ST", br, n); }
+
+  function controls(list) {
+    var bar = h("section", { "class": "t-card mb-4" }), b = h("div", { "class": "cs-bar" });
+    var ds = h("select", { "class": "t-select", id: "cs-doc", disabled: !!viewerDoctor(), onchange: function () { S.doctor = ds.value; paint(); } });
+    list.forEach(function (d) { ds.appendChild(h("option", { value: d.id, selected: d.id === S.doctor, text: dname(d) + " — " + d.sp.map(function (k) { return T(D.specialties[k]); }).join(tx(" و", " & ")) })); });
+    var ms = h("select", { "class": "t-select", id: "cs-month", onchange: function () { S.month = ms.value; paint(); } });
+    months().forEach(function (m) { ms.appendChild(h("option", { value: m, selected: m === S.month, text: monthLabel(m) + (m === D.today.slice(0, 7) ? tx(" (لحد النهارده)", " (to date)") : "") })); });
+    b.appendChild(h("div", { "class": "t-field" }, h("label", { "class": "t-label", "for": "cs-doc", text: tx("الدكتور", "Doctor") }), ds));
+    b.appendChild(h("div", { "class": "t-field" }, h("label", { "class": "t-label", "for": "cs-month", text: tx("الشهر", "Month") }), ms));
+    bar.appendChild(b);
+    if (viewerDoctor()) bar.appendChild(h("p", { "class": "t-small t-muted mt-2 mb-0", text: tx("بتشوف كشفك إنت بس.", "You see your own statement only.") }));
+    return bar;
+  }
+  function payouts(docId, p) { return D.doctorPayouts.filter(function (x) { return x.doctor === docId && x.period.from >= p.from && x.period.to <= p.to; }); }
+  function lines(c) { return Object.keys(c.byService).map(function (k) { return c.byService[k]; }).sort(function (a, b) { return b.doctor - a.doctor; }); }
+
+  function monthView(d, c, p) {
+    var wrap = h("div", { "class": "t-stack lg" });
+    wrap.appendChild(h("div", { "class": "cs-kpis", "data-note": "The month at a glance: visits, gross billed, the doctor's share by the service rules and what is still due after what was already handed over. The figures are the same as the settlement printout.", "data-note-ar": "الشهر في لمحة: الزيارات والإجمالي ونصيب الدكتور حسب قواعد الخدمات والباقي له بعد اللي اتسلّم. نفس أرقام كشف التسوية المطبوع." },
+      h("div", { "class": "t-card" }, h("span", { "class": "t-small t-muted", text: tx("زيارات وفواتير", "Invoices") }), h("div", { "class": "v", text: N(c.visits) })),
+      h("div", { "class": "t-card" }, h("span", { "class": "t-small t-muted", text: tx("الإجمالي", "Gross") }), h("div", { "class": "v", text: fm(c.gross) })),
+      h("div", { "class": "t-card" }, h("span", { "class": "t-small t-muted", text: tx("نصيب الدكتور", "Doctor's share") }), h("div", { "class": "v", text: fm(c.doctorShare) })),
+      h("div", { "class": "t-card due" }, h("span", { "class": "t-small t-muted", text: tx("الباقي له", "Due") }), h("div", { "class": "v", text: fm(c.due) }))));
+    var svc = h("div", { "class": "cs-svc" }, h("div", { "class": "cs-row head" }, h("span", { text: tx("الخدمة", "Service") }), h("span", { "class": "n", text: tx("العدد", "Count") }), h("span", { "class": "n", text: tx("الإجمالي", "Gross") }), h("span", { "class": "n", text: tx("الأساس", "Base") }), h("span", { "class": "n", text: "%" }), h("span", { "class": "n", text: tx("النصيب", "Share") })));
+    var L = lines(c);
+    if (!L.length) svc.appendChild(h("p", { "class": "t-muted", style: "padding:var(--s-4)", text: tx("مفيش فواتير للدكتور ده في الشهر ده.", "No invoices for this doctor this month.") }));
+    L.forEach(function (l) { svc.appendChild(h("div", { "class": "cs-row" }, h("span", { "class": "t-clamp2", text: T(l) }), h("span", { "class": "n", "data-l": tx("العدد", "Count"), text: N(l.count) }), h("span", { "class": "n", "data-l": tx("الإجمالي", "Gross"), text: fm(l.gross) }), h("span", { "class": "n", "data-l": tx("الأساس", "Base"), text: fm(l.base) }), h("span", { "class": "n", "data-l": "%", text: F.pct(l.pct, C.lang) }), h("span", { "class": "n", "data-l": tx("النصيب", "Share") }, h("b", { text: fm(l.doctor) })))); });
+    svc.appendChild(h("div", { "class": "cs-row foot" }, h("span", { text: tx("الإجمالي", "Total") }), h("span", { "class": "n", text: N(L.reduce(function (s, l) { return s + l.count; }, 0)) }), h("span", { "class": "n", text: fm(c.gross) }), h("span", { "class": "n", text: fm(L.reduce(function (s, l) { return s + l.base; }, 0)) }), h("span"), h("span", { "class": "n", text: fm(c.doctorShare) })));
+    var grid = h("div", { "class": "t-grid c2" });
+    grid.appendChild(h("section", { "class": "t-card flush", style: "grid-column:1 / -1", "data-note": "Lines by service: count, gross, the base after discounts and materials, the percentage of the rule that applies and the share. A company or insurance share counts only after its claim is paid.", "data-note-ar": "البنود حسب الخدمة: العدد والإجمالي والأساس بعد الخصم والخامات ونسبة القاعدة والنصيب. نصيب الشركة أو التأمين بيتحسب بعد ما المطالبة تتحصّل بس." },
+      h("div", { "class": "t-card-head" }, h("h2", { text: tx("حسب الخدمة", "By service") })), svc));
+    var dl = h("dl", { "class": "cs-dl" });
+    function r(a, b, cls) { dl.appendChild(h("dt", { "class": cls || null, text: a })); dl.appendChild(h("dd", { "class": cls || null, text: b })); }
+    r(tx("الإجمالي", "Gross"), fm(c.gross)); r(tx("− الخصومات", "− discounts"), fm(c.discounts)); r(tx("− الخامات", "− materials"), fm(c.materials));
+    r(tx("نصيب الدكتور", "Doctor's share"), fm(c.doctorShare), "tot"); r(tx("نصيب العيادة", "Clinic's share"), fm(c.clinicShare));
+    if (c.payerPending) r(tx("مستني تحصيل مطالبات الشركات", "Waiting for payer claims"), fm(c.payerPending));
+    r(tx("− اتسلّم قبل كده", "− already handed over"), fm(c.paidOut)); r(tx("الباقي له", "Due"), fm(c.due), "tot");
+    grid.appendChild(h("section", { "class": "t-card" }, h("div", { "class": "t-card-head" }, h("h3", { text: tx("الحساب", "Summary") })), dl,
+      c.payerPending ? h("p", { "class": "t-small t-muted mt-2 mb-0", text: tx("نصيب الدكتور من فواتير الشركات والتأمين بيدخل التسوية لما الجهة تدفع.", "The doctor's part of company and insurance invoices joins the settlement once the payer pays.") }) : null));
+    var po = payouts(d.id, p), list = h("div", { "class": "t-stack" });
+    if (!po.length) list.appendChild(h("p", { "class": "t-muted mb-0", text: tx("لسه متسلّمش حاجة في الشهر ده.", "Nothing handed over this month yet.") }));
+    po.forEach(function (x) { list.appendChild(h("div", { "class": "t-receipt-row" }, h("span", null, h("span", { "class": "cs-ltr", text: x.no }), " · " + F.dayMonth(x.date, C.lang)), egp(x.amount))); });
+    grid.appendChild(h("section", { "class": "t-card", "data-note": "Handovers already paid in the period (each with its HO receipt number), so the due amount is never paid twice.", "data-note-ar": "التسليمات اللي اتدفعت في الفترة (كل واحدة برقم إيصال HO)، فالباقي مايتدفعش مرتين." },
+      h("div", { "class": "t-card-head" }, h("h3", { text: tx("اللي اتسلّم", "Handed over") })), list,
+      Tamargi.can("cash.close") && c.due > 0 ? h("a", { "class": "t-btn block mt-4", href: "cash-close.html?org=" + C.org + "&branch=" + (D.doctorBranches(d.id)[0] || "") + "#state=handover" }, ico("cash"), h("span", { text: tx("سلّم من الخزنة", "Hand over from the drawer") })) : null));
+    wrap.appendChild(grid);
+    return wrap;
+  }
+  function printView(d, c, p) {
+    var o = D.org(C.org), br = D.branch(D.doctorBranches(d.id)[0]), no = stNo(d.id), L = lines(c), po = payouts(d.id, p);
+    var sheet = h("article", { "class": "cs-sheet", "aria-label": tx("كشف تسوية", "Settlement statement"), "data-note": "Printable monthly statement with its own number (ST-…): lines by service, totals, handovers already paid and the amount due, with signature boxes for the doctor and the manager.", "data-note-ar": "كشف شهري للطباعة برقمه (ST-…): البنود حسب الخدمة والإجماليات والتسليمات اللي اتدفعت والباقي، وخانات توقيع للدكتور والمدير." },
+      h("header", { "class": "t-letterhead" }, h("div", null, h("div", { "class": "lh-name", text: o.ar }), h("div", { "class": "lh-title", text: br ? br.ar : "" })), h("div", { "class": "lh-logo", text: o.ini }), h("div", { "class": "lh-en" }, h("div", { "class": "lh-name", text: o.en }), h("div", { "class": "lh-title", text: br ? br.en : "" }))),
+      h("h2", { text: tx("كشف تسوية نسبة طبيب", "Doctor commission statement") }),
+      h("div", { "class": "meta" }, h("span", null, tx("رقم الكشف: ", "Statement no.: "), h("b", { "class": "cs-ltr", text: no })), h("span", { text: tx("الفترة: ", "Period: ") + F.dayMonth(p.from, C.lang) + " – " + F.dayMonth(p.to, C.lang) + " " + p.to.slice(0, 4) }),
+        h("span", null, tx("الطبيب: ", "Doctor: "), h("b", { text: C.lang === "en" ? (d.en || d.shortEn) : (d.ar || d.shortAr) })), h("span", { text: tx("تاريخ الإصدار: ", "Issued: ") + F.dayMonth(D.today, C.lang) + " " + D.today.slice(0, 4) })));
+    var tb = h("tbody");
+    L.forEach(function (l) { tb.appendChild(h("tr", null, h("td", { text: T(l) }), h("td", { "class": "n", text: String(l.count) }), h("td", { "class": "n", text: fm(l.gross) }), h("td", { "class": "n", text: fm(l.base) }), h("td", { "class": "n", text: l.pct + "%" }), h("td", { "class": "n", text: fm(l.doctor) }))); });
+    tb.appendChild(h("tr", { "class": "tot" }, h("td", { text: tx("الإجمالي", "Total") }), h("td", { "class": "n", text: String(L.reduce(function (s, l) { return s + l.count; }, 0)) }), h("td", { "class": "n", text: fm(c.gross) }), h("td", { "class": "n", text: fm(L.reduce(function (s, l) { return s + l.base; }, 0)) }), h("td"), h("td", { "class": "n", text: fm(c.doctorShare) })));
+    sheet.appendChild(h("table", null, h("thead", null, h("tr", null, h("th", { text: tx("الخدمة", "Service") }), h("th", { "class": "n", text: tx("العدد", "Count") }), h("th", { "class": "n", text: tx("الإجمالي", "Gross") }), h("th", { "class": "n", text: tx("الأساس", "Base") }), h("th", { "class": "n", text: "%" }), h("th", { "class": "n", text: tx("النصيب", "Share") }))), tb));
+    var t2 = h("tbody");
+    [[tx("الخصومات", "Discounts"), c.discounts], [tx("الخامات", "Materials"), c.materials], [tx("نصيب الطبيب", "Doctor's share"), c.doctorShare], [tx("مستني تحصيل مطالبات الشركات (مش داخل)", "Waiting for payer claims (not included)"), c.payerPending]]
+      .concat(po.map(function (x) { return [tx("اتسلّم بإيصال ", "Handed over, receipt ") + x.no + " · " + F.dayMonth(x.date, C.lang), -x.amount]; }))
+      .forEach(function (r) { t2.appendChild(h("tr", null, h("td", { text: r[0] }), h("td", { "class": "n", text: (r[1] < 0 ? "− " : "") + fm(Math.abs(r[1])) }))); });
+    sheet.appendChild(h("table", null, t2));
+    sheet.appendChild(h("div", { "class": "due" }, h("span", { text: tx("الباقي المستحق للطبيب", "Amount due to the doctor") }), h("span", { text: fm(c.due) + tx(" ج.م", " EGP") })));
+    if (p.open) sheet.appendChild(h("p", { style: "color:var(--n-600);margin:0", text: tx("الشهر لسه مقفلش: الكشف لحد " + F.dayMonth(p.to, "ar") + ".", "The month is still open: statement up to " + F.dayMonth(p.to, "en") + ".") }));
+    sheet.appendChild(h("div", { "class": "sig" }, h("span", { text: tx("توقيع الطبيب بالاستلام", "Doctor's signature") }), h("span", { text: tx("المدير المالي", "Finance manager") }), h("span", { text: tx("ختم المنشأة", "Organization stamp") })));
+    return h("div", { "class": "cs-stage" }, sheet);
+  }
+
+  function paint() {
+    var app = clear($("#app")), acts = clear($("#cs-actions"));
+    if (!allowed()) {
+      app.appendChild(h("div", { "class": "t-empty" }, h("div", { "class": "t-empty-art" }, ico("lock", "")), h("h3", { text: tx("التسوية للمالك والمدير والدكتور نفسه", "Settlements are for the owner, the manager and the doctor himself") }),
+        h("p", { text: tx("بدّل المستخدم لو إنت المدير.", "Switch user if you are the manager.") }), h("button", { "class": "t-btn primary", type: "button", text: tx("بدّل المستخدم", "Switch user"), onclick: function () { Tamargi.switchUser({ onDone: paint }); } })));
+      return;
+    }
+    var list = eligible();
+    if (viewerDoctor()) list = list.filter(function (d) { return d.id === viewerDoctor(); });
+    if (!list.length) { app.appendChild(h("div", { "class": "t-empty" }, h("h3", { text: viewerDoctor() ? tx("إنت صاحب العيادة: الإيراد كله للعيادة ومفيش نسبة.", "You own the clinic: all revenue stays with it, no commission.") : tx("مفيش دكاترة بنسبة في المنشأة دي.", "No commission doctors in this organization.") }))); return; }
+    if (!S.doctor || !list.some(function (d) { return d.id === S.doctor; })) S.doctor = list[0].id;
+    var d = D.doctor(S.doctor), p = period(), c = D.commissionFor(d.id, p.from, p.to);
+    if (curState() === "print") {
+      acts.appendChild(h("button", { "class": "t-btn", type: "button", "data-set-state": "month", text: tx("رجوع للشهر", "Back to the month") }));
+      acts.appendChild(h("button", { "class": "t-btn primary", type: "button", onclick: function () { Tamargi.net.enqueue({ kind: "print", ar: "كشف تسوية " + d.shortAr, en: "Statement " + d.shortEn, screen: "commission-settlement", ref: stNo(d.id) }); window.print(); } }, ico("print", ""), h("span", { text: tx("اطبع", "Print") }), h("span", { "class": "t-kbd", text: "Ctrl P" })));
+    } else {
+      acts.appendChild(h("button", { "class": "t-btn primary", type: "button", "data-set-state": "print" }, ico("print", ""), h("span", { text: tx("كشف التسوية", "Statement") })));
+    }
+    app.appendChild(controls(list));
+    app.appendChild(curState() === "print" ? printView(d, c, p) : monthView(d, c, p));
+  }
+  document.querySelectorAll("main > [data-state]").forEach(function (n) { new MutationObserver(function () { clearTimeout(paint.t); paint.t = setTimeout(paint, 0); }).observe(n, { attributes: true, attributeFilter: ["hidden"] }); });
+  Tamargi.onCtx(function (c, reason) { if (reason === "org") S.doctor = null; paint(); }); paint();
+})();
+</script>
+</body>
+</html>

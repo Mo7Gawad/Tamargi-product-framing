@@ -6,102 +6,95 @@
   <title data-en="Packages &amp; treatment plans — Tamargi">الباقات وخطط العلاج — تمرجي</title>
   <link rel="stylesheet" href="../assets/tamargi.css">
   <style>
-    .pp-meter { height: 10px; border-radius: var(--r-pill); background: var(--n-100); overflow: hidden; display: flex; }
-    :root[data-theme="dark"] .pp-meter { background: var(--line); }
+    /* packages-plans: tokens only */
+    .pp-meter { height: 10px; border-radius: var(--r-pill); background: var(--surface-sunk); border: 1px solid var(--line); overflow: hidden; display: flex; }
     .pp-meter span { background: var(--primary); }
-    .pp-pk { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2) var(--s-4); align-items: center; }
-    .pp-pk-svc { display: grid; grid-template-columns: 1fr auto; gap: var(--s-1) var(--s-3); font-size: var(--fs-sm); padding: var(--s-2) 0; border-block-end: 1px dashed var(--line); }
-    .pp-big { font-size: var(--fs-3xl); font-weight: var(--fw-b); font-variant-numeric: tabular-nums; line-height: 1; }
     .pp-late { color: var(--warning-fg); font-size: var(--fs-xs); }
     .pp-gen { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--s-2); }
     .pp-gen div { padding: var(--s-2); border: 1px solid var(--line); border-radius: var(--r-sm); font-size: var(--fs-xs); background: var(--surface-sunk); }
     .pp-gen b { display: block; font-size: var(--fs-sm); font-family: var(--font-en); }
-    .pp-where { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
     .pp-lock { display: flex; gap: var(--s-2); align-items: center; font-size: var(--fs-sm); color: var(--text-2); padding: var(--s-2) var(--s-3); border: 1px dashed var(--line-strong); border-radius: var(--r-sm); background: var(--surface-sunk); }
-    @media (max-width: 640px) { .pp-pk { grid-template-columns: 1fr; } .pp-hide-sm { display: none; } }
+    .pp-tools { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin-block-end: var(--s-4); }
+    .pp-tools .t-input-wrap { flex: 1 1 200px; min-width: 0; }
+    .pp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--s-3); }
+    .pp-card { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-4); }
+    .pp-card.is-off { opacity: .8; }
+    .pp-top { display: flex; align-items: flex-start; gap: var(--s-2); }
+    .pp-top .t-grow { min-width: 0; }
+    .pp-name { font-weight: var(--fw-sb); color: inherit; text-decoration: none; display: block; }
+    .pp-name:hover { text-decoration: underline; }
+    .pp-def { font-size: var(--fs-sm); color: var(--text-2); }
+    .pp-left { display: flex; align-items: baseline; gap: var(--s-2); }
+    .pp-left b { font-size: var(--fs-2xl); font-variant-numeric: tabular-nums; line-height: 1; }
+    .pp-meta { font-size: var(--fs-xs); color: var(--text-3); }
+    .pp-acts { display: flex; flex-wrap: wrap; gap: var(--s-1); margin-block-start: var(--s-1); }
+    .pp-log { list-style: none; margin: 0; padding: 0; font-size: var(--fs-xs); color: var(--text-2); }
+    .pp-log li { display: flex; justify-content: space-between; gap: var(--s-2); padding-block: 3px; border-block-end: 1px dashed var(--line); }
+    .pp-cat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+    .pp-cat li { font-size: var(--fs-sm); }
+    .pp-cat small { display: block; color: var(--text-3); font-size: var(--fs-xs); }
+    .pp-calc { display: grid; grid-template-columns: 1fr auto; gap: var(--s-1) var(--s-4); font-size: var(--fs-sm); }
+    .pp-calc dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
+    .pp-calc .grand { font-weight: var(--fw-sb); border-block-start: 1px solid var(--line); padding-block-start: var(--s-2); }
+    .at-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2) var(--s-4); align-items: center; padding: var(--s-3) var(--s-4); border-block-end: 1px solid var(--line); }
+    .at-row:last-child { border-block-end: 0; }
+    .at-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); justify-content: flex-end; align-items: center; }
+    .at-res { font-weight: var(--fw-sb); font-variant-numeric: tabular-nums; }
+    @media (max-width: 640px) { .at-row { grid-template-columns: 1fr; } .at-acts { justify-content: flex-start; } }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body data-screen="packages-plans" data-org-default="nile">
 <main id="screen">
-
-  <section class="t-banner" aria-label="Patient" data-en-aria-label="Patient" id="pp-banner"
-           data-note="One patient file per organization: the same banner (file no., allergies, balances) shows in every branch of the org, and each visit, session or instalment below says which branch and room it happened in."
-           data-note-ar="ملف واحد للمريض في المنشأة: نفس البانر (رقم الملف، الحساسية، الأرصدة) بيظهر في كل فروعها، وكل زيارة أو جلسة أو قسط تحت مكتوب جنبه الفرع والغرفة."></section>
-
   <div class="t-container">
     <header class="t-screen-head">
       <div>
-        <h1><span data-en="Packages &amp; treatment plans">الباقات وخطط العلاج</span> <span class="t-tier"
-            data-note="Tier 2 (polyclinic plan, 699 EGP): packages and treatment plans, built on the same invoices, payments and patient account. Not included in the solo-clinic plan."
-            data-note-ar="المرحلة ٢ (باقة المجمعات): الباقات وخطط العلاج، مبنية على نفس الفواتير والمدفوعات وحساب المريض. مش موجودة في باقة العيادة الفردية." data-en="Tier 2 — polyclinic plan">المرحلة ٢ — باقة المجمعات</span></h1>
+        <h1 data-en="Packages &amp; treatment plans">الباقات وخطط العلاج</h1>
         <p class="t-sub mb-0" data-en="Prepaid session packages and treatment plans paid in instalments, tracked on the patient.">باقات جلسات مدفوعة مقدمًا وخطط علاج بالتقسيط، متابعة على ملف المريض.</p>
       </div>
-      <div class="t-actions" id="pp-actions">
+      <div class="t-actions">
+        <div class="t-seg" role="group" aria-label="العرض" data-en-aria-label="View">
+          <button type="button" data-set-state="list" data-en="Packages">الباقات</button>
+          <button type="button" data-set-state="attend" data-en="Today's sessions">جلسات النهارده</button>
+        </div>
         <a class="t-btn" href="patient-account.html"><svg class="t-icon sm"><use href="#i-wallet"/></svg><span data-en="Patient account">حساب المريض</span></a>
-        <button class="t-btn" type="button" data-open="#pp-sell"><svg class="t-icon sm"><use href="#i-plus"/></svg><span data-en="Sell a package">بيع باقة</span></button>
-        <button class="t-btn" type="button" data-open="#pp-newplan"><svg class="t-icon sm"><use href="#i-plus"/></svg><span data-en="New treatment plan">خطة علاج جديدة</span></button>
+        <button class="t-btn primary" type="button" id="pk-sell"
+                data-note="Sell a package from the clinic's list: pick the patient and the package, pay in full or in instalments. The sessions show on the patient at once and checkout opens with the first payment."
+                data-note-ar="بيع باقة من قايمة العيادة: اختار المريض والباقة، والدفع كامل أو على أقساط. الجلسات بتظهر على المريض على طول، والخزنة بتفتح بأول دفعة."><svg class="t-icon sm"><use href="#i-plus"/></svg><span data-en="Sell a package">بيع باقة</span></button>
       </div>
     </header>
 
-    <!-- Org on a plan without Tier 2 (e.g. the solo clinic) -->
-    <div id="pp-upsell" hidden></div>
-
-    <div id="pp-main">
+    <!-- ================= list ================= -->
+    <section data-state="list">
       <div class="t-tabs" role="tablist">
         <button class="t-tab" role="tab" aria-selected="true" data-tab="pk"><span id="pp-tab-pk"></span></button>
-        <button class="t-tab" role="tab" aria-selected="false" data-tab="pl"><span id="pp-tab-pl"></span></button>
+        <button class="t-tab" role="tab" aria-selected="false" data-tab="pl"><span id="pp-tab-pl"></span> <span class="t-tier" data-en="Tier 2">باقة المجمعات</span></button>
       </div>
 
-      <!-- ===== Packages ===== -->
       <div data-panel="pk">
         <div class="t-split aside-end">
-          <div class="t-stack lg">
-            <section class="t-card" data-tier="2">
-              <div class="t-card-head">
-                <h2 id="pp-pk-h"></h2>
-                <span class="t-chip paid" data-en="Paid in full">مدفوعة بالكامل</span>
-                <div class="t-actions t-small t-muted"><span id="pp-pk-valid"></span></div>
-              </div>
-              <div class="pp-pk mb-4"
-                   data-note="Remaining sessions are the headline number, with a meter. The package was sold once (one invoice) and each use only writes a consumption line, so the invoice list stays clean. The package belongs to the patient's org-wide file, but a session can only be used in a branch that has a room and a doctor for that service."
-                   data-note-ar="الجلسات الباقية هي الرقم الأساسي. الباقة اتباعت مرة واحدة بفاتورة واحدة وكل استخدام بيتسجل كسطر استهلاك، فقايمة الفواتير بتفضل نضيفة. الباقة على ملف المريض في المنشأة كلها، لكن الجلسة بتتستخدم بس في فرع فيه غرفة ودكتور للخدمة دي.">
-                <div class="t-stack" style="gap:var(--s-2)">
-                  <div class="t-row tight"><span class="pp-big" id="pp-left"></span><span class="t-muted" id="pp-left-of"></span></div>
-                  <div class="pp-meter" aria-hidden="true"><span id="pp-bar"></span></div>
-                  <span class="t-small t-muted" id="pp-sold"></span>
-                  <span class="pp-where" id="pp-where"></span>
-                </div>
-                <button class="t-btn primary lg" type="button" id="pp-use"><svg class="t-icon"><use href="#i-check"/></svg><span data-en="Use 1 session today">استخدم جلسة النهارده</span><span class="t-kbd">U</span></button>
-              </div>
-              <div id="pp-svc"></div>
-            </section>
-
-            <section class="t-card flush" data-tier="2">
-              <div class="t-card-head"><h3 data-en="Consumption log">سجل الاستهلاك</h3><div class="t-actions"><span class="t-tier" data-en="Tier 2">المرحلة ٢</span></div></div>
-              <div class="t-table-wrap" style="border:0;border-radius:0">
-                <table class="t-table">
-                  <thead><tr><th data-en="Date">التاريخ</th><th data-en="Doctor">الطبيب</th><th data-en="Branch · room">الفرع · الغرفة</th><th class="pp-hide-sm" data-en="Visit">الزيارة</th><th class="num" data-en="Left">الباقي</th></tr></thead>
-                  <tbody id="pp-log"></tbody>
-                </table>
-              </div>
-            </section>
+          <div>
+            <div class="pp-tools" id="pk-tools"></div>
+            <div class="pp-grid" id="pk-grid"
+                 data-note="Each package shows sessions left with a meter, expiry (a 'ends in 7 days' or 'expired' notice with a WhatsApp reminder), and its actions: freeze (moves the expiry by the frozen days), transfer to a family member, or refund by the policy."
+                 data-note-ar="كل باقة فيها الجلسات الباقية بعداد، وتاريخ الانتهاء (تنبيه «تنتهي خلال ٧ أيام» أو «انتهت» مع تذكير واتساب)، وأفعالها: تجميد (بيأخر الانتهاء بعدد أيام التجميد)، تحويل لحد من العيلة، أو استرداد حسب السياسة."></div>
           </div>
-
           <aside class="t-stack">
             <section class="t-card sunk">
-              <h3 class="mb-2" data-en="Organization packages">باقات المنشأة</h3>
-              <ul class="t-small" id="pp-catalog" style="margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:6px"></ul>
+              <h3 class="mb-2" data-en="Clinic packages">باقات العيادة</h3>
+              <ul class="pp-cat" id="pk-cat"></ul>
               <a class="t-small" href="services-prices.html" data-en="Edit packages in Services &amp; prices">تعديل الباقات في الخدمات والأسعار</a>
             </section>
-            <section class="t-card">
+            <section class="t-card"
+                     data-note="The rules every package follows, shown to staff and printed on the receipt."
+                     data-note-ar="القواعد اللي كل باقة ماشية بيها، ظاهرة للموظفين ومطبوعة على الإيصال.">
               <h3 class="mb-2" data-en="Rules">القواعد</h3>
-              <ul class="t-small t-muted" style="margin:0;padding-inline-start:18px">
-                <li data-en="Using a session never creates an invoice.">استخدام جلسة مش بيعمل فاتورة.</li>
-                <li data-en="Unpaid packages can't be used until paid (shown, not hidden).">الباقة غير المدفوعة مش بتستخدم قبل الدفع (ظاهرة مش مخفية).</li>
-                <li data-en="Sold in one branch, usable in any branch of the organization that offers the service.">بتتباع في فرع وتتستخدم في أي فرع في المنشأة بيقدّم الخدمة.</li>
-                <li data-en="Expired sessions: owner decides to extend or refund by credit note.">الجلسات المنتهية: المالك يقرر تمديد أو مرتجع.</li>
+              <ul class="t-small t-muted" style="margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:6px">
+                <li data-en="A session is deducted only when the patient attends. Booking does not deduct, and a no-show keeps the balance.">الجلسة بتتخصم بس لما المريض يحضر. الحجز مش بيخصم، واللي مجاش رصيده بيفضل زي ما هو.</li>
+                <li data-en="Using a session never creates a new invoice.">استخدام الجلسة مش بيعمل فاتورة جديدة.</li>
+                <li data-en="Freezing moves the expiry date by the frozen days, up to the package's limit.">التجميد بيأخر تاريخ الانتهاء بعدد أيام التجميد، في حدود الباقة.</li>
+                <li data-en="Refund: sessions used are charged at the single-session price; the rest is returned minus the package's fee. Needs refund permission.">الاسترداد: الجلسات المستخدمة بتتحسب بسعر الجلسة الواحدة، والباقي بيرجع ناقص رسوم الباقة. محتاج صلاحية مرتجع.</li>
               </ul>
             </section>
           </aside>
@@ -134,7 +127,7 @@
             <section class="t-card flush" data-tier="2"
                      data-note="Instalments with a running remaining balance, linked to the patient account. Each invoice takes its number from the series of the branch where it was collected. The unpaid remainder of the plan is shown separately from debt: it becomes debt only if a session is done and not paid."
                      data-note-ar="الأقساط برصيد متبقي مربوط بحساب المريض. كل فاتورة رقمها من سلسلة الفرع اللي اتحصّلت فيه. باقي الخطة منفصل عن المديونية: يبقى مديونية بس لو الجلسة اتعملت ومتدفعتش.">
-              <div class="t-card-head"><h3 data-en="Instalments">الأقساط</h3><div class="t-actions"><span class="t-tier" data-en="Tier 2">المرحلة ٢</span></div></div>
+              <div class="t-card-head"><h3 data-en="Instalments">الأقساط</h3><div class="t-actions"><span class="t-tier" data-en="Tier 2">باقة المجمعات</span></div></div>
               <div class="t-table-wrap" style="border:0;border-radius:0">
                 <table class="t-table">
                   <thead><tr><th data-en="Due">الاستحقاق</th><th data-en="Invoice">الفاتورة</th><th data-en="Status">الحالة</th><th class="num" data-en="Amount">المبلغ</th><th class="num" data-en="Plan balance">باقي الخطة</th></tr></thead>
@@ -156,28 +149,32 @@
           </aside>
         </div>
       </div>
-    </div>
+
+    </section>
+
+    <!-- ================= attend ================= -->
+    <section data-state="attend">
+      <div class="t-alert info mb-4"
+           data-note="Today's package patients. Mark 'Attended' after the session and one session is deducted; 'No-show' deducts nothing. Each action can be undone."
+           data-note-ar="مرضى الباقات النهارده. «حضر» بعد الجلسة بيخصم جلسة واحدة، و«مجاش» مش بيخصم حاجة. وكل فعل ليه تراجع.">
+        <svg class="t-icon"><use href="#i-info"/></svg><span data-en="A session is deducted only after the patient attends. Booking never deducts, and a no-show keeps the balance.">الجلسة بتتخصم بس بعد ما المريض يحضر. الحجز عمره ما بيخصم، واللي مجاش رصيده زي ما هو.</span>
+      </div>
+      <section class="t-card flush">
+        <div class="t-card-head"><h2 data-en="Package sessions today">جلسات الباقات النهارده</h2><span class="t-badge" id="at-count">0</span></div>
+        <div id="at-list"></div>
+      </section>
+    </section>
   </div>
 
-  <!-- Sell package -->
-  <div class="t-scrim" id="pp-sell" hidden>
-    <div class="t-modal" role="dialog" aria-labelledby="pp-s-h">
+  <!-- one dialog for sell / freeze / transfer / refund (built from data) -->
+  <div class="t-scrim" id="pk-modal" hidden>
+    <div class="t-modal lg" role="dialog" aria-modal="true" aria-labelledby="pk-m-h">
       <div class="t-modal-head">
-        <h2 id="pp-s-h"></h2>
-        <button class="t-btn icon ghost" type="button" data-close aria-label="Close" title="Close"><svg class="t-icon"><use href="#i-close"/></svg></button>
+        <h2 id="pk-m-h"></h2>
+        <button class="t-btn icon ghost" type="button" data-close aria-label="إغلاق" title="إغلاق" data-en-title="Close" data-en-aria-label="Close"><svg class="t-icon"><use href="#i-close"/></svg></button>
       </div>
-      <div class="t-modal-body t-stack">
-        <div class="t-field">
-          <label class="t-label" for="pp-s-pk" data-en="Package">الباقة</label>
-          <select id="pp-s-pk" class="t-select"></select>
-        </div>
-        <label class="t-check"><input type="checkbox"> <span data-en="Use the first session today">استخدم أول جلسة النهارده</span></label>
-        <div class="t-alert info"><svg class="t-icon"><use href="#i-info"/></svg><span id="pp-s-info"></span></div>
-      </div>
-      <div class="t-modal-foot">
-        <button class="t-btn" type="button" data-close data-en="Cancel">إلغاء</button>
-        <a class="t-btn primary" href="cashier-checkout.html" data-en="Continue to checkout">كمّل للتحصيل</a>
-      </div>
+      <div class="t-modal-body t-stack" id="pk-m-body"></div>
+      <div class="t-modal-foot" id="pk-m-foot" style="flex-wrap:wrap"></div>
     </div>
   </div>
 
@@ -215,82 +212,326 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/packages.js"></script>
+<script src="../assets/visit-tools.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
-  /* Names, prices, rooms and branches come from Tamargi.data. The package and plan below only hold
-     ids, counts and dates (they are not in the shared dataset yet). */
-  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt;
+  "use strict";
+  /* Packages come from D.packageDefs / D.patientPackages; the rules (attendance-only deduction, expiry, freeze,
+     transfer, refund) are in assets/packages.js. Changes made here are kept for this session. */
+  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, P = window.TamargiPackages, VT = window.TamargiVisitTools;
   var MON = { ar: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
               en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] };
-  var PKG = { org: "nile", patient: "n-p7", service: "n-lz-s", doctor: "n-noha", branch: "tor", room: "T3", sessions: 6, sold: "2026-10-12", validDays: 120, invSeq: 3012,
-              uses: ["2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09"] };
+  /* sample treatment plan (dental fillings) shown in the plans tab */
   var PLAN = { org: "nile", patient: "n-p7", doctor: "n-yasser", branch: "gam", room: "G3", service: "n-dt-fl", sessions: 3, every: 7, start: "2026-11-01",
                actual: ["2026-11-01", "2026-11-09", null], booked: { date: "2026-11-16", from: 18 }, teeth: ["16", "26", "36"],
                paid: [{ date: "2026-11-01", method: "cash", seq: 1188 }, { date: "2026-11-09", method: "instapay", seq: 1219 }] };
-  var extraUses = [];
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var byId = function (id) { return document.getElementById(id); };
   function t(r) { return F.t(r, C.lang); }
   function tx(a, e) { return C.lang === "en" ? e : a; }
   function n(x) { return F.num(x, C.lang); }
   function m(x) { return F.money(x); }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function say(ar, en, action) { Tamargi.toast(esc(tx(ar, en)), action ? esc(action) : undefined); }
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  function clear(x) { while (x.firstChild) x.removeChild(x.firstChild); return x; }
+  function btn(cls, label, icon) { var b = el("button", "t-btn " + (cls || "")); b.type = "button"; if (icon) b.appendChild(Tamargi.icon(icon, "sm")); b.appendChild(el("span", null, label)); return b; }
+  function link(cls, href, label, icon) { var a = el("a", "t-btn " + (cls || "")); a.href = href; if (icon) a.appendChild(Tamargi.icon(icon, "sm")); a.appendChild(el("span", null, label)); return a; }
   function shortB(id) { var b = D.branch(id); return b ? (C.lang === "en" ? b.shortEn : b.shortAr) : ""; }
   function brTag(id) { return '<span class="t-branch-tag"><svg class="t-icon"><use href="#i-pin"/></svg>' + shortB(id) + "</span>"; }
   function spTag(sp) { var s = D.specialties[sp]; return s ? '<span class="t-spec-tag ' + s.cls + '">' + t(s) + "</span>" : ""; }
   function docShort(id) { var d = D.doctor(id); return d ? (C.lang === "en" ? d.shortEn : d.shortAr) : ""; }
   function dLong(s) { var p = s.split("-"); return n(+p[2]) + " " + MON[C.lang][+p[1] - 1] + " " + n(+p[0]); }
   function dm(s) { var p = s.split("-"); return p[2] + "/" + p[1]; }
-  function addDays(s, k) { var p = s.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2] + k); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
-  function invNo(seq, br) { return D.invoiceNo(br, seq); }   /* per-branch series */
+  function addDays(s, k) { return P.addDays(s, k); }
+  function invNo(seq, br) { return D.invoiceNo(br, seq); }
   function clinicalVisible(docId) {
     if (D.visibilityOf(docId) !== "own") return C.role !== "reception" && C.role !== "cashier";
     var d = D.doctor(docId);
     return C.role === "all" || (C.role === "doctor" && d && d.person === D.me);
   }
+  function sessionsWord(k) { return C.lang === "en" ? k + (k === 1 ? " session" : " sessions") : k === 0 ? "مفيش جلسات" : k === 1 ? "جلسة واحدة" : k === 2 ? "جلستين" : k <= 10 ? n(k) + " جلسات" : n(k) + " جلسة"; }
 
-  function renderBanner(p) {
-    var used = PKG.uses.length + extraUses.length, left = PKG.sessions - used;
-    var planLeft = (PLAN.sessions - PLAN.paid.length) * D.price(PLAN.service, PLAN.doctor, PLAN.branch);
-    var ini = t(p).split(" ").slice(0, 2).map(function (w) { return w.charAt(0); }).join(" ");
-    $("#pp-banner").innerHTML = '<div class="t-banner-id"><span class="t-avatar">' + ini + "</span><div>" +
-      '<div class="t-banner-name">' + t(p) + "</div>" +
-      '<div class="t-banner-facts"><span><b>' + n(p.age) + "</b> " + tx("سنة · " + (p.sex === "F" ? "أنثى" : "ذكر"), "yrs · " + p.sex) + "</span>" +
-      "<span>" + tx("ملف", "File") + ' <b class="t-ltr">' + p.fileNo + "</b> · " + t(C.orgRec) + "</span>" +
-      '<span class="t-ltr">' + p.phone + "</span>" +
-      "<span>" + tx("اتسجل في ", "Registered at ") + shortB(p.regBranch) + "</span></div></div></div>" +
-      '<div class="t-banner-alerts">' +
-      p.allergies.map(function (a) { return '<span class="t-allergy">⚠ ' + tx("حساسية: ", "Allergy: ") + t(a) + "</span>"; }).join("") +
-      p.chronic.map(function (c) { return '<span class="t-flag">' + t(c) + "</span>"; }).join("") +
-      '<span class="t-balance deposit">' + tx("باقة " + t(D.service(PKG.service)) + ": باقي " + n(left) + " جلسات", t(D.service(PKG.service)) + " package: " + left + " sessions left") + "</span>" +
-      '<span class="t-balance followup">' + tx("الخطة: باقي " + m(planLeft) + " ج.م", "Plan: " + m(planLeft) + " EGP to go") + "</span></div>";
+  /* ---------- session store: changed and new packages ---------- */
+  var KEY = "tamargi.packages";
+  function loadStore() { try { var s = JSON.parse(window.sessionStorage.getItem(KEY) || "null"); return s && s.pp && s.order ? s : { pp: {}, order: [] }; } catch (e) { return { pp: {}, order: [] }; } }
+  var STORE = loadStore();
+  function saveStore() { try { window.sessionStorage.setItem(KEY, JSON.stringify(STORE)); } catch (e) { /* private mode */ } }
+  function all() {
+    var base = D.patientPackages.map(function (x) { return STORE.pp[x.id] ? STORE.pp[x.id] : JSON.parse(JSON.stringify(x)); });
+    STORE.order.forEach(function (id) { if (STORE.pp[id] && !base.some(function (x) { return x.id === id; })) base.push(STORE.pp[id]); });
+    return base;
   }
+  function put(pp) { var isNew = !D.patientPackages.some(function (x) { return x.id === pp.id; }); STORE.pp[pp.id] = pp; if (isNew && STORE.order.indexOf(pp.id) === -1) STORE.order.push(pp.id); saveStore(); }
+  function def(pp) { return D.packageDefs.filter(function (d) { return d.id === (pp.def || pp); })[0] || null; }
+  function single(pp) { var d = def(pp); return d ? D.price(d.service, null, pp.branch || C.branch) || Math.round(d.price / d.sessions) : 0; }
+  function inScope(pp) { return pp.org === C.org; }
+  function statusOf(pp) { return P.status(pp, def(pp), D.today, 7); }
+  var undo = null;
 
-  function renderPackage() {
-    var s = D.service(PKG.service), unit = D.price(PKG.service, PKG.doctor, PKG.branch), used = PKG.uses.length + extraUses.length, left = PKG.sessions - used;
-    $("#pp-tab-pk").textContent = tx("الباقات (" + n(left > 0 ? 1 : 0) + " سارية)", "Packages (" + (left > 0 ? 1 : 0) + " active)");
-    $("#pp-pk-h").textContent = tx("باقة " + t(s) + " · " + n(PKG.sessions) + " جلسات", t(s) + " package · " + PKG.sessions + " sessions");
-    $("#pp-pk-valid").textContent = tx("سارية حتى ", "Valid until ") + dLong(addDays(PKG.sold, PKG.validDays));
-    $("#pp-left").textContent = n(left);
-    $("#pp-left-of").textContent = tx("من " + n(PKG.sessions) + " جلسات باقية", "of " + PKG.sessions + " sessions left");
-    $("#pp-bar").style.width = (used / PKG.sessions * 100) + "%";
-    $("#pp-sold").innerHTML = tx("اتباعت " + dLong(PKG.sold) + " بـ", "Sold " + dLong(PKG.sold) + " for") + ' <b class="t-money">' + m(unit * PKG.sessions) + "</b> " + tx("(" + n(PKG.sessions) + " × " + m(unit) + ") · فاتورة", "(" + PKG.sessions + " × " + m(unit) + ") · invoice") + ' <a class="t-ltr" href="invoice-detail.html">' + invNo(PKG.invSeq, PKG.branch) + "</a> · " + shortB(PKG.branch);
-    $("#pp-where").innerHTML = '<span class="t-small t-muted">' + tx("بتتعمل في:", "Done in:") + "</span> " + brTag(PKG.branch) + ' <span class="t-small">' + t(D.room(PKG.room)) + "</span> · " + docShort(PKG.doctor) + " " + spTag(s.sp);
-    $("#pp-svc").innerHTML = '<div class="pp-pk-svc"><span>' + t(s) + " (" + n(s.minutes) + tx(" دقيقة", " min") + ") × " + n(PKG.sessions) + "</span><span><b>" + n(used) + "</b> " + tx("مستخدمة", "used") + "</span></div>";
-    var rows = PKG.uses.concat(extraUses.map(function (u) { return u.date; })), html = "";
-    rows.forEach(function (d, i) {
-      var x = i >= PKG.uses.length ? extraUses[i - PKG.uses.length] : { date: d, branch: PKG.branch, room: PKG.room, doctor: PKG.doctor };
-      html = '<tr' + (i >= PKG.uses.length ? ' class="is-selected"' : "") + '><td class="t-ltr">' + dm(x.date) + "</td><td>" + docShort(x.doctor) + "</td><td>" + brTag(x.branch) + ' <span class="t-small">' + t(D.room(x.room)) + "</span></td>" +
-        '<td class="pp-hide-sm"><a href="visit-note.html">' + (x.date === D.today ? tx("زيارة النهارده", "Today's visit") : tx("زيارة ", "Visit ") + dLong(x.date)) + '</a></td><td class="num">' + n(PKG.sessions - i - 1) + "</td></tr>" + html;
+  /* ---------- list ---------- */
+  var flt = "all", q = "";
+  var KIND = { active: ["سارية", "Active", "paid"], expiring: ["تنتهي قريب", "Ends soon", "late"], frozen: ["متجمدة", "Frozen", "frozen"], expired: ["انتهت", "Expired", "expired"],
+               "used-up": ["خلصت", "Used up", "done"], transferred: ["اتحولت", "Transferred", "transferred"], refunded: ["اترجعت فلوسها", "Refunded", "void"] };
+  function statusChip(pp) {
+    var s = statusOf(pp), k = KIND[s.kind], txt = tx(k[0], k[1]);
+    if (s.kind === "expiring") txt = s.days === 0 ? tx("تنتهي النهارده", "Ends today") : tx("تنتهي خلال " + F.count(s.days, "day", "ar"), "Ends in " + F.count(s.days, "day", "en"));
+    if (s.kind === "frozen") txt = tx("متجمدة لحد ", "Frozen until ") + dLong(pp.frozen.to);
+    return el("span", "t-chip " + k[2], txt);
+  }
+  function expiryMsg(pp) {
+    var p = D.patient(pp.patient), d = def(pp), s = statusOf(pp), left = P.left(pp, d), she = p.sex === "F";
+    return s.kind === "expired"
+      ? tx("أهلًا يا " + (she ? "أستاذة " : "أستاذ ") + p.ar.split(" ")[0] + "، " + d.ar + " انتهت يوم " + F.dateLong(pp.expires, "ar", { noDay: true }) + " وكان فاضل فيها " + sessionsWord(left) + ". كلمينا لو حابب نشوف تمديد.", "Hello " + p.en.split(" ")[0] + ", your " + d.en + " ended on " + F.dateLong(pp.expires, "en", { noDay: true }) + " with " + left + " sessions left. Call us if you would like to discuss an extension.")
+      : tx("أهلًا يا " + (she ? "أستاذة " : "أستاذ ") + p.ar.split(" ")[0] + "، " + d.ar + " بتنتهي يوم " + F.dateLong(pp.expires, "ar", { noDay: true }) + " وفاضل فيها " + sessionsWord(left) + ". احجز" + (she ? "ي" : "") + " جلستك الجاية قبل ما تنتهي.", "Hello " + p.en.split(" ")[0] + ", your " + d.en + " ends on " + F.dateLong(pp.expires, "en", { noDay: true }) + " with " + left + " sessions left. Book your next session before it ends.");
+  }
+  function card(pp) {
+    var d = def(pp), p = D.patient(pp.patient), s = statusOf(pp), left = P.left(pp, d), total = P.total(pp, d), off = ["expired", "used-up", "transferred", "refunded"].indexOf(s.kind) > -1;
+    var c = el("article", "t-card pp-card" + (off ? " is-off" : "")), top = el("div", "pp-top"), g = el("div", "t-grow");
+    var nm = el("a", "pp-name t-trunc", t(p)); nm.href = "patient-account.html?p=" + encodeURIComponent(p.id); nm.title = t(p); g.appendChild(nm);
+    g.appendChild(el("div", "pp-def", t(d))); top.appendChild(g); top.appendChild(statusChip(pp)); c.appendChild(top);
+    var lf = el("div", "pp-left"); lf.appendChild(el("b", null, n(left))); lf.appendChild(el("span", "t-muted t-small", tx("باقي من " + n(total), "left of " + total))); c.appendChild(lf);
+    var mt = el("div", "pp-meter"); mt.setAttribute("aria-hidden", "true"); var bar = el("span"); bar.style.width = Math.round((total - left) / Math.max(1, total) * 100) + "%"; mt.appendChild(bar); c.appendChild(mt);
+    c.appendChild(el("div", "pp-meta", tx("اتباعت ", "Sold ") + dLong(pp.bought) + " · " + tx("تنتهي ", "ends ") + dLong(pp.expires) + (pp.branch ? " · " + shortB(pp.branch) : "") +
+      (pp.transferredFrom ? tx(" · متحولة من باقة تانية", " · transferred in") : "") + (pp.paid != null ? " · " + tx("مدفوع ", "paid ") + m(pp.paid) + tx(" ج.م", " EGP") : "")));
+    if (pp.status === "transferred") { var to = D.patient(pp.transferredTo); c.appendChild(el("div", "pp-meta", tx("اتحولت لـ ", "Transferred to ") + (to ? t(to) : "") + " · " + sessionsWord(pp.transferredSessions))); }
+    if (pp.refund) c.appendChild(el("div", "pp-meta", tx("اترجع ", "Refunded ") + m(pp.refund.net) + tx(" ج.م", " EGP") + " · " + pp.refund.cn));
+    var acts = el("div", "pp-acts");
+    if (!off && s.kind !== "frozen") { var at = btn("sm soft", tx("سجّل حضور", "Mark attendance"), "check"); at.setAttribute("data-set-state", "attend"); acts.appendChild(at); }
+    if ((s.kind === "expiring" || s.kind === "expired") && !p.noMobile) { var wa = link("sm ghost", VT.waLink(p.phone, expiryMsg(pp)), tx("فكّره بالانتهاء", "Expiry reminder"), "whatsapp-line"); wa.target = "_blank"; wa.rel = "noopener"; wa.setAttribute("data-wa", pp.id); acts.appendChild(wa); }
+    if (!off) {
+      var fz = btn("sm ghost", tx("جمّد", "Freeze"), "clock"); fz.setAttribute("data-act", "freeze:" + pp.id); fz.disabled = !d.freezeMaxDays || s.kind === "frozen"; if (!d.freezeMaxDays) fz.title = tx("الباقة دي مش بتتجمد", "This package cannot be frozen"); acts.appendChild(fz);
+      var tr = btn("sm ghost", tx("حوّل", "Transfer"), "swap"); tr.setAttribute("data-act", "transfer:" + pp.id); acts.appendChild(tr);
+    }
+    if (pp.status !== "refunded" && pp.status !== "transferred" && (pp.paid || 0) > 0) { var rf = btn("sm ghost", tx("استرداد", "Refund"), "wallet"); rf.setAttribute("data-act", "refund:" + pp.id); acts.appendChild(rf); }
+    c.appendChild(acts);
+    if ((pp.used || []).length) {
+      var det = el("details", "t-more"), sm = el("summary", "t-small", tx("سجل الجلسات (" + n(pp.used.length) + ")", "Session log (" + pp.used.length + ")")); det.appendChild(sm);
+      var ul = el("ul", "pp-log");
+      pp.used.slice().reverse().forEach(function (u) { var li = el("li"); li.appendChild(el("span", null, dLong(u.date))); li.appendChild(el("span", u.attended ? null : "pp-late", u.attended ? tx("حضر · اتخصمت", "Attended · deducted") : tx("مجاش · متخصمتش", "No-show · not deducted"))); ul.appendChild(li); });
+      det.appendChild(ul); c.appendChild(det);
+    }
+    return c;
+  }
+  function renderList() {
+    var list = all().filter(inScope), host = clear(byId("pk-grid"));
+    var activeN = list.filter(function (pp) { var k = statusOf(pp).kind; return k === "active" || k === "expiring" || k === "frozen"; }).length;
+    byId("pp-tab-pk").textContent = tx("الباقات (" + n(activeN) + " سارية)", "Packages (" + activeN + " active)");
+    var tools = clear(byId("pk-tools")), sg = el("div", "t-seg"); sg.setAttribute("role", "group"); sg.setAttribute("aria-label", tx("فلتر", "Filter"));
+    [["all", tx("الكل", "All")], ["active", tx("سارية", "Active")], ["expiring", tx("تنتهي قريب", "Ending soon")], ["frozen", tx("متجمدة", "Frozen")], ["ended", tx("خلصت أو انتهت", "Ended")]].forEach(function (x) {
+      var b = el("button", null, x[1]); b.type = "button"; b.setAttribute("data-flt", x[0]); b.setAttribute("aria-pressed", String(flt === x[0])); sg.appendChild(b);
     });
-    $("#pp-log").innerHTML = html;
-    var cat = D.services.filter(function (x) { return x.org === C.org && x.kind === "session"; });
-    var items = []; cat.forEach(function (x) { [3, 6].forEach(function (k) { items.push({ s: x, k: k, price: D.price(x.id, null, C.all ? PKG.branch : C.branch) * k }); }); });
-    $("#pp-catalog").innerHTML = items.map(function (it) { return "<li><b>" + t(it.s) + " × " + n(it.k) + "</b> · " + m(it.price) + ' <span class="t-faint">· ' + tx(n(it.k * 20) + " يوم", it.k * 20 + " days") + "</span></li>"; }).join("") || '<li class="t-muted">' + tx("مفيش باقات", "No packages") + "</li>";
-    $("#pp-s-pk").innerHTML = items.map(function (it) { return "<option>" + t(it.s) + " × " + n(it.k) + " — " + m(it.price) + "</option>"; }).join("");
-    $("#pp-s-info").textContent = tx("فاتورة واحدة بسعر الباقة بتروح للتحصيل في فرع " + (C.all ? shortB(PKG.branch) : shortB(C.branch)) + ". الدفع المقسم والباقي كمديونية زي العادي.", "One invoice at the package price goes to checkout in " + (C.all ? shortB(PKG.branch) : shortB(C.branch)) + ". Split payment and remainder-as-debt work as usual.");
+    var wrap = el("div", "t-input-wrap"); wrap.appendChild(Tamargi.icon("search")); var qi = el("input", "t-input"); qi.id = "pk-q"; qi.value = q; qi.placeholder = tx("اسم المريض أو الموبايل", "Patient name or mobile"); qi.setAttribute("aria-label", qi.placeholder); wrap.appendChild(qi);
+    tools.appendChild(wrap); tools.appendChild(sg);
+    var shown = list.filter(function (pp) {
+      var k = statusOf(pp).kind, p = D.patient(pp.patient);
+      if (q && VT.norm(p.ar + " " + p.en + " " + p.phone.replace(/\s/g, "")).indexOf(VT.norm(q).replace(/\s+/g, " ")) === -1) return false;
+      if (flt === "all") return true; if (flt === "ended") return ["expired", "used-up", "transferred", "refunded"].indexOf(k) > -1;
+      if (flt === "active") return k === "active" || k === "expiring"; return k === flt;
+    }).sort(function (a, b) { var r = { expiring: 0, active: 1, frozen: 2, expired: 3, "used-up": 4, transferred: 5, refunded: 6 }; return r[statusOf(a).kind] - r[statusOf(b).kind] || (a.expires < b.expires ? -1 : 1); });
+    if (!shown.length) {
+      var em = el("div", "t-empty t-card"), art = el("div", "t-empty-art"); art.appendChild(Tamargi.icon("template")); em.appendChild(art);
+      em.appendChild(el("h3", null, list.length ? tx("مفيش باقات بالفلتر ده", "No packages match") : tx("مفيش باقات متباعة لسه", "No packages sold yet")));
+      em.appendChild(el("p", null, list.length ? tx("غيّر الفلتر أو امسح البحث.", "Change the filter or clear the search.") : tx("بيع أول باقة لمريض وهتظهر هنا بجلساتها.", "Sell the first package to a patient and it shows here with its sessions.")));
+      var sb = btn("primary", tx("بيع باقة", "Sell a package"), "plus"); sb.setAttribute("data-sell", "1"); em.appendChild(sb);
+      em.style.gridColumn = "1 / -1"; host.appendChild(em);
+    }
+    shown.forEach(function (pp) { host.appendChild(card(pp)); });
+    var cat = clear(byId("pk-cat")), defs = D.packageDefs.filter(function (d) { return d.org === C.org; });
+    if (!defs.length) cat.appendChild(el("li", "t-muted", tx("مفيش باقات متجهزة للعيادة دي.", "No packages set up for this clinic.")));
+    defs.forEach(function (d) {
+      var li = el("li"); li.appendChild(el("b", null, t(d))); li.appendChild(document.createTextNode(" · " + m(d.price) + tx(" ج.م", " EGP")));
+      li.appendChild(el("small", null, sessionsWord(d.sessions) + " · " + tx("صالحة " + F.count(d.validityDays, "day", "ar"), "valid " + d.validityDays + " days") + " · " + (d.transferable ? tx("تتحول للعيلة", "family transfer") : tx("مش بتتحول", "not transferable")) + " · " + (d.freezeMaxDays ? tx("تجميد لحد " + F.count(d.freezeMaxDays, "day", "ar"), "freeze up to " + d.freezeMaxDays + " days") : tx("من غير تجميد", "no freeze")) + " · " + tx("رسوم استرداد " + F.pct(d.refund.feePct, "ar"), "refund fee " + d.refund.feePct + "%")));
+      cat.appendChild(li);
+    });
   }
 
+  /* ---------- attend ---------- */
+  function todaysPackageVisits() {
+    var out = [];
+    D.appointmentsOn(C, D.today).filter(function (a) { return a.status !== "cancelled"; }).forEach(function (a) {
+      var doc = D.doctor(a.doctor), svc = D.service(a.service);
+      all().filter(function (pp) { return pp.patient === a.patient && pp.status !== "transferred" && pp.status !== "refunded"; }).forEach(function (pp) {
+        var d = def(pp); if (!d) return;
+        var fits = d.service === a.service || (d.sp && doc.sp.indexOf(d.sp) > -1) || (svc && svc.sp && svc.sp === d.sp);
+        if (fits && !out.some(function (x) { return x.pp.id === pp.id; })) out.push({ a: a, pp: pp });
+      });
+    });
+    return out.sort(function (x, y) { return x.a.from - y.a.from; });
+  }
+  function renderAttend() {
+    var list = todaysPackageVisits(), host = clear(byId("at-list"));
+    byId("at-count").textContent = n(list.length);
+    if (!list.length) {
+      var em = el("div", "t-empty"), art = el("div", "t-empty-art"); art.appendChild(Tamargi.icon("calendar")); em.appendChild(art);
+      em.appendChild(el("h3", null, tx("مفيش مرضى باقات النهارده", "No package patients today")));
+      em.appendChild(el("p", null, tx("أول ما مريض عنده باقة يتسجل وصوله هيظهر هنا تسجّل حضوره.", "As soon as a patient with a package checks in, mark the session here.")));
+      em.appendChild(link("primary", "reception-queue.html", tx("افتح الدور", "Open the queue"))); host.appendChild(em); return;
+    }
+    list.forEach(function (x) {
+      var a = x.a, pp = x.pp, d = def(pp), p = D.patient(a.patient), s = statusOf(pp), left = P.left(pp, d);
+      var done = (pp.used || []).filter(function (u) { return u.appt === a.id; })[0];
+      var row = el("div", "at-row"), g = el("div");
+      var nm = el("a", "t-name t-trunc", t(p)); nm.href = "patient-account.html?p=" + encodeURIComponent(p.id); g.appendChild(nm);
+      g.appendChild(el("span", "t-meta", F.clock(a.from, C.lang) + " · " + docShort(a.doctor) + " · " + t(d) + " · " + tx("باقي ", "left ") + sessionsWord(left)));
+      row.appendChild(g);
+      var acts = el("div", "at-acts");
+      acts.appendChild(el("span", "t-chip " + a.status, t(D.apptStatus[a.status])));
+      if (done) {
+        var before = done.attended ? left + 1 : left;
+        acts.appendChild(el("span", "at-res t-chip " + (done.attended ? "paid" : "noshow"), done.attended ? tx("حضر · اتخصمت: " + n(before) + " ← " + n(left), "Attended · deducted: " + before + " → " + left) : tx("مجاش · الرصيد زي ما هو " + n(left), "No-show · balance stays " + left)));
+        var u = btn("sm ghost", tx("تراجع", "Undo")); u.setAttribute("data-undo-at", pp.id + ":" + a.id); acts.appendChild(u);
+      } else if (s.kind === "frozen" || s.kind === "expired" || s.kind === "used-up") {
+        acts.appendChild(statusChip(pp)); acts.appendChild(el("span", "t-small t-muted", tx("مش هتتخصم جلسة", "No session can be deducted")));
+      } else {
+        var y = btn("sm primary", tx("حضر — اخصم جلسة", "Attended — deduct"), "check"); y.setAttribute("data-at", pp.id + ":" + a.id + ":1"); acts.appendChild(y);
+        var no = btn("sm", tx("مجاش", "No-show")); no.setAttribute("data-at", pp.id + ":" + a.id + ":0"); acts.appendChild(no);
+      }
+      row.appendChild(acts); host.appendChild(row);
+    });
+  }
+  function attend(ppId, apptId, yes) {
+    var pp = all().filter(function (x) { return x.id === ppId; })[0], d = def(pp), a = D.by("appointments", apptId), p = D.patient(a.patient);
+    var r = P.attend(pp, d, { date: D.today, appt: apptId, attended: yes });
+    if (!r.ok) { say(r.reason === "frozen" ? "الباقة متجمدة، مفيش خصم" : r.reason === "expired" ? "الباقة انتهت" : "مفيش جلسات باقية", r.reason === "frozen" ? "Package is frozen; nothing deducted" : r.reason === "expired" ? "Package has expired" : "No sessions left"); return; }
+    put(r.pp);
+    Tamargi.net.enqueue({ kind: "visit", ar: (yes ? "حضور جلسة باقة " : "غياب جلسة باقة ") + p.ar.split(" ")[0], en: (yes ? "Package session attended " : "Package no-show ") + p.en.split(" ")[0], screen: "packages-plans", ref: ppId });
+    Tamargi.net.toast(yes ? "اتخصمت جلسة: " + F.num(r.before, "ar") + " ← " + F.num(r.after, "ar") : "اتسجل إنه مجاش · الرصيد زي ما هو " + F.num(r.after, "ar"), yes ? "Session deducted: " + r.before + " → " + r.after : "No-show recorded · balance stays " + r.after);
+    renderAll();
+  }
+
+  /* ---------- dialogs ---------- */
+  var MODE = null;
+  function openModal(title) { byId("pk-m-h").textContent = title; clear(byId("pk-m-body")); clear(byId("pk-m-foot")); byId("pk-modal").hidden = false; }
+  function closeModal() { byId("pk-modal").hidden = true; MODE = null; }
+  function foot(primaryLabel, id, disabled) {
+    var f = clear(byId("pk-m-foot")), c = btn("", tx("إلغاء", "Cancel")); c.setAttribute("data-close", "1"); f.appendChild(c);
+    if (primaryLabel) { var p = btn("primary", primaryLabel, "check"); p.id = id; p.disabled = !!disabled; f.appendChild(p); }
+  }
+  function field(label, ctrl, hint) { var f = el("div", "t-field"), l = el("label", "t-label", label); if (ctrl.id) l.htmlFor = ctrl.id; f.appendChild(l); f.appendChild(ctrl); if (hint) f.appendChild(el("span", "t-hint", hint)); return f; }
+  function calcList(rows) { var dlx = el("dl", "pp-calc"); rows.forEach(function (r) { var dt = el("dt", r[2] ? "grand" : null, r[0]), dd = el("dd", r[2] ? "grand" : null, r[1]); dlx.appendChild(dt); dlx.appendChild(dd); }); return dlx; }
+  function money(x) { return m(x) + tx(" ج.م", " EGP"); }
+
+  /* sell */
+  function openSell(pid) {
+    var defs = D.packageDefs.filter(function (d) { return d.org === C.org; });
+    MODE = { kind: "sell", patient: pid || new URLSearchParams(location.search).get("p") || null, def: defs[0] ? defs[0].id : null, inst: 1 };
+    var pts = D.patients.filter(function (p) { return p.org === C.org; });
+    if (!MODE.patient || !pts.some(function (p) { return p.id === MODE.patient; })) MODE.patient = (pts[0] || {}).id;
+    openModal(tx("بيع باقة", "Sell a package"));
+    if (!defs.length) { byId("pk-m-body").appendChild(el("p", "mb-0", tx("مفيش باقات متجهزة للعيادة دي. جهّزها من الخدمات والأسعار.", "No packages are set up for this clinic. Set them up in Services & prices."))); foot(null); return; }
+    renderSell();
+  }
+  function renderSell() {
+    var body = clear(byId("pk-m-body")), defs = D.packageDefs.filter(function (d) { return d.org === C.org; }), d = def(MODE.def);
+    var ps = el("select", "t-select"); ps.id = "sl-p";
+    D.patients.filter(function (p) { return p.org === C.org; }).forEach(function (p) { var o = el("option", null, t(p) + " · " + p.fileNo); o.value = p.id; ps.appendChild(o); });
+    ps.value = MODE.patient; body.appendChild(field(tx("المريض", "Patient"), ps));
+    var bh = el("div"); body.appendChild(bh); Tamargi.patientBanner(bh, MODE.patient, { compact: true });
+    var ds = el("select", "t-select"); ds.id = "sl-d"; defs.forEach(function (x) { var o = el("option", null, t(x) + " — " + money(x.price)); o.value = x.id; ds.appendChild(o); }); ds.value = MODE.def;
+    body.appendChild(field(tx("الباقة", "Package"), ds));
+    var sg = el("div", "t-seg"); sg.setAttribute("role", "group"); sg.setAttribute("aria-label", tx("الدفع", "Payment"));
+    [[1, tx("كامل", "In full")], [2, tx("قسطين", "2 instalments")], [3, tx("٣ أقساط", "3 instalments")]].forEach(function (x) { var b = el("button", null, x[1]); b.type = "button"; b.setAttribute("data-inst", x[0]); b.setAttribute("aria-pressed", String(MODE.inst === x[0])); sg.appendChild(b); });
+    var f = el("div", "t-field"); f.appendChild(el("span", "t-label", tx("الدفع", "Payment"))); f.appendChild(sg); body.appendChild(f);
+    var r = P.sell(d, { patient: MODE.patient, date: D.today, instalments: MODE.inst });
+    var rows = [[tx("الجلسات", "Sessions"), sessionsWord(d.sessions)], [tx("صالحة لحد", "Valid until"), dLong(r.pp.expires)]];
+    r.schedule.forEach(function (s) { rows.push([s.no === 1 ? tx("أول دفعة النهارده", "First payment today") : tx("القسط " + n(s.no) + " · " + dLong(s.due), "Instalment " + s.no + " · " + dLong(s.due)), money(s.amount)]); });
+    rows.push([tx("الإجمالي", "Total"), money(d.price), true]);
+    body.appendChild(calcList(rows));
+    var al = el("div", "t-alert info"); al.appendChild(Tamargi.icon("info")); al.appendChild(el("span", null, tx("فاتورة واحدة بسعر الباقة بتروح للخزنة بأول دفعة. الجلسات بتتخصم بس لما المريض يحضر.", "One invoice at the package price goes to checkout with the first payment. Sessions are deducted only when the patient attends."))); body.appendChild(al);
+    foot(tx("بيع الباقة", "Sell package"), "sl-go");
+  }
+  function doSell() {
+    var d = def(MODE.def), id = "pp-s" + Date.now().toString(36), r = P.sell(d, { id: id, patient: MODE.patient, org: C.org, branch: C.all ? (D.branchesOf(C.org)[0] || {}).id : C.branch, date: D.today, instalments: MODE.inst });
+    r.pp.paid = r.schedule[0].amount; r.pp.sold = true;
+    put(r.pp);
+    var p = D.patient(MODE.patient);
+    Tamargi.net.enqueue({ kind: "payment", ar: "بيع " + d.ar + " لـ " + p.ar.split(" ")[0] + " · " + m(r.schedule[0].amount) + " ج.م", en: "Sold " + d.en + " to " + p.en.split(" ")[0] + " · " + r.schedule[0].amount + " EGP", screen: "packages-plans", ref: id });
+    renderAll();
+    var body = clear(byId("pk-m-body")), ok = el("div", "t-alert success"); ok.appendChild(Tamargi.icon("check"));
+    ok.appendChild(el("span", null, tx("اتباعت لـ" + t(p) + ": " + sessionsWord(d.sessions) + " باقية، صالحة لحد " + dLong(r.pp.expires) + ".", "Sold to " + t(p) + ": " + d.sessions + " sessions left, valid until " + dLong(r.pp.expires) + "."))); body.appendChild(ok);
+    body.appendChild(calcList(r.schedule.map(function (s) { return [s.no === 1 ? tx("مطلوب في الخزنة دلوقتي", "Due at checkout now") : tx("القسط " + n(s.no) + " · " + dLong(s.due), "Instalment " + s.no + " · " + dLong(s.due)), money(s.amount), s.no === 1]; })));
+    var f = clear(byId("pk-m-foot")), c = btn("", tx("خلاص", "Done")); c.setAttribute("data-close", "1"); f.appendChild(c);
+    f.appendChild(link("primary", "cashier-checkout.html?p=" + encodeURIComponent(p.id) + "&pkg=" + encodeURIComponent(id) + "#state=draft", tx("حصّل " + money(r.schedule[0].amount) + " في الخزنة", "Collect " + money(r.schedule[0].amount) + " at checkout"), "cash"));
+    MODE = null;
+  }
+
+  /* freeze */
+  function openFreeze(pp) {
+    var d = def(pp); MODE = { kind: "freeze", pp: pp, from: D.addDays(D.today, 1), days: Math.min(14, d.freezeMaxDays) };
+    openModal(tx("تجميد ", "Freeze ") + t(d)); renderFreeze();
+  }
+  function renderFreeze() {
+    var pp = MODE.pp, d = def(pp), body = clear(byId("pk-m-body"));
+    var bh = el("div"); body.appendChild(bh); Tamargi.patientBanner(bh, pp.patient, { compact: true });
+    var fi = el("input", "t-input ltr"); fi.type = "date"; fi.id = "fz-from"; fi.value = MODE.from; fi.min = D.today;
+    var di = el("input", "t-input ltr"); di.type = "number"; di.id = "fz-days"; di.min = "1"; di.max = String(d.freezeMaxDays); di.value = String(MODE.days); di.inputMode = "numeric";
+    var grid = el("div", "t-form-grid"); grid.appendChild(field(tx("من يوم", "From"), fi)); grid.appendChild(field(tx("عدد الأيام", "Days"), di, tx("الحد الأقصى " + F.count(d.freezeMaxDays, "day", "ar"), "Up to " + d.freezeMaxDays + " days"))); body.appendChild(grid);
+    var ri = el("input", "t-input"); ri.id = "fz-reason"; ri.placeholder = tx("مثلًا: سفر", "e.g. travel"); body.appendChild(field(tx("السبب", "Reason"), ri));
+    var r = P.freeze(pp, d, { from: MODE.from, days: MODE.days });
+    if (r.ok) body.appendChild(calcList([[tx("التجميد", "Frozen"), dLong(r.pp.frozen.from) + " – " + dLong(r.pp.frozen.to)], [tx("كانت بتنتهي", "Ended on"), dLong(pp.expires)], [tx("هتنتهي", "Now ends on"), dLong(r.newExpiry), true]]));
+    else { var al = el("div", "t-alert warning"); al.appendChild(Tamargi.icon("alert")); al.appendChild(el("span", null, r.reason === "too-long" ? tx("أقصى تجميد " + F.count(d.freezeMaxDays, "day", "ar"), "The longest freeze is " + d.freezeMaxDays + " days") : r.reason === "not-allowed" ? tx("الباقة دي مش بتتجمد", "This package cannot be frozen") : tx("اكتب عدد أيام صح", "Enter a valid number of days"))); body.appendChild(al); }
+    foot(tx("جمّد الباقة", "Freeze package"), "fz-go", !r.ok);
+  }
+  function doFreeze() {
+    var pp = MODE.pp, d = def(pp), r = P.freeze(pp, d, { from: MODE.from, days: MODE.days, reason: (byId("fz-reason").value || "").slice(0, 80) || null });
+    if (!r.ok) return;
+    var prev = JSON.parse(JSON.stringify(pp)); put(r.pp); closeModal(); renderAll();
+    undo = function () { put(prev); renderAll(); };
+    Tamargi.net.enqueue({ kind: "visit", ar: "تجميد باقة " + F.num(MODE ? MODE.days : r.days, "ar") + " يوم", en: "Package frozen " + r.days + " days", screen: "packages-plans", ref: pp.id });
+    say("اتجمدت " + F.count(r.days, "day", "ar") + " · بقت تنتهي " + F.dateLong(r.newExpiry, "ar", { noDay: true }), "Frozen " + r.days + " days · now ends " + F.dateLong(r.newExpiry, "en", { noDay: true }), tx("تراجع", "Undo"));
+  }
+
+  /* transfer */
+  function openTransfer(pp) {
+    var d = def(pp), p = D.patient(pp.patient), fam = (p.family || []).filter(function (f) { return D.patient(f.patient); });
+    MODE = { kind: "transfer", pp: pp, to: fam[0] ? fam[0].patient : null };
+    openModal(tx("تحويل ", "Transfer ") + t(d));
+    var body = byId("pk-m-body"), bh = el("div"); body.appendChild(bh); Tamargi.patientBanner(bh, p.id, { compact: true });
+    if (!d.transferable) { var a1 = el("div", "t-alert warning"); a1.appendChild(Tamargi.icon("lock")); a1.appendChild(el("span", null, tx("الباقة دي شخصية ومش بتتحول لحد تاني.", "This package is personal and cannot be transferred."))); body.appendChild(a1); foot(null); return; }
+    if (!fam.length) {
+      var a2 = el("div", "t-alert info"); a2.appendChild(Tamargi.icon("users")); a2.appendChild(el("span", null, tx("مفيش أفراد عيلة مربوطين بملف " + t(p) + ". اربطهم من ملف المريض الأول.", "No family members are linked to " + t(p) + "'s file. Link them in the patient file first."))); body.appendChild(a2);
+      var f0 = clear(byId("pk-m-foot")), c0 = btn("", tx("إغلاق", "Close")); c0.setAttribute("data-close", "1"); f0.appendChild(c0); f0.appendChild(link("primary", "patient-file.html?p=" + encodeURIComponent(p.id), tx("افتح ملف المريض", "Open patient file"), "file")); return;
+    }
+    var s = el("select", "t-select"); s.id = "tr-to"; fam.forEach(function (f) { var o = el("option", null, t(D.patient(f.patient)) + " · " + t(D.familyRels[f.rel] || { ar: "", en: "" })); o.value = f.patient; s.appendChild(o); });
+    body.appendChild(field(tx("حوّلها لـ", "Transfer to"), s));
+    var left = P.left(pp, d);
+    body.appendChild(calcList([[tx("الجلسات اللي هتتحول", "Sessions moving"), sessionsWord(left), true], [tx("نفس تاريخ الانتهاء", "Same expiry"), dLong(pp.expires)]]));
+    body.appendChild(el("p", "t-hint mb-0", tx("التحويل بيتسجل في سجل النشاط باسم اللي عمله، والباقة الأصلية بتقفل.", "The transfer is logged with who made it, and the original package closes.")));
+    foot(tx("حوّل الجلسات", "Transfer sessions"), "tr-go", left <= 0);
+  }
+  function doTransfer() {
+    var pp = MODE.pp, d = def(pp), p = D.patient(pp.patient), to = byId("tr-to").value, r = P.transfer(pp, d, { to: to, family: p.family, date: D.today, id: "pp-t" + Date.now().toString(36) });
+    if (!r.ok) { say("مينفعش التحويل", "Transfer not allowed"); return; }
+    put(r.from); put(r.to); closeModal(); renderAll();
+    Tamargi.net.enqueue({ kind: "visit", ar: "تحويل " + F.num(r.sessions, "ar") + " جلسات لـ " + D.patient(to).ar.split(" ")[0], en: "Transferred " + r.sessions + " sessions to " + D.patient(to).en.split(" ")[0], screen: "packages-plans", ref: pp.id });
+    say("اتحولت " + sessionsWord(r.sessions) + " لـ" + D.patient(to).ar.split(" ")[0], sessionsWord(r.sessions) + " transferred to " + D.patient(to).en.split(" ")[0]);
+  }
+
+  /* refund */
+  function openRefund(pp) {
+    var d = def(pp), r = P.refund(pp, d, { singlePrice: single(pp) });
+    MODE = { kind: "refund", pp: pp };
+    openModal(tx("استرداد ", "Refund ") + t(d));
+    var body = byId("pk-m-body"), bh = el("div"); body.appendChild(bh); Tamargi.patientBanner(bh, pp.patient, { compact: true });
+    var pol = el("div", "t-alert info"); pol.appendChild(Tamargi.icon("info")); pol.appendChild(el("span", null, tx("السياسة: الجلسات اللي اتعملت بتتحسب بسعر الجلسة الواحدة (" + money(r.single) + ")، والباقي بيرجع ناقص رسوم " + F.pct(r.feePct, "ar") + ".", "Policy: sessions used are charged at the single-session price (" + money(r.single) + "); the rest is returned minus a " + r.feePct + "% fee."))); body.appendChild(pol);
+    body.appendChild(calcList([[tx("المدفوع", "Paid"), money(r.paid)], [tx("جلسات اتعملت", "Sessions used") + " (" + n(r.used) + " × " + m(r.single) + ")", "− " + money(r.usedValue)], [tx("المستحق", "Refundable"), money(r.refundable)], [tx("الرسوم", "Fee") + " " + F.pct(r.feePct, C.lang), "− " + money(r.fee)], [tx("هيرجع للمريض", "Back to the patient"), money(r.net), true]]));
+    var canR = Tamargi.can("refund");
+    if (!canR) { var al = el("div", "t-alert warning"); al.appendChild(Tamargi.icon("lock")); al.appendChild(el("span", null, tx("الاسترداد محتاج صلاحية مرتجع. المدير أو المالك يدخل الرقم السري.", "Refunds need the refund permission. A manager or the owner enters their PIN."))); body.appendChild(al); }
+    foot(canR ? tx("رجّع " + money(r.net), "Refund " + money(r.net)) : tx("موافقة المدير", "Manager approval"), canR ? "rf-go" : "rf-pin", r.net <= 0 && canR);
+  }
+  function doRefund() {
+    var pp = MODE.pp, d = def(pp), r = P.refund(pp, d, { singlePrice: single(pp) }), next = JSON.parse(JSON.stringify(pp));
+    next.status = "refunded"; next.refund = { net: r.net, fee: r.fee, on: D.today, by: C.user || null, cn: D.docNo("CN", pp.branch || C.branch, 900 + Object.keys(STORE.pp).length) };
+    put(next); closeModal(); renderAll();
+    Tamargi.net.enqueue({ kind: "payment", ar: "استرداد باقة " + m(r.net) + " ج.م", en: "Package refund " + r.net + " EGP", screen: "packages-plans", ref: pp.id });
+    Tamargi.net.toast("اترجع " + m(r.net) + " ج.م بإشعار مرتجع " + next.refund.cn, "Refunded " + r.net + " EGP with credit note " + next.refund.cn);
+  }
+
+  /* ---------- treatment plans (existing view) ---------- */
   function renderPlan() {
     var s = D.service(PLAN.service), unit = D.price(PLAN.service, PLAN.doctor, PLAN.branch), d = D.doctor(PLAN.doctor), doneN = PLAN.actual.filter(Boolean).length;
     $("#pp-tab-pl").textContent = tx("خطط العلاج (" + n(1) + " سارية)", "Treatment plans (1 active)");
@@ -331,66 +572,83 @@
     if (keep > -1 && keep < svcs.length) $("#pp-n-svc").selectedIndex = keep;
   }
 
-  function render() {
-    var poly = C.orgRec.plan === "poly";
-    $("#pp-main").hidden = !poly; $("#pp-banner").hidden = !poly; $("#pp-actions").hidden = !poly; $("#pp-upsell").hidden = poly;
-    if (!poly) {
-      $("#pp-upsell").innerHTML = '<div class="t-card" data-tier="2"><div class="t-empty"><div class="t-empty-art"><svg class="t-icon"><use href="#i-lock"/></svg></div>' +
-        "<h3>" + tx("الباقات وخطط العلاج في باقة المجمعات", "Packages and treatment plans are in the polyclinic plan") + "</h3>" +
-        "<p>" + tx(t(C.orgRec) + " على " + C.orgRec.planAr + ". الكشف والتحصيل والمديونية والعربون شغالين كلهم عندك؛ الباقات بالجلسات والخطط بالتقسيط بتفتح مع باقة المجمعات.", t(C.orgRec) + " is on the " + C.orgRec.planEn + ". Visits, cash, debt and deposits all work today; session packages and plans with instalments open with the polyclinic plan.") + "</p>" +
-        '<div class="t-row tight"><a class="t-btn primary" href="subscription-plan.html">' + tx("شوف الباقات", "See plans") + "</a>" +
-        D.orgs.filter(function (o) { return o.plan === "poly"; }).map(function (o) { return '<button class="t-btn" type="button" data-scope-org="' + o.id + '">' + tx("شوف مثال " + o.ar, "See the " + o.en + " sample") + "</button>"; }).join("") + "</div></div></div>";
-      Tamargi.clearNotice("pp");
-      return;
-    }
-    var p = D.patient(PKG.patient);
-    if (p.org !== C.org) { Tamargi.scopeNotice({ org: p.org, what: { ar: "ملف المريض ده", en: "This patient's file" }, key: "pp" }); return; }
-    renderBanner(p); renderPackage(); renderPlan();
+  function gen() {
+    var host = byId("pp-gen"); if (!host) return; clear(host);
+    var cnt = Math.min(20, parseInt(byId("pp-n-n").value, 10) || 0), ev = parseInt(byId("pp-n-e").value, 10) || 1, start = byId("pp-n-s").value || D.addDays(D.today, 2);
+    for (var i = 0; i < cnt; i++) { var x = P.addDays(start, i * ev), c = el("div"); c.appendChild(el("b", null, dm(x))); c.appendChild(document.createTextNode(tx("جلسة ", "Session ") + n(i + 1))); host.appendChild(c); }
   }
-
   function tab(x) {
     $$("[data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === x)); });
     $$("[data-panel]").forEach(function (p) { p.hidden = p.getAttribute("data-panel") !== x; });
   }
-  function gen() {
-    var cnt = Math.min(20, parseInt($("#pp-n-n").value, 10) || 0), ev = parseInt($("#pp-n-e").value, 10) || 1;
-    var d = new Date($("#pp-n-s").value || "2026-11-16"), out = "";
-    for (var i = 0; i < cnt; i++) {
-      var x = new Date(d.getTime() + i * ev * 864e5);
-      out += "<div><b>" + ("0" + x.getDate()).slice(-2) + "/" + ("0" + (x.getMonth() + 1)).slice(-2) + "</b>" + tx("جلسة ", "Session ") + n(i + 1) + "</div>";
+
+  function renderAll() {
+    renderList(); renderAttend();
+    var poly = C.orgRec.plan === "poly";
+    if (poly) renderPlan();
+    else byId("pp-tab-pl").textContent = tx("خطط العلاج", "Treatment plans");
+    var pl = $('[data-panel="pl"] .t-split'); if (pl) pl.hidden = !poly;
+    var up = byId("pp-upsell");
+    if (!poly && !up) {
+      up = el("div", "t-empty t-card"); up.id = "pp-upsell"; var art = el("div", "t-empty-art"); art.appendChild(Tamargi.icon("lock")); up.appendChild(art);
+      up.appendChild(el("h3", null, "")); up.appendChild(el("p", null, ""));
+      var sb = link("primary", "subscription-plan.html", ""); up.appendChild(sb);
+      $('[data-panel="pl"]').appendChild(up);
     }
-    $("#pp-gen").innerHTML = out;
-  }
-  function use() {
-    var left = PKG.sessions - PKG.uses.length - extraUses.length;
-    if (left <= 0) { Tamargi.toast(tx("مفيش جلسات باقية — بيع باقة جديدة", "No sessions left — sell a new package")); return; }
-    var chk = Tamargi.scopeNotice({ needBranch: true, key: "pp-use" });
-    if (!chk.ok) return;
-    var sp = D.service(PKG.service).sp;
-    var sh = D.shifts.filter(function (x) { return x.org === C.org && x.branch === C.branch && x.sp === sp; })[0];
-    if (!sh) {
-      Tamargi.toast(tx("الخدمة دي مش متاحة في فرع " + shortB(C.branch) + " — بتتعمل في " + shortB(PKG.branch), "This service isn't offered in " + shortB(C.branch) + " — it runs in " + shortB(PKG.branch)));
-      return;
+    if (up) {
+      up.hidden = poly;
+      if (!poly) { up.querySelector("h3").textContent = tx("خطط العلاج بالتقسيط في باقة المجمعات", "Treatment plans with instalments are in the polyclinic plan"); up.querySelector("p").textContent = tx("الباقات بالجلسات شغالة عندك. خطط العلاج بمواعيد متوقعة وأقساط بتفتح مع باقة المجمعات.", "Session packages work for you today. Treatment plans with expected dates and instalments open with the polyclinic plan."); up.querySelector("a span").textContent = tx("شوف الباقات", "See plans"); }
     }
-    extraUses.push({ date: D.today, branch: C.branch, room: sh.room, doctor: sh.doctor });
-    render();
-    Tamargi.toast(tx("الجلسة اتسجلت في " + shortB(C.branch) + " — من غير فاتورة. باقي " + n(left - 1) + ".", "Session logged in " + shortB(C.branch) + " — no invoice created. " + (left - 1) + " left."));
   }
+  Tamargi.onCtx(function () { renderAll(); gen(); });
+  renderAll(); gen();
+
   document.addEventListener("click", function (e) {
     var b;
-    if ((b = e.target.closest("[data-tab]"))) tab(b.getAttribute("data-tab"));
-    if (e.target.closest("#pp-use")) use();
+    if ((b = e.target.closest("[data-tab]"))) { tab(b.getAttribute("data-tab")); return; }
+    if (e.target.closest("#pk-sell") || e.target.closest("[data-sell]")) { openSell(); return; }
+    if ((b = e.target.closest("[data-flt]"))) { flt = b.getAttribute("data-flt"); renderList(); return; }
+    if ((b = e.target.closest("[data-act]"))) {
+      var p = b.getAttribute("data-act").split(":"), pp = all().filter(function (x) { return x.id === p[1]; })[0]; if (!pp) return;
+      if (p[0] === "freeze") openFreeze(pp); else if (p[0] === "transfer") openTransfer(pp); else openRefund(pp);
+      return;
+    }
+    if ((b = e.target.closest("[data-at]"))) { var a = b.getAttribute("data-at").split(":"); attend(a[0], a[1], a[2] === "1"); return; }
+    if ((b = e.target.closest("[data-undo-at]"))) {
+      var u = b.getAttribute("data-undo-at").split(":"), pq = all().filter(function (x) { return x.id === u[0]; })[0];
+      var nx = JSON.parse(JSON.stringify(pq)); nx.used = nx.used.filter(function (x) { return x.appt !== u[1]; }); put(nx); renderAll(); say("اتلغى التسجيل والرصيد رجع", "Undone; balance restored"); return;
+    }
+    if ((b = e.target.closest("[data-wa]"))) {
+      if (!Tamargi.net.online()) { e.preventDefault(); Tamargi.net.enqueue({ kind: "message", ar: "تذكير انتهاء باقة", en: "Package expiry reminder", screen: "packages-plans", ref: b.getAttribute("data-wa") }); say("محتاج نت — التذكير مستني وهيتبعت أول ما النت يرجع", "Needs internet — the reminder waits until the internet is back"); }
+      else Tamargi.net.enqueue({ kind: "message", ar: "تذكير انتهاء باقة", en: "Package expiry reminder", screen: "packages-plans", ref: b.getAttribute("data-wa") });
+      return;
+    }
+    if ((b = e.target.closest("[data-inst]"))) { MODE.inst = +b.getAttribute("data-inst"); renderSell(); return; }
+    if (e.target.closest("#sl-go")) { doSell(); return; }
+    if (e.target.closest("#fz-go")) { doFreeze(); return; }
+    if (e.target.closest("#tr-go")) { doTransfer(); return; }
+    if (e.target.closest("#rf-go")) { doRefund(); return; }
+    if (e.target.closest("#rf-pin")) {
+      var keep = MODE; byId("pk-modal").hidden = true;
+      Tamargi.switchUser({ title: { ar: "موافقة على الاسترداد", en: "Approve the refund" }, onDone: function () { MODE = keep; if (Tamargi.can("refund")) openRefund(keep.pp); else say("الشخص ده معندوش صلاحية مرتجع", "This person has no refund permission"); } });
+      return;
+    }
+    if ((b = e.target.closest(".t-toast-action")) && undo) { undo(); undo = null; b.closest(".t-toast").remove(); say("اتلغى التغيير", "Undone"); return; }
     if ((b = e.target.closest("#pp-newplan .t-seg button"))) $$("#pp-newplan .t-seg button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
     if (e.target.closest('[data-open="#pp-newplan"]')) setTimeout(gen, 0);
-    if (e.target.closest('[data-open="#pp-sell"]')) { var p = D.patient(PKG.patient); $("#pp-s-h").textContent = tx("بيع باقة لـ", "Sell a package to ") + t(p).split(" ")[0]; }
   });
-  document.addEventListener("input", function (e) { if (e.target.closest("#pp-newplan")) gen(); });
-  document.addEventListener("keydown", function (e) {
-    var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
-    if (!typing && !e.altKey && !e.ctrlKey && (e.key === "u" || e.key === "U") && !$('[data-panel="pk"]').hidden && !$("#pp-main").hidden) use();
+  document.addEventListener("input", function (e) {
+    if (e.target.id === "pk-q") { q = e.target.value; var pos = e.target.selectionStart; renderList(); var qi = byId("pk-q"); qi.focus(); try { qi.setSelectionRange(pos, pos); } catch (err) { /* */ } return; }
+    if (e.target.id === "fz-days") { MODE.days = Math.round(+e.target.value || 0); renderFreeze(); var fd = byId("fz-days"); fd.focus(); return; }
+    if (e.target.closest("#pp-newplan")) gen();
   });
-  Tamargi.onCtx(function () { render(); gen(); });
-  render(); gen();
+  document.addEventListener("change", function (e) {
+    if (!MODE) return;
+    if (e.target.id === "sl-p") { MODE.patient = e.target.value; renderSell(); return; }
+    if (e.target.id === "sl-d") { MODE.def = e.target.value; renderSell(); return; }
+    if (e.target.id === "fz-from") { MODE.from = e.target.value || D.addDays(D.today, 1); renderFreeze(); }
+  });
+  byId("pk-modal").addEventListener("click", function (e) { if (e.target.closest("[data-close]")) { e.stopPropagation(); closeModal(); } });
 })();
 </script>
 </body>

@@ -40,6 +40,21 @@
     .st-place-head h3 { font-size: var(--fs-md); font-weight: var(--fw-sb); margin: 0; }
     .st-place-head .t-icon { color: var(--primary); }
     .st-also { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); font-size: var(--fs-xs); color: var(--text-3); }
+    .st-mine-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin-block-end: var(--s-3); }
+    .st-mine-bar .t-select { width: auto; max-width: 100%; }
+    .st-mine-list { list-style: none; margin: 0 0 var(--s-3); padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+    .st-mine-list li { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); }
+    .st-mine-list li .t-grow { min-width: 0; }
+    .st-mine-list li b { display: block; font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .st-mine-list li span.k { font-size: var(--fs-xs); color: var(--text-3); }
+    .st-mine-list .t-btn.icon { width: 36px; height: 36px; min-height: 36px; }
+    .st-mine-add { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+    .st-mine-add .t-select { flex: 1 1 240px; width: auto; min-width: 0; }
+    .st-sets { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+    .st-set { border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--s-3); background: var(--surface-sunk); }
+    .st-set b { display: block; font-size: var(--fs-sm); }
+    .st-set .rx { font-size: var(--fs-xs); color: var(--text-2); direction: ltr; text-align: start; unicode-bidi: plaintext; }
+    .st-set .dx { font-size: var(--fs-xs); color: var(--text-3); }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -84,6 +99,20 @@
         <ul class="st-vset" id="stVset"></ul>
         <h3 class="t-small mt-4 mb-2" id="stTrendT"></h3>
         <div id="stTrend"></div>
+      </section>
+
+      <section class="t-card" aria-labelledby="stMineT" id="stMineCard"
+               data-note="My tools: each doctor picks the tools on his home page, visit screen and patient file, adds any tool from any specialty, hides the ones he does not use and puts them in his own order. Reset brings back the specialty's set."
+               data-note-ar="أدواتي: كل دكتور بيختار الأدوات في صفحته الرئيسية وشاشة الكشف وملف المريض، يضيف أي أداة من أي تخصص، يخفي اللي مش بيستخدمه ويرتبهم على مزاجه. «رجّع الأصلي» بيرجّع أدوات التخصص.">
+        <div class="t-card-head"><h2 id="stMineT" data-en="My tools">أدواتي</h2><span class="t-hint" id="stMineHint"></span></div>
+        <div id="stMine"></div>
+      </section>
+
+      <section class="t-card" aria-labelledby="stSetsT"
+               data-note="Ready prescriptions and visit templates for the specialty: one tap in the visit fills the diagnosis, the medicines and a note to complete."
+               data-note-ar="روشتات جاهزة وقوالب كشف للتخصص: بضغطة واحدة في الكشف بيتملي التشخيص والأدوية وملاحظة تكمّلها.">
+        <div class="t-card-head"><h2 id="stSetsT" data-en="Ready prescriptions and visit templates">روشتات جاهزة وقوالب كشف</h2></div>
+        <div id="stSets"></div>
       </section>
 
       <section class="t-card" aria-labelledby="stWidT"
@@ -245,7 +274,7 @@
     var host = $("stPlaces"), s = D.specialties[sp], calc = window.TamargiCalc, done = []; clear(host);
     var doc = docs[0] || null;
     PLACES.forEach(function (pl) {
-      var ids = (s.widgets[pl.k] || []).slice(), box = el("div", "st-place"), hd = el("div", "st-place-head");
+      var ids = W.idsForSp([sp], pl.k), box = el("div", "st-place"), hd = el("div", "st-place-head");
       hd.appendChild(icon(pl.icon)); hd.appendChild(el("h3", null, L(pl.ar, pl.en)));
       hd.appendChild(el("span", "t-hint", t(pl.hint)));
       box.appendChild(hd);
@@ -272,6 +301,87 @@
     });
   }
 
+
+  /* ---------- My tools (per doctor, per page; TamargiWidgets.setMine) ---------- */
+  var mineDoc = null, minePage = "visit";
+  function orgDoctors() { return D.doctorsOf(C.org); }
+  function toolName(id) { var c = window.TamargiCalc && TamargiCalc.catalog[id]; return c ? t(c) : id; }
+  function toolSp(id) { var c = window.TamargiCalc && TamargiCalc.catalog[id]; return c && c.sp ? c.sp.map(function (x) { return D.specialties[x] ? t(D.specialties[x]) : x; }).join(L("، ", ", ")) : ""; }
+  function renderMine() {
+    var host = $("stMine"); clear(host);
+    var docs = orgDoctors(); if (!docs.length) { host.appendChild(el("div", "t-empty-inline", L("مفيش دكاترة في المنشأة دي.", "No doctors in this organization."))); return; }
+    if (!mineDoc || !docs.some(function (d) { return d.id === mineDoc; })) {
+      var mine = Tamargi.ctx.doctor && docs.filter(function (d) { return d.id === Tamargi.ctx.doctor; })[0];
+      mineDoc = (mine || docs.filter(function (d) { return d.sp.indexOf(cur) > -1; })[0] || docs[0]).id;
+    }
+    var doc = D.doctor(mineDoc), bar = el("div", "st-mine-bar");
+    var lb = el("label", "t-sr", L("الدكتور", "Doctor")); lb.htmlFor = "stMineDoc"; bar.appendChild(lb);
+    var sel = el("select", "t-select"); sel.id = "stMineDoc";
+    docs.forEach(function (d) { var o = el("option", null, L(d.shortAr, d.shortEn) + " — " + d.sp.map(function (x) { return t(D.specialties[x]); }).join(L("، ", ", "))); o.value = d.id; if (d.id === mineDoc) o.selected = true; sel.appendChild(o); });
+    bar.appendChild(sel);
+    var seg = el("div", "t-seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", L("الصفحة", "Page"));
+    PLACES.forEach(function (pl) { var b = el("button", null, L(pl.ar, pl.en)); b.type = "button"; b.setAttribute("data-mine-page", pl.k); b.setAttribute("aria-pressed", String(pl.k === minePage)); seg.appendChild(b); });
+    bar.appendChild(seg); host.appendChild(bar);
+    var own = !!W.mineOf(mineDoc)[minePage], ids = W.idsFor(mineDoc, minePage);
+    $("stMineHint").textContent = own ? L("متخصصة للدكتور ده", "Customised for this doctor") : L("أدوات التخصص (الأصلي)", "Specialty default");
+    var ul = el("ul", "st-mine-list");
+    if (!ids.length) ul.appendChild(el("li", "t-faint", L("مفيش أدوات في الصفحة دي. ضيف من تحت.", "No tools on this page. Add one below.")));
+    ids.forEach(function (id, i) {
+      var li = el("li"); li.appendChild(el("span", "t-drag-handle", "⋮⋮"));
+      var g = el("div", "t-grow"); var b = el("b", null, toolName(id)); b.title = toolName(id); g.appendChild(b); g.appendChild(el("span", "k", toolSp(id))); li.appendChild(g);
+      [["up", "↑", L("طلّعها فوق", "Move up"), i === 0], ["down", "↓", L("نزّلها تحت", "Move down"), i === ids.length - 1]].forEach(function (x) {
+        var bt = el("button", "t-btn icon ghost", x[1]); bt.type = "button"; bt.setAttribute("data-mine-" + x[0], id); bt.setAttribute("aria-label", x[2] + ": " + toolName(id)); bt.title = x[2]; bt.disabled = x[3]; li.appendChild(bt);
+      });
+      var rm = el("button", "t-btn icon ghost"); rm.type = "button"; rm.setAttribute("data-mine-rm", id); rm.setAttribute("aria-label", L("اخفي ", "Hide ") + toolName(id)); rm.title = L("اخفي", "Hide"); rm.appendChild(icon("trash")); li.appendChild(rm);
+      ul.appendChild(li);
+    });
+    host.appendChild(ul);
+    var add = el("div", "st-mine-add"), al = el("label", "t-sr", L("ضيف أداة", "Add a tool")); al.htmlFor = "stMineAdd"; add.appendChild(al);
+    var as = el("select", "t-select"); as.id = "stMineAdd";
+    var o0 = el("option", null, L("ضيف أداة…", "Add a tool…")); o0.value = ""; as.appendChild(o0);
+    var calc = window.TamargiCalc, all = calc ? Object.keys(calc.catalog) : [], first = doc.sp.slice();
+    Object.keys(D.specialties).forEach(function (sp) { if (first.indexOf(sp) === -1) first.push(sp); });
+    first.forEach(function (sp) {
+      var list = all.filter(function (id) { return calc.catalog[id].sp.indexOf(sp) > -1 && ids.indexOf(id) === -1; });
+      if (!list.length) return;
+      var og = el("optgroup"); og.label = t(D.specialties[sp]);
+      list.forEach(function (id) { if (as.querySelector('option[value="' + id + '"]')) return; var o = el("option", null, toolName(id)); o.value = id; og.appendChild(o); });
+      if (og.children.length) as.appendChild(og);
+    });
+    add.appendChild(as);
+    var ab = el("button", "t-btn sm primary", L("ضيف", "Add")); ab.type = "button"; ab.id = "stMineAddBtn"; add.appendChild(ab);
+    var rs = el("button", "t-btn sm ghost", L("رجّع الأصلي", "Reset to specialty")); rs.type = "button"; rs.id = "stMineReset"; rs.disabled = !own; add.appendChild(rs);
+    var lk = el("a", "t-btn sm soft", L("شوفها في شاشة الكشف", "See it on the visit screen")); lk.href = "visit-note.html?org=" + C.org; add.appendChild(lk);
+    host.appendChild(add);
+  }
+  function mineSave(ids, msg) {
+    if (!W.setMine(mineDoc, minePage, ids)) { Tamargi.toast(L("مقدرناش نحفظ على الجهاز ده", "Could not save on this device")); return; }
+    var d = D.doctor(mineDoc); Tamargi.toast(msg + " — " + L(d.shortAr, d.shortEn));
+    renderMine();
+  }
+
+  /* ---------- Ready prescriptions + visit templates ---------- */
+  function renderSets(sp) {
+    var host = $("stSets"); clear(host);
+    var K = window.TamargiClinical; if (!K || !K.setsFor) return;
+    var sets = K.setsFor(sp).slice(0, 6), tpls = K.templatesFor(sp).slice(0, 3);
+    if (!sets.length && !tpls.length) { host.appendChild(el("div", "t-empty-inline", L("مفيش روشتات جاهزة للتخصص ده لسه.", "No ready prescriptions for this specialty yet."))); return; }
+    var grid = el("div", "st-sets");
+    sets.forEach(function (x) {
+      var c = el("div", "st-set"); c.appendChild(el("b", null, L(x.ar, x.en)));
+      c.appendChild(el("span", "dx", x.dx + " · " + (K.icd[x.dx] ? L(K.icd[x.dx][0], K.icd[x.dx][1]) : "")));
+      c.appendChild(el("div", "rx", x.items.map(function (k) { var d = K.drug(k); return d ? d.drug : k; }).join(" + ")));
+      grid.appendChild(c);
+    });
+    tpls.forEach(function (x) {
+      var c = el("div", "st-set"); c.appendChild(el("b", null, L("قالب كشف: ", "Visit template: ") + L(x.ar, x.en)));
+      c.appendChild(el("span", "dx", (x.dx || []).join(" · ")));
+      c.appendChild(el("div", "t-small", L(x.s.ar, x.s.en)));
+      grid.appendChild(c);
+    });
+    host.appendChild(grid);
+  }
+
   function render() {
     if (!W) return;
     if (!cur) cur = (D.doctorsOf(C.org)[0] || D.doctors[0]).sp[0];
@@ -279,7 +389,7 @@
     var docs = doctorsWith(cur), list = samplesFor(cur);
     if (!sample[cur] || !list.some(function (x) { return x.p.id === sample[cur]; })) sample[cur] = list.length ? list[0].p.id : null;
     var p = sample[cur] ? D.patient(sample[cur]) : null;
-    renderSummary(cur, docs); renderSamples(cur, list); renderVitals(cur, p); renderPlaces(cur, p, docs);
+    renderSummary(cur, docs); renderSamples(cur, list); renderVitals(cur, p); renderMine(); renderSets(cur); renderPlaces(cur, p, docs);
   }
   $("stChips").addEventListener("click", function (e) {
     var b = e.target.closest("[data-sp]"); if (!b) return;
@@ -292,6 +402,24 @@
     sample[cur] = b.getAttribute("data-p"); render();
     var nb = $("stSamples").querySelector('[data-p="' + sample[cur] + '"]'); if (nb) nb.focus();
   });
+  document.addEventListener("click", function (e) {
+    var b;
+    if ((b = e.target.closest("[data-mine-page]"))) { minePage = b.getAttribute("data-mine-page"); renderMine(); var nb = document.querySelector('[data-mine-page="' + minePage + '"]'); if (nb) nb.focus(); return; }
+    var ids = mineDoc ? W.idsFor(mineDoc, minePage) : [];
+    if ((b = e.target.closest("[data-mine-up]")) || (b = e.target.closest("[data-mine-down]"))) {
+      var up = b.hasAttribute("data-mine-up"), id = b.getAttribute(up ? "data-mine-up" : "data-mine-down"), i = ids.indexOf(id), j = up ? i - 1 : i + 1;
+      if (i < 0 || j < 0 || j >= ids.length) return;
+      ids.splice(i, 1); ids.splice(j, 0, id); mineSave(ids, L("اترتبت الأدوات", "Order saved"));
+      var nb2 = document.querySelector('[data-mine-' + (up ? "up" : "down") + '="' + id + '"]'); if (nb2 && !nb2.disabled) nb2.focus(); return;
+    }
+    if ((b = e.target.closest("[data-mine-rm]"))) { var rid = b.getAttribute("data-mine-rm"); mineSave(ids.filter(function (x) { return x !== rid; }), L("اتخفت ", "Hidden: ") + toolName(rid)); return; }
+    if ((b = e.target.closest("#stMineAddBtn"))) {
+      var v = $("stMineAdd").value; if (!v) { $("stMineAdd").focus(); Tamargi.toast(L("اختار أداة الأول", "Pick a tool first")); return; }
+      ids.push(v); mineSave(ids, L("اتضافت ", "Added: ") + toolName(v)); return;
+    }
+    if ((b = e.target.closest("#stMineReset"))) { W.resetMine(mineDoc, minePage); var d = D.doctor(mineDoc); Tamargi.toast(L("رجعت أدوات التخصص — ", "Specialty tools restored — ") + L(d.shortAr, d.shortEn)); renderMine(); }
+  });
+  document.addEventListener("change", function (e) { if (e.target.id === "stMineDoc") { mineDoc = e.target.value; renderMine(); var s2 = $("stMineDoc"); if (s2) s2.focus(); } });
   Tamargi.onCtx(render); render();
 })();
 </script>
