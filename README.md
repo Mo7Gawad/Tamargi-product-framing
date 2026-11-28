@@ -76,6 +76,12 @@ The model is Business (a clinic or a medical centre), then Branches, then Doctor
 ## Script order on each screen
 `demo-data.js` → `demo-clinical.js` (clinical screens) → `clinical/growth-lms.js` → `calculators.js` → `vitals-chart.js` → `widgets.js` → `shell.js` → the page's own inline script. Each screen loads only the modules it uses (most screens: `demo-data.js` + `shell.js`).
 
+## Access gate
+The deployed site is private. `middleware.js` (Vercel Routing Middleware) runs before every request. Without a valid `tmg_gate` cookie, pages and files redirect to `/gate.html?next=<path>` and `/api/*` returns 401 JSON. Only `/gate.html`, `/api/unlock`, `/robots.txt` and the brand files the gate shows (`favicon.svg`, `lockup.svg`, `lockup-dark.svg`) are open. The gate posts the secret to `api/unlock.js` (rate-limited per IP), which sets the cookie (HttpOnly, Secure, SameSite=Lax, 30 days) and returns to `next` (same-origin paths only). The feedback widget, the admin page and the logo vote keep working because the browser sends the cookie with its same-origin API calls.
+- **No secret in the repo:** `api/unlock.js` holds `LOGIN_HASH = sha256("login:" + secret)`; `middleware.js` holds `COOKIE_HASH = sha256(sha256hex("cookie:" + secret))`. The founder has the secret.
+- **Rotate:** pick a new secret and replace both hashes, or set the env vars `PROTOTYPE_LOGIN_HASH` / `PROTOTYPE_COOKIE_HASH` (they win when present), then redeploy. Existing cookies stop working.
+- Opened as a local file, there is no gate. Tests: `tests/gate.test.js`.
+
 ## Feedback
 Every page shows a "💬 ملاحظات / Feedback" button (from `assets/shell.js`). Testers pick "This screen" or "General / system logic", their role and a comment; the screen, org/branch, language, time and viewport are added automatically. Comments go to `POST /api/feedback` and are stored one file per comment in a **private** Vercel Blob store (`feedback/<time>-<id>.json`). If sending fails, the comment stays queued in the browser and is retried. Opened as a local file, nothing is sent; testers can still download their own comments (JSON / CSV) from the same panel.
 

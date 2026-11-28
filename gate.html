@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>تمرجي — الدخول | Tamargi access</title>
+  <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
+  <style>
+    /* Gate page: the design-system tokens it needs, inline (assets/tamargi.css sits behind the gate). */
+    :root {
+      --bg: #F2F4F8; --surface: #FFFFFF; --line: #D6DCE6; --line-strong: #7C869A;
+      --text: #172036; --text-2: #343D52; --text-3: #5A6478; --text-on-primary: #FFFFFF;
+      --primary: #2944A8; --primary-hover: #1F3690; --focus: #3D63F5;
+      --danger-fg: #B42318; --danger-bg: #FDECEA; --danger-line: #F2B8B3;
+      --font-ar: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
+      --font-en: "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+      --fs-sm: 13px; --fs-md: 15px; --fs-lg: 17px; --fs-xl: 20px;
+      --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px;
+      --r-sm: 6px; --r-lg: 12px;
+      --e-2: 0 8px 24px rgba(23,32,54,.08);
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0E1424; --surface: #151C30; --line: #2A3555; --line-strong: #5F6C94;
+        --text: #E6EAF4; --text-2: #A9B2C8; --text-3: #8F99B0; --text-on-primary: #0E1424;
+        --primary: #93A9F7; --primary-hover: #B2C2FA; --focus: #8FB0FF;
+        --danger-fg: #F59C93; --danger-bg: #3D1714; --danger-line: #6B2620;
+        --e-2: 0 8px 24px rgba(0,0,0,.35);
+        color-scheme: dark;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: var(--s-4); background: var(--bg); color: var(--text); font-family: var(--font-ar); font-size: var(--fs-md); line-height: 1.6; }
+    .card { width: 100%; max-width: 400px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--e-2); padding: var(--s-8) var(--s-6); }
+    .logo { display: block; width: 200px; max-width: 100%; height: auto; margin: 0 auto var(--s-6); }
+    .logo.on-dark { display: none; }
+    @media (prefers-color-scheme: dark) { .logo.on-light { display: none; } .logo.on-dark { display: block; } }
+    h1 { font-size: var(--fs-xl); margin: 0 0 var(--s-2); text-align: center; }
+    p { margin: 0 0 var(--s-5); color: var(--text-2); text-align: center; }
+    .en { font-family: var(--font-en); color: var(--text-3); font-size: var(--fs-sm); display: block; }
+    label { display: block; font-weight: 600; margin-block-end: var(--s-2); }
+    input[type=password] { width: 100%; height: 44px; padding-inline: var(--s-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font: inherit; font-family: var(--font-en); direction: ltr; text-align: left; }
+    input:focus-visible, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    button { width: 100%; height: 44px; margin-block-start: var(--s-4); border: 0; border-radius: var(--r-sm); background: var(--primary); color: var(--text-on-primary); font: inherit; font-weight: 600; cursor: pointer; }
+    button:hover { background: var(--primary-hover); }
+    .err { display: none; margin-block-end: var(--s-4); padding: var(--s-3); border: 1px solid var(--danger-line); border-radius: var(--r-sm); background: var(--danger-bg); color: var(--danger-fg); font-size: var(--fs-sm); }
+    .err.show { display: block; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img class="logo on-light" src="/assets/brand/lockup.svg" alt="تمرجي Tamargi" width="551" height="256">
+    <img class="logo on-dark" src="/assets/brand/lockup-dark.svg" alt="تمرجي Tamargi" width="551" height="256">
+    <h1>النموذج خاص <span class="en">This prototype is private</span></h1>
+    <p>اكتب كلمة الدخول اللي وصلتك عشان تفتح النموذج. <span class="en">Enter the access secret you were given to open the prototype.</span></p>
+    <div class="err" id="err" role="alert"></div>
+    <form method="post" action="/api/unlock">
+      <label for="secret">كلمة الدخول <span class="en">Access secret</span></label>
+      <input id="secret" name="secret" type="password" required autocomplete="current-password" autocapitalize="off" spellcheck="false" maxlength="200" autofocus>
+      <input type="hidden" name="next" id="next" value="/">
+      <button type="submit">ادخل · Enter</button>
+    </form>
+  </main>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var n = q.get("next");
+      if (n && n.charAt(0) === "/" && n.charAt(1) !== "/" && n.charAt(1) !== "\\") document.getElementById("next").value = n;
+      var msgs = {
+        wrong: "كلمة الدخول مش صحيحة. جرّب تاني. · That secret is not right. Try again.",
+        rate: "محاولات كتير. استنى ربع ساعة وجرّب تاني. · Too many tries. Wait 15 minutes and try again.",
+        site: "افتح الصفحة دي مباشرة وجرّب تاني. · Open this page directly and try again.",
+        form: "حصلت مشكلة. جرّب تاني. · Something went wrong. Try again."
+      };
+      var e = q.get("error");
+      if (e && msgs[e]) { var el = document.getElementById("err"); el.textContent = msgs[e]; el.className = "err show"; }
+    })();
+  </script>
+</body>
+</html>
