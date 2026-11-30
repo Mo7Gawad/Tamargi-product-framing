@@ -144,6 +144,17 @@ export function keyMatches(given, expected) {
   return timingSafeEqual(a, b);
 }
 
+/* Built-in admin passphrase (same as the prototype access secret). The repo holds only
+   ADMIN_PASS_HASH = sha256hex("admin:" + passphrase); override with env FEEDBACK_ADMIN_PASS_HASH.
+   The env FEEDBACK_ADMIN_KEY, when set (>= 12 chars), keeps working alongside it. */
+export const ADMIN_PASS_HASH = "f2d78fff7ac1ca3be1b4ef1b16c999411099b87c6a94b17ccbb7ea5d52456cc8";
+export function adminPassMatches(given, env = {}) {
+  if (typeof given !== "string" || !given) return false;
+  const o = typeof env.FEEDBACK_ADMIN_PASS_HASH === "string" ? env.FEEDBACK_ADMIN_PASS_HASH.trim().toLowerCase() : "";
+  const want = Buffer.from(/^[0-9a-f]{64}$/.test(o) ? o : ADMIN_PASS_HASH, "hex");
+  return timingSafeEqual(createHash("sha256").update("admin:" + given).digest(), want);
+}
+
 /* ---------- Screen id ----------
    "screens/clinic-web-page.html", "/screens/clinic-web-page", "/" -> "clinic-web-page" / "index".
    Fills screen_id for records saved before it existed (they carry screenFile, sometimes page_path). */
@@ -238,10 +249,10 @@ export function createExportHandler(deps) {
   const limiter = deps.limiter || authFailLimiter;
   return async function handle(request) {
     if (request.method !== "GET") return json(405, { ok: false, error: "method not allowed" }, { Allow: "GET" });
-    const expected = env.FEEDBACK_ADMIN_KEY || "";
-    if (expected.length < 12) return json(503, { ok: false, error: "export is not configured (FEEDBACK_ADMIN_KEY missing or shorter than 12 characters)" });
+    const envKey = env.FEEDBACK_ADMIN_KEY || "";
+    const given = request.headers.get("x-admin-key") || "";
     const ip = clientIp(request);
-    if (!keyMatches(request.headers.get("x-admin-key") || "", expected)) {
+    if (!((envKey.length >= 12 && keyMatches(given, envKey)) || adminPassMatches(given, env))) {
       const rl = limiter(ip);
       if (!rl.allowed) return json(429, { ok: false, error: "too many attempts" }, { "Retry-After": String(rl.retryAfter) });
       return json(401, { ok: false, error: "unauthorized" });

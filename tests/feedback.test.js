@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 /* node --test — feedback API validation, storage and export auth. @vercel/blob is injected as mocks. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -156,11 +157,16 @@ test("export requires the admin key", async () => {
   assert.equal(res.headers.get("cache-control"), "no-store");
 });
 
-test("export refuses to run when the key is not configured or too short", async () => {
+test("export: a missing or short env key is ignored; the built-in passphrase still applies", async () => {
   const h = createExportHandler({ list: async () => ({ blobs: [] }), get: async () => null, env: {}, limiter: openLimiter });
-  assert.equal((await h(exp("", { "x-admin-key": "" }))).status, 503);
+  assert.equal((await h(exp("", { "x-admin-key": "" }))).status, 401);
   const h2 = createExportHandler({ list: async () => ({ blobs: [] }), get: async () => null, env: { FEEDBACK_ADMIN_KEY: "short" }, limiter: openLimiter });
-  assert.equal((await h2(exp("", { "x-admin-key": "short" }))).status, 503);
+  assert.equal((await h2(exp("", { "x-admin-key": "short" }))).status, 401);
+  const PASS = "test-pass-123";
+  const env = { FEEDBACK_ADMIN_PASS_HASH: createHash("sha256").update("admin:" + PASS).digest("hex") };
+  const h3 = createExportHandler({ list: async () => ({ blobs: [] }), get: async () => null, env, limiter: openLimiter });
+  assert.equal((await h3(exp("", { "x-admin-key": PASS }))).status, 200);
+  assert.equal((await h3(exp("", { "x-admin-key": PASS + "x" }))).status, 401);
 });
 
 test("repeated wrong keys are rate limited", async () => {
