@@ -101,6 +101,8 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
+<script src="../assets/clinical-sync.js"></script>
 <script src="../assets/demo-clinical.js"></script>
 <script src="../assets/qr.js"></script>
 <script src="../assets/shell.js"></script>
@@ -147,7 +149,8 @@
     return h;
   }
   function dateAr(iso) { var p = iso.split("-"); return F.num(+p[2], "ar") + " " + D.months[+p[1] - 1].ar + " " + F.num(p[0], "ar"); }
-  function rawDraft(apptId) { try { var d = JSON.parse(window.sessionStorage.getItem("tamargi.visit." + apptId) || "null"); return d && typeof d === "object" ? d : null; } catch (e) { return null; } }
+  /* the visit draft shared by every tab (TamargiStore.kv through TamargiClinicalSync) */
+  function rawDraft(apptId) { return window.TamargiClinicalSync ? TamargiClinicalSync.rawDraft(apptId) : null; }
   function store(key, val) { try { if (val === undefined) return JSON.parse(sessionStorage.getItem(key) || "null"); sessionStorage.setItem(key, JSON.stringify(val)); } catch (e) { return null; } return val; }
   /* the letter's visit: ?appt= wins (switching org / branch to it once), else the patient in the room */
   var want = K.wanted(), moved = false;
@@ -253,7 +256,7 @@
     box.appendChild(lhNode(v));
     box.appendChild(mk("h2", null, "طلب تحاليل وأشعة"));
     var meta = mk("div", "t-letter-meta"), age = D.ageOf(p);
-    [["رقم الطلب: ", no, "t-ltr"], ["التاريخ: ", dateAr(v.appt.date)], ["الاسم: ", p.ar], ["السن: ", age ? age.label.ar : ""], ["النوع: ", p.sex === "F" ? "أنثى" : "ذكر"], ["ملف: ", p.fileNo, "t-ltr"]].forEach(function (r) { var s = mk("span", null, r[0]); s.appendChild(mk("b", r[2] || null, r[1])); meta.appendChild(s); });
+    [["رقم الطلب: ", no, "t-ltr"], ["التاريخ: ", dateAr(v.appt.date)], ["الاسم: ", p.ar], ["السن: ", age ? age.label.ar : ""], ["النوع: ", p.sex === "F" ? "أنثى" : "ذكر"], ["ملف: ", p.fileNo, "t-ltr"]].concat((function () { var cl = window.TamargiClinicalSync ? TamargiClinicalSync.contactLine(D, p.id, "ar") : null; return cl ? [[cl.label + ": ", cl.text]] : []; })()).forEach(function (r) { var s = mk("span", null, r[0]); s.appendChild(mk("b", r[2] || null, r[1])); meta.appendChild(s); });
     box.appendChild(meta);
     var body = mk("div", "lt-body");
     var to = mk("div", "lt-sec"); to.appendChild(mk("p", null, "إلى: " + $("#labTo").value + ($("#urgent").checked ? " — " : ""))); if ($("#urgent").checked) to.firstChild.appendChild(mk("span", "lt-tag", "عاجل")); body.appendChild(to);
@@ -289,7 +292,7 @@
     if (!v) { V = null; show(false, "مفيش زيارة مفتوحة", "No open visit", "افتح طلب التحاليل من الكشف أو من ملف المريض.", "Open the request from the visit or the patient file."); return; }
     show(true);
     if (v.appt.id !== curId) { curId = v.appt.id; ON = {}; load(v); } else V = v;
-    Tamargi.patientBanner($("#vBanner"), v.patient.id, { appt: v.appt.id });
+    (function (bn) { if (window.TamargiClinicalSync) TamargiClinicalSync.bannerChip(bn, D, v.patient.id, C.lang); })(Tamargi.patientBanner($("#vBanner"), v.patient.id, { appt: v.appt.id }));
     var q = "?appt=" + encodeURIComponent(v.appt.id); $("#lnVisit").href = "visit-note.html" + q;
     renderOpts(); renderLetter();
   }

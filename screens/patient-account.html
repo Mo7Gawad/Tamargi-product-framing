@@ -60,6 +60,7 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/money.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
@@ -86,6 +87,8 @@
   function moneyView() { var r = C.role; return r === "doctor" ? "discreet" : r === "nurse" || r === "secretary" ? "hidden" : "full"; }
   var DEF = { selim: "s-p6", nile: "n-p4", mona: "m-p7" };
   var urlP = (location.search.match(/[?&]p=([\w-]+)/) || [])[1];
+  /* ?p=last = the patient made last in this browser (TamargiStore) */
+  if (urlP === "last") urlP = window.TamargiStore && TamargiStore.resolve ? TamargiStore.resolve("last", "patient", null) : null;
   var P = null, BASE = {}, EXTRA = [], seq = 193, depAdj = 0;
 
   function current() {
@@ -138,16 +141,27 @@
         h("span", { "class": "n", "data-l": tx("المديونية", "Debt") }, rd ? h("span", { "class": "t-money debt", text: fm(rd) }) : "0")));
     }
     if (rp) row(inv.length ? inv[0].date : D.today, "DEP", null, "info", tx("رصيد سابق", "Opening"), tx("رصيد مقدم سابق", "Deposit brought forward"), "—", fm(rp), null);
-    inv.forEach(function (i) {
+    /* prepaid packages bought by the patient are payments too: they sit in the ledger on their purchase date */
+    var pkgs = (D.packagesOf ? D.packagesOf(P.id) : []).filter(function (pp) { return pp && pp.bought && pp.paid > 0; });
+    var items = inv.map(function (i) { return { date: i.date, t: i.time || 0, inv: i }; }).concat(pkgs.map(function (pp) { return { date: pp.bought, t: 0, pp: pp }; }))
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.t - b.t; });
+    items.forEach(function (it) {
+      if (!it.pp) return void ledgerInv(it.inv);
+      var pp = it.pp, def = (D.packageDefs || []).filter(function (d) { return d.id === pp.def; })[0];
+      charged += pp.paid;
+      row(pp.bought, pp.id.toUpperCase(), "packages-plans.html?p=" + encodeURIComponent(P.id), "paid", tx("باقة اتدفعت", "Package paid"),
+        (def ? T(def) : tx("باقة جلسات", "Session package")) + (D.packageLeft ? tx(" · فاضل ", " · left ") + N(D.packageLeft(pp)) : ""), fm(pp.paid), fm(pp.paid), pp.branch);
+    });
+    function ledgerInv(i) {
       var pShare = Math.max(0, i.total - (i.payerShare || 0));
       charged += i.total; rd += owed(i); rd = Math.max(0, rd - (i.oldDebtPaid || 0));
       var det = i.lines.map(T).join(" + ") + " · " + (D.doctor(i.doctor) ? (C.lang === "en" ? D.doctor(i.doctor).shortEn : D.doctor(i.doctor).shortAr) : "") +
         (i.followup ? tx(" · متابعة مجانية", " · free follow-up") : "") + (i.payerShare ? tx(" · على الجهة ", " · payer ") + fm(i.payerShare) : "") + (i.oldDebtPaid ? tx(" · سدد مديونية قديمة ", " · paid old debt ") + fm(i.oldDebtPaid) : "");
       row(i.date, i.no, "invoice-detail.html?inv=" + encodeURIComponent(i.id), i.status, T(D.invoiceStatus[i.status]), det, fm(pShare), fm(i.paid + (i.oldDebtPaid || 0)), i.branch, /^ses-/.test(i.id));
       if (i.creditNote) { charged -= i.creditNote.amount; row(i.date, i.creditNote.no, null, "credit", tx("مرتجع", "Credit note"), T(i.creditNote.reason), "−" + fm(i.creditNote.amount), "—", i.branch); }
-    });
+    }
     EXTRA.forEach(function (e) { rows.push(e()); });
-    return { rows: rows, charged: charged, count: inv.length, first: inv.length ? inv[0].date : null };
+    return { rows: rows, charged: charged, count: inv.length + pkgs.length, first: items.length ? items[0].date : null };
   }
   function ledgerCard(L) {
     var list = h("div", { "class": "pa-led" }, h("div", { "class": "pa-row head" }, h("span", { text: tx("التاريخ", "Date") }), h("span", { text: tx("المستند والبيان", "Document and details") }), h("span", { "class": "n", text: tx("عليه", "Charged") }), h("span", { "class": "n", text: tx("دفع", "Paid") }), h("span", { "class": "n", text: tx("المديونية", "Debt") })));
@@ -177,7 +191,7 @@
   function reminderPrefs() { try { var o = JSON.parse(localStorage.getItem(reminderKey()) || "null"); if (o && typeof o === "object") return { on: !!o.on, every: [3, 7, 14].indexOf(+o.every) > -1 ? +o.every : 7, last: /^\d{4}-\d{2}-\d{2}$/.test(o.last || "") ? o.last : null }; } catch (e) { /* none */ } return { on: false, every: 7, last: null }; }
   function savePrefs(o) { try { localStorage.setItem(reminderKey(), JSON.stringify(o)); } catch (e) { /* page only */ } }
   function reminderText() {
-    var o = C.orgRec, b = C.branchRec || D.branchesOf(C.org)[0], open = openInvoices(), first = P.ar.split(" ")[0];
+    var o = C.orgRec, b = C.branchRec || D.branchesOf(C.org)[0], open = openInvoices(), first = TamargiData.firstName(P.ar);
     return "أهلاً يا " + (P.sex === "F" ? "أستاذة " : "أستاذ ") + first + "،\nده تذكير ودي من " + o.ar + ": " + (P.sex === "F" ? "عليكي " : "عليك ") + fm(P.debt) + " ج.م" + (open[0] ? " من زيارة " + F.dayMonth(open[0].date, "ar") : "") + ".\n" +
       "تقدر تدفع في الاستقبال أو بإنستاباي على ⁦" + ((D.settings[C.org] || {}).instapayAddress || "") + "⁩.\nلو دفعت خلاص تجاهل الرسالة. ألف سلامة.\n⁦" + b.phone + "⁩";
   }
@@ -280,6 +294,30 @@
     msgUpd(); amt.focus(); amt.select();
   }
 
+  /* ---------- the family on the same mobile: each member's balance (reception, owner, manager; the cashier sees one patient only) ---------- */
+  function familyView() { var r = C.role; return r === "all" || r === "reception" || r === "owner" || r === "manager"; }
+  function memberDebt(m) { return m.id === P.id ? P.debt : Math.max(0, (m.debt || 0) + M.sessionDebtDelta(D.sessionInvoices(), m.id)); }
+  function familyCard() {
+    var hh = D.householdOf ? D.householdOf(P.id) : null;
+    if (!hh || !familyView() || !hh.members || hh.members.length < 2) return null;
+    var list = h("div"), totDebt = 0, totDep = 0;
+    hh.members.forEach(function (x) {
+      var m = D.patient(x.patient); if (!m) return;
+      var debt = memberDebt(m), dep = m.id === P.id ? P.deposit + depAdj : (m.deposit || 0), rel = D.relName ? D.relName(x.rel, m.sex) : null;
+      totDebt += debt; totDep += dep;
+      var who = h("div", { "class": "t-grow", style: "min-width:0" },
+        m.id === P.id ? h("b", { "class": "t-clamp2", text: T(m) }) : h("a", { "class": "t-clamp2", href: "patient-account.html?p=" + encodeURIComponent(m.id), text: T(m) }),
+        h("span", { "class": "t-small t-muted", style: "display:block", text: (x.patient === hh.primary ? tx("صاحب الرقم", "Account holder") : rel ? T(rel) : "") + " · " + tx("ملف ", "File ") + (m.fileNo || "—") }));
+      list.appendChild(h("div", { "class": "pa-open" }, who,
+        debt > 0 ? h("span", { "class": "t-chip unpaid" }, tx("عليه ", "Owes ") + fm(debt)) : h("span", { "class": "t-chip paid", text: tx("مفيش عليه", "Nothing owed") }),
+        dep > 0 ? h("span", { "class": "t-chip info" }, tx("رصيد ", "Deposit ") + fm(dep)) : null));
+    });
+    return h("section", { "class": "t-card", id: "pa-family", "data-note": "One mobile can hold a whole family. Each member keeps his own account; reception sees every member's balance here and can open any of them. The cashier sees only the patient in front of him.", "data-note-ar": "رقم موبايل واحد ممكن يبقى عليه عيلة كاملة. كل فرد ليه حسابه؛ الاستقبال بيشوف رصيد كل فرد هنا ويفتح حسابه. الخزنة بتشوف المريض اللي قدامها بس." },
+      h("div", { "class": "t-card-head" }, h("h3", { text: tx("العيلة على نفس الرقم", "Family on the same mobile") }), h("span", { "class": "t-ltr t-small t-muted", text: D.formatMobile ? D.formatMobile(hh.mobile) : hh.mobile })),
+      list,
+      h("p", { "class": "t-small t-muted mb-0 mt-2", text: tx("إجمالي العيلة: عليهم " + fm(totDebt) + " · رصيد " + fm(totDep) + " ج.م", "Family total: owes " + fm(totDebt) + " · deposit " + fm(totDep) + " EGP") }));
+  }
+
   /* ---------- paint ---------- */
   function paint() {
     Tamargi.patientBanner($("#pa-banner"), P.id, { debt: moneyView() });
@@ -298,12 +336,14 @@
     var L = ledger();
     app.appendChild(balances(L));
     var side = h("aside", { "class": "t-stack pa-side" });
-    add(side, [openCard(), payerCard(), reminderCard(), packagesCard()]);
+    add(side, [openCard(), familyCard(), payerCard(), reminderCard(), packagesCard()]);
     app.appendChild(h("div", { "class": "pa-grid", "data-note": "The account belongs to the organization, like the patient file: invoices from every branch in one ledger, each tagged with its branch; debt can be settled at any branch, and the money goes into that branch's drawer.", "data-note-ar": "الحساب تبع المنشأة زي الملف: فواتير كل الفروع في كشف واحد وكل فاتورة عليها فرعها؛ المديونية تتسدد من أي فرع والفلوس بتدخل خزنة الفرع ده." }, ledgerCard(L), side));
   }
   document.addEventListener("keydown", function (e) { if (e.key === "F8") { var b = $("#pa-recv-btn"); if (b) { e.preventDefault(); b.click(); } } });
   Tamargi.net.onChange(function () { if (P) paint(); });
-  Tamargi.onCtx(function (c, reason) { if (reason === "org" || reason === "init" || !P) load(); if (reason !== "branch" || !c.all) Tamargi.clearNotice("cash"); paint(); });
+  Tamargi.onCtx(function (c, reason) {
+    if (reason === "org" || reason === "init" || !P) load();
+    else if (reason === "data" && BASE[P.id]) P.debt = Math.max(0, BASE[P.id].debt + M.sessionDebtDelta(D.sessionInvoices(), P.id));   /* collected in another tab */ if (reason !== "branch" || !c.all) Tamargi.clearNotice("cash"); paint(); });
   load(); paint();
 })();
 </script>

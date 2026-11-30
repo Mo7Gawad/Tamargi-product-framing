@@ -38,6 +38,15 @@
     .sc-vitals { font-size: var(--fs-sm); color: var(--text-2); }
     .sc-type .t-seg { flex-wrap: wrap; }
     .sc-rule.wide { grid-template-columns: minmax(0, 1fr); }
+    .sc-bk-docs { display: grid; gap: var(--s-2); }
+    .sc-bk-doc { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(150px, 1fr) minmax(150px, 1fr); gap: var(--s-2) var(--s-4); align-items: start; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); }
+    .sc-bk-doc .t-field { margin: 0; }
+    .sc-bk-doc .sc-bk-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .sc-bk-doc .sc-bk-vt, .sc-bk-doc .sc-bk-line { font-size: var(--fs-xs); color: var(--text-2); }
+    .sc-bk-doc .sc-bk-line { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+    .sc-bk-doc .sc-bk-line b { color: var(--text); }
+    .sc-bk-prev { margin-block-start: var(--s-3); padding: var(--s-3); border-radius: var(--r-sm); background: var(--primary-soft); color: var(--text); font-size: var(--fs-sm); }
+    @media (max-width: 720px) { .sc-bk-doc { grid-template-columns: 1fr; } }
     .sc-fu-grid { max-width: 560px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
     .sc-tl { display: flex; border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--line); margin-block: var(--s-3) var(--s-2); }
     .sc-tl > div { padding: var(--s-2) var(--s-3); min-width: 0; font-size: var(--fs-xs); display: flex; flex-direction: column; gap: 2px; }
@@ -78,6 +87,7 @@
       <nav class="sc-toc" aria-label="Sections" data-en-aria-label="Sections">
         <a href="#sc-profile" class="is-on"><svg class="t-icon sm"><use href="#i-home"/></svg><span data-en="Clinic profile">بيانات العيادة</span></a>
         <a href="#sc-days"><svg class="t-icon sm"><use href="#i-calendar"/></svg><span data-en="Working days">أيام العمل</span></a>
+        <a href="#sc-booking"><svg class="t-icon sm"><use href="#i-clock"/></svg><span data-en="Booking &amp; slots">الحجز والمواعيد</span></a>
         <a href="#sc-visits"><svg class="t-icon sm"><use href="#i-clock"/></svg><span data-en="Visits & follow-up">الكشف والاستشارة</span></a>
         <a href="#sc-money"><svg class="t-icon sm"><use href="#i-cash"/></svg><span data-en="Payments">التحصيل</span></a>
         <a href="#sc-lists"><svg class="t-icon sm"><use href="#i-tag"/></svg><span data-en="Urgent & home prices">المستعجل والمنزلي</span></a>
@@ -153,6 +163,53 @@
             <button type="button" class="t-pick" aria-pressed="false" data-en="Friday">الجمعة</button>
           </div>
           <p class="t-hint mt-2 mb-0" id="sc-hours-hint"></p>
+        </section>
+
+        <!-- Booking & slots -->
+        <section class="t-card sc-sec" id="sc-booking" aria-labelledby="sc-booking-h"
+                 data-note="One place for how booking works: the slot length for the clinic and each doctor, how far ahead patients can book, the evening queue number or an exact time, and the deposit after repeat no-shows. Saving updates the website chat, the booking screen, the inbox and the calendar at once, in every open tab."
+                 data-note-ar="مكان واحد لطريقة الحجز: مدة الميعاد للعيادة ولكل دكتور، المريض يقدر يحجز لقدّام قد إيه، رقم في دور الليل ولا ميعاد بالظبط، والعربون بعد الغياب المتكرر. الحفظ بيغيّر شات صفحة العيادة وشاشة الحجز والرسائل والجدول على طول، في كل التابات المفتوحة.">
+          <div class="t-card-head"><div><h2 id="sc-booking-h" data-en="Booking &amp; slots">الحجز والمواعيد</h2><p data-en="Used by the website chat, booking at reception, the inbox and the calendar.">بيستخدمها شات صفحة العيادة والحجز في الاستقبال والرسائل والجدول.</p></div>
+            <div class="t-actions"><a class="t-btn sm" href="doctor-schedule.html"><span data-en="Doctor hours &amp; leaves">مواعيد الأطباء والإجازات</span><svg class="t-icon sm flip"><use href="#i-chevron"/></svg></a></div>
+          </div>
+          <div class="t-alert info mb-4" id="sc-bk-ro" hidden><svg class="t-icon"><use href="#i-lock"/></svg><span data-en="View only: the owner or a manager changes booking rules.">للعرض بس: المالك أو المدير هو اللي بيغيّر قواعد الحجز.</span></div>
+          <div class="sc-rule">
+            <div>
+              <h4 data-en="Clinic slot length">مدة الميعاد للعيادة</h4>
+              <p data-en="Every doctor follows it unless he has his own length below. A visit longer than one slot takes the slots it needs.">كل دكتور ماشي عليها إلا لو له مدة خاصة تحت. الكشف الأطول من ميعاد بياخد المواعيد اللي محتاجها.</p>
+            </div>
+            <div class="t-field"><label class="t-label t-sr" for="sc-bk-def" data-en="Clinic slot length">مدة الميعاد للعيادة</label><select id="sc-bk-def" class="t-select"></select></div>
+          </div>
+          <div class="sc-rule wide">
+            <div>
+              <h4 data-en="Each doctor">كل دكتور</h4>
+              <p data-en="His own slot length, his visit types (set in Services &amp; prices) and, for evening hours, a queue number or an exact time.">مدة ميعاده، وأنواع الكشف عنده (من الخدمات والأسعار)، ولو بيشتغل بالليل: رقم في الدور ولا ميعاد بالظبط.</p>
+            </div>
+            <div class="sc-bk-docs" id="sc-bk-docs"></div>
+          </div>
+          <div class="sc-rule">
+            <div>
+              <h4 data-en="Booking window">الحجز لقدّام قد إيه</h4>
+              <p data-en="How many days ahead a patient can book from the website chat and WhatsApp. Reception can always book further.">المريض يقدر يحجز كام يوم لقدّام من شات صفحة العيادة والواتساب. الاستقبال يقدر يحجز أبعد دايمًا.</p>
+            </div>
+            <div class="t-field"><label class="t-label t-sr" for="sc-bk-win" data-en="Booking window">الحجز لقدّام قد إيه</label><select id="sc-bk-win" class="t-select"></select></div>
+          </div>
+          <div class="sc-rule">
+            <div>
+              <h4 data-en="Deposit after repeat no-shows">عربون بعد الغياب المتكرر</h4>
+              <p data-en="A patient who missed bookings without telling us pays a small deposit to book online. It comes off the fee when he comes.">المريض اللي غاب عن حجوزاته من غير ما يبلّغ بيدفع عربون صغير عشان يحجز أونلاين، وبيتخصم من الكشف لما ييجي.</p>
+            </div>
+            <div class="t-stack" style="gap:var(--s-2)">
+              <div class="t-field"><label class="t-label" for="sc-bk-ns" data-en="Ask a deposit">اطلب عربون</label><select id="sc-bk-ns" class="t-select"></select></div>
+              <div class="t-field" id="sc-bk-amt-f"><label class="t-label" for="sc-bk-amt" data-en="Deposit">العربون</label>
+                <div class="t-input-affix"><input id="sc-bk-amt" class="t-input ltr" type="number" min="0" max="5000" step="10" inputmode="numeric"><span class="t-affix" data-en="EGP">ج.م</span></div></div>
+            </div>
+          </div>
+          <div class="sc-bk-prev" id="sc-bk-prev" aria-live="polite"></div>
+          <div class="t-row tight mt-4" id="sc-bk-acts">
+            <button class="t-btn primary" type="button" id="sc-bk-save"><svg class="t-icon sm"><use href="#i-check"/></svg><span data-en="Save booking rules">احفظ قواعد الحجز</span></button>
+            <a class="t-btn ghost" id="sc-bk-try" href="clinic-web-page.html#bot=book" target="_blank" rel="noopener"><svg class="t-icon sm"><use href="#i-chat"/></svg><span data-en="Try booking in the chat">جرّب الحجز في الشات</span></a>
+          </div>
         </section>
 
         <!-- Visits & follow-up -->
@@ -353,6 +410,8 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
+<script src="../assets/schedule-rules.js"></script>
 <script src="../assets/calculators.js"></script>
 <script src="../assets/owner-metrics.js"></script>
 <script src="../assets/shell.js"></script>
@@ -368,18 +427,22 @@
   $("#sc-form").addEventListener("input", function () { dirty(true); });
   $("#sc-form").addEventListener("change", function () { dirty(true); });
   function save() {
+    if (!bkCanEdit()) { Tamargi.toast(tx("للعرض بس: المالك أو المدير هو اللي بيحفظ", "View only: the owner or a manager saves")); return; }
+    var bkWas = BK.dirty;
+    if (!bkSave()) return;
     if (window.TamargiMetrics && MX.validPolicy(readPolicy()).length) { Tamargi.toast(tx("صلّح سياسة الاستشارة الأول", "Fix the follow-up policy first")); $("#sc-fu-free").focus(); return; }
     SAVED.policy[C.org] = readPolicy();
     D.priceLists.forEach(function (l) { if (l.rule) SAVED.lists[l.id] = l.rule.pct; });
+    crSave();
     dirty(false);
     setT($("#sc-saved"), "كله متحفظ · دلوقتي بواسطة " + ownerShort("ar"), "All changes saved · just now by " + ownerShort("en"));
-    Tamargi.toast(L() ? "Changes saved and logged" : "اتحفظت التغييرات واتسجلت");
+    Tamargi.toast(bkWas ? tx("اتحفظت التغييرات · الشات والحجز والجدول بيستخدموا المواعيد الجديدة دلوقتي", "Changes saved · the chat, booking and calendar use the new slots now") : tx("اتحفظت التغييرات واتسجلت", "Changes saved and logged"));
   }
   $("#sc-save").addEventListener("click", save);
   $("#sc-undo").addEventListener("click", function () {
     if (SAVED.policy[C.org]) D.followupPolicy[C.org] = SAVED.policy[C.org];
     D.priceLists.forEach(function (l) { if (l.rule && SAVED.lists[l.id] != null) l.rule.pct = SAVED.lists[l.id]; });
-    $("#sc-form").reset(); profile(); Tamargi.toast(L() ? "Changes discarded" : "اتلغت التغييرات"); });
+    $("#sc-form").reset(); profile(); bkRender(); Tamargi.toast(L() ? "Changes discarded" : "اتلغت التغييرات"); });
   document.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) { e.preventDefault(); save(); } });
 
   /* segmented + day picks */
@@ -451,6 +514,27 @@
   function icon2(name) { var s2 = document.createElementNS(NS2, "svg"), u = document.createElementNS(NS2, "use"); s2.setAttribute("class", "t-icon sm"); s2.setAttribute("aria-hidden", "true"); u.setAttribute("href", "#i-" + name); s2.appendChild(u); return s2; }
   function dm(iso) { return F.dayMonth(iso, C.lang); }
   function t(r) { return F.t(r, C.lang); }
+  /* the clinic's money rules, kept in localStorage "tamargi.clinicRules" through TamargiStore.kv (every tab):
+     { <org>: { policy:{freeDays, reducedDays, reducedPct}, lists:{<listId>: pct}, unpaidVisitRule } } — applied here on load */
+  var CR_KEY = "tamargi.clinicRules";
+  function crAll() { var k = window.TamargiStore && window.TamargiStore.kv, v = null; try { v = k ? k.get(CR_KEY) : null; } catch (e) { v = null; } return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
+  function crApply() {
+    var all = crAll();
+    Object.keys(all).forEach(function (org) {
+      var r = all[org]; if (!D.org(org) || !r || typeof r !== "object") return;
+      if (r.policy && MX && !MX.validPolicy(r.policy).length) D.followupPolicy[org] = { freeDays: r.policy.freeDays, reducedDays: r.policy.reducedDays, reducedPct: r.policy.reducedPct };
+      if (r.unpaidVisitRule === "warn" || r.unpaidVisitRule === "lock" || r.unpaidVisitRule === "lock-override") { D.settings[org] = D.settings[org] || {}; D.settings[org].unpaidVisitRule = r.unpaidVisitRule; }
+    });
+    var mine = all[C.org];
+    if (mine && mine.lists && typeof mine.lists === "object") D.priceLists.forEach(function (l) { var v = mine.lists[l.id]; if (l.rule && typeof v === "number" && v >= 0 && v <= 300) l.rule.pct = Math.round(v); });
+  }
+  function crSave() {
+    var all = crAll(), lists = {};
+    D.priceLists.forEach(function (l) { if (l.rule) lists[l.id] = l.rule.pct; });
+    all[C.org] = { policy: D.followupPolicy[C.org], lists: lists, unpaidVisitRule: (D.settings[C.org] || {}).unpaidVisitRule || "warn" };
+    var k = window.TamargiStore && window.TamargiStore.kv; try { return k ? k.set(CR_KEY, all) : false; } catch (e) { return false; }
+  }
+  crApply();
   var SAVED = { policy: {}, lists: {} };
   D.priceLists.forEach(function (l) { if (l.rule) SAVED.lists[l.id] = l.rule.pct; });
   Object.keys(D.followupPolicy).forEach(function (k) { var p = D.followupPolicy[k]; SAVED.policy[k] = { freeDays: p.freeDays, reducedDays: p.reducedDays, reducedPct: p.reducedPct }; });
@@ -535,7 +619,7 @@
   $("#sc-lists-host").addEventListener("input", function () { renderLists(false); });
 
   profile();
-  Tamargi.onCtx(function (ctx, why) { if (why !== "role") profile(); });
+  Tamargi.onCtx(function (ctx, why) { if (why !== "role" && why !== "data") profile(); });
 
   /* ---------- business type + "name is the doctor's name" (DOM, no data in markup) ---------- */
   function soloDoc() { return D.isSoloDoctor(C.org) ? D.doctorsOf(C.org)[0] : null; }
@@ -562,7 +646,7 @@
     if (ne.value.indexOf(bareName(d, "en")) < 0) ne.value = d.shortEn + " Clinic";
   });
   renderType();
-  Tamargi.onCtx(function (ctx, why) { if (why !== "role") renderType(); });
+  Tamargi.onCtx(function (ctx, why) { if (why !== "role" && why !== "data") renderType(); });
 
   /* ---------- smart tools per doctor: tamargi.widgets.off.<doctorId> ---------- */
   var CALC = window.TamargiCalc || null, NS = "http://www.w3.org/2000/svg";
@@ -626,7 +710,118 @@
     var back = document.querySelector('[data-tool="' + w + '"][data-doc="' + doc + '"]'); if (back) back.focus();
   });
   renderTools();
-  Tamargi.onCtx(function (ctx, why) { if (why !== "role") renderTools(); });
+  Tamargi.onCtx(function (ctx, why) { if (why !== "role" && why !== "data") renderTools(); });
+
+  /* ---------- booking & slots: TamargiStore (slot length) + TamargiSchedule (window, evening mode, deposit) ---------- */
+  var TS = window.TamargiStore, SR = window.TamargiSchedule, BK = { dirty: false };
+  function bkCanEdit() { return Tamargi.can("settings") || C.role === "manager"; }
+  function bkOpt(v, label) { var o = document.createElement("option"); o.value = String(v); o.textContent = label; return o; }
+  function bkMin(m) { return tx(F.num(m, "ar") + " دقيقة", m + " min"); }
+  function bkDefault() { return (D.slotSettings[C.org] || {}).defaultMin || 20; }
+  function bkOverride(id) { var s = D.slotSettings[C.org]; return s && s.doctors && s.doctors[id] ? s.doctors[id] : 0; }
+  function bkEvening(id) { return TS.hoursOf(id).week.some(function (day) { return day.some(function (w) { return w.session === "pm"; }); }); }
+  function bkNextDay(id) { for (var k = 1; k < 15; k++) { var iso = D.addDays(D.today, k); if (TS.windowsFor(id, null, iso).length) return iso; } return null; }
+  function bkPendingMin(id) {
+    var sel = document.querySelector('[data-bk-doc="' + id + '"]'), v = sel ? +sel.value : bkOverride(id);
+    return v || +$("#sc-bk-def").value || bkDefault();
+  }
+  function bkLine(d) {
+    var min = bkPendingMin(d.id), iso = bkNextDay(d.id), host = document.querySelector('[data-bk-line="' + d.id + '"]'); if (!host) return;
+    host.textContent = "";
+    if (!iso) { host.appendChild(mk("span", null, tx("مفيش مواعيد شغل في الأسبوعين الجايين. ظبطها من مواعيد الأطباء.", "No working hours in the next two weeks. Set them in Doctor hours."))); return; }
+    var wins = TS.windowsFor(d.id, null, iso), cnt = SR.countSlots(wins, min);
+    var booked = TS.bookings({ doctor: d.id, date: iso }).filter(function (a) { return a.status !== "cancelled" && a.status !== "noshow"; }).length;
+    var vNew = (D.visitTypesFor(d.id)[0] || { min: 20 }).min, need = Math.ceil(vNew / min);
+    host.appendChild(icon2("calendar"));
+    host.appendChild(mk("b", null, tx(d.shortAr + ": " + F.num(cnt, "ar") + " ميعاد × " + F.num(min, "ar") + " دقيقة " + F.dateLong(iso, "ar"), d.shortEn + ": " + cnt + " slots × " + min + " min on " + F.dateLong(iso, "en"))));
+    host.appendChild(mk("span", null, tx("· " + F.num(booked, "ar") + " محجوزين (بيظهروا باهتين في الشات)", "· " + booked + " booked (shown dimmed in the chat)")));
+    if (need > 1) host.appendChild(mk("span", "t-chip plain", tx("الكشف الجديد بياخد " + F.num(need, "ar") + " مواعيد", "A new visit takes " + need + " slots")));
+  }
+  function bkSummary() {
+    var win = +$("#sc-bk-win").value, ns = +$("#sc-bk-ns").value, amt = Math.max(0, Math.round(+$("#sc-bk-amt").value || 0));
+    var last = D.addDays(D.today, win - 1);
+    $("#sc-bk-amt-f").hidden = !ns;
+    var def = +$("#sc-bk-def").value || bkDefault();
+    var lens = D.doctorsOf(C.org).map(function (d) {
+      var sel = document.querySelector('[data-bk-doc="' + d.id + '"]'), own = sel ? +sel.value : bkOverride(d.id), m = own || def;
+      return tx(d.shortAr + " " + F.num(m, "ar") + " د" + (own ? " (مدته الخاصة)" : " (زي العيادة)"), d.shortEn + " " + m + " min" + (own ? " (his own)" : " (clinic)"));
+    });
+    put($("#sc-bk-prev"), [mk("b", null, tx("مدة الميعاد في الشات والحجز: ", "Slot length in the chat and booking: ") + lens.join(tx(" · ", " · ")) + ". "),
+      mk("span", null, tx("المدة الخاصة للدكتور بتغلب مدة العيادة. ", "A doctor's own length wins over the clinic's. ")),
+      mk("span", null, tx("المريض يقدر يحجز من الشات لحد " + F.dateLong(last, "ar") + ". ", "Patients can book from the chat up to " + F.dateLong(last, "en") + ". ")),
+      mk("span", null, ns ? tx("عربون " + F.money(amt) + " ج.م بعد " + (ns === 1 ? "غياب واحد" : ns === 2 ? "غيابين" : F.num(ns, "ar") + " مرات غياب") + " من غير اعتذار.", "A " + F.money(amt) + " EGP deposit after " + ns + (ns === 1 ? " no-show." : " no-shows.")) : tx("من غير عربون.", "No deposit asked."))]);
+  }
+  function bkRender() {
+    if (!TS || !SR) return;
+    var rules = SR.forOrg(C.org), def = bkDefault(), docs = D.doctorsOf(C.org), canE = bkCanEdit();
+    var ds = $("#sc-bk-def"); ds.textContent = "";
+    SR.SLOT_CHOICES.forEach(function (m) { ds.appendChild(bkOpt(m, bkMin(m))); }); ds.value = String(def);
+    var host = $("#sc-bk-docs"); host.textContent = "";
+    docs.forEach(function (d) {
+      var sel = mk("select", "t-select", null, { "data-bk-doc": d.id, id: "sc-bk-d-" + d.id });
+      sel.appendChild(bkOpt(0, tx("زي العيادة (" + F.num(def, "ar") + " د)", "Clinic default (" + def + " min)")));
+      SR.SLOT_CHOICES.forEach(function (m) { sel.appendChild(bkOpt(m, bkMin(m))); });
+      sel.value = String(bkOverride(d.id));
+      var vts = D.visitTypesFor(d.id).filter(function (v) { return v.id !== "home"; }).map(function (v) { return t(v) + " " + F.num(v.min, C.lang); }).join(" · ");
+      var ev = bkEvening(d.id), evCtl = null;
+      if (ev) {
+        evCtl = mk("select", "t-select", null, { "data-bk-ev": d.id, id: "sc-bk-e-" + d.id });
+        evCtl.appendChild(bkOpt("queue", tx("رقم في الدور (ميعاد تقريبي)", "Queue number (approx. time)")));
+        evCtl.appendChild(bkOpt("time", tx("ميعاد بالظبط", "Exact time")));
+        evCtl.value = rules.evening[d.id] === "time" ? "time" : "queue";
+      }
+      var sp = D.specialties[d.sp[0]];
+      host.appendChild(mk("div", "sc-bk-doc", [
+        mk("div", "sc-bk-who", [mk("b", null, tx(d.shortAr, d.shortEn)), sp ? mk("span", "t-spec-tag " + sp.cls, t(sp)) : null,
+          mk("span", "sc-bk-vt", tx("مدة الكشف بالدقيقة: ", "Visit minutes: ") + vts),
+          mk("a", "t-small", tx("مواعيده وإجازاته", "His hours & leaves"), { href: "doctor-schedule.html?org=" + encodeURIComponent(C.org) + "&d=" + encodeURIComponent(d.id) })]),
+        mk("div", "t-field", [mk("label", "t-label", tx("مدة الميعاد", "Slot length"), { "for": "sc-bk-d-" + d.id }), sel]),
+        ev ? mk("div", "t-field", [mk("label", "t-label", tx("حجز الليل", "Evening booking"), { "for": "sc-bk-e-" + d.id }), evCtl])
+           : mk("div", "t-field", [mk("span", "t-label", tx("حجز الليل", "Evening booking")), mk("span", "t-small t-muted", tx("مواعيده الصبح بس: ميعاد بالظبط", "Mornings only: exact time"))]),
+        mk("div", "sc-bk-line", null, { "data-bk-line": d.id })
+      ]));
+    });
+    var ws = $("#sc-bk-win"); ws.textContent = "";
+    SR.WINDOW_CHOICES.forEach(function (w) { ws.appendChild(bkOpt(w, tx(F.num(w, "ar") + " يوم", w + " days"))); }); ws.value = String(rules.windowDays);
+    var ns = $("#sc-bk-ns"); ns.textContent = "";
+    ns.appendChild(bkOpt(0, tx("لا، من غير عربون", "No, never")));
+    [1, 2, 3].forEach(function (k) { ns.appendChild(bkOpt(k, k === 1 ? tx("بعد غياب واحد", "After 1 no-show") : tx("بعد " + (k === 2 ? "غيابين" : F.num(k, "ar") + " مرات غياب"), "After " + k + " no-shows"))); });
+    ns.value = String(rules.noShowDeposit);
+    $("#sc-bk-amt").value = rules.depositAmount;
+    $("#sc-bk-try").href = "clinic-web-page.html?org=" + encodeURIComponent(C.org) + "#bot=book";
+    docs.forEach(bkLine); bkSummary();
+    /* only the owner or a manager changes it; everyone else sees it read-only */
+    $("#sc-bk-ro").hidden = canE;
+    Array.prototype.forEach.call(document.querySelectorAll("#sc-booking select, #sc-booking input"), function (x) { x.disabled = !canE; });
+    $("#sc-bk-save").hidden = !canE;
+    BK.dirty = false;
+  }
+  function bkSave() {
+    if (!TS || !SR || !BK.dirty) return true;
+    var amt = Math.round(+$("#sc-bk-amt").value);
+    if (!(amt >= 0 && amt <= 5000)) { $("#sc-bk-amt").classList.add("is-invalid"); $("#sc-bk-amt").focus(); Tamargi.toast(esc(tx("العربون من ٠ لـ ٥٠٠٠ ج.م", "Deposit must be 0 to 5000 EGP"))); return false; }
+    $("#sc-bk-amt").classList.remove("is-invalid");
+    var ev = {}; Array.prototype.forEach.call(document.querySelectorAll("[data-bk-ev]"), function (x) { ev[x.getAttribute("data-bk-ev")] = x.value; });
+    SR.save(C.org, { windowDays: +$("#sc-bk-win").value, noShowDeposit: +$("#sc-bk-ns").value, depositAmount: amt, evening: ev });
+    var picks = Array.prototype.map.call(document.querySelectorAll("[data-bk-doc]"), function (x) { return [x.getAttribute("data-bk-doc"), +x.value]; });
+    BK.dirty = false;
+    TS.setSlotMin(C.org, null, +$("#sc-bk-def").value);
+    picks.forEach(function (p) { TS.setSlotMin(C.org, p[0], p[1] || 0); });     /* each write reaches every open tab */
+    return true;
+  }
+  $("#sc-booking").addEventListener("change", function (e) {
+    if (e.target.matches("#sc-bk-def, [data-bk-doc]")) {
+      BK.dirty = true;
+      /* the "clinic default (N min)" label follows the clinic length being picked */
+      if (e.target.id === "sc-bk-def") Array.prototype.forEach.call(document.querySelectorAll("[data-bk-doc]"), function (x) { var m = +e.target.value; x.options[0].textContent = tx("زي العيادة (" + F.num(m, "ar") + " د)", "Clinic default (" + m + " min)"); });
+      D.doctorsOf(C.org).forEach(bkLine); bkSummary(); return;
+    }
+    if (e.target.matches("#sc-bk-win, #sc-bk-ns, [data-bk-ev]")) { BK.dirty = true; bkSummary(); }
+  });
+  $("#sc-bk-amt").addEventListener("input", function () { BK.dirty = true; bkSummary(); });
+  $("#sc-bk-save").addEventListener("click", function () { save(); });
+  bkRender();
+  Tamargi.onCtx(function (ctx, why) { if (why === "data" && BK.dirty) return; bkRender(); });
 
   /* mobile validation demo */
   function checkMob() {

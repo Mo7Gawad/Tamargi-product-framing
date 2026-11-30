@@ -109,6 +109,9 @@
     .rq-tv-next { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
     .rq-tv-next li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-2); align-items: center; padding: 6px var(--s-2); background: var(--surface); border-radius: var(--r-sm); font-variant-numeric: tabular-nums; }
     .rq-tv-next li b { font-family: var(--font-en); }
+    .rq-ro-bar { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin-block-end: var(--s-4); }
+    body.rq-ro .rq-actions, body.rq-ro [data-checkin], body.rq-ro #rq-add-btn, body.rq-ro .rq-omni, body.rq-ro [data-callnext], body.rq-ro .rq-rule select { display: none !important; }
+    .rq-fam { margin-block-start: var(--s-2); }
     .rq-tv-wrap:fullscreen { background: var(--bg); padding: var(--s-6); overflow: auto; }
     /* the offline card already says it and links to the details, so the shell's strip is not repeated above it */
     body:has([data-state="offline"]:not([hidden]) #rq-offline) .t-offline-strip { display: none !important; }
@@ -146,6 +149,8 @@
         </button>
       </div>
     </header>
+
+    <div class="t-alert info rq-ro-bar" id="rq-ro" hidden><svg class="t-icon"><use href="#i-calendar"/></svg><span id="rq-ro-t"></span><a class="t-btn sm" href="reception-queue.html" data-en="Back to today">رجوع للنهارده</a></div>
 
     <!-- Omnibox + live counters -->
     <div class="rq-top">
@@ -278,6 +283,10 @@
         </div>
         <a class="t-btn sm ghost" href="patient-file.html" id="rq-d-file"><span data-en="File">الملف</span></a>
       </div>
+      <details class="t-more rq-fam" id="rq-d-fam">
+        <summary id="rq-d-fam-l" data-en="Someone else in the family?">حد تاني من العيلة؟</summary>
+        <div class="mt-2" id="rq-d-hh"></div>
+      </details>
 
       <div class="t-field">
         <span class="t-label" id="rq-d-doc-l"></span>
@@ -321,14 +330,19 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/queue-logic.js"></script>
-<script src="../assets/webchat.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
   "use strict";
   /* Everything below is rendered from assets/demo-data.js (+ this tab's reception changes, queue-logic.js) for the selected org + branch. */
-  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, Q = window.TamargiQueue, S = Q.store, NET = T.net;
+  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, Q = window.TamargiQueue, S = Q.store, TS = window.TamargiStore, NET = T.net;
+  function role() { return C.role === "all" ? "reception" : C.role; }
+  function pview(p) { return TS.project(p, role()) || p; }
+  var qs = {}; location.search.replace(/[?&]([^=&]+)=([^&#]*)/g, function (_, k, v) { try { qs[k] = decodeURIComponent(v); } catch (e) { /* bad link */ } });
+  /* ?date= shows another day read-only (the live queue is always today) */
+  var VDATE = /^\d{4}-\d{2}-\d{2}$/.test(qs.date || "") && qs.date !== D.today ? qs.date : null;
   var $ = function (id) { return document.getElementById(id); };
   function L() { return C.lang === "en"; }
   function tx(ar, e) { return L() ? e : ar; }
@@ -380,6 +394,23 @@
     var f = box.querySelector(o.focus || "input, select, textarea, .t-modal-foot .t-btn.primary, .t-modal-foot .t-btn"); if (f) f.focus();
     return box;
   }
+  function confirmIdentity(a, p, btn) {
+    var dob = el("input", "t-input ltr", null, { type: "text", inputmode: "numeric", placeholder: tx("يوم/شهر/سنة", "dd/mm/yyyy"), value: p.dob ? p.dob.split("-").reverse().join("/") : "" });
+    var err = el("p", "t-error mb-0", "", { hidden: true, role: "alert" });
+    var ok = el("button", "t-btn primary", [ic("check", true), tx("اتأكدت — سجّل الحضور", "Checked — check in")], { type: "button" });
+    ok.addEventListener("click", function () {
+      var iso = TS.parseDob ? TS.parseDob(dob.value, D.today) : null;
+      if (!iso) { err.hidden = false; err.textContent = tx("اكتب تاريخ الميلاد اللي في البطاقة أو شهادة الميلاد.", "Type the date of birth from the ID or birth certificate."); dob.focus(); return; }
+      if (TS.confirmPatient) TS.confirmPatient(p.id, { dob: iso });
+      closeModal();
+      btn.setAttribute("data-confirmed", "1"); btn.click();
+    });
+    modal({ title: tx("تأكيد بيانات ملف من الموقع", "Confirm a file from the website"), body: [
+      el("div", "t-alert info", [ic("info", true), el("span", null, tx("الملف ده اتفتح من مساعد الموقع ولسه مبدئي. اتأكد من الشخص من البطاقة (أو شهادة الميلاد للطفل) قبل ما ياخد رقمه.", "The website assistant opened this file and it is still provisional. Check the person against the ID (or a child's birth certificate) before giving a number."))]),
+      el("p", "mb-0", [el("b", null, t(p)), " · ", (p.sex === "F" ? tx("أنثى", "female") : tx("ذكر", "male")), p.phone ? " · " : null, p.phone ? el("bdi", "t-ltr", p.phone) : null]),
+      field(tx("تاريخ الميلاد (من البطاقة)", "Date of birth (from the ID)"), dob, tx("لو مختلف عن اللي اتكتب في الشات اكتب الصح، وهيتصلّح في الملف.", "If it differs from what was typed in the chat, type the right one and the file is corrected."), true), err],
+      foot: [el("button", "t-btn ghost", tx("إلغاء", "Cancel"), { type: "button", "data-m-close": "" }), ok], focus: "input" });
+  }
   function closeModal() { if (!modalOpen) return; var m = modalOpen; modalOpen = null; m.scrim.remove(); if (m.back && m.back.focus) m.back.focus(); }
   function field(label, input, hint, req) {
     var id = input.id || ("rq-f-" + Math.random().toString(36).slice(2, 8)); input.id = id;
@@ -395,15 +426,31 @@
   /* ---- helpers on the data ---- */
   function invOf(a) { return D.invoices.filter(function (i) { return i.appointment === a.id; })[0] || null; }
   function isFree(a) { var s = D.service(a.service), p = patientOf(a); return !!(s && p && s.kind === "followup" && p.followupUntil && p.followupUntil >= D.today); }
-  function fee(a) { return isFree(a) ? 0 : D.price(a.service, a.doctor, a.branch); }
+  /* a session from a prepaid package costs nothing now (the cashier shows the same 0) */
+  function pkgOf(a) { return D.packageCover ? D.packageCover(a.patient, a.service) : null; }
+  function fee(a) { return isFree(a) || pkgOf(a) ? 0 : D.price(a.service, a.doctor, a.branch); }
+  /* services the doctor put on the bill in the visit (shared visit draft) that no invoice has yet */
+  function addedDue(a, billed) {
+    var d = null; try { d = (window.TamargiStore && TamargiStore.kv ? TamargiStore.kv : D.kv).get("tamargi.visit." + a.id); } catch (e) { d = null; }
+    var list = d && d.svc instanceof Array ? d.svc : [], sum = 0, seen = {};
+    list.slice(0, 20).forEach(function (x) { var id = x && x.id || x; var sv = typeof id === "string" ? D.service(id) : null; if (!sv || seen[id] || billed.services[id] || id === a.service) return; seen[id] = 1; sum += D.price(id, a.doctor, a.branch) || 0; });
+    return sum;
+  }
   /* collected at the cashier (this session or the day's data): paid in full once the patient's share is in */
   function paidInv(a) { var i = invOf(a); return i && i.status !== "void" && i.paid >= Math.max(0, i.total - (i.payerShare || 0)) ? i : null; }
   /* a booking deposit that covers the fee counts as paid */
   function toCollect(a) { return Math.max(0, fee(a) - (a.deposit ? +a.deposit.amount || 0 : 0)); }
   function depositCovers(a) { return !!(a.deposit && +a.deposit.amount >= fee(a)); }
   /* a live visit is unpaid unless it has a paid invoice, is a free follow-up or its deposit covers the fee */
-  function unpaid(a) { return !!LIVE[a.status] && !isFree(a) && !paidInv(a) && !depositCovers(a) && (a.unpaid != null ? a.unpaid : fee(a) > 0); }
-  function owed(a) { var i = a.status === "done" && invOf(a); return i ? Math.max(0, i.total - (i.payerShare || 0) - i.paid) : 0; }
+  function unpaid(a) { return !!LIVE[a.status] && !isFree(a) && !pkgOf(a) && !paidInv(a) && !depositCovers(a) && (a.unpaid != null ? a.unpaid : fee(a) > 0); }
+  /* what a finished visit still owes: the rest of its invoices, the visit itself when never collected, what the doctor added, and old debt while unbilled */
+  function owed(a) {
+    if (a.status !== "done") return 0;
+    var b = D.billedFor ? D.billedFor(a.id, a.service) : { invoices: [], services: {}, consult: !!invOf(a) }, rest = 0;
+    b.invoices.forEach(function (i) { rest += Math.max(0, i.total - (i.payerShare || 0) - i.paid); });
+    var visit = b.consult || isFree(a) || depositCovers(a) || a.unpaid === false ? 0 : toCollect(a), p = patientOf(a);
+    return rest + visit + addedDue(a, b) + (!b.invoices.length && p && p.debt ? p.debt : 0);
+  }
   function nextNo(doctor, branch) { var m = 0; D.appointments.forEach(function (a) { if (a.org === C.org && a.doctor === doctor && a.branch === branch && a.date === D.today && a.queueNo > m) m = a.queueNo; }); return m + 1; }
   function arrivedAt(a) { return a.t && a.t.arrived != null ? a.t.arrived : (a.at != null ? a.at : a.from); }
   function mins(h) { return Math.max(1, Math.round((D.now - h) * 60)); }
@@ -478,11 +525,14 @@
     if (a.skipped && LIVE[a.status]) tags.push(chip("skipped", a.skipped === 1 ? tx("اتأجل مرة", "Skipped once") : tx("اتأجل " + n(a.skipped) + " مرات", "Skipped " + a.skipped + " times")));
     if (a.transferredFrom) tags.push(chip("transferred", tx("متحوّل من ", "Moved from ") + docShort(a.transferredFrom)));
     if (a.feeDiff && LIVE[a.status]) tags.push(chip(a.feeDiff > 0 ? "unpaid plain" : "credit", a.feeDiff > 0 ? tx("فرق سعر +" + money(a.feeDiff) + " في الخزنة", "Fee difference +" + money(a.feeDiff) + " at the cashier") : tx("فرق سعر يرجع " + money(-a.feeDiff), "Fee difference refund " + money(-a.feeDiff))));
-    if (a.status === "done" && i) {
-      pay.push(due ? chip("debt plain", tx("مطلوب " + money(due), "Balance due " + money(due)))
+    if (a.status === "done" && (i || due)) {
+      pay.push(due ? chip("debt plain", tx("انتهى — مطلوب تحصيل " + money(due), "Done — balance due " + money(due)))
+        : !i ? chip("paid plain", tx("مفيش مطلوب", "Nothing due"))
         : i.total === 0 ? chip("free", tx("متابعة مجانية", "Free follow-up")) : chip("paid plain", tx("مدفوع " + money(i.paid), "Paid " + money(i.paid))));
     } else if (LIVE[a.status]) {
+      var pk = pkgOf(a);
       if (isFree(a)) pay.push(chip("free", tx("متابعة مجانية · حتى " + dShort(p.followupUntil), "Free follow-up · until " + dShort(p.followupUntil))));
+      else if (pk) pay.push(chip("free", tx("من الباقة · فاضل " + n(pk.left) + " من " + n(pk.def.sessions) + " · مفيش تحصيل", "From the package · " + pk.left + " of " + pk.def.sessions + " left · nothing to collect")));
       else if (paidInv(a)) pay.push(chip("paid plain", tx("مدفوع " + money(paidInv(a).paid), "Paid " + money(paidInv(a).paid))));
       else if (unpaid(a)) pay.push(chip("unpaid plain", tx((a.source === "walkin" ? "من غير حجز · " : "") + t(s) + " " + money(f) + " · لسه مدفعش", (a.source === "walkin" ? "Walk-in · " : "") + t(s) + " " + money(f) + " · unpaid")));
       else pay.push(chip("paid plain", tx("مدفوع " + money(f), "Paid " + money(f))));
@@ -504,7 +554,7 @@
     var more = LIVE[a.status] || due ? el("div", "rq-more", el("button", "t-btn sm icon ghost", ic("more", true), { type: "button", "data-more": a.id, "aria-haspopup": "menu", "aria-label": tx("إجراءات أكتر", "More actions"), title: tx("إجراءات أكتر", "More actions") })) : null;
     var tk = a.status === "done" ? "done" : a.status === "arrived" ? "waiting" : LIVE[a.status] ? a.status : "";
     var age = p.child || p.age < 16 || p.age >= 65 ? el("span", "t-faint t-small", " · " + ageLabel(p)) : null;
-    var name = t(p);
+    var name = t(pview(p));
     var wait = o.wait != null ? el("div", "rq-wait", [ic("clock", true), " ", o.pos ? tx("رقم " + n(o.pos) + " في الدور · ", "No. " + o.pos + " in line · ") : "", el("b", null, waitText(o.wait))]) : null;
     var whyTxt = o.why === "manual" && manualWhy[a.id] ? el("div", "rq-note", [ic("info"), el("span", "t-clamp2", tx("اتنقل يدوي: ", "Moved by hand: ") + manualWhy[a.id], { title: manualWhy[a.id] })]) : null;
     var note = a.note ? el("div", "rq-note", [ic("note"), el("span", "t-clamp2", t(a.note), { title: t(a.note) })]) : null;
@@ -529,7 +579,12 @@
     var body = el("div", "t-lane-body", cards);
     if (!cards.length) {
       var later = l.items.filter(function (a) { return a.status === "booked" || a.status === "confirmed"; }).length;
-      var ended = l.sh && l.sh.to <= D.now, notYet = l.sh && l.sh.from > D.now;
+      /* another day: no "shift ended" from today's clock; the day's bookings and hours instead */
+      var ended = !VDATE && l.sh && l.sh.to <= D.now, notYet = !VDATE && l.sh && l.sh.from > D.now;
+      if (VDATE) {
+        var dayB = l.items.filter(function (a) { return a.status === "booked" || a.status === "confirmed"; }).length;
+        body.appendChild(el("p", "rq-lane-empty", (l.sh ? hr(l.sh.from) + "–" + hr(l.sh.to) + " · " : "") + (dayB ? tx(n(dayB) + " حجز في اليوم ده", dayB + " booked that day") : tx("مفيش حجوزات في اليوم ده", "No bookings that day"))));
+      } else
       body.appendChild(el("p", "rq-lane-empty", ended ? tx("الوردية خلصت " + hr(l.sh.to) + " · مفيش حد منتظر", "Shift ended " + hr(l.sh.to) + " · no one waiting")
         : notYet ? tx("بيبدأ " + hr(l.sh.from) + (later ? " · " + n(later) + " حجز جاي" : ""), "Starts " + hr(l.sh.from) + (later ? " · " + later + " booked" : ""))
         : tx("مفيش حد منتظر للدكتور ده", "No one waiting for this doctor")));
@@ -600,20 +655,25 @@
   var lanes = [], laneByKey = {};
   function render() {
     T.scopeNotice({ needBranch: true, key: "queue" });
-    var apps = D.queue(C), b = C.branchRec;
+    var apps = D.queue(C, VDATE || D.today), b = C.branchRec;
+    $("rq-ro").hidden = !VDATE; document.body.classList.toggle("rq-ro", !!VDATE);
+    if (VDATE) $("rq-ro-t").textContent = VDATE > D.today
+      ? tx("بتشوف يوم " + F.dateLong(VDATE, C.lang) + " — للقراءة بس. يوم الكشف المريض بيوصل فتسجّل حضوره من هنا أو من الجدول («وصل»)، وساعتها بياخد رقمه في الدور.", "Showing " + F.dateLong(VDATE, C.lang) + " — read only. On the visit day, check the patient in here or on the calendar (“Arrived”) and they get their queue number.")
+      : tx("بتشوف يوم " + F.dateLong(VDATE, C.lang) + " — للقراءة بس. الدور المباشر بيشتغل النهارده.", "Showing " + F.dateLong(VDATE, C.lang) + " — read only. The live queue works on today.");
+    $("rq-book-h").textContent = VDATE ? tx("مواعيد ", "Bookings on ") + F.dateLong(VDATE, C.lang) : tx("مواعيد جاية النهارده", "Coming up today");
     lanes = buildLanes(apps);
     laneByKey = {}; lanes.forEach(function (l) { laneByKey[l.key] = l; });
     var docs = {}; lanes.forEach(function (l) { docs[l.doctor] = 1; });
     var nDocs = Object.keys(docs).length;
     var hrs = b ? " · " + tx("الفرع شغال ", "open ") + F.range(b.hours.from, b.hours.to, C.lang) : "";
-    $("rq-sub").textContent = t(D.days[DAY]) + " " + dShort(D.today) + " · " + (C.all ? tx("كل الفروع (" + n(D.branchesOf(C.org).length) + ")", "All branches (" + D.branchesOf(C.org).length + ")") : t(b)) + hrs + " · " + (nDocs === 1 ? tx("دكتور واحد شغال النهارده", "1 doctor working today") : tx(n(nDocs) + " دكاترة شغالين النهارده", nDocs + " doctors working today"));
+    $("rq-sub").textContent = t(D.days[D.dayIndex(VDATE || D.today)]) + " " + dShort(VDATE || D.today) + " · " + (C.all ? tx("كل الفروع (" + n(D.branchesOf(C.org).length) + ")", "All branches (" + D.branchesOf(C.org).length + ")") : t(b)) + hrs + " · " + (nDocs === 1 ? tx("دكتور واحد شغال " + (VDATE ? "اليوم ده" : "النهارده"), "1 doctor working " + (VDATE ? "that day" : "today")) : tx(n(nDocs) + " دكاترة شغالين " + (VDATE ? "اليوم ده" : "النهارده"), nDocs + " doctors working " + (VDATE ? "that day" : "today")));
 
     var w = 0, r = 0, dn = 0, owe = [];
     apps.forEach(function (a) {
       if (a.status === "waiting" || a.status === "arrived" || a.status === "called") w++;
       if (a.status === "inroom") r++;
       if (a.status === "done") dn++;
-      var due = owed(a); if (due) owe.push({ a: a, amt: due, why: (function () { var i = invOf(a); return i.lines.length > 1 ? t(i.lines[i.lines.length - 1]) + tx(" من ", " added by ") + docShort(a.doctor) : tx("باقي الفاتورة", "rest of the bill"); })() });
+      var due = owed(a); if (due) owe.push({ a: a, amt: due, why: (function () { var i = invOf(a); if (!i) return tx("انتهى الكشف ولسه متحصّلش", "visit done, not collected yet"); return i.lines.length > 1 ? t(i.lines[i.lines.length - 1]) + tx(" من ", " added by ") + docShort(a.doctor) : tx("باقي الفاتورة", "rest of the bill"); })() });
       else if (unpaid(a)) owe.push({ a: a, amt: toCollect(a) + (a.feeDiff > 0 ? a.feeDiff : 0), why: t(D.service(a.service)) });
     });
     var oweSum = owe.reduce(function (s, x) { return s + x.amt; }, 0);
@@ -623,17 +683,17 @@
       !NET.online() ? stat(NET.pending(), tx("مستني يتبعت", "waiting to send"), "off") : null]);
 
     /* bookings strip */
-    var books = apps.filter(function (a) { return (a.status === "booked" || a.status === "confirmed") && a.from >= D.now - 0.5; });
+    var books = apps.filter(function (a) { return (a.status === "booked" || a.status === "confirmed") && (VDATE || a.from >= D.now - 0.5); });
     $("rq-book-n").textContent = n(books.length);
     put("rq-strip", books.length ? books.map(function (a) {
       var p = patientOf(a), s = D.service(a.service), f = fee(a); if (!p) return null;
       var what = isFree(a) ? tx("متابعة مجانية", "free follow-up") : t(s) + " · " + money(f);
       var late = a.from + 0.17 < D.now ? chip("late", tx("اتأخر " + n(mins(a.from)) + " د", "Late " + mins(a.from) + " min")) : null;
       return el("div", "rq-book", [
-        el("div", "t-row tight between", [el("b", null, hr(a.from)), el("span", "t-row tight", [late, chip(a.status, t(D.apptStatus[a.status]))])]),
-        el("div", null, [el("b", "t-trunc", t(p), { title: t(p) }), el("span", "rq-meta t-trunc", docShort(a.doctor) + " · " + t(D.room(a.room)) + " · " + what),
+        el("div", "t-row tight between", [el("b", null, a.mode === "period" && a.sessionNo ? tx("رقم " + n(a.sessionNo) + " · حوالي " + hr(a.from), "No. " + a.sessionNo + " · ~" + hr(a.from)) : hr(a.from)), el("span", "t-row tight", [VDATE ? null : late, chip(a.status, t(D.apptStatus[a.status]))])]),
+        el("div", null, [el("b", "t-trunc", t(pview(p)), { title: t(pview(p)) }), el("span", "rq-meta t-trunc", docShort(a.doctor) + " · " + t(D.room(a.room)) + " · " + what),
           el("span", "rq-lane-tags", [a.deposit ? chip("credit", tx("عربون " + money(a.deposit.amount), "Deposit " + money(a.deposit.amount))) : null, p.debt ? chip("debt plain", tx("عليه " + money(p.debt), "Owes " + money(p.debt))) : null,
-            a.source === "online" ? chip("info", tx("حجز أونلاين", "Online")) : a.source === "whatsapp" ? chip("info", tx("من واتساب", "WhatsApp")) : null, C.all ? brTagEl(a.branch) : null]),
+            a.source === "online" ? chip("info", tx("مساعد الموقع", "Online assistant")) : a.source === "whatsapp" ? chip("info", tx("من واتساب", "WhatsApp")) : null, C.all ? brTagEl(a.branch) : null]),
           a.note ? el("div", "rq-note", [ic("note"), el("span", "t-clamp2", t(a.note), { title: t(a.note) })]) : null]),
         el("button", "t-btn sm soft", [ic("check", true), tx("تسجيل حضور", "Check in")], { type: "button", "data-checkin": a.id })
       ]);
@@ -675,7 +735,7 @@
     }));
     var hb = b || D.branchesOf(C.org)[0];
     $("rq-empty-shift").textContent = tx("الوردية اتفتحت ", "Shift opened at ") + hr(hb.hours.from - 0.25);
-    $("rq-empty-float").textContent = tx("رصيد أول المدة: ٥٠٠ ج.م", "Opening float: 500 EGP") + (cashiers[0] ? tx(" (عدّته ", " (counted by ") + D.memberName(cashiers[0], C.lang).split(" ")[0] + ")" : "") + ".";
+    $("rq-empty-float").textContent = tx("رصيد أول المدة: ٥٠٠ ج.م", "Opening float: 500 EGP") + (cashiers[0] ? tx(" (عدّته ", " (counted by ") + TamargiData.firstName(D.memberName(cashiers[0], C.lang)) + ")" : "") + ".";
     renderOffline();
     flashId = null;
   }
@@ -683,15 +743,15 @@
   /* ---- Omnibox (org-wide patient files) ---- */
   var omni = $("rq-omni"), sugg = $("rq-sugg"), active = 0, results = [];
   function renderSugg() {
-    var q = Q.norm(omni.value).replace(/\s/g, ""), list = D.scoped("patients", C);
-    results = !q ? list.slice(0, 4) : list.filter(function (p) { return Q.norm(p.ar).replace(/\s/g, "").indexOf(q) > -1 || Q.norm(p.en).replace(/\s/g, "").indexOf(q) > -1 || (q.length > 3 && Q.digits(p.phone).indexOf(q) > -1) || p.fileNo.indexOf(q) > -1; }).slice(0, 8);
+    var q = Q.norm(omni.value).replace(/\s/g, ""), list = D.scoped("patients", C), fam = TS.mobile(omni.value) ? TS.findHousehold(C.org, omni.value) : null;
+    results = fam ? fam.members.map(function (m) { return m.patient; }) : !q ? list.slice(0, 4) : list.filter(function (p) { return Q.norm(p.ar).replace(/\s/g, "").indexOf(q) > -1 || Q.norm(p.en).replace(/\s/g, "").indexOf(q) > -1 || (q.length > 3 && Q.digits(p.phone).indexOf(q) > -1) || p.fileNo.indexOf(q) > -1; }).slice(0, 8);
     if (active >= results.length) active = Math.max(0, results.length - 1);
     clear(sugg);
-    sugg.appendChild(el("li", "t-faint", q ? tx("نتايج البحث", "Matches") : tx("آخر المرضى", "Recent patients"), { style: "cursor:default;font-size:12px" }));
+    sugg.appendChild(el("li", "t-faint", fam ? tx("عيلة ", "Family of ") + t(pview(fam.primary)) + " · " + TS.formatMobile(fam.household.mobile) : q ? tx("نتايج البحث", "Matches") : tx("آخر المرضى", "Recent patients"), { style: "cursor:default;font-size:12px" }));
     results.forEach(function (p, i) {
       var via = p.noMobile && p.contactVia ? D.patients.filter(function (x) { return x.id === p.contactVia; })[0] : null;
       sugg.appendChild(el("li", i === active ? "is-active" : null, [el("span", "t-avatar sm", D.initials(p, C.lang)),
-        el("span", "t-grow", [el("span", "rq-sugg-name t-trunc", t(p)), el("small", null, [p.noMobile ? tx("من غير موبايل" + (via ? " · على رقم " + via.ar.split(" ")[0] : ""), "No mobile" + (via ? " · via " + via.en.split(" ")[0] : "")) : el("span", "t-ltr", p.phone),
+        el("span", "t-grow", [el("span", "rq-sugg-name t-trunc", t(pview(p)) + (p.household && p.rel ? " · " + t(D.relName(p.rel, p.sex)) : "")), el("small", null, [p.noMobile ? tx("من غير موبايل" + (via ? " · على رقم " + TamargiData.firstName(via.ar) : ""), "No mobile" + (via ? " · via " + TamargiData.firstName(via.en) : "")) : el("span", "t-ltr", p.phone),
           " · " + tx("ملف ", "File ") + p.fileNo + " · " + ageLabel(p) + (multi() && p.regBranch ? " · " + tx("اتسجل في ", "registered in ") + tx(D.branch(p.regBranch).shortAr, D.branch(p.regBranch).shortEn) : "")])]),
         p.debt ? chip("debt plain", tx("عليه " + money(p.debt), "Owes " + money(p.debt))) : null], { role: "option", "data-i": String(i) }));
     });
@@ -734,13 +794,20 @@
   function paintDrawer() {
     var p = curP, l = curLane, v = visitFor(p, l, curVt);
     $("rq-d-av").textContent = D.initials(p, C.lang);
-    $("rq-d-name").textContent = t(p); $("rq-d-name").title = t(p);
+    $("rq-d-name").textContent = t(pview(p)); $("rq-d-name").title = t(pview(p));
+    var hh = D.householdOf(p.id); $("rq-d-fam").hidden = !hh;
+    if (hh) {
+      $("rq-d-fam-l").textContent = tx("حد تاني من العيلة؟ (" + n(hh.members.length) + ")", "Someone else in the family? (" + hh.members.length + ")") + (p.rel ? " · " + t(D.relName(p.rel, p.sex)) : "");
+      T.householdPicker($("rq-d-hh"), { org: C.org, mobile: hh.mobile, role: role(),
+        onPick: function (x) { $("rq-d-fam").open = false; openDrawer(x); },
+        onAddMember: function () { location.href = "patient-quick-register.html?q=" + encodeURIComponent(hh.mobile) + "#state=family"; } });
+    }
     $("rq-d-file").href = "patient-file.html?p=" + encodeURIComponent(p.id);
     var via = p.noMobile && p.contactVia ? D.patients.filter(function (x) { return x.id === p.contactVia; })[0] : null;
     put("rq-d-facts", [el("span", null, [el("b", null, ageLabel(p)), " · " + tx(p.sex === "F" ? "أنثى" : "ذكر", p.sex === "F" ? "F" : "M")]), el("span", null, [tx("ملف ", "File "), el("b", "t-ltr", p.fileNo)]),
-      p.noMobile ? el("span", null, via ? tx("من غير موبايل · بنكلّم " + t(via).split(" ")[0] + " على ", "No mobile · call " + t(via).split(" ")[0] + " on ") + via.phone : tx("من غير موبايل", "No mobile")) : el("span", "t-ltr", p.phone)]);
+      p.noMobile ? el("span", null, via ? tx("من غير موبايل · بنكلّم " + TamargiData.firstName(t(via)) + " على ", "No mobile · call " + TamargiData.firstName(t(via)) + " on ") + via.phone : tx("من غير موبايل", "No mobile")) : el("span", "t-ltr", p.phone)]);
     var pl = [];
-    if (p.allergies.length) pl.push(el("span", "t-allergy", [ic("alert", true), tx("حساسية: ", "Allergy: ") + p.allergies.map(t).join(tx("، ", ", "))]));
+    if ((pview(p).allergies || []).length) pl.push(el("span", "t-allergy", [ic("alert", true), tx("حساسية: ", "Allergy: ") + p.allergies.map(t).join(tx("، ", ", "))]));
     if (p.debt) pl.push(el("span", "t-balance debt", tx("عليه " + money(p.debt) + " من قبل", "Owes " + money(p.debt) + " from before")));
     if (p.deposit) pl.push(el("span", "t-balance deposit", tx("رصيد مقدم " + money(p.deposit), "Deposit " + money(p.deposit))));
     if (p.payer && p.payer.id) pl.push(el("span", "t-balance", tx("تعاقد: ", "Contract: ") + (D.payer(p.payer.id) ? t(D.payer(p.payer.id)) : "")));
@@ -783,9 +850,18 @@
   $("rq-d-save").addEventListener("click", function () {
     var l = curLane, v = visitFor(curP, l, curVt), no = nextNo(l.doctor, l.branch);
     if (curVt && !$("rq-d-rsn").value.trim()) { $("rq-d-rsn").closest("details").open = true; $("rq-d-rsn").focus(); T.toast(tx("اكتب سبب تغيير نوع الزيارة", "Write why the visit type changed")); return; }
-    var a = { id: "x-q-" + Date.now().toString(36), org: C.org, branch: l.branch, room: l.room, doctor: l.doctor, patient: curP.id, date: D.today, from: D.now, dur: v.svc.minutes, service: v.svc.id,
-      status: "waiting", source: "walkin", queueNo: no, visitType: v.vt, priority: curPri, session: D.now < 15 ? "am" : "pm", t: { arrived: D.now }, qk: Q.endKey(l.items, D.now) };
-    S.addAppt(a); a.unpaid = v.fee > 0;
+    var w = (TS.windowsFor(l.doctor, l.branch, D.today) || []).filter(function (x) { return x.to > D.now; })[0];
+    var r = TS.book({ org: C.org, branch: l.branch, doctor: l.doctor, patient: curP.id, date: D.today, mode: "period", session: w ? w.session : undefined, visitType: v.vt, service: v.svc.id, source: "walkin", over: true, priority: curPri });
+    var id = r.ok ? r.appt.id : (r.appt && r.appt.date === D.today && r.appt.doctor === l.doctor && (r.appt.status === "booked" || r.appt.status === "confirmed") ? r.appt.id : null);
+    if (!id) {
+      var a0 = S.addAppt({ id: "x-q-" + Date.now().toString(36), org: C.org, branch: l.branch, room: l.room, doctor: l.doctor, patient: curP.id, date: D.today, from: D.now, dur: v.svc.minutes, service: v.svc.id,
+        status: "waiting", source: "walkin", visitType: v.vt, priority: curPri, session: w ? w.session : (D.now < 15 ? "am" : "pm") });
+      if (!a0) { T.toast(tx("مقدرناش نضيفه للدور", "Could not add to the queue")); return; }
+      id = a0.id;
+    }
+    no = 0; D.appointments.forEach(function (x) { if (x.id !== id && x.org === C.org && x.doctor === l.doctor && x.branch === l.branch && x.date === D.today && x.queueNo > no) no = x.queueNo; }); no++;
+    var a = TS.patch(id, { status: "waiting", queueNo: no, from: D.now, room: l.room || null, service: v.svc.id, visitType: v.vt, priority: curPri, t: { arrived: D.now }, qk: Q.endKey(l.items, D.now), unpaid: v.fee > 0 });
+    TS.setLast("appt", id); TS.setLast("patient", curP.id);
     drawer.hidden = true; omni.value = ""; flashId = a.id; render();
     saved("اتضاف للدور — " + D.ticket(a) + " · " + curP.ar, "Added to queue — " + D.ticket(a) + " · " + curP.en, a.id);
     var c = document.querySelector('[data-a="' + a.id + '"]'); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -801,6 +877,8 @@
     var p = patientOf(a), live = a.status === "waiting" || a.status === "arrived" || a.status === "called";
     menu.appendChild(mi("file", tx("فتح ملف المريض", "Open patient file"), { "data-href": "patient-file.html?p=" + encodeURIComponent(p.id) }));
     menu.appendChild(mi("cash", tx("تحصيل / عرض الفاتورة", "Collect / view bill"), { "data-href": "cashier-checkout.html?appt=" + encodeURIComponent(a.id) }, "F9"));
+    menu.appendChild(mi("heart", tx("التمريض: القياسات", "Nurse: vitals"), { "data-href": "nurse-vitals.html?appt=" + encodeURIComponent(a.id) + "&role=nurse" }));
+    menu.appendChild(mi("stethoscope", tx("الدكتور: الكشف", "Doctor: the visit"), { "data-href": "visit-note.html?appt=" + encodeURIComponent(a.id) + "&role=doctor" }));
     if (live) {
       menu.appendChild(el("li", "t-menu-sep", null, { role: "separator" }));
       menu.appendChild(mi("chevron", tx("قدّمه في الدور…", "Move up…"), { "data-mv": "-1" }));
@@ -905,12 +983,12 @@
   /* WhatsApp: his place and expected wait */
   function waText(a) {
     var l = laneOf(a), ord = laneOrder(l), w = waitsOf(l, ord)[a.id], pos = ord.filter(function (x) { return x.status !== "called"; }).indexOf(a) + 1, p = patientOf(a), b = D.branch(a.branch), o = D.org(a.org);
-    return { ar: "أهلاً " + p.ar.split(" ")[0] + "،\nدورك رقم " + n(pos || 1) + " (تذكرة " + D.ticket(a) + ") مع " + D.doctor(a.doctor).shortAr + "، الوقت المتوقع " + n(w || 0) + " دقيقة.\n" + o.ar + " — " + b.ar,
-             en: "Hello " + p.en.split(" ")[0] + ",\nYou are number " + (pos || 1) + " (ticket " + D.ticket(a) + ") for " + D.doctor(a.doctor).shortEn + "; expected wait " + (w || 0) + " min.\n" + o.en + " — " + b.en };
+    return { ar: "أهلاً " + TamargiData.firstName(p.ar) + "،\nدورك رقم " + n(pos || 1) + " (تذكرة " + D.ticket(a) + ") مع " + D.doctor(a.doctor).shortAr + "، الوقت المتوقع " + n(w || 0) + " دقيقة.\n" + o.ar + " — " + b.ar,
+             en: "Hello " + TamargiData.firstName(p.en) + ",\nYou are number " + (pos || 1) + " (ticket " + D.ticket(a) + ") for " + D.doctor(a.doctor).shortEn + "; expected wait " + (w || 0) + " min.\n" + o.en + " — " + b.en };
   }
   function askWa(a) {
     var p = patientOf(a), msg = waText(a), to = p.noMobile && p.contactVia ? D.patients.filter(function (x) { return x.id === p.contactVia; })[0] : p;
-    var body = [el("div", "rq-wa", t(msg)), el("p", "t-small t-muted mb-0", [tx("على رقم ", "To "), el("span", "t-ltr", to ? to.phone : "—"), p.noMobile && to ? tx(" (" + t(to).split(" ")[0] + ")", " (" + t(to).split(" ")[0] + ")") : ""])];
+    var body = [el("div", "rq-wa", t(msg)), el("p", "t-small t-muted mb-0", [tx("على رقم ", "To "), el("span", "t-ltr", to ? to.phone : "—"), p.noMobile && to ? tx(" (" + TamargiData.firstName(t(to)) + ")", " (" + TamargiData.firstName(t(to)) + ")") : ""])];
     var foot = [el("button", "t-btn ghost", tx("إغلاق", "Close"), { type: "button", "data-m-close": "" })];
     if (NET.online()) {
       var link = el("a", "t-btn primary", [ic("whatsapp-line", true), tx("افتح واتساب", "Open WhatsApp")], { href: Q.waLink(to ? to.phone : "", t(msg)), target: "_blank", rel: "noopener" });
@@ -965,8 +1043,13 @@
     if ((b = e.target.closest("[data-docfilter]"))) { filterDoc = b.getAttribute("data-docfilter") || null; renderLanes(); var fb = document.querySelector('[data-docfilter="' + (filterDoc || "") + '"]'); if (fb) fb.focus(); return; }
     if ((b = e.target.closest("[data-checkin]"))) {
       a = apptById(b.getAttribute("data-checkin")); if (!a) return;
+      /* a file the website opened is provisional: reception checks the person (name and date of birth) before the ticket */
+      var pv = patientOf(a);
+      if (pv && pv.provisional && !b.hasAttribute("data-confirmed")) { confirmIdentity(a, pv, b); return; }
       var late = a.from + 0.17 < D.now ? Math.round((D.now - a.from) * 60) : 0;
-      S.patch(a, { status: "waiting", queueNo: nextNo(a.doctor, a.branch), t: { arrived: D.now }, late: late || a.late || 0, unpaid: !isFree(a) && fee(a) > 0 && !depositCovers(a) && !paidInv(a) });
+      var keepNo = a.mode === "period" && a.queueNo && !D.appointments.some(function (x) { return x.id !== a.id && x.date === a.date && x.doctor === a.doctor && x.queueNo === a.queueNo && LIVE[x.status]; });
+      S.patch(a, { status: "waiting", queueNo: keepNo ? a.queueNo : nextNo(a.doctor, a.branch), t: { arrived: D.now }, late: late || a.late || 0, unpaid: !isFree(a) && fee(a) > 0 && !depositCovers(a) && !paidInv(a) });
+      TS.setLast("appt", a.id);
       flashId = a.id; render();
       saved("اتسجل الحضور — " + D.ticket(a) + (late ? " · اتأخر " + late + " د" : ""), "Checked in — " + D.ticket(a) + (late ? " · " + late + " min late" : ""), a.id); return;
     }
@@ -1051,8 +1134,16 @@
   if (!NET.online() && !/state=/.test(location.hash)) T.setState("offline");
   if (/state=offline/.test(location.hash) && NET.online()) NET.set("offline");
 
-  T.onCtx(function () { closeMenu(); closeModal(); drawer.hidden = true; manual = {}; render(); });
+  T.onCtx(function (c, reason) {
+    if (reason === "data") { if (!modalOpen && menu.hidden) render(); return; }
+    closeMenu(); closeModal(); drawer.hidden = true; manual = {}; render();
+  });
   render(); placeLive();
+  /* deep links: ?appt= highlights that patient, ?p= opens "add to queue" for that patient */
+  var jumpA = qs.appt ? apptById(TS.resolve(qs.appt, "appt", null)) : null;
+  if (jumpA && jumpA.date === D.today) setTimeout(function () { flash(jumpA.id); }, 50);
+  var jumpP = qs.p && !VDATE ? D.patient(TS.resolve(qs.p, "patient", null)) : null;
+  if (jumpP && jumpP.org === C.org && !C.all) setTimeout(function () { openDrawer(jumpP); }, 50);
 })();
 </script>
 </body>

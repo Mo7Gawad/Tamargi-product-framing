@@ -1,10 +1,12 @@
 // Reception logic (assets/queue-logic.js): queue order, no-show / late arrival, transfer, waits,
-// booking limits, slot finder, session numbers, national ID, phones, duplicates, the session overlay.
+// booking limits, slot finder, session numbers, national ID, phones, duplicates, the v1 overlay import and the
+// TamargiQueue.store adapter over TamargiStore.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
 globalThis.window = globalThis;
 await import("../assets/demo-data.js");
+await import("../assets/patient-store.js");
 await import("../assets/queue-logic.js");
 const D = globalThis.TamargiData;
 const Q = globalThis.TamargiQueue;
@@ -156,8 +158,8 @@ test("phones, names and duplicate checks", () => {
   const twin = D.patient("m-p13");
   assert.ok(twin.noMobile);
   const sameNum = Q.byMobile(mona, D.patient("m-p12").phone);
-  assert.ok(sameNum.some((p) => p.id === "m-p12"));
-  assert.ok(!sameNum.some((p) => p.id === "m-p13"), "a patient without a mobile is not matched by the relative's number");
+  assert.deepEqual(sameNum.map((p) => p.id), [D.patient("m-p12").contactVia], "the number belongs to the twins' parent");
+  assert.ok(!sameNum.some((p) => p.id === "m-p12" || p.id === "m-p13"), "children without a mobile are not matched by the parent's number");
   const hit = Q.dupByName(mona, twin.ar, +twin.dob.slice(0, 4), D.today);
   assert.ok(hit.some((p) => p.id === "m-p13"));
   assert.equal(Q.dupByName(mona, twin.ar, 1970, D.today).length, 0, "a different birth year is not a duplicate");
@@ -189,4 +191,74 @@ test("session overlay: validated on read, applied to the dataset", () => {
   assert.ok(!D.waitlist.some((w) => w.id === "wl1"));
   Q.apply(D, s);
   assert.equal(D.appointments.length, before + 1, "applying twice does not duplicate");
+});
+
+function memStorage() { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; } }; }
+
+test("store adapter: same calls, records land in TamargiStore and in the dataset", () => {
+  const S = globalThis.TamargiStore;
+  assert.ok(S, "patient-store.js loaded");
+  Q.store.load(D);
+  const p = { id: "x-p-adapt1", org: "nile", fileNo: "9911", ar: "تامر اختبار جديد", en: "Tamer New Test", sex: "M", phone: "0109 999 9911", regBranch: "tor", dob: "1990-01-01" };
+  assert.equal(Q.store.addPatient(p), p, "returns the same object");
+  assert.equal(D.patient("x-p-adapt1"), p, "the screen's object is the dataset's object");
+  assert.ok(p.household, "the new patient has a household");
+  assert.equal(D.household(p.household).mobile, "01099999911");
+  assert.ok(S.state().patients.some((x) => x.id === "x-p-adapt1"));
+  const a = { id: "x-a-adapt1", org: "nile", branch: "tor", doctor: "n-ahmed", patient: "x-p-adapt1", date: D.today, from: 17.75, status: "waiting", service: "n-im-c", dur: 20, source: "walkin", queueNo: 40 };
+  assert.equal(Q.store.addAppt(a), a);
+  assert.equal(D.by("appointments", "x-a-adapt1"), a);
+  Q.store.patch(a, { status: "called", late: "x" });
+  assert.equal(a.status, "called");
+  assert.equal(a.late, 0, "invalid fields are not assigned");
+  assert.equal(S.state().appts.find((x) => x.id === "x-a-adapt1").status, "called");
+  // a seeded appointment is patched in place and remembered
+  const seeded = D.by("appointments", "n-a34");
+  Q.store.patch(seeded, { status: "noshow" });
+  assert.equal(S.state().apptPatch["n-a34"].status, "noshow");
+  // waitlist
+  const w = { id: "wl-x1", org: "nile", branch: "tor", doctor: "n-tarek", patient: "n-p21", date: D.addDays(D.today, 3), session: "pm" };
+  assert.ok(Q.store.addWait(w));
+  assert.ok(D.waitlist.some((x) => x.id === "wl-x1"));
+  Q.store.removeWait("wl-x1");
+  assert.ok(!D.waitlist.some((x) => x.id === "wl-x1"));
+  Q.store.clear();
+  assert.equal(D.patient("x-p-adapt1"), null, "clear removes this browser's records");
+  assert.equal(D.by("appointments", "n-a34").status, seeded.status);
+});
+
+test("store adapter: link moves a patient into the other one's family", () => {
+  const S = globalThis.TamargiStore;
+  Q.store.load(D);
+  const kid = { id: "x-p-kid1", org: "selim", fileNo: "9912", ar: "سليم محمد عبد الله العشري", en: "Selim Mohamed Abdallah El-Ashry", sex: "M", phone: "", regBranch: "main", dob: "2022-05-05", child: true, noMobile: true, contactVia: "s-p1" };
+  assert.ok(Q.store.addPatient(kid));
+  assert.equal(kid.household, D.patient("s-p1").household, "a child with no mobile joins the family of the person to call");
+  const lone = { id: "x-p-lone1", org: "selim", fileNo: "9913", ar: "منى سعيد عبد الحميد", en: "Mona Saeed Abdelhamid", sex: "F", phone: "0109 999 9913", regBranch: "main", dob: "1980-02-02" };
+  assert.ok(Q.store.addPatient(lone));
+  assert.notEqual(lone.household, D.patient("s-p6").household);
+  assert.equal(Q.store.link("s-p6", "x-p-lone1", "spouse", "spouse"), true);
+  assert.equal(D.patient("x-p-lone1").household, D.patient("s-p6").household);
+  assert.equal(D.patient("x-p-lone1").rel, "spouse");
+  assert.ok(D.patient("s-p6").family.some((f) => f.patient === "x-p-lone1" && f.rel === "spouse"));
+  S.reset();
+  assert.equal(D.patient("x-p-kid1"), null);
+});
+
+test("v1 overlay in sessionStorage is imported once into the shared store", () => {
+  const S = globalThis.TamargiStore.create({ storage: memStorage(), session: memStorage() });
+  const ses = memStorage(), loc = memStorage();
+  const T = globalThis.TamargiStore.create({ storage: loc, session: ses });
+  ses.setItem("tamargi.reception", JSON.stringify({ v: 1,
+    patients: [{ id: "x-p-v1", org: "nile", fileNo: "9001", ar: "سعاد محمود علي حسن", en: "Soad Mahmoud Ali Hassan", sex: "F", age: 70, phone: "", regBranch: "tor", noMobile: true, contactVia: "n-p23" }],
+    appts: [{ id: "x-a-v1", org: "nile", branch: "tor", doctor: "n-tarek", patient: "x-p-v1", date: D.today, from: 19, status: "booked" }],
+    patch: { "n-a35": { status: "arrived" } } }));
+  T.attach(D);
+  assert.equal(ses.getItem("tamargi.reception"), null, "the legacy key is removed after import");
+  assert.ok(JSON.parse(loc.getItem("tamargi.demo")).appts.some((a) => a.id === "x-a-v1"));
+  assert.equal(D.patient("x-p-v1").household, D.patient("n-p23").household, "attached to the family of the person to call");
+  assert.equal(D.patient("x-p-v1").dobApprox, true, "an age without a birth date is stored as an approximate year");
+  assert.equal(D.by("appointments", "n-a35").status, "arrived");
+  T.reset();
+  assert.equal(D.patient("x-p-v1"), null);
+  void S;
 });

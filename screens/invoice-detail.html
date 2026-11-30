@@ -68,6 +68,7 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/money.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
@@ -112,6 +113,16 @@
 
   /* page state: filters, selection, in-page corrections */
   var asked = (location.search.match(/[?&]inv=([\w-]+)/) || [])[1];
+  /* ?appt=<id> or ?appt=last opens the invoice of that visit (collected at the cashier in any tab) */
+  (function () {
+    var v = (location.search.match(/[?&]appt=([\w-]+)/) || [])[1], S = window.TamargiStore;
+    if (!v || asked) return;
+    var id = v === "last" ? (S && S.resolve ? S.resolve("last", "appt", null) : null) : v;
+    if (!id) return;
+    var ses = D.sessionInvoices().filter(function (i) { return i.appointment === id && i.status !== "void"; }).pop();
+    var inv = ses ? D.by("invoices", ses.id) || ses : D.invoices.filter(function (i) { return i.appointment === id && i.status !== "void"; })[0];
+    if (inv) asked = inv.id;
+  })();
   var FL = { q: "", period: "30", method: "", status: "", payer: "", limit: 60 };
   var sel = asked ? D.by("invoices", asked) || null : null, LOG = {}, SIM = {};
   var CLOSED = {};   /* drawers closed in this session (cash-close marks them) */

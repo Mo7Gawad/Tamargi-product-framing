@@ -1324,3 +1324,66 @@ body:not(.t-public) .t-notes-panel { inset-block: calc(var(--topbar-h) + 8px) au
 }
 
 
+
+/* ---------- Booking slots: a taken slot stays visible, dimmed and unusable ("محجوز") ----------
+   <button class="t-slot" aria-disabled="true" disabled>٥:٣٠ م <span class="t-slot-tag">محجوز</span></button> */
+.t-slot { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; min-width: 76px; padding: 4px 12px;
+  border-radius: var(--r-pill); border: 1px solid var(--primary-line); background: var(--surface); color: var(--primary); font: inherit;
+  font-size: var(--fs-sm); font-weight: var(--fw-m); cursor: pointer; white-space: nowrap; }
+.t-slot:hover:not([aria-disabled="true"]) { background: var(--primary-soft); }
+.t-slot:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.t-slot[aria-pressed="true"], .t-slot.is-picked { background: var(--primary); color: var(--text-on-primary); border-color: var(--primary); }
+.t-slot[aria-disabled="true"], .t-slot:disabled { background: var(--surface-sunk); color: var(--text-3); border-color: var(--line); border-style: dashed;
+  cursor: not-allowed; text-decoration: line-through; text-decoration-color: var(--line-strong); }
+.t-slot-tag { font-size: 11px; font-weight: var(--fw-sb); text-decoration: none; display: inline-block; padding: 1px 6px; border-radius: var(--r-pill);
+  background: var(--n-100); color: var(--text-2); }
+.t-slot[aria-disabled="true"] .t-slot-tag { background: var(--surface); }
+.t-slots { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- Household card (one family per mobile): Tamargi.householdPicker ---------- */
+.t-hh { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); padding: 12px; display: grid; gap: 10px; min-width: 0; }
+.t-hh-head { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--text-2); }
+.t-hh-title { min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-sm); }
+.t-hh-title b { color: var(--text); }
+.t-hh-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.t-hh-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px;
+  border-radius: var(--r-md); background: var(--surface-sunk); min-width: 0; }
+.t-hh-row.is-primary { background: var(--primary-soft); }
+.t-hh-row.is-verified { box-shadow: inset 0 0 0 1px var(--success-line); }
+.t-hh-who { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 200px; }
+.t-hh-col { min-width: 0; }
+.t-hh-name { font-weight: var(--fw-sb); color: var(--text); }
+.t-hh-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: var(--fs-xs); color: var(--text-2); align-items: center; }
+.t-hh-rel { display: inline-block; padding: 1px 8px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line); color: var(--text); font-weight: var(--fw-m); }
+.t-hh-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.t-hh-foot { padding-top: 2px; }
+.t-hh-verify { flex: 1 1 100%; display: grid; gap: 4px; }
+.t-hh-verify-row { display: flex; gap: 6px; }
+.t-hh-verify-row .t-input { max-width: 180px; min-width: 0; flex: 1 1 auto; }
+.t-hh-ok { color: var(--success-fg); font-weight: var(--fw-m); }
+@media (max-width: 400px) {
+  .t-hh { padding: 10px; }
+  .t-hh-actions .t-btn { flex: 1 1 auto; }
+}
+
+/* ---------- Role chip: which role's view the screen shows ---------- */
+.t-role-chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding-inline: 8px; border-radius: var(--r-pill);
+  font-size: 11px; font-weight: var(--fw-sb); white-space: nowrap; background: var(--info-bg); color: var(--info-fg); border: 1px solid var(--info-line); }
+
+/* ---------- Top bar never wider than the page (long clinic names, the branch pill, the offline count) ---------- */
+.t-topbar { min-width: 0; max-width: 100vw; }
+.t-topbar-search { min-width: 0; }
+.t-topbar-tools { min-width: 0; flex-shrink: 1; }
+.t-topbar .t-clinic { min-width: 0; flex-shrink: 1; }
+.t-topbar .t-clinic b, .t-topbar .t-clinic span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t-topbar .t-brand { flex-shrink: 1; }
+@media (max-width: 1100px) { .t-topbar .t-brand { min-width: 0; } }
+@media (max-width: 420px) {
+  .t-topbar #t-role { max-width: 52px; padding-inline-start: 4px; padding-inline-end: 18px; }
+  .t-net-pill .t-net-count { margin: 0; }
+}
+
+/* Long clinic + branch names (English, 1280): the branch pill gives way before the top bar overflows */
+.t-topbar .t-branch-pill { flex: 0 1 auto; min-width: 72px; }
+.t-topbar .t-scope-label { min-width: 0; }
+@media (min-width: 961px) { .t-topbar .t-topbar-tools { flex-shrink: 0; } }

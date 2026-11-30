@@ -5,13 +5,23 @@ import assert from "node:assert/strict";
 
 globalThis.window = globalThis;
 await import("../assets/demo-data.js");
-await import("../assets/queue-logic.js");
+await import("../assets/patient-store.js");
 await import("../assets/webchat.js");
 const D = globalThis.TamargiData;
-const Q = globalThis.TamargiQueue;
+const TS = globalThis.TamargiStore;
 const W = globalThis.TamargiWebChat;
 
-function mem() { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; }
+function mem() { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; } }; }
+/* one TamargiStore on its own storage (one "browser"), attached to the shared dataset */
+function newStore() { const local = mem(); const s = TS.create({ storage: local, session: mem(), now: () => Date.UTC(2026, 10, 14, 15, 30) }); s.attach(D); return { s, local }; }
+/* the first day (from tomorrow) with at least n free morning starts for a doctor, and those starts */
+function freeDay(S, doctor, branch, n = 3, vt = "new") {
+  for (let k = 1; k < 21; k++) {
+    const date = D.addDays(D.today, k), f = S.slotsFor({ doctor, branch, date, visitType: vt }).filter((x) => x.free);
+    if (f.length >= n) return { date, hs: f.map((x) => x.h) };
+  }
+  throw new Error("no free day");
+}
 const conv = (o = {}) => Object.assign({ id: "bot-abc", org: "selim", branch: "main", doctor: "s-ahmed", kind: "handoff", st: "new", name: "منى عبد الله", mobile: "01012345678",
   unread: 1, created: 1, updated: 1, booking: null, msgs: [{ d: "in", ar: "سلام", en: "سلام", at: 17.5 }] }, o);
 const booking = (o = {}) => Object.assign({ ref: "SLM-1611-4821", date: "2026-11-16", from: 11, mode: "slot", session: "am", queueNo: null, visitType: "new", service: "s-im-c", dur: 20, fee: 250, status: "confirmed" }, o);
@@ -132,32 +142,162 @@ test("findBooking: same org, mobile and reference (typed loosely)", () => {
   assert.equal(W.findBooking(list, "nile", "01012345678", "SLM-1611-4821"), null, "another org");
 });
 
-test("toQueue + syncQueue: a bot booking becomes a calendar appointment with a provisional patient, once", () => {
-  const s = mem();
-  W.upsert(s, conv({ id: "bot-q1", kind: "booking", st: "booked", sex: "F", booking: booking({ date: D.addDays(D.today, 2) }) }));
-  const q = W.toQueue(W.get(s, "bot-q1"), { patients: [], fileNo: "901", room: "S1" });
-  assert.equal(q.appt.id, "x-bw-q1");
-  assert.equal(q.patient.id, "x-pw-q1");
-  assert.equal(q.patient.sex, "F");
-  assert.equal(q.appt.status, "confirmed");
-  assert.equal(q.appt.source, "online");
-  assert.match(q.appt.note.ar, /SLM-1611-4821/);
-  // an existing patient with the same mobile is reused (no duplicate file)
-  const known = D.patients.find((p) => p.org === "selim" && p.phone && W.mobile(p.phone));
-  const q2 = W.toQueue(conv({ id: "bot-q2", kind: "booking", st: "booked", mobile: W.mobile(known.phone), booking: booking() }), { patients: D.patients.filter((p) => p.org === "selim") });
-  assert.equal(q2.patient, null);
-  assert.equal(q2.patientId, known.id);
+test("the conversation keeps its appointment, patient and family (validated)", () => {
+  const c = W.clean(conv({ id: "bot-k1", kind: "booking", st: "booked", patient: "s-p1", household: "hh-selim-01000000101", review: true,
+    booking: booking({ appt: "x-bw-k1" }) }));
+  assert.equal(c.booking.appt, "x-bw-k1");
+  assert.equal(c.patient, "s-p1");
+  assert.equal(c.household, "hh-selim-01000000101");
+  assert.equal(c.review, true);
+  const bad = W.clean(conv({ id: "bot-k2", patient: "<b>", household: "x", booking: null }));
+  assert.equal(bad.patient, null);
+  assert.equal(bad.household, null);
+  assert.equal(W.clean(conv({ id: "bot-k3", kind: "booking", st: "booked", booking: booking({ appt: "s-a1" }) })).booking.appt, null, "only demo appointment ids (x-...)");
+});
 
-  Q.store.load(D);
-  const before = D.appointments.length;
-  assert.equal(W.syncQueue(D, Q.store, s), 1);
-  assert.equal(D.appointments.length, before + 1);
-  const a = D.appointments.find((x) => x.id === "x-bw-q1");
-  assert.ok(a && a.doctor === "s-ahmed" && a.room === "S1");
-  assert.ok(D.patient("x-pw-q1"), "the provisional patient is added");
-  assert.equal(W.syncQueue(D, Q.store, s), 0, "idempotent");
-  // cancelling in the store cancels the appointment
-  const c = W.get(s, "bot-q1"); c.booking.status = "cancelled"; W.upsert(s, c);
-  assert.equal(W.syncQueue(D, Q.store, s), 1);
-  assert.equal(D.appointments.find((x) => x.id === "x-bw-q1").status, "cancelled");
+test("familyChips: the person on the number first, first names + relation only (no file no., DOB or mobile)", () => {
+  const { s } = newStore();
+  const f = s.findHousehold("selim", "0100 000 0101");
+  const chips = W.familyChips(f, D);
+  assert.equal(chips.length, 4);
+  assert.equal(chips[0].id, "s-p1");
+  assert.equal(chips[0].you, true);
+  assert.equal(chips[0].first.ar, "محمد");
+  assert.deepEqual(Object.keys(chips[0]).sort(), ["first", "id", "rel", "sex", "you"]);
+  assert.equal(chips.find((x) => x.id === "s-f1").rel.ar, "زوجة");
+  // the wife writes from her own number: she comes first, her husband is "زوج", the children are hers
+  const g = s.findHousehold("selim", "0100 000 0161");
+  const c2 = W.familyChips(g, D);
+  assert.equal(c2[0].id, "s-f1");
+  assert.equal(c2.find((x) => x.id === "s-p1").rel.ar, "زوج");
+  assert.equal(c2.find((x) => x.id === "s-f2").rel.ar, "ابن");
+  assert.deepEqual(W.familyChips(null, D), []);
+  s.reset();
+});
+
+test("slotChips: the whole day from opening time, taken and leave slots kept (dimmed), past dropped", () => {
+  const sl = [];
+  for (let i = 0; i < 20; i++) sl.push({ h: 10 + i / 4, free: i >= 9 && i % 3 !== 0, reason: i < 2 ? "leave" : i >= 9 && i % 3 !== 0 ? null : "booked" });
+  const out = W.slotChips(sl);
+  assert.equal(out.length, 20, "every start of the day");
+  assert.equal(out[0].h, 10, "starts at opening time, even when the first starts are taken");
+  assert.equal(out[0].reason, "leave", "a leave slot keeps its reason");
+  assert.ok(out.some((x) => !x.free && x.reason === "booked"), "taken ones stay in the list");
+  assert.deepEqual(W.slotChips([{ h: 9, free: false, reason: "past" }, { h: 9.5, free: true }]).map((x) => x.h), [9.5]);
+  assert.equal(W.slotChips([{ h: 9, free: false }])[0].reason, "booked");
+});
+
+test("bookingPlan: the next question of the chat", () => {
+  assert.equal(W.bookingPlan({}), "doctor");
+  const d = { doctor: "s-ahmed", branch: "main", vt: "new", date: "2026-11-16", from: 10 };
+  assert.equal(W.bookingPlan({ doctor: "s-ahmed" }), "branch");
+  assert.equal(W.bookingPlan(d), "mobile");
+  assert.equal(W.bookingPlan({ ...d, mobile: "01000000101" }), "otp");
+  assert.equal(W.bookingPlan({ ...d, mobile: "01000000101", otpOk: true }), "lookup");
+  assert.equal(W.bookingPlan({ ...d, mobile: "01000000101", otpOk: true, household: null }), "owner");
+  assert.equal(W.bookingPlan({ ...d, mobile: "01000000101", otpOk: true, household: "hh-selim-01000000101" }), "dob");
+  assert.equal(W.bookingPlan({ ...d, mobile: "01000000101", otpOk: true, household: "hh", verified: true }), "who");
+  assert.equal(W.bookingPlan({ ...d, mobile: "01000000101", otpOk: true, household: "hh", verified: true, patient: "s-f2" }), "summary");
+  assert.equal(W.bookingPlan({ ...d, queueNo: 3, from: null, mobile: "x", otpOk: true, household: "hh", verified: true, patient: "p", confirmed: true }), "done");
+});
+
+test("toQueue: a family booking under one mobile goes to the chosen member, not the first file on the phone", () => {
+  const { s, local } = newStore();
+  const day = freeDay(s, "s-ahmed", "main", 3);
+  const c = conv({ id: "bot-fam1", kind: "booking", st: "booked", name: "عمر محمد عبد الله العشري", mobile: "01000000101", sex: "M",
+    booking: booking({ date: day.date, from: day.hs[0] }) });
+  const q = W.toQueue(c, s, { patient: "s-f2" });
+  assert.ok(q.ok, JSON.stringify(q));
+  assert.equal(q.appt.id, "x-bw-fam1");
+  assert.equal(q.appt.patient, "s-f2", "the son, not the father who owns the number");
+  assert.equal(q.household, "hh-selim-01000000101");
+  assert.match(q.appt.ref, /^SLM-\d{4}-\d{4}$/);
+  assert.equal(q.appt.status, "confirmed");
+  // by name only (no patient id): the same name in the family is that member
+  const c2 = conv({ id: "bot-fam2", kind: "booking", st: "booked", name: "سلمى محمد عبد الله العشري", mobile: "01000000101", sex: "F",
+    booking: booking({ date: day.date, from: day.hs[1] }) });
+  const q2 = W.toQueue(c2, s, {});
+  assert.ok(q2.ok);
+  assert.equal(q2.appt.patient, "s-f3");
+  // the conversation keeps its appointment
+  const saved = W.upsert(local, W.withAppt(c2, q2.appt, D.patient("s-f3")));
+  assert.equal(saved.booking.appt, "x-bw-fam2");
+  assert.equal(saved.booking.ref, q2.appt.ref);
+  assert.equal(saved.patient, "s-f3");
+  assert.equal(W.toQueue(saved, s, {}).existing, true, "idempotent");
+  // an unknown name on a known number needs a date of birth before a new member file is opened
+  const c3 = conv({ id: "bot-fam3", kind: "booking", st: "booked", name: "يوسف محمد العشري", mobile: "01000000101", booking: booking({ date: day.date, from: day.hs[2] }) });
+  assert.equal(W.toQueue(c3, s, {}).code, "need-dob");
+  const q3 = W.toQueue(c3, s, { ar: "يوسف محمد العشري", sex: "M", dob: "٥/٦/٢٠٢٠", rel: "son" });
+  assert.ok(q3.ok, JSON.stringify(q3));
+  const yousef = D.patient(q3.patient);
+  assert.equal(yousef.household, "hh-selim-01000000101");
+  assert.equal(yousef.rel, "son");
+  assert.equal(yousef.provisional, true);
+  s.reset();
+});
+
+test("toQueue: three and more bookings for different members of one family all succeed (no mobile-level limit)", () => {
+  const { s } = newStore();
+  const day = freeDay(s, "s-ahmed", "main", 4);
+  const who = ["s-p1", "s-f1", "s-f2", "s-f3"];
+  const done = who.map((pid, i) => W.toQueue(conv({ id: "bot-m" + i, kind: "booking", st: "booked", mobile: "01000000101", name: "x y",
+    booking: booking({ date: day.date, from: day.hs[i] }) }), s, { patient: pid }));
+  done.forEach((q, i) => { assert.ok(q && q.ok, "booking " + (i + 1) + ": " + JSON.stringify(q && q.code)); assert.equal(q.appt.patient, who[i]); });
+  assert.equal(new Set(done.map((q) => q.appt.ref)).size, 4, "each booking has its own reference");
+  assert.equal(s.bookings({ household: "hh-selim-01000000101", date: day.date }).filter((a) => a.status === "confirmed").length, 4);
+  s.reset();
+});
+
+test("toQueue: same patient + same doctor + same day is refused (show / move it); a taken slot is refused", () => {
+  const { s } = newStore();
+  const day = freeDay(s, "s-ahmed", "main", 3);
+  const q1 = W.toQueue(conv({ id: "bot-d1", kind: "booking", st: "booked", mobile: "01000000101", booking: booking({ date: day.date, from: day.hs[0] }) }), s, { patient: "s-p1" });
+  assert.ok(q1.ok);
+  const q2 = W.toQueue(conv({ id: "bot-d2", kind: "booking", st: "booked", mobile: "01000000101", booking: booking({ date: day.date, from: day.hs[1] }) }), s, { patient: "s-p1" });
+  assert.equal(q2.ok, false);
+  assert.equal(q2.code, "patient-open");
+  assert.equal(q2.reason, "same-day");
+  assert.equal(q2.appt.id, q1.appt.id, "points at the booking to show or move");
+  const q3 = W.toQueue(conv({ id: "bot-d3", kind: "booking", st: "booked", mobile: "01000000101", booking: booking({ date: day.date, from: day.hs[0] }) }), s, { patient: "s-f1" });
+  assert.equal(q3.ok, false);
+  assert.equal(q3.code, "taken", "the slot the husband took is no longer free for the wife");
+  s.reset();
+});
+
+test("toQueue: a new number opens a new family with the owner as account holder", () => {
+  const { s } = newStore();
+  const day = freeDay(s, "s-ahmed", "main", 1);
+  const c = conv({ id: "bot-n1", kind: "booking", st: "booked", name: "خالد سمير عبد العزيز", mobile: "01155554444", booking: booking({ date: day.date, from: day.hs[0] }) });
+  assert.equal(W.toQueue(c, s, {}).code, "need-dob");
+  const q = W.toQueue(c, s, { ar: "خالد سمير عبد العزيز", sex: "M", dob: "1/2/1990" });
+  assert.ok(q.ok, JSON.stringify(q));
+  const f = s.findHousehold("selim", "01155554444");
+  assert.equal(f.primary.id, q.patient);
+  assert.equal(f.primary.dob, "1990-02-01");
+  s.reset();
+});
+
+test("syncQueue: links a conversation to its appointment, a chat cancellation cancels it, a reception move reaches the chat", () => {
+  const { s, local } = newStore();
+  const day = freeDay(s, "s-ahmed", "main", 3);
+  const c = conv({ id: "bot-s1", kind: "booking", st: "booked", name: "نجلاء سعيد عبد الحميد الدسوقي", mobile: "01000000161", sex: "F", booking: booking({ date: day.date, from: day.hs[0] }) });
+  W.upsert(local, c);
+  assert.equal(W.syncQueue(D, s, local), 1, "booked for the wife (her own number, her name)");
+  let back = W.get(local, "bot-s1");
+  assert.equal(back.booking.appt, "x-bw-s1");
+  assert.equal(back.patient, "s-f1");
+  assert.equal(W.syncQueue(D, s, local), 0, "idempotent");
+  // reception moves it in the calendar
+  const r = s.reschedule("x-bw-s1", { date: day.date, from: day.hs[2] });
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.equal(W.syncQueue(D, s, local), 1);
+  back = W.get(local, "bot-s1");
+  assert.equal(back.booking.from, day.hs[2]);
+  assert.equal(back.booking.moved, true);
+  // the customer cancels in the chat
+  back.booking.status = "cancelled"; back.st = "cancelled"; W.upsert(local, back);
+  assert.equal(W.syncQueue(D, s, local), 1);
+  assert.equal(D.by("appointments", "x-bw-s1").status, "cancelled");
+  s.reset();
 });

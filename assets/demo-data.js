@@ -599,7 +599,7 @@
     P("m-p7",  "mona", "0151", "حمزة إسلام عبد اللطيف", "Hamza Islam Abdellatif", "M", "2024-08-05", "0100 000 0307", "msh",
       KID(3.0, 38, 2, 173, 159, "إسلام عبد اللطيف (الأب)", "Islam Abdellatif (father)", { debt: 100 })),
     P("m-p8",  "mona", "0181", "سيلا أحمد فوزي", "Sila Ahmed Fawzy", "F", "2026-02-11", "0100 000 0308", "msh",
-      KID(3.3, 39, 4, 179, 166, "شيماء فوزي (الأم)", "Shaimaa Fawzy (mother)")),
+      KID(3.3, 39, 4, 179, 166, "شيماء عادل منصور (الأم)", "Shaimaa Adel Mansour (mother)")),
     P("m-p9",  "mona", "0129", "علي مصطفى البحيري", "Ali Moustafa El-Beheiry", "M", "2022-10-03", "0100 000 0309", "msh",
       KID(3.4, 39, 1, 180, 162, "مصطفى البحيري (الأب)", "Moustafa El-Beheiry (father)", { chronic: [ASTHMA] })),
     P("m-p10", "mona", "0203", "فريدة محمد عبد السلام", "Farida Mohamed Abdelsalam", "F", "2025-12-01", "0100 000 0310", "msh",
@@ -774,7 +774,7 @@
     A("m-y4",  "mona", "msh", null, "m-mona", "m-p11", "2026-11-13", 15,   "m-pd-c", "noshow"),
     A("m-y5",  "mona", "msh", null, "m-mona", "m-p9",  "2026-11-13", 16,   "m-pd-f", "cancelled"),
     A("m-a1",  "mona", "msh", null, "m-mona", "m-p2",  T, 13,    "m-pd-f", "done"),
-    A("m-a2",  "mona", "msh", null, "m-mona", "m-p8",  T, 13.5,  "m-pd-c", "done"),
+    A("m-a2",  "mona", "msh", null, "m-mona", "m-p8",  T, 17.45, "m-pd-c", "waiting"),
     A("m-a3",  "mona", "msh", null, "m-mona", "m-p9",  T, 14,    "m-pd-f", "done"),
     A("m-a4",  "mona", "msh", null, "m-mona", "m-p7",  T, 15,    "m-pd-c", "left", "walkin"),
     A("m-a9",  "mona", "msh", null, "m-mona", "m-p14", T, 16,    "m-pd-c", "noshow"),
@@ -815,8 +815,7 @@
       "n-a30": { extra: [["n-ecg", 1, 0]] },
       "n-a42": { extra: [["n-ed-a1c", 1, 0]], paid: 400, method: "wallet" },   /* owes 150 */
       "n-a44": { extra: [["n-op-iop", 1, 0]] },
-      "m-a3": { extra: [["m-neb", 1, 0]], method: "cash", split: { instapay: 80 } },       /* cash + InstaPay */
-      "m-a2": { extra: [["m-inj", 1, 50]] }                                     /* vaccine visit: injection fee waived */
+      "m-a3": { extra: [["m-neb", 1, 0]], method: "cash", split: { instapay: 30 } }       /* cash + InstaPay */
     };
     var cashier = { selim: { main: "m-s-sara" }, nile: { tor: "m-n-mahmoud", gam: "m-n-esraa" }, mona: { msh: "m-m-rania" } };
     var seq = { main: 2390, tor: 3120, gam: 1240, msh: 880 };   /* per-branch series */
@@ -1210,16 +1209,11 @@
     };
     /* true when the dataset has real appointments for that org + date */
     D.hasDay = function (orgId, s) { return D.appointments.some(function (a) { return a.org === orgId && a.date === s; }); };
-    /* deterministic demo load for future dates the dataset does not cover (0..2 per slot) */
-    D.demoLoad = function (doctorId, s, h) {
-      var k = doctorId + s + h, n = 7;
-      for (var i = 0; i < k.length; i++) n = (n * 31 + k.charCodeAt(i)) % 9973;
-      return n % 5 > 2 ? 0 : n % 3;
-    };
-    /* booked (not cancelled) count in one 30-min slot */
+    /* Retired: availability is never synthetic any more. Every busy slot is a real appointment (the two weeks
+       ahead are materialised as g- appointments below), so this always returns 0. Kept for older callers. */
+    D.demoLoad = function () { return 0; };
+    /* booked (not cancelled) count in one 30-min slot, from the real appointments only */
     D.slotLoad = function (doctorId, s, h) {
-      var d = D.doctor(doctorId);
-      if (!d || !D.hasDay(d.org, s)) return d && s > D.today ? Math.min(D.demoLoad(doctorId, s, h), D.slotPer(doctorId)) : 0;
       return D.appointments.filter(function (a) { return a.doctor === doctorId && a.date === s && a.status !== "cancelled" && a.from >= h && a.from < h + D.slotLen / 60; }).length;
     };
 
@@ -1339,7 +1333,7 @@
       ["m6a", "m-p6", "m-mona", "msh", "2026-06-06", 13, {weight: 51.1, height: 158.3, lenMethod: "height", bp: [108, 68], pulse: 82, temp: 36.8}, ["أنيميا نقص حديد (D50.9)", "Iron-deficiency anaemia (D50.9)"], ["حديد ٣ شهور، تحليل صورة دم بعدها", "Iron for 3 months, then CBC"], {by: "m-m-rania"}],
       ["m6b", "m-p6", "m-mona", "msh", "2026-11-13", 13.5, {weight: 52.5, height: 159.3, lenMethod: "height", bp: [110, 70], pulse: 78, temp: 36.7}, ["متابعة أنيميا - اتحسنت", "Anaemia follow-up - improved"], ["وقف الحديد، أكل غني بالحديد", "Stop iron, iron-rich diet"], {by: "m-m-rania", appt: "m-y3"}],
       ["m7a", "m-p7", "m-mona", "msh", "2026-10-20", 13, {weight: 12.2, height: 89.2, lenMethod: "height", temp: 38.1, tempSite: "tympanic", pulse: 120, rr: 28}, ["نزلة معوية (A09)", "Gastroenteritis (A09)"], ["محلول جفاف، أكل خفيف", "ORS, light diet"], {by: "m-m-rania"}],
-      ["m8a", "m-p8", "m-mona", "msh", "2026-11-14", 13.5, {weight: 8.45, height: 71, lenMethod: "length", hc: 44.1, temp: 37.2, tempSite: "axillary", pulse: 128, rr: 34, spo2: 98}, ["متابعة ٩ شهور + نقط شلل الأطفال", "9-month check + oral polio dose"], ["أكل بيتي، فيتامين د", "Home food, vitamin D"], {by: "m-m-rania", appt: "m-a2"}],
+      ["m8a", "m-p8", "m-mona", "msh", "2026-08-12", 13.5, {weight: 7.6, height: 66.5, lenMethod: "length", hc: 42.6, temp: 37.0, tempSite: "axillary", pulse: 130, rr: 34, spo2: 98}, ["متابعة ٦ شهور + تطعيمات الشهر السادس", "6-month check + 6-month vaccines"], ["بداية الأكل البيتي، فيتامين د", "Start home food, vitamin D"], {by: "m-m-rania"}],
       ["m9a", "m-p9", "m-mona", "msh", "2026-09-26", 13, {weight: 16.5, height: 104, lenMethod: "height", temp: 37.4, tempSite: "tympanic", pulse: 112, rr: 32, spo2: 94}, ["ربو شعبي - نوبة خفيفة (J45.9)", "Asthma - mild attack (J45.9)"], ["جلسة نيبولايزر، بخاخة بالفاصل", "Nebuliser, inhaler with spacer"], {by: "m-m-rania"}],
       ["m9b", "m-p9", "m-mona", "msh", "2026-11-14", 14, {weight: 16.8, height: 104.9, lenMethod: "height", temp: 36.9, tempSite: "tympanic", pulse: 104, rr: 24, spo2: 98}, ["متابعة ربو - مستقر", "Asthma follow-up - stable"], ["بخاخة وقائية، خطة نوبة مكتوبة للأهل", "Preventer inhaler, written attack plan"], {by: "m-m-rania", appt: "m-a3"}],
       ["m12a", "m-p12", "m-mona", "msh", "2026-11-13", 13, {weight: 10.23, height: 83.1, lenMethod: "length", hc: 46.4, temp: 36.8, tempSite: "tympanic", pulse: 118}, ["متابعة توأم - نمو كويس", "Twin follow-up - growing well"], ["تطعيم سنة ونص في ميعاده", "18-month vaccine on time"], {by: "m-m-rania", appt: "m-y1"}],
@@ -2314,16 +2308,19 @@
     /* ---------------- Follow-up policy: free, then reduced, then full ---------------- */
     D.followupPolicy = { selim: { freeDays: 14, reducedDays: 30, reducedPct: 50 }, nile: { freeDays: 10, reducedDays: 30, reducedPct: 50 }, mona: { freeDays: 7, reducedDays: 21, reducedPct: 50 } };
     /* -> { kind: "free"|"reduced"|"full", fee, full, until, consultOn } (one free follow-up per consult) */
-    D.followupFee = function (patientId, doctorId, iso, branchId) {
+    /* asDone: the id of the visit in progress, counted as done (the doctor picks the next follow-up before finishing) */
+    D.followupFee = function (patientId, doctorId, iso, branchId, asDone) {
       iso = iso || T0;
       var d = D.doctor(doctorId); if (!d || !D.patient(patientId)) return null;
       var br = branchId || D.doctorBranches(doctorId)[0], pol = D.followupPolicy[d.org] || { freeDays: 0, reducedDays: 0, reducedPct: 0 };
       var cs = D.mainService(d.org, d.sp[0]), full = cs ? D.price(cs.id, doctorId, br) : 0;
-      var mine = D.appointments.filter(function (a) { return a.patient === patientId && a.doctor === doctorId && a.status === "done" && a.date < iso; });
+      /* a visit done today counts for a follow-up booked today or later (a consult seen this morning opens its free window now) */
+      var mine = D.appointments.filter(function (a) { return a.patient === patientId && a.doctor === doctorId && (a.status === "done" || (asDone && a.id === asDone)) && a.date <= iso; });
       var consults = mine.filter(function (a) { var s = svc(a.service); return s && s.kind === "consult"; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
       if (!consults.length) return { kind: "full", fee: full, full: full, until: null, consultOn: null };
       var c0 = consults[0].date, gap = days(c0, iso);
-      var usedFree = mine.some(function (a) { var s = svc(a.service); return s && s.kind === "followup" && a.date > c0; });
+      /* the free follow-up is used by a follow-up visit before this date (the visit being priced itself does not use it up) */
+      var usedFree = mine.some(function (a) { var s = svc(a.service); return s && s.kind === "followup" && a.date > c0 && (a.date < iso || a.id === asDone); });
       if (gap <= pol.freeDays && !usedFree) return { kind: "free", fee: 0, full: full, until: D.addDays(c0, pol.freeDays), consultOn: c0 };
       if (gap <= pol.reducedDays) return { kind: "reduced", fee: Math.round(full * (100 - pol.reducedPct) / 100 / 5) * 5, full: full, until: D.addDays(c0, pol.reducedDays), consultOn: c0 };
       return { kind: "full", fee: full, full: full, until: null, consultOn: c0 };
@@ -2618,7 +2615,7 @@
         });
         o.payerPending += s.payerPending; o.doctorShare += s.doctor; o.clinicShare += s.clinic;
       });
-      D.doctorPayouts.forEach(function (p) { if (p.doctor === doctorId && p.period.from >= fromIso && p.period.to <= toIso) o.paidOut += p.amount; });
+      (D.allPayouts ? D.allPayouts() : D.doctorPayouts).forEach(function (p) { if (p.doctor === doctorId && p.period.from >= fromIso && p.period.to <= toIso) o.paidOut += p.amount; });
       o.due = o.doctorShare - o.paidOut;
       return o;
     };
@@ -2684,10 +2681,10 @@
       { id: "pp6", org: "nile", branch: "tor", patient: "n-p1", def: "pk-laser6", bought: "2026-04-20", paid: 4200, used: used([["2026-04-20"], ["2026-05-25"], ["2026-06-29"]]), frozen: null, expires: "2026-10-17", status: "expired", transferredFrom: null },
       { id: "pp7", org: "mona", branch: "msh", patient: "m-p12", def: "pk-m-neb10", bought: "2026-10-01", paid: 650, used: used([["2026-10-01"], ["2026-10-02"]]), frozen: null, expires: "2027-01-29", status: "active", transferredFrom: null }
     ];
-    /* packages changed in this session on the packages screen (attendance, freeze, sale, refund): sessionStorage "tamargi.packages",
+    /* packages changed on the packages screen (attendance, freeze, sale, refund): "tamargi.packages" via D.kv (localStorage, shared by tabs),
        {pp: {id: package}, order: [new ids]}, read and checked here so every screen shows the same sessions left */
     function sessionPackages() {
-      var s = null; try { s = JSON.parse((root.sessionStorage && root.sessionStorage.getItem("tamargi.packages")) || "null"); } catch (e) { s = null; }
+      var s = D.kv.get("tamargi.packages");
       if (!s || typeof s.pp !== "object" || !(s.order instanceof Array)) return { pp: {}, order: [] };
       var ok = {}; Object.keys(s.pp).forEach(function (id) {
         var x = s.pp[id];
@@ -2699,6 +2696,16 @@
       var s = sessionPackages(), list = D.patientPackages.map(function (x) { return s.pp[x.id] || x; });
       s.order.forEach(function (id) { if (!list.some(function (x) { return x.id === id; })) list.push(s.pp[id]); });
       return list.filter(function (x) { return x.patient === patientId; });
+    };
+    /* the active package that covers a visit of this service (the queue, the cashier and the account agree): {pp, def, left} | null */
+    D.packageCover = function (patientId, serviceId) {
+      var hit = null;
+      D.packagesOf(patientId).forEach(function (pp) {
+        if (hit || pp.status !== "active" || (pp.expires && pp.expires < T0)) return;
+        var def = D.packageDefs.filter(function (d) { return d.id === pp.def; })[0], left = def ? D.packageLeft(pp) : 0;
+        if (def && def.service === serviceId && left > 0) hit = { pp: pp, def: def, left: left };
+      });
+      return hit;
     };
     D.packageLeft = function (pp) { var def = D.packageDefs.filter(function (d) { return d.id === pp.def; })[0]; return def ? def.sessions - pp.used.filter(function (u) { return u.attended; }).length : 0; };
 
@@ -2795,7 +2802,12 @@
     D.labRemindersOf = function (patientId, iso) {
       iso = iso || T0;
       return D.labReminders.filter(function (r) { return r.patient === patientId; }).map(function (r) {
-        var late = days(r.due, iso), o = {}; for (var k in r) o[k] = r[k];
+        var o = {}; for (var k in r) o[k] = r[k];
+        /* a newer result on file (entered at the lab desk in any tab) moves the reminder on */
+        var keys = r.test === "lipid" ? ["tc", "ldl", "hdl", "tg"] : [r.test];
+        D.labs.forEach(function (l) { if (l.patient === patientId && keys.indexOf(l.test) > -1 && l.date > o.last && l.date <= iso) o.last = l.date; });
+        if (o.last !== r.last) { var y = +o.last.slice(0, 4), m = +o.last.slice(5, 7) - 1 + r.everyMonths; y += Math.floor(m / 12); m = m % 12; o.due = y + "-" + (m < 9 ? "0" : "") + (m + 1) + o.last.slice(7); }
+        var late = days(o.due, iso);
         o.daysLate = late; o.status = late > 0 ? "overdue" : late > -14 ? "due" : "ok"; return o;
       });
     };
@@ -2867,7 +2879,7 @@
     /* m-p8 Sila (9 months): up to date, 9-month dose today */
     give("m-p8", ["hepb0"], "2026-02-11", null); give("m-p8", ["bcg", "opv0"], "2026-02-25", R);
     give("m-p8", ["opv1", "ipv1", "penta1", "rota1", "pcv1"], "2026-04-12", R); give("m-p8", ["opv2", "ipv2", "penta2", "rota2", "pcv2"], "2026-06-11", R);
-    give("m-p8", ["opv3", "ipv3", "penta3", "vita1"], "2026-08-12", R); give("m-p8", ["opv4"], T0, R);
+    give("m-p8", ["opv3", "ipv3", "penta3", "vita1"], "2026-08-12", R);   /* the 9-month dose is due today */
     /* m-p3 Adam (18 months today): due now */
     give("m-p3", ["hepb0"], "2025-05-14", null); give("m-p3", ["bcg", "opv0"], "2025-05-22", R); give("m-p3", ["opv1", "ipv1", "penta1", "pcv1"], "2025-07-14", R);
     give("m-p3", ["opv2", "ipv2", "penta2", "pcv2"], "2025-09-13", R); give("m-p3", ["opv3", "ipv3", "penta3", "vita1", "flu1"], "2025-11-13", R);
@@ -2951,14 +2963,9 @@
       "n-p19": [M("ferrous sulfate", "Ferrotron", "150 mg", "capsule", "كبسولة بعد الغدا", "1 capsule after lunch", "2026-06-13", "n-heba", "2026-12-26"), M("calcium carbonate", "Calcimate", "500 mg", TAB, TWICE[0], TWICE[1], "2026-08-08", "n-heba", "2026-12-26")]
     };
     D.patients.forEach(function (p) { p.activeMeds = MEDS[p.id] || []; });
-    function fam(a, b, relAB, relBA) {
-      var x = D.patient(a), y = D.patient(b); if (!x || !y) return;
-      (x.family = x.family || []).push({ patient: b, rel: relAB }); (y.family = y.family || []).push({ patient: a, rel: relBA });
-    }
-    fam("m-p12", "m-p13", "sibling", "sibling");
+    /* family[] (and noMobile / contactVia) are derived from the households further down (D.linkHouseholds) */
     D.patients.forEach(function (p) { if (!p.family) p.family = []; });
     D.familyRels = { mother: Q("أم", "Mother"), father: Q("أب", "Father"), sibling: Q("أخ / أخت", "Sibling"), child: Q("ابن / بنت", "Child"), spouse: Q("زوج / زوجة", "Spouse") };
-    var tw = D.patient("m-p13"); if (tw) { tw.noMobile = true; tw.contactVia = "m-p12"; }
     var NID = { "n-p23": "24803051201573", "n-p19": "29606061202848", "n-p12": "26403281201335", "s-p6": "26301051200917", "n-p18": "27103191201791", "n-p6": "29011021201555" };
     Object.keys(NID).forEach(function (id) { var p = D.patient(id); if (p) p.nationalId = NID[id]; });
     function HXR(m, s, f, so, o) { var h = { medical: Q(m[0], m[1]), surgical: Q(s[0], s[1]), family: Q(f[0], f[1]), social: Q(so[0], so[1]) }; if (o) h.obstetric = Q(o[0], o[1]); return h; }
@@ -3066,10 +3073,324 @@
     clearIdx();
   })();
 
+  /* =====================================================================
+     Households, booking-slot settings and the two weeks ahead
+     - Household = one mobile number per org (id "hh-<org>-<mobile>"). The primary is the account
+       holder (validated by date of birth); members carry their relation to the primary
+       (self | spouse | son | daughter | father | mother | sibling | other). A member may also have
+       an own mobile (patient.mobile); a child never does (contact goes to the primary).
+     - patient: mobile, household, rel, source, provisional, dobApprox. phone stays the formatted
+       contact number; family[] / noMobile / contactVia are derived by D.linkHouseholds().
+     - Seed families: selim 0100 000 0101 (s-p1 + wife, son, daughter), selim 0100 000 0105 (father +
+       s-p5), nile 0100 000 0218 (n-p18 + wife, son, daughter), n-p19 + husband, n-p23 under his son;
+       every child gets a parent primary built from its guardian text.
+     - D.slotSettings[org] = { defaultMin, doctors: { id: min } } (seed: the clinic default = the most common "new" visit length; a doctor is listed only when his own differs).
+     - The two weeks ahead are filled to about 40-60 % of the slots with real g-b appointments, so every
+       busy slot the website or reception shows is an appointment in the calendar.
+     ===================================================================== */
+  (function () {
+    var T0 = D.today;
+    function Q(ar, en) { return { ar: ar, en: en }; }
+    function h32(s) { var x = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x >>> 0; }
+    function pad(n, w) { var s = String(n); while (s.length < w) s = "0" + s; return s; }
+    function digits(s) { return String(s == null ? "" : s).replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 1632); }).replace(/\D/g, ""); }
+    function mob(s) {
+      var d = digits(s);
+      if (/^0020/.test(d)) d = "0" + d.slice(4); else if (/^20/.test(d) && d.length === 12) d = "0" + d.slice(2);
+      return /^01[0125]\d{8}$/.test(d) ? d : null;
+    }
+    function fmtMob(m) { var x = mob(m); return x ? x.slice(0, 4) + " " + x.slice(4, 7) + " " + x.slice(7) : ""; }
+    D.mobileOf = mob;
+    D.formatMobile = fmtMob;
+
+    /* ---------- relations ---------- */
+    D.RELS = ["self", "spouse", "son", "daughter", "father", "mother", "sibling", "other"];
+    D.relLabels = {
+      self: Q("صاحب الرقم", "Account holder"), spouse: Q("زوج / زوجة", "Spouse"), son: Q("ابن", "Son"), daughter: Q("بنت", "Daughter"),
+      father: Q("أب", "Father"), mother: Q("أم", "Mother"), sibling: Q("أخ / أخت", "Sibling"), other: Q("قريب", "Relative")
+    };
+    /* relation label that follows the person's sex (spouse -> wife / husband, sibling -> sister / brother) */
+    D.relName = function (rel, sex) {
+      if (rel === "spouse") return sex === "F" ? Q("زوجة", "Wife") : Q("زوج", "Husband");
+      if (rel === "sibling") return sex === "F" ? Q("أخت", "Sister") : Q("أخ", "Brother");
+      return D.relLabels[rel] || D.relLabels.other;
+    };
+    /* relation of B as seen from A (D.familyRels keys), from both relations to the primary */
+    function mirror(ra, rb, sexB) {
+      var kid = { son: 1, daughter: 1 };
+      if (ra === "self") return { spouse: "spouse", son: "child", daughter: "child", father: "father", mother: "mother", sibling: "sibling" }[rb] || null;
+      if (rb === "self") {
+        if (ra === "spouse" || ra === "sibling") return ra;
+        if (kid[ra]) return sexB === "F" ? "mother" : "father";
+        if (ra === "father" || ra === "mother") return "child";
+        return null;
+      }
+      if (kid[ra] && kid[rb]) return "sibling";
+      if (kid[ra] && rb === "spouse") return sexB === "F" ? "mother" : "father";
+      if (ra === "spouse" && kid[rb]) return "child";
+      return null;
+    }
+    D.relMirror = mirror;
+    D.household = function (id) { return by("households", id); };
+    D.householdOf = function (patientId) { var p = D.patient(patientId); return p && p.household ? D.household(p.household) : null; };
+    /* rebuild household, rel, phone, noMobile, contactVia and family[] of every patient from D.households */
+    D.linkHouseholds = function () {
+      var P = {};
+      D.patients.forEach(function (p) { P[p.id] = p; p.family = []; });
+      D.households.forEach(function (hh) {
+        hh.members.forEach(function (m) {
+          var p = P[m.patient]; if (!p) return;
+          p.household = hh.id; p.rel = m.rel;
+          if (m.patient === hh.primary && !p.mobile) p.mobile = hh.mobile;
+          p.noMobile = !p.mobile; p.contactVia = p.mobile ? null : hh.primary;
+          p.phone = fmtMob(p.mobile || hh.mobile);
+        });
+        hh.members.forEach(function (a) {
+          var pa = P[a.patient]; if (!pa) return;
+          hh.members.forEach(function (b) {
+            var pb = P[b.patient]; if (!pb || b === a) return;
+            var r = mirror(a.rel, b.rel, pb.sex); if (r) pa.family.push({ patient: pb.id, rel: r });
+          });
+        });
+      });
+      for (var k in idx) delete idx[k];
+    };
+    /* clear the id lookups after records are added or removed (used by TamargiStore) */
+    D.reindex = function () { for (var k in idx) delete idx[k]; };
+
+    /* ---------- seed households ---------- */
+    var maxFile = {}, seq = { selim: 0, nile: 0, mona: 0 }, used = {};
+    D.patients.forEach(function (p) {
+      var n = parseInt(p.fileNo, 10); if (n > (maxFile[p.org] || 0)) maxFile[p.org] = n;
+      p.mobile = mob(p.phone); p.source = "seed"; p.provisional = false; p.dobApprox = false;
+      if (p.mobile) used[p.org + "|" + p.mobile] = (used[p.org + "|" + p.mobile] || 0) + 1;
+    });
+    var CREATED = Date.UTC(2025, 10, 1);
+    function person(anchor, ar, en, sex, dob, extra) {
+      var p = { id: anchor.org.charAt(0) + "-f" + (++seq[anchor.org]), org: anchor.org, fileNo: pad(++maxFile[anchor.org], 4), ar: ar, en: en, sex: sex, dob: dob,
+        age: yearsOn(dob, T0), phone: "", regBranch: anchor.regBranch, allergies: [], chronic: [], debt: 0, deposit: 0, activeMeds: [], family: [],
+        area: anchor.area || null, mobile: null, source: "seed", provisional: false, dobApprox: false };
+      if (extra) for (var k in extra) p[k] = extra[k];
+      if (p.mobile) used[p.org + "|" + p.mobile] = 1;
+      D.patients.push(p);
+      return p;
+    }
+    function kid(fatherName, wkg) { return { child: true, birth: { weight: wkg || 3.2, gaWeeks: 39, gaDays: 1 }, parents: { fatherHeight: 176, motherHeight: 161 }, guardian: Q(fatherName.ar + " (الأب)", fatherName.en + " (father)") }; }
+    D.households = [];
+    var HH = {};
+    function house(org, mobile, primaryId) {
+      var hh = { id: "hh-" + org + "-" + mobile, org: org, mobile: mobile, primary: primaryId, members: [{ patient: primaryId, rel: "self" }], createdAt: CREATED, source: "seed" };
+      HH[org + "|" + mobile] = hh; D.households.push(hh);
+      return hh;
+    }
+    function join(hh, p, rel) { hh.members.push({ patient: p.id, rel: rel }); }
+    var done = {};
+    function take(p) { done[p.id] = 1; return p; }
+    function P_(id) { return D.patient(id); }
+
+    /* selim 0100 000 0101: Mohamed Abdallah El-Ashry, his wife (own mobile), a school-age son and a teenage daughter */
+    var sp1 = take(P_("s-p1"));
+    if (sp1) {
+      var h1 = house("selim", "01000000101", sp1.id);
+      join(h1, take(person(sp1, "نجلاء سعيد عبد الحميد الدسوقي", "Naglaa Saeed Abdelhamid El-Desouky", "F", "1979-08-20", { mobile: "01000000161" })), "spouse");
+      join(h1, take(person(sp1, "عمر محمد عبد الله العشري", "Omar Mohamed Abdallah El-Ashry", "M", "2017-02-09", kid({ ar: sp1.ar, en: sp1.en }, 3.3))), "son");
+      join(h1, take(person(sp1, "سلمى محمد عبد الله العشري", "Salma Mohamed Abdallah El-Ashry", "F", "2010-11-03", kid({ ar: sp1.ar, en: sp1.en }, 3.0))), "daughter");
+    }
+    /* nile 0100 000 0218: Adel El-Shamy, his wife, his son (own mobile) and his daughter */
+    var np18 = take(P_("n-p18"));
+    if (np18) {
+      var h2 = house("nile", "01000000218", np18.id);
+      join(h2, take(person(np18, "سهير محمود عبد الرازق", "Soheir Mahmoud Abdelrazek", "F", "1975-06-02")), "spouse");
+      join(h2, take(person(np18, "كريم عادل منير الشامي", "Karim Adel Mounir El-Shamy", "M", "2003-09-15", { mobile: "01000000251" })), "son");
+      join(h2, take(person(np18, "ندى عادل منير الشامي", "Nada Adel Mounir El-Shamy", "F", "2014-04-27", kid({ ar: np18.ar, en: np18.en }, 3.1))), "daughter");
+    }
+    /* Rehab Salah Eid (pregnant) and her husband (own mobile) */
+    var np19 = take(P_("n-p19"));
+    if (np19) join(house("nile", "01000000219", np19.id), take(person(np19, "أحمد مصطفى عبد الجواد", "Ahmed Moustafa Abdelgawad", "M", "1992-12-01", { mobile: "01000000252" })), "spouse");
+    /* Saad El-Fayoumi (78, hard of hearing) is on his son's number: the son is the account holder */
+    var np23 = take(P_("n-p23"));
+    if (np23) {
+      var son = take(person(np23, "محمد سعد عبد المقصود الفيومي", "Mohamed Saad Abdelmaksoud El-Fayoumi", "M", "1977-01-14", { mobile: np23.mobile }));
+      np23.mobile = null;
+      join(house("nile", son.mobile, son.id), np23, "father");
+    }
+    /* children: a parent primary from the guardian text; the child's number becomes the parent's */
+    function guardianParent(c) {
+      var g = c.guardian || {}, ar = String(g.ar || ""), en = String(g.en || "");
+      var mother = /\(الأم\)|\(mother\)/.test(ar + en), name, nameEn;
+      if (mother) { name = ar.replace(/\s*\(.*\)\s*$/, ""); nameEn = en.replace(/\s*\(.*\)\s*$/, ""); }
+      else {
+        /* the father = the child's name without the child's first name (a compound first name such as "عبد الله" is dropped whole) */
+        var wa = c.ar.split(/\s+/), we = c.en.split(/\s+/);
+        name = wa.slice(/^(عبد|أبو|ابو)$/.test(wa[0]) ? 2 : 1).join(" "); nameEn = we.slice(/^(Abd|Abdel|Abdul|Abu)$/i.test(we[0]) ? 2 : 1).join(" ");
+      }
+      if (!name || name.split(/\s+/).length < 2) { name = ar.replace(/\s*\(.*\)\s*$/, "") || name; nameEn = en.replace(/\s*\(.*\)\s*$/, "") || nameEn; }
+      var h = h32(c.id), y = +c.dob.slice(0, 4) - 24 - (h % 11), m = 1 + (h >>> 4) % 12, d = 1 + (h >>> 8) % 28;
+      return { ar: name, en: nameEn, sex: mother ? "F" : "M", dob: y + "-" + pad(m, 2) + "-" + pad(d, 2) };
+    }
+    D.patients.slice().forEach(function (c) {
+      if (done[c.id] || !(c.child || (c.guardian && D.ageOf(c).years < 18))) return;
+      var m = c.mobile, hh = m && HH[c.org + "|" + m];
+      if (!hh) {
+        var g = guardianParent(c);
+        var par = take(person(c, g.ar, g.en, g.sex, g.dob, { mobile: m }));
+        hh = house(c.org, m, par.id);
+      }
+      c.mobile = null; take(c);
+      join(hh, c, c.sex === "F" ? "daughter" : "son");
+    });
+    /* everyone else is the account holder of his own number (a clash gets a fresh demo number) */
+    var spare = 0;
+    D.patients.forEach(function (p) {
+      if (done[p.id]) return;
+      if (!p.mobile || HH[p.org + "|" + p.mobile]) {
+        do { p.mobile = "0100900" + pad(++spare, 4); } while (used[p.org + "|" + p.mobile]);
+        used[p.org + "|" + p.mobile] = 1;
+      }
+      house(p.org, p.mobile, p.id); take(p);
+    });
+    D.linkHouseholds();
+
+    /* ---------- booking slot length (minutes per slot) ---------- */
+    D.SLOT_CHOICES = [10, 15, 20, 30, 45, 60];
+    D.slotSettings = {};
+    D.orgs.forEach(function (o) {
+      var docs = {}, count = {}, best = 20, bestN = 0;
+      D.doctors.filter(function (d) { return d.org === o.id; }).forEach(function (d) {
+        var m = D.visitTypesFor(d.id)[0].min; docs[d.id] = m; count[m] = (count[m] || 0) + 1;
+        if (count[m] > bestN) { bestN = count[m]; best = m; }
+      });
+      /* a doctor keeps his own length only when it differs from the clinic's: the others follow the clinic setting */
+      Object.keys(docs).forEach(function (id) { if (docs[id] === best) delete docs[id]; });
+      D.slotSettings[o.id] = { defaultMin: best, doctors: docs };
+    });
+    /* minutes per booking slot for a doctor (the store overlays the clinic's saved setting) */
+    D.slotMinOf = function (doctorId) {
+      var d = D.doctor(doctorId), s = d && D.slotSettings[d.org];
+      return (s && (s.doctors[doctorId] || s.defaultMin)) || 20;
+    };
+
+    /* ---------- the two weeks ahead: about 40-60 % of every doctor's slots are real appointments ---------- */
+    function svcOf(org, sp, kind) { return D.services.filter(function (s) { return s.org === org && s.sp === sp && s.kind === kind; })[0] || null; }
+    var OPEN = { booked: 1, confirmed: 1 }, openP = {}, openH = {}, onDay = {};
+    function hhOf(pid) { var p = D.patient(pid); return p ? p.household : null; }
+    D.appointments.forEach(function (a) {
+      if (a.date >= T0 && OPEN[a.status]) { openP[a.patient] = (openP[a.patient] || 0) + 1; var h = hhOf(a.patient); if (h) openH[h] = (openH[h] || 0) + 1; }
+      if (a.date > T0) onDay[a.patient + "|" + a.date] = 1;
+    });
+    var seenBy = {};
+    D.appointments.forEach(function (a) { if (a.date < T0) (seenBy[a.doctor] = seenBy[a.doctor] || {})[a.patient] = 1; });
+    var GEN = /^[snm]-g\d+$/;
+    function fits(p, sp) {
+      var y = D.ageOf(p).years;
+      if (sp === "peds") return y < 16;
+      if (sp === "gyn") return p.sex === "F" && y >= 16 && y <= 55;
+      return y >= 12;
+    }
+    var POOL = {};
+    function poolOf(doc, sp) {
+      var k = doc + "|" + sp; if (POOL[k]) return POOL[k];
+      var org = D.doctor(doc).org, seen = seenBy[doc] || {};
+      var list = D.patients.filter(function (p) { return p.org === org && GEN.test(p.id) && fits(p, sp); });
+      list.sort(function (a, b) { return (seen[b.id] ? 1 : 0) - (seen[a.id] ? 1 : 0) || (h32(doc + a.id) - h32(doc + b.id)); });
+      return (POOL[k] = list);
+    }
+    function overlaps(list, h, dur) { var e = h + dur / 60; return list.some(function (b) { return b.from < e - 1e-6 && b.from + (b.dur || 15) / 60 > h + 1e-6; }); }
+    var gB = 0, VT = { consult: "new", followup: "followup", procedure: "procedure", test: "procedure", session: "procedure" };
+    for (var ahead = 1; ahead <= 14; ahead++) {
+      var date = D.addDays(T0, ahead);
+      D.doctors.map(function (d) { return d.id; }).sort().forEach(function (doc) {
+        var lv = D.leaveAt(doc, date); if (lv && !lv.hours) return;
+        var slot = D.slotMinOf(doc), dr = D.doctor(doc);
+        D.shiftsOn(doc, date).forEach(function (sh) {
+          if (sh.id === "sh11") return;           /* Thursday evening overlaps his University shift */
+          var busy = D.appointments.filter(function (a) { return a.doctor === doc && a.date === date && a.status !== "cancelled" && a.status !== "noshow"; });
+          var starts = [], booked = 0;
+          for (var m = Math.round(sh.from * 60); m + slot <= Math.round(sh.to * 60); m += slot) {
+            var h = m / 60;
+            if (lv && lv.hours && h >= lv.hours.from && h < lv.hours.to) continue;
+            if (overlaps(busy, h, slot)) booked++; else starts.push(h);
+          }
+          var total = booked + starts.length; if (!total) return;
+          var want = Math.round(total * (0.40 + (h32(doc + date + sh.id) % 21) / 100)) - booked;
+          starts.sort(function (a, b) { return h32(doc + date + a) - h32(doc + date + b); });
+          var pool = poolOf(doc, sh.sp), tries = 0;
+          for (var i = 0; i < starts.length && want > 0; i++) {
+            var st = starts[i], pick = null;
+            for (var j = 0; j < pool.length && !pick; j++) {
+              var p = pool[(h32(doc + date + st) + j) % pool.length];
+              if ((openP[p.id] || 0) >= 2 || (openH[p.household] || 0) >= 6 || onDay[p.id + "|" + date]) continue;
+              pick = p;
+            }
+            if (!pick) break;
+            var follow = (seenBy[doc] || {})[pick.id] && sh.sp !== "laser" && h32(pick.id + date) % 10 < 4;
+            var svc = sh.sp === "laser" ? svcOf(dr.org, "laser", "session") : (follow && svcOf(dr.org, sh.sp, "followup")) || svcOf(dr.org, sh.sp, "consult");
+            if (!svc) break;
+            if (st + svc.minutes / 60 > sh.to + 1e-6 || overlaps(busy, st, svc.minutes)) { if (++tries > 40) break; continue; }
+            var hk = h32(doc + date + st + "s");
+            var a = A("g-b" + (++gB), dr.org, sh.branch, null, doc, pick.id, date, st, svc.id,
+              hk % 100 < (ahead <= 2 ? 50 : 30) ? "confirmed" : "booked", ["phone", "phone", "whatsapp", "whatsapp", "online"][hk % 5]);
+            a.visitType = VT[svc.kind] || "new"; a.session = sh.session; a.priority = "normal"; a.note = null; a.deposit = null;
+            a.late = 0; a.skipped = 0; a.transferredFrom = null;
+            D.appointments.push(a); busy.push(a);
+            openP[pick.id] = (openP[pick.id] || 0) + 1; openH[pick.household] = (openH[pick.household] || 0) + 1; onDay[pick.id + "|" + date] = 1;
+            want--;
+          }
+        });
+      });
+    }
+    for (var k in idx) delete idx[k];
+  })();
+
   var root = typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this);
 
-  /* ---------------- patient details edited in this browser session (patient-file) ----------------
-     sessionStorage "tamargi.patientEdits" = {patientId: {ar, en, phone, dob, area}}; checked on read and applied to the patient. */
+  /* ---------------- small key/value storage for screen hand-offs ----------------
+     D.kv.get / D.kv.set: TamargiStore.kv when the store is loaded (localStorage, shared by every tab, with a
+     read-through from the older per-tab sessionStorage copy); otherwise this tab's sessionStorage. */
+  function kvLocal() { try { return root.sessionStorage || null; } catch (e) { return null; } }
+  D.kv = {
+    get: function (key) {
+      var S = root.TamargiStore; if (S && S.kv) return S.kv.get(key);
+      try { var s = kvLocal(), v = s && s.getItem(key); return v == null ? null : JSON.parse(v); } catch (e) { return null; }
+    },
+    set: function (key, val) {
+      var S = root.TamargiStore; if (S && S.kv) return S.kv.set(key, val);
+      try { var s = kvLocal(); if (!s) return false; s.setItem(key, JSON.stringify(val)); return true; } catch (e) { return false; }
+    }
+  };
+
+  /* ---------------- cash handed to doctors from the drawer (cash-close), shared by every tab ----------------
+     "tamargi.handovers": [{id: "ho-new-…", org, branch, doctor, date, amount, method, by, no, period:{from,to}}], validated on read. */
+  D.HANDOVER_KEY = "tamargi.handovers";
+  var ISO_D = /^\d{4}-\d{2}-\d{2}$/;
+  function validHo(p) {
+    return !!p && typeof p === "object" && /^ho-new-\d{1,16}$/.test(p.id) && !!D.org(p.org) && !!D.branch(p.branch) && !!D.doctor(p.doctor) && ISO_D.test(p.date || "") &&
+      typeof p.amount === "number" && p.amount > 0 && p.amount < 1e6 && typeof p.no === "string" && p.no.length < 40 && !!p.period && ISO_D.test(p.period.from || "") && ISO_D.test(p.period.to || "");
+  }
+  D.sessionPayouts = function () { var a = D.kv.get(D.HANDOVER_KEY); return a instanceof Array ? a.filter(validHo) : []; };
+  D.addPayout = function (p) {
+    if (!validHo(p)) return null;
+    var list = D.sessionPayouts().filter(function (x) { return x.id !== p.id; }); list.push(p); D.kv.set(D.HANDOVER_KEY, list.slice(-50)); return p;
+  };
+  /* every handover: the seeded ones plus those made in this browser */
+  D.allPayouts = function () { var seen = {}; D.doctorPayouts.forEach(function (x) { seen[x.id] = 1; }); return D.doctorPayouts.concat(D.sessionPayouts().filter(function (x) { return !seen[x.id]; })); };
+  /* a closed cash drawer (per branch and day): who closed it, when, the count, the difference and its note */
+  D.CASHCLOSE_KEY = "tamargi.cashClose";
+  D.cashCloses = function () {
+    var o = D.kv.get(D.CASHCLOSE_KEY), out = {};
+    if (o && typeof o === "object" && !(o instanceof Array)) Object.keys(o).forEach(function (k) {
+      var r = o[k]; if (!/^[\w-]+\|\d{4}-\d{2}-\d{2}$/.test(k) || !r || typeof r !== "object") return;
+      if (typeof r.at !== "number" || typeof r.diff !== "number" || typeof r.counted !== "number" || typeof r.expected !== "number") return;
+      out[k] = { by: typeof r.by === "string" && D.member(r.by) ? r.by : null, at: r.at, counted: r.counted, expected: r.expected, diff: r.diff, note: typeof r.note === "string" ? r.note.slice(0, 300) : "" };
+    });
+    return out;
+  };
+  D.cashCloseOf = function (branch, iso) { return D.cashCloses()[branch + "|" + (iso || D.today)] || null; };
+  D.saveCashClose = function (branch, iso, rec) { var o = D.cashCloses(); if (rec) o[branch + "|" + iso] = rec; else delete o[branch + "|" + iso]; D.kv.set(D.CASHCLOSE_KEY, o); };
+
+  /* ---------------- patient details edited on the patient file ----------------
+     {patientId: {ar, en, phone, dob, area, mobile}}, checked on read and applied to the patient. TamargiStore keeps them
+     (localStorage "tamargi.demo".patientEdits, imported once from the older sessionStorage "tamargi.patientEdits"). */
   D.PATIENT_EDIT_KEY = "tamargi.patientEdits";
   function cleanPatientEdit(e) {
     var o = {}; if (!e || typeof e !== "object") return o;
@@ -3080,12 +3401,21 @@
     if (typeof e.phone === "string" && /^[0-9 +]{8,20}$/.test(e.phone)) o.phone = e.phone.trim();
     if (typeof e.dob === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.dob) && e.dob <= D.today) o.dob = e.dob;
     if (plain(e.area, 80)) o.area = { ar: e.area.trim(), en: e.area.trim() };
+    if (e.mobile === null || (typeof e.mobile === "string" && D.mobileOf(e.mobile))) o.mobile = e.mobile === null ? null : D.mobileOf(e.mobile);
     return o;
   }
+  D.cleanPatientEdit = cleanPatientEdit;
   function patientEdits() { try { var a = JSON.parse(root.sessionStorage.getItem(D.PATIENT_EDIT_KEY) || "{}"); return a && typeof a === "object" ? a : {}; } catch (e) { return {}; } }
-  function applyPatientEdit(p, e) { var c = cleanPatientEdit(e); for (var k in c) p[k] = c[k]; if (c.dob) p.age = yearsOn(c.dob, D.today); return c; }
+  function applyPatientEdit(p, e) {
+    var c = cleanPatientEdit(e); for (var k in c) p[k] = c[k];
+    if (c.dob) p.age = yearsOn(c.dob, D.today);
+    if ("mobile" in c || c.phone) { var hh = D.household(p.household); if (c.phone && !("mobile" in c) && D.mobileOf(c.phone)) p.mobile = D.mobileOf(c.phone); if (hh || p.mobile) p.phone = D.formatMobile(p.mobile || (hh && hh.mobile)); }
+    return c;
+  }
+  D.applyPatientEdit = applyPatientEdit;
   /* -> the patient, or null when the id is unknown; fields that fail the checks are ignored */
   D.savePatientEdit = function (id, fields) {
+    var S = root.TamargiStore; if (S && S.editPatient) return S.editPatient(id, fields);
     var p = D.patient(id); if (!p) return null;
     var all = patientEdits(), c = cleanPatientEdit(fields), cur = all[id] && typeof all[id] === "object" ? all[id] : {};
     for (var k in c) cur[k] = k === "area" ? c.area.ar : c[k];
@@ -3095,9 +3425,9 @@
   };
   (function () { var all = patientEdits(); Object.keys(all).forEach(function (id) { var p = D.patient(id); if (p) applyPatientEdit(p, all[id]); }); })();
 
-  /* ---------------- invoices collected in this browser session (cashier-checkout) ----------------
-     Kept in sessionStorage ("tamargi.collected"), validated, and added to D.invoices so the receipt, the invoice
-     screen and the queue all show the same invoice. Never trusted beyond this shape. */
+  /* ---------------- invoices collected at the cashier ----------------
+     Kept under "tamargi.collected" (D.kv: localStorage via TamargiStore, so every tab sees them), validated, and added
+     to D.invoices so the receipt, the invoice screen and the queue all show the same invoice. Never trusted beyond this shape. */
   D.SESSION_INV_KEY = "tamargi.collected";
   function validSessionInv(i) {
     if (!i || typeof i !== "object" || !/^ses-[\w-]{1,40}$/.test(i.id) || typeof i.no !== "string" || i.no.length > 40) return false;
@@ -3107,20 +3437,50 @@
     return i.lines.every(function (l) { return l && typeof l.ar === "string" && typeof l.en === "string" && typeof l.qty === "number" && typeof l.price === "number" && typeof l.discount === "number"; });
   }
   D.sessionInvoices = function () {
-    try { var a = JSON.parse(root.sessionStorage.getItem(D.SESSION_INV_KEY) || "[]"); return a instanceof Array ? a.filter(validSessionInv) : []; }
-    catch (e) { return []; }
+    var a = D.kv.get(D.SESSION_INV_KEY);
+    return a instanceof Array ? a.filter(validSessionInv) : [];
   };
   D.addSessionInvoice = function (inv) {
     if (!validSessionInv(inv)) return null;
     var list = D.sessionInvoices().filter(function (x) { return x.id !== inv.id; }); list.push(inv);
-    try { root.sessionStorage.setItem(D.SESSION_INV_KEY, JSON.stringify(list.slice(-20))); } catch (e) { /* private mode: this page only */ }
+    D.kv.set(D.SESSION_INV_KEY, list.slice(-20));
     var old = by("invoices", inv.id); if (old) D.invoices.splice(D.invoices.indexOf(old), 1);
     D.invoices.push(inv); for (var k in idx) delete idx[k];
     return inv;
   };
-  D.sessionInvoices().forEach(function (i) { if (!by("invoices", i.id)) D.invoices.push(i); });
-  for (var ik2 in idx) delete idx[ik2];
+  /* add the collected invoices to D.invoices (again after TamargiStore adds this browser's patients) */
+  D.syncSessionInvoices = function () {
+    for (var i = D.invoices.length - 1; i >= 0; i--) if (/^ses-/.test(D.invoices[i].id)) D.invoices.splice(i, 1);
+    for (var k0 in idx) delete idx[k0];
+    D.sessionInvoices().forEach(function (x) { if (!by("invoices", x.id)) D.invoices.push(x); });
+    for (var k in idx) delete idx[k];
+  };
+  D.syncSessionInvoices();
+  /* what an appointment has already been billed and paid (every invoice of that visit, collected in any tab):
+     {invoices, paid, services:{serviceId: true}, consult: true when the visit's main line is on a paid invoice} */
+  D.billedFor = function (apptId, mainService) {
+    var out = { invoices: [], paid: 0, services: {}, consult: false };
+    if (!apptId) return out;
+    D.invoices.forEach(function (i) {
+      if (i.appointment !== apptId || i.status === "void" || i.status === "credit") return;
+      if (!(i.paid > 0 || i.followup || i.package || i.status === "paid")) return;
+      out.invoices.push(i); out.paid += i.paid || 0;
+      (i.lines || []).forEach(function (l) { if (l && l.service) out.services[l.service] = true; });
+    });
+    out.consult = out.invoices.length > 0 && (!mainService || !!out.services[mainService] || out.invoices.some(function (i) { return !(i.lines || []).some(function (l) { return l && l.service; }); }));
+    return out;
+  };
 
+  /* a person's first name: compound names stay whole ("عبد الله", "عبد الرحمن", "أبو بكر", "Abdel Rahman", "Abu Bakr") */
+  D.nameParts = function (s) {
+    var w = String(s == null ? "" : s).trim().split(/\s+/).filter(Boolean), out = [];
+    for (var i = 0; i < w.length; i++) {
+      if (i + 1 < w.length && /^(عبد|عبد|أبو|ابو|أبي|Abd|Abdel|Abdul|Abd-el|Abu|Abou)$/i.test(w[i])) { out.push(w[i] + " " + w[i + 1]); i++; }
+      else out.push(w[i]);
+    }
+    return out;
+  };
+  D.firstName = function (s) { return D.nameParts(s)[0] || ""; };
   root.TamargiData = D;
   if (typeof module !== "undefined" && module.exports) module.exports = D;
 })();

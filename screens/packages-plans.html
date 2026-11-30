@@ -212,6 +212,7 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/packages.js"></script>
 <script src="../assets/visit-tools.js"></script>
 <script src="../assets/shell.js"></script>
@@ -257,9 +258,10 @@
 
   /* ---------- session store: changed and new packages ---------- */
   var KEY = "tamargi.packages";
-  function loadStore() { try { var s = JSON.parse(window.sessionStorage.getItem(KEY) || "null"); return s && s.pp && s.order ? s : { pp: {}, order: [] }; } catch (e) { return { pp: {}, order: [] }; } }
+  /* D.kv = TamargiStore.kv (localStorage, every tab): the cashier, the patient account and the queue read the same sessions left */
+  function loadStore() { try { var s = D.kv.get(KEY); return s && s.pp && typeof s.pp === "object" && s.order instanceof Array ? s : { pp: {}, order: [] }; } catch (e) { return { pp: {}, order: [] }; } }
   var STORE = loadStore();
-  function saveStore() { try { window.sessionStorage.setItem(KEY, JSON.stringify(STORE)); } catch (e) { /* private mode */ } }
+  function saveStore() { try { D.kv.set(KEY, STORE); } catch (e) { /* private mode */ } }
   function all() {
     var base = D.patientPackages.map(function (x) { return STORE.pp[x.id] ? STORE.pp[x.id] : JSON.parse(JSON.stringify(x)); });
     STORE.order.forEach(function (id) { if (STORE.pp[id] && !base.some(function (x) { return x.id === id; })) base.push(STORE.pp[id]); });
@@ -270,7 +272,7 @@
   function single(pp) { var d = def(pp); return d ? D.price(d.service, null, pp.branch || C.branch) || Math.round(d.price / d.sessions) : 0; }
   function inScope(pp) { return pp.org === C.org; }
   function statusOf(pp) { return P.status(pp, def(pp), D.today, 7); }
-  var undo = null;
+  var undo = null, PREV = {};   /* booking status before attendance was marked here (for Undo) */
 
   /* ---------- list ---------- */
   var flt = "all", q = "";
@@ -285,8 +287,8 @@
   function expiryMsg(pp) {
     var p = D.patient(pp.patient), d = def(pp), s = statusOf(pp), left = P.left(pp, d), she = p.sex === "F";
     return s.kind === "expired"
-      ? tx("أهلًا يا " + (she ? "أستاذة " : "أستاذ ") + p.ar.split(" ")[0] + "، " + d.ar + " انتهت يوم " + F.dateLong(pp.expires, "ar", { noDay: true }) + " وكان فاضل فيها " + sessionsWord(left) + ". كلمينا لو حابب نشوف تمديد.", "Hello " + p.en.split(" ")[0] + ", your " + d.en + " ended on " + F.dateLong(pp.expires, "en", { noDay: true }) + " with " + left + " sessions left. Call us if you would like to discuss an extension.")
-      : tx("أهلًا يا " + (she ? "أستاذة " : "أستاذ ") + p.ar.split(" ")[0] + "، " + d.ar + " بتنتهي يوم " + F.dateLong(pp.expires, "ar", { noDay: true }) + " وفاضل فيها " + sessionsWord(left) + ". احجز" + (she ? "ي" : "") + " جلستك الجاية قبل ما تنتهي.", "Hello " + p.en.split(" ")[0] + ", your " + d.en + " ends on " + F.dateLong(pp.expires, "en", { noDay: true }) + " with " + left + " sessions left. Book your next session before it ends.");
+      ? tx("أهلًا يا " + (she ? "أستاذة " : "أستاذ ") + TamargiData.firstName(p.ar) + "، " + d.ar + " انتهت يوم " + F.dateLong(pp.expires, "ar", { noDay: true }) + " وكان فاضل فيها " + sessionsWord(left) + ". كلمينا لو حابب نشوف تمديد.", "Hello " + TamargiData.firstName(p.en) + ", your " + d.en + " ended on " + F.dateLong(pp.expires, "en", { noDay: true }) + " with " + left + " sessions left. Call us if you would like to discuss an extension.")
+      : tx("أهلًا يا " + (she ? "أستاذة " : "أستاذ ") + TamargiData.firstName(p.ar) + "، " + d.ar + " بتنتهي يوم " + F.dateLong(pp.expires, "ar", { noDay: true }) + " وفاضل فيها " + sessionsWord(left) + ". احجز" + (she ? "ي" : "") + " جلستك الجاية قبل ما تنتهي.", "Hello " + TamargiData.firstName(p.en) + ", your " + d.en + " ends on " + F.dateLong(pp.expires, "en", { noDay: true }) + " with " + left + " sessions left. Book your next session before it ends.");
   }
   function card(pp) {
     var d = def(pp), p = D.patient(pp.patient), s = statusOf(pp), left = P.left(pp, d), total = P.total(pp, d), off = ["expired", "used-up", "transferred", "refunded"].indexOf(s.kind) > -1;
@@ -398,7 +400,14 @@
     var r = P.attend(pp, d, { date: D.today, appt: apptId, attended: yes });
     if (!r.ok) { say(r.reason === "frozen" ? "الباقة متجمدة، مفيش خصم" : r.reason === "expired" ? "الباقة انتهت" : "مفيش جلسات باقية", r.reason === "frozen" ? "Package is frozen; nothing deducted" : r.reason === "expired" ? "Package has expired" : "No sessions left"); return; }
     put(r.pp);
-    Tamargi.net.enqueue({ kind: "visit", ar: (yes ? "حضور جلسة باقة " : "غياب جلسة باقة ") + p.ar.split(" ")[0], en: (yes ? "Package session attended " : "Package no-show ") + p.en.split(" ")[0], screen: "packages-plans", ref: ppId });
+    /* the visit itself follows in the one store: attended = the patient is here (queue), no-show = marked on the booking */
+    var TS = window.TamargiStore, prev = a.status;
+    if (TS && TS.patch) { try {
+      if (yes && (prev === "booked" || prev === "confirmed" || prev === "noshow")) TS.patch(a.id, { status: "waiting", t: { arrived: D.now } });
+      else if (!yes && (prev === "booked" || prev === "confirmed")) TS.patch(a.id, { status: "noshow" });
+      PREV[a.id] = prev;
+    } catch (e) { /* storage blocked */ } }
+    Tamargi.net.enqueue({ kind: "visit", ar: (yes ? "حضور جلسة باقة " : "غياب جلسة باقة ") + TamargiData.firstName(p.ar), en: (yes ? "Package session attended " : "Package no-show ") + TamargiData.firstName(p.en), screen: "packages-plans", ref: ppId });
     Tamargi.net.toast(yes ? "اتخصمت جلسة: " + F.num(r.before, "ar") + " ← " + F.num(r.after, "ar") : "اتسجل إنه مجاش · الرصيد زي ما هو " + F.num(r.after, "ar"), yes ? "Session deducted: " + r.before + " → " + r.after : "No-show recorded · balance stays " + r.after);
     renderAll();
   }
@@ -449,7 +458,7 @@
     r.pp.paid = r.schedule[0].amount; r.pp.sold = true;
     put(r.pp);
     var p = D.patient(MODE.patient);
-    Tamargi.net.enqueue({ kind: "payment", ar: "بيع " + d.ar + " لـ " + p.ar.split(" ")[0] + " · " + m(r.schedule[0].amount) + " ج.م", en: "Sold " + d.en + " to " + p.en.split(" ")[0] + " · " + r.schedule[0].amount + " EGP", screen: "packages-plans", ref: id });
+    Tamargi.net.enqueue({ kind: "payment", ar: "بيع " + d.ar + " لـ " + TamargiData.firstName(p.ar) + " · " + m(r.schedule[0].amount) + " ج.م", en: "Sold " + d.en + " to " + TamargiData.firstName(p.en) + " · " + r.schedule[0].amount + " EGP", screen: "packages-plans", ref: id });
     renderAll();
     var body = clear(byId("pk-m-body")), ok = el("div", "t-alert success"); ok.appendChild(Tamargi.icon("check"));
     ok.appendChild(el("span", null, tx("اتباعت لـ" + t(p) + ": " + sessionsWord(d.sessions) + " باقية، صالحة لحد " + dLong(r.pp.expires) + ".", "Sold to " + t(p) + ": " + d.sessions + " sessions left, valid until " + dLong(r.pp.expires) + "."))); body.appendChild(ok);
@@ -507,8 +516,8 @@
     var pp = MODE.pp, d = def(pp), p = D.patient(pp.patient), to = byId("tr-to").value, r = P.transfer(pp, d, { to: to, family: p.family, date: D.today, id: "pp-t" + Date.now().toString(36) });
     if (!r.ok) { say("مينفعش التحويل", "Transfer not allowed"); return; }
     put(r.from); put(r.to); closeModal(); renderAll();
-    Tamargi.net.enqueue({ kind: "visit", ar: "تحويل " + F.num(r.sessions, "ar") + " جلسات لـ " + D.patient(to).ar.split(" ")[0], en: "Transferred " + r.sessions + " sessions to " + D.patient(to).en.split(" ")[0], screen: "packages-plans", ref: pp.id });
-    say("اتحولت " + sessionsWord(r.sessions) + " لـ" + D.patient(to).ar.split(" ")[0], sessionsWord(r.sessions) + " transferred to " + D.patient(to).en.split(" ")[0]);
+    Tamargi.net.enqueue({ kind: "visit", ar: "تحويل " + F.num(r.sessions, "ar") + " جلسات لـ " + TamargiData.firstName(D.patient(to).ar), en: "Transferred " + r.sessions + " sessions to " + TamargiData.firstName(D.patient(to).en), screen: "packages-plans", ref: pp.id });
+    say("اتحولت " + sessionsWord(r.sessions) + " لـ" + TamargiData.firstName(D.patient(to).ar), sessionsWord(r.sessions) + " transferred to " + TamargiData.firstName(D.patient(to).en));
   }
 
   /* refund */
@@ -600,7 +609,7 @@
       if (!poly) { up.querySelector("h3").textContent = tx("خطط العلاج بالتقسيط في باقة المجمعات", "Treatment plans with instalments are in the polyclinic plan"); up.querySelector("p").textContent = tx("الباقات بالجلسات شغالة عندك. خطط العلاج بمواعيد متوقعة وأقساط بتفتح مع باقة المجمعات.", "Session packages work for you today. Treatment plans with expected dates and instalments open with the polyclinic plan."); up.querySelector("a span").textContent = tx("شوف الباقات", "See plans"); }
     }
   }
-  Tamargi.onCtx(function () { renderAll(); gen(); });
+  Tamargi.onCtx(function () { STORE = loadStore(); renderAll(); gen(); });
   renderAll(); gen();
 
   document.addEventListener("click", function (e) {
@@ -616,7 +625,8 @@
     if ((b = e.target.closest("[data-at]"))) { var a = b.getAttribute("data-at").split(":"); attend(a[0], a[1], a[2] === "1"); return; }
     if ((b = e.target.closest("[data-undo-at]"))) {
       var u = b.getAttribute("data-undo-at").split(":"), pq = all().filter(function (x) { return x.id === u[0]; })[0];
-      var nx = JSON.parse(JSON.stringify(pq)); nx.used = nx.used.filter(function (x) { return x.appt !== u[1]; }); put(nx); renderAll(); say("اتلغى التسجيل والرصيد رجع", "Undone; balance restored"); return;
+      var nx = JSON.parse(JSON.stringify(pq)); nx.used = nx.used.filter(function (x) { return x.appt !== u[1]; }); put(nx);
+      if (PREV[u[1]] && window.TamargiStore) { try { TamargiStore.patch(u[1], { status: PREV[u[1]] }); } catch (x) { /* storage blocked */ } delete PREV[u[1]]; } renderAll(); say("اتلغى التسجيل والرصيد رجع", "Undone; balance restored"); return;
     }
     if ((b = e.target.closest("[data-wa]"))) {
       if (!Tamargi.net.online()) { e.preventDefault(); Tamargi.net.enqueue({ kind: "message", ar: "تذكير انتهاء باقة", en: "Package expiry reminder", screen: "packages-plans", ref: b.getAttribute("data-wa") }); say("محتاج نت — التذكير مستني وهيتبعت أول ما النت يرجع", "Needs internet — the reminder waits until the internet is back"); }

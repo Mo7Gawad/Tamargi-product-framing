@@ -62,6 +62,7 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/money.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
@@ -108,7 +109,7 @@
     if (viewerDoctor()) bar.appendChild(h("p", { "class": "t-small t-muted mt-2 mb-0", text: tx("بتشوف كشفك إنت بس.", "You see your own statement only.") }));
     return bar;
   }
-  function payouts(docId, p) { return D.doctorPayouts.filter(function (x) { return x.doctor === docId && x.period.from >= p.from && x.period.to <= p.to; }); }
+  function payouts(docId, p) { return (D.allPayouts ? D.allPayouts() : D.doctorPayouts).filter(function (x) { return x.doctor === docId && x.period.from >= p.from && x.period.to <= p.to; }); }
   function lines(c) { return Object.keys(c.byService).map(function (k) { return c.byService[k]; }).sort(function (a, b) { return b.doctor - a.doctor; }); }
 
   function monthView(d, c, p) {

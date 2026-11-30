@@ -20,6 +20,11 @@
     .ps-keys span { display: inline-flex; align-items: center; gap: 6px; }
     .ps-count { font-size: var(--fs-sm); color: var(--text-2); }
     .ps-table td .t-ltr { white-space: nowrap; }
+    .ps-table tr.ps-hh td { background: var(--surface-sunk); font-size: var(--fs-xs); color: var(--text-2); padding-block: 6px; cursor: default; }
+    .ps-table tr.ps-hh b { color: var(--text); font-size: var(--fs-sm); }
+    .ps-table tr.ps-hh .t-icon { width: 14px; height: 14px; vertical-align: -2px; }
+    .ps-rel { display: inline-block; padding: 0 8px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 11px; font-weight: var(--fw-m); margin-inline-start: 4px; }
+    .ps-rel.self { background: var(--primary-soft); border-color: var(--primary-line); color: var(--primary); }
     @media (max-width: 760px) { .ps-hide-sm { display: none; } }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -32,7 +37,7 @@
     <header class="t-screen-head">
       <div>
         <h1 data-en="Patient search">البحث عن مريض</h1>
-        <p class="t-sub mb-0" data-en="One box for name, mobile, national ID or file number. Spelling differences don't matter, and a patient without a mobile is found by the relative's number.">خانة واحدة للاسم أو الموبايل أو الرقم القومي أو رقم الملف. اختلاف الإملاء مش مشكلة، واللي ملوش موبايل بيتلاقي برقم قريبه.</p>
+        <p class="t-sub mb-0" data-en="One box for name, mobile, national ID or file number. Results come grouped by family: a mobile shows everyone on that number with their relation.">خانة واحدة للاسم أو الموبايل أو الرقم القومي أو رقم الملف. النتايج متجمعة بالعيلة: الموبايل بيطلّع كل اللي على الرقم بصلتهم.</p>
         <p class="t-small t-muted mb-0 mt-2" id="ps-scope"></p>
       </div>
       <div class="t-actions">
@@ -60,7 +65,7 @@
     <section class="t-card flush" data-state="results">
       <div class="t-card-head">
         <h2 class="ps-count" id="ps-count"></h2>
-        <div class="t-actions"><span class="t-small t-faint" data-en="Sorted by last visit">مترتبين بآخر زيارة</span></div>
+        <div class="t-actions"><span class="t-small t-faint" data-en="Grouped by family">متجمعين بالعيلة</span></div>
       </div>
       <div class="t-table-wrap" style="border:0;border-radius:0">
         <table class="t-table ps-table" role="grid" aria-label="Results" data-en-aria-label="Results">
@@ -120,13 +125,17 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/queue-logic.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
   "use strict";
   /* Patients come from assets/demo-data.js (+ this tab's new registrations): the selected organization's file list (all its branches). */
-  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, Q = window.TamargiQueue, S = Q.store, NET = T.net;
+  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, Q = window.TamargiQueue, S = Q.store, TS = window.TamargiStore, NET = T.net;
+  /* what this role may see of a patient (role matrix); presenter mode shows the reception view */
+  function role() { return C.role === "all" ? "reception" : C.role; }
+  function view(p) { return TS.project(p, role()) || p; }
   function L() { return C.lang === "en"; }
   function tx(ar, e) { return L() ? e : ar; }
   function t(r) { return F.t(r, C.lang); }
@@ -176,8 +185,9 @@
     var a = N.map[i], b = N.map[i + q.length - 1] + 1;
     return [name.slice(0, a), el("mark", null, name.slice(a, b)), name.slice(b)];
   }
-  function pills(p) {
-    var h = [];
+  function pills(p0) {
+    var h = [], p = view(p0);
+    if (p.debt === undefined && !(p.allergies && p.allergies.length)) return [el("span", "t-faint t-small", "—")];
     if (p.allergies && p.allergies.length) h.push(el("span", "t-chip danger plain", tx("حساسية: ", "Allergy: ") + p.allergies.map(t).join(tx("، ", ", "))));
     if (p.debt) h.push(el("span", "t-chip debt plain", tx("عليه " + money(p.debt), "Owes " + money(p.debt))));
     if (p.deposit) h.push(el("span", "t-chip paid plain", tx("رصيد " + money(p.deposit), "Deposit " + money(p.deposit))));
@@ -190,13 +200,13 @@
     if (recent && ta) when = [t(D.apptStatus[ta.status]) + " · " + docShort(ta.doctor), C.all ? " " : null, C.all ? brTag(ta.branch) : null];
     else if (lv) when = [(lv.date === D.today ? tx("النهارده", "Today") : dShort(lv.date)) + " · " + docShort(lv.doctor), multi() ? " " : null, multi() ? brTag(lv.branch) : null];
     else when = [el("span", "t-faint", tx("لسه مفيش زيارات", "No visits yet"))];
-    var fam = (p.family || []).map(function (f) { var x = pById(f.patient); return x ? t(D.familyRels[f.rel] || D.familyRels.sibling) + ": " + t(x).split(" ")[0] : ""; }).filter(Boolean);
+    var v = view(p), rel = p.rel && p.household ? el("span", "ps-rel" + (p.rel === "self" ? " self" : ""), t(D.relName(p.rel, p.sex))) : null;
     var meta = [tx("ملف ", "File "), el("span", "t-ltr", p.fileNo), multi() && p.regBranch ? " · " + tx("اتسجل في ", "registered in ") + brShort(p.regBranch) : null,
-      p.nationalId ? " · " + tx("رقم قومي ✓", "NID ✓") : null, fam.length ? " · " + fam.join(tx("، ", ", ")) : null];
-    var phone = c.none ? el("span", "t-faint t-small", tx("من غير رقم", "No number")) : el("span", null, [el("span", "t-ltr", c.phone), c.via ? el("span", "t-meta", tx("رقم " + t(c.via).split(" ")[0], t(c.via).split(" ")[0] + "’s number")) : null]);
-    var name = t(p);
+      v.nationalId ? " · " + tx("رقم قومي ✓", "NID ✓") : null, p.provisional ? " · " + tx("من الموقع — يتأكد", "from the website — confirm") : null];
+    var phone = v.phone === undefined ? el("span", "t-faint t-small", "—") : c.none ? el("span", "t-faint t-small", tx("من غير رقم", "No number")) : el("span", null, [el("span", "t-ltr", c.phone), c.via ? el("span", "t-meta", tx("رقم " + TamargiData.firstName(t(view(c.via))), TamargiData.firstName(t(view(c.via))) + "’s number")) : null]);
+    var name = t(v);
     return el("tr", null, [
-      el("td", null, [el("span", "t-name t-trunc", hl(name, q), { title: name }), el("span", "t-meta", meta)]),
+      el("td", null, [el("span", "t-name t-trunc", [].concat(hl(name, q), rel ? [" ", rel] : []), { title: name }), el("span", "t-meta", meta)]),
       el("td", "ps-hide-sm", ageText(p) + " · " + tx(p.sex === "F" ? "أنثى" : "ذكر", p.sex)),
       el("td", null, phone),
       el("td", "ps-hide-sm", when),
@@ -222,13 +232,31 @@
       document.getElementById("ps-reg-label").textContent = tx("سجّل «" + raw.slice(0, 40) + "»", "Register “" + raw.slice(0, 40) + "”");
       T.setState("no-results"); return;
     }
-    clear(body); hits.slice(0, 50).forEach(function (p) { body.appendChild(row(p, digits ? "" : q)); });
-    var c = hits.length;
-    document.getElementById("ps-count").textContent = L() ? c + (c === 1 ? " patient matches" : " patients match") : n(c) + (c === 1 ? " مريض مطابق" : " مرضى مطابقين");
+    /* a mobile that belongs to a family brings the whole family, each with the relation */
+    var hhIds = {}, fams = [];
+    if (digits && q.length >= 10) { var f = TS.findHousehold(C.org, q); if (f) f.members.forEach(function (m) { if (hits.indexOf(m.patient) < 0) hits.push(m.patient); }); }
+    hits.slice(0, 60).forEach(function (p) {
+      var k = p.household || ("solo-" + p.id);
+      if (!hhIds[k]) { hhIds[k] = { id: k, hh: p.household ? D.household(p.household) : null, list: [] }; fams.push(hhIds[k]); }
+      hhIds[k].list.push(p);
+    });
+    var relOrder = { self: 0, spouse: 1, father: 2, mother: 3, son: 4, daughter: 4, sibling: 5, other: 6 };
+    clear(body);
+    fams.forEach(function (g) {
+      if (g.hh) {
+        var pr = pById(g.hh.primary), all = g.hh.members.length, pv = pr ? view(pr) : {};
+        body.appendChild(el("tr", "ps-hh", el("td", null, [ic("users"), " ", el("b", null, tx("عيلة ", "Family of ") + (pr ? t(pv) : "")), pv.phone !== undefined ? " · " : null, pv.phone !== undefined ? el("span", "t-ltr", TS.formatMobile(g.hh.mobile)) : null,
+          " · " + (L() ? all + (all === 1 ? " person" : " people") : n(all) + (all === 1 ? " فرد" : all === 2 ? " فردين" : " أفراد")) + (g.list.length < all ? tx(" · ظاهر " + n(g.list.length), " · showing " + g.list.length) : "")], { colspan: "6" })));
+        g.list.sort(function (a, b) { return (relOrder[a.rel] == null ? 6 : relOrder[a.rel]) - (relOrder[b.rel] == null ? 6 : relOrder[b.rel]) || (a.dob < b.dob ? -1 : 1); });
+      }
+      g.list.forEach(function (p) { body.appendChild(row(p, digits ? "" : q)); });
+    });
+    var c = hits.length, nf = fams.filter(function (g) { return g.hh; }).length;
+    document.getElementById("ps-count").textContent = (L() ? c + (c === 1 ? " patient" : " patients") : n(c) + (c === 1 ? " مريض" : " مرضى")) + (nf ? tx(" في " + n(nf) + (nf === 1 ? " عيلة" : " عائلات"), " in " + nf + (nf === 1 ? " family" : " families")) : "");
     sel = 0; mark(); T.setState("results");
   }
   function mark() {
-    var rows = document.querySelectorAll("[data-state]:not([hidden]) tbody tr");
+    var rows = document.querySelectorAll("[data-state]:not([hidden]) tbody tr[data-p]");
     Array.prototype.forEach.call(rows, function (r, i) { r.classList.toggle("is-selected", i === sel); });
   }
   function render() {
@@ -252,7 +280,7 @@
     if (s) { var v = s.getAttribute("data-set-state"); input.value = v === "results" ? DEMO[C.org] || "" : v === "no-results" ? NONE : ""; search(); return; }
     var q = e.target.closest("[data-q]");
     if (q) { e.stopPropagation(); addToQueue(q.closest("tr")); return; }
-    var tr = e.target.closest(".ps-table tbody tr");
+    var tr = e.target.closest(".ps-table tbody tr[data-p]");
     if (tr) openFile(tr);
   });
   /* queue: the doctor working now in this branch (paediatrics first for a child); saved on this device first */
@@ -268,21 +296,33 @@
     var fu = D.services.filter(function (s) { return s.org === C.org && s.sp === pick.sp && s.kind === "followup"; })[0];
     var isFu = ff && ff.kind !== "full" && fu, fee = isFu ? ff.fee : svc ? D.price(svc.id, pick.doctor, C.branch) : 0, room = D.roomOf(pick.doctor, C.branch);
     var no = 1; D.appointmentsOn(C).forEach(function (a) { if (a.doctor === pick.doctor && a.queueNo >= no) no = a.queueNo + 1; });
-    var a;
-    if (ta && (ta.status === "booked" || ta.status === "confirmed")) { a = ta; S.patch(a, { status: "waiting", queueNo: no, t: { arrived: D.now } }); }
+    var a, pri = p.age >= 65 ? "elderly" : p.child && p.age < 6 ? "child" : "normal", id = null;
+    if (ta && (ta.status === "booked" || ta.status === "confirmed")) id = ta.id;
     else {
-      a = { id: "x-q-" + Date.now().toString(36), org: C.org, branch: C.branch, room: room ? room.id : pick.room, doctor: pick.doctor, patient: p.id, date: D.today, from: D.now, dur: (isFu ? fu : svc || {}).minutes || 15,
-        service: (isFu ? fu : svc || {}).id || null, status: "waiting", source: "walkin", queueNo: no, visitType: isFu ? "followup" : "new", priority: p.age >= 65 ? "elderly" : p.child && p.age < 6 ? "child" : "normal", session: D.now < 15 ? "am" : "pm", t: { arrived: D.now }, qk: D.now + 0.4 };
-      S.addAppt(a);
+      /* a walk-in is a booking of the day in the doctor's session (it never takes a slot from the calendar) */
+      var w = (TS.windowsFor(pick.doctor, C.branch, D.today) || []).filter(function (x) { return x.to > D.now; })[0];
+      var r = TS.book({ org: C.org, branch: C.branch, doctor: pick.doctor, patient: p.id, date: D.today, mode: "period", session: w ? w.session : undefined, visitType: isFu ? "followup" : "new", source: "walkin", over: true, priority: pri });
+      if (r.ok) id = r.appt.id;
+      else {
+        var a0 = S.addAppt({ id: "x-q-" + Date.now().toString(36), org: C.org, branch: C.branch, room: room ? room.id : pick.room, doctor: pick.doctor, patient: p.id, date: D.today, from: D.now, dur: (isFu ? fu : svc || {}).minutes || 15,
+          service: (isFu ? fu : svc || {}).id || null, status: "waiting", source: "walkin", visitType: isFu ? "followup" : "new", priority: pri, session: D.now < 15 ? "am" : "pm" });
+        id = a0 ? a0.id : null;
+      }
     }
+    if (!id) { T.toast(tx("مقدرناش نضيفه للدور", "Could not add to the queue")); return; }
+    no = 1; D.appointmentsOn(C).forEach(function (x) { if (x.id !== id && x.doctor === pick.doctor && x.queueNo >= no) no = x.queueNo + 1; });
+    a = TS.patch(id, { status: "waiting", queueNo: no, from: D.now, t: { arrived: D.now }, qk: D.now + 0.4, unpaid: fee > 0 });
+    TS.setLast("appt", id); TS.setLast("patient", p.id);
     NET.enqueue({ kind: "queue", ar: "اتضاف للدور — " + D.ticket(a) + " · " + p.ar, en: "Added to queue — " + D.ticket(a) + " · " + p.en, screen: "patient-search", ref: a.id });
     NET.toast("اتضاف لدور " + D.doctor(pick.doctor).shortAr + " — " + D.ticket(a) + " · " + (isFu && fee === 0 ? "متابعة مجانية" : (isFu ? "متابعة " : "كشف ") + fee + " ج.م"),
       "Added to " + D.doctor(pick.doctor).shortEn + "'s queue — " + D.ticket(a) + " · " + (isFu && fee === 0 ? "free follow-up" : (isFu ? "follow-up " : "visit ") + fee + " EGP"));
     render();
+    var tr2 = document.querySelector('tr[data-p="' + p.id + '"] [data-q]');
+    if (tr2) { var go = el("a", "t-btn sm", tx("شوفه في الدور", "See in queue"), { href: "reception-queue.html?appt=" + encodeURIComponent(id) }); tr2.parentNode.replaceChild(go, tr2); }
   }
 
   window.addEventListener("keydown", function (e) {
-    var rows = document.querySelectorAll("[data-state]:not([hidden]) tbody tr");
+    var rows = document.querySelectorAll("[data-state]:not([hidden]) tbody tr[data-p]");
     if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); e.stopPropagation(); input.focus(); input.select(); return; }
     if (e.key === "F4") { e.preventDefault(); location.href = !hits.length && input.value.trim() ? document.getElementById("ps-reg").href : "patient-quick-register.html"; return; }
     if (e.target && e.target.hasAttribute && e.target.hasAttribute("data-shell-search")) return;
@@ -297,7 +337,7 @@
   var askedQ = (location.search.match(/[?&]q=([^&#]*)/) || [])[1];
   try { askedQ = askedQ ? decodeURIComponent(askedQ.replace(/\+/g, " ")).slice(0, 60) : ""; } catch (e) { askedQ = ""; }
   input.value = askedQ || (h === "no-results" ? NONE : h === "recent" ? "" : DEMO[C.org] || "");
-  T.onCtx(function (c, reason) { if (reason === "org" && input.value && !h && !askedQ) input.value = DEMO[C.org] || ""; render(); });
+  T.onCtx(function (c, reason) { if (reason === "org" && input.value && !h && !askedQ) input.value = DEMO[C.org] || ""; var keep = document.activeElement === input; render(); if (keep) input.focus(); });
   render(); input.focus();
 })();
 </script>

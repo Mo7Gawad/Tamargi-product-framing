@@ -76,7 +76,7 @@ test("patients: dob for all, realistic counts per org", () => {
     assert.equal(p.age, D.ageOf(p).years, "age derived " + p.id);
   }
   /* named patients (hand-written histories) + generated registered patients */
-  const named = (o) => D.patients.filter((p) => p.org === o && !/-g\d+$/.test(p.id)).length;
+  const named = (o) => D.patients.filter((p) => p.org === o && !/-[gf]\d+$/.test(p.id)).length;   /* -f = family members added by the households */
   const per = (o) => D.patients.filter((p) => p.org === o).length;
   assert.equal(named("selim"), 15); assert.equal(named("nile"), 37); assert.equal(named("mona"), 14);
   assert.ok(per("selim") >= 80 && per("nile") >= 250 && per("mona") >= 80, "a realistic number of files per org");
@@ -354,8 +354,8 @@ test("vaccineStatus: Egypt compulsory schedule, given / late / due / upcoming", 
   const ids = D.vaccineSchedule.filter((v) => !v.optional && v.ageDays <= 548).map((v) => v.id);
   for (const id of ["hepb0", "bcg", "opv0", "penta1", "penta3", "ipv1", "opv4", "mmr1", "mmr2", "dtp-b"]) assert.ok(ids.includes(id), id);
   const st = (pid, d) => D.vaccineStatus(pid).find((x) => x.dose === d).status;
-  assert.ok(D.vaccineStatus("m-p8").filter((x) => x.due <= D.today).every((x) => x.status === "given"), "m-p8 up to date");
-  assert.equal(st("m-p8", "opv4"), "given");
+  assert.ok(D.vaccineStatus("m-p8").filter((x) => x.due <= D.today && x.dose !== "opv4").every((x) => x.status === "given"), "m-p8 up to date except today's dose");
+  assert.equal(st("m-p8", "opv4"), "due", "Sila's 9-month dose is due today (J18 records it)");
   assert.equal(st("m-p4", "penta2"), "late");
   assert.equal(st("m-p3", "mmr2"), "due");
   assert.equal(st("m-p3", "td7"), "upcoming");
@@ -367,7 +367,8 @@ test("clinical extras: active meds, family, antenatal plan, lab orders, cold cha
   assert.ok(saad.activeMeds.length >= 5 && saad.activeMeds.every((m) => m.ingredient === m.ingredient.toLowerCase()));
   assert.ok(saad.activeMeds.some((m) => m.ingredient === "apixaban"));
   assert.ok(D.patient("m-p12").family.some((f) => f.patient === "m-p13"));
-  assert.equal(D.patient("m-p13").contactVia, "m-p12");
+  assert.equal(D.patient("m-p13").contactVia, D.household(D.patient("m-p13").household).primary, "a child is reached on the parent's number");
+  assert.equal(D.patient(D.patient("m-p13").contactVia).rel, "self");
   const rehab = D.patient("n-p19");
   assert.equal(Calc.preg.fromLmp(rehab.pregnancy.lmp, D.today, 28).gaWeeks, 34);
   assert.ok(rehab.pregnancy.edd && rehab.pregnancy.rh && rehab.pregnancy.scans.length >= 2);
@@ -413,4 +414,79 @@ test("cross-screen consistency: one place per patient today, waitlist, claims, p
     if (c.t != null) assert.ok(c.t <= D.now, c.id + " is in the future");
     if (c.t != null) for (const m of c.msgs) assert.ok(m[3] <= D.now, c.id + " message in the future");
   }
+});
+
+test("households: seeded, one mobile = one household per org, every patient in exactly one, children without own mobile", () => {
+  assert.ok(D.households.length > 0);
+  const seen = new Set(), member = new Map();
+  for (const h of D.households) {
+    assert.match(h.id, /^hh-[a-z]+-01[0125]\d{8}$/);
+    assert.equal(h.id, "hh-" + h.org + "-" + h.mobile);
+    assert.ok(!seen.has(h.org + h.mobile), "one household per mobile: " + h.id); seen.add(h.org + h.mobile);
+    assert.equal(h.members.filter((m) => m.rel === "self").length, 1, h.id + " has one primary");
+    assert.equal(h.members.find((m) => m.rel === "self").patient, h.primary);
+    for (const m of h.members) {
+      assert.ok(P[m.patient] && P[m.patient].org === h.org, m.patient);
+      assert.ok(!member.has(m.patient), m.patient + " is in two households"); member.set(m.patient, h.id);
+    }
+  }
+  for (const p of D.patients) {
+    assert.equal(member.get(p.id), p.household, "household of " + p.id);
+    assert.ok(D.RELS.includes(p.rel), "rel " + p.id);
+    if (p.mobile) assert.ok(!(p.rel !== "self" && seen.has(p.org + p.mobile)), "a member's own mobile is not another household's number: " + p.id);
+    if (p.child || D.ageOf(p).years < 12) assert.equal(p.mobile, null, "a child has no own mobile: " + p.id);
+    if (!p.mobile) { assert.equal(p.noMobile, true); assert.equal(p.contactVia, D.household(p.household).primary); }
+    assert.equal(p.phone, D.formatMobile(p.mobile || D.household(p.household).mobile), "phone = own or household number " + p.id);
+    for (const f of p.family) assert.ok(D.familyRels[f.rel] && D.household(p.household).members.some((m) => m.patient === f.patient), "family mirror " + p.id);
+  }
+  // the seeded families used by the demo journeys
+  const fam = (id) => D.household(D.patient(id).household);
+  assert.equal(fam("s-p1").mobile, "01000000101"); assert.equal(fam("s-p1").members.length, 4); assert.equal(D.patient("s-p1").dob, "1974-03-12");
+  assert.deepEqual(fam("s-p1").members.map((m) => m.rel).sort(), ["daughter", "self", "son", "spouse"]);
+  assert.equal(fam("s-p5").mobile, "01000000105"); assert.equal(D.patient(fam("s-p5").primary).en, "Ahmed Abdelfattah Zaki"); assert.equal(D.patient("s-p5").rel, "daughter");
+  assert.equal(fam("n-p18").members.length, 4);
+  assert.ok(fam("n-p19").members.some((m) => m.rel === "spouse"));
+  assert.equal(D.patient("n-p23").rel, "father"); assert.notEqual(fam("n-p23").primary, "n-p23");
+  assert.equal(fam("m-p12").id, fam("m-p13").id, "twins under one parent");
+  assert.ok(D.patients.filter((p) => p.org === "mona" && p.child).every((p) => D.patient(D.household(p.household).primary).child !== true), "every mona child has a parent primary");
+  // existing ids, file numbers and clinical data are kept
+  assert.equal(D.patient("n-p23").fileNo, "3123"); assert.equal(D.patient("n-p23").chronic.length, 4);
+  for (const p of D.patients) assert.ok(["seed"].includes(p.source) && p.provisional === false && p.dobApprox === false, "seed fields " + p.id);
+});
+
+test("the two weeks ahead: every g- booking fits a shift, no two bookings overlap the same doctor, about half the slots are taken", () => {
+  for (const a of D.appointments.filter((x) => /^g-/.test(x.id) && x.date > D.today)) {
+    const sh = D.shiftsOn(a.doctor, a.date, [a.branch]);
+    assert.ok(sh.some((s) => a.from >= s.from - 1e-6 && a.from + a.dur / 60 <= s.to + 1e-6), `${a.id} fits inside a shift`);
+    assert.ok(!D.leaveAt(a.doctor, a.date, a.from), `${a.id} is not in a leave`);
+  }
+  const live = D.appointments.filter((a) => a.date > D.today && a.status !== "cancelled" && a.status !== "noshow");
+  const by = {};
+  for (const a of live) (by[a.doctor + "|" + a.date] = by[a.doctor + "|" + a.date] || []).push(a);
+  for (const k in by) {
+    const l = by[k].sort((x, y) => x.from - y.from);
+    for (let i = 1; i < l.length; i++) assert.ok(l[i].from >= l[i - 1].from + l[i - 1].dur / 60 - 1e-6, `${l[i - 1].id} and ${l[i].id} overlap`);
+  }
+  let total = 0, taken = 0;
+  for (let n = 1; n <= 14; n++) {
+    const date = D.addDays(D.today, n);
+    for (const d of D.doctors) {
+      const slot = D.slotMinOf(d.id), lv = D.leaveAt(d.id, date);
+      if (lv && !lv.hours) continue;
+      for (const sh of D.shiftsOn(d.id, date)) {
+        if (sh.id === "sh11") continue;
+        for (let m = sh.from * 60; m + slot <= sh.to * 60; m += slot) {
+          total++;
+          if ((by[d.id + "|" + date] || []).some((b) => b.from < m / 60 + slot / 60 - 1e-6 && b.from + b.dur / 60 > m / 60 + 1e-6)) taken++;
+        }
+      }
+    }
+  }
+  assert.ok(taken / total >= 0.35 && taken / total <= 0.65, "fill " + (taken / total).toFixed(2));
+  assert.equal(D.demoLoad("s-ahmed", D.addDays(D.today, 3), 11), 0, "no synthetic load");
+  // open bookings: at most 2 per patient in the seed, so every seeded patient can still book
+  const open = {};
+  for (const a of D.appointments) if (a.date >= D.today && (a.status === "booked" || a.status === "confirmed")) open[a.patient] = (open[a.patient] || 0) + 1;
+  assert.ok(Object.values(open).every((n) => n <= 2));
+  assert.equal(D.slotMinOf("m-mona"), 15); assert.equal(D.slotMinOf("n-hossam"), 30); assert.equal(D.slotMinOf("s-ahmed"), 20);
 });

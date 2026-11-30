@@ -102,13 +102,15 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
+<script src="../assets/clinical-sync.js"></script>
 <script src="../assets/demo-clinical.js"></script>
 <script src="../assets/qr.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
   "use strict";
-  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, KC = window.TamargiClinical || null, NET = T.net || null;
+  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, KC = window.TamargiClinical || null, NET = T.net || null, CS = window.TamargiClinicalSync || null;
   var $ = function (id) { return document.getElementById(id); };
   function L() { return C.lang === "en"; }
   function tx(a, e) { return L() ? e : a; }
@@ -179,6 +181,11 @@
   }
   function renderSchedule(p) {
     var stats = $("vx-stats"), host = $("vx-groups"); wipe(stats); wipe(host);
+    if (p && !(D.vaccinations || []).some(function (v) { return v.patient === p.id; })) {
+      var nr = el("div", "t-alert info mb-4"); nr.appendChild(T.icon("info"));
+      nr.appendChild(el("span", null, tx("لسه مفيش سجل تطعيمات للطفل ده. سجّل الجرعات اللي في كارته الورقي (زرار «سجّل الجرعة» جنب كل جرعة)، والجدول يتحسب بعدها.", "No vaccination record for this child yet. Enter the doses on the paper card (“Record dose” next to each), then the schedule is worked out.")));
+      host.appendChild(nr);
+    }
     if (!p) { host.appendChild(el("div", "t-empty-inline", tx("مفيش أطفال في الفرع ده.", "No children in this branch."))); return; }
     var vs = D.vaccineStatus(p.id, D.today, { optional: showOpt }), count = function (s) { return vs.filter(function (v) { return v.status === s; }).length; };
     [["given", "paid", "اتاخد", "given"], ["late", "late", "متأخر", "late"], ["due", "ready", "مستحق دلوقتي", "due now"], ["upcoming", "plain", "جاي", "upcoming"]].forEach(function (x) { stats.appendChild(el("span", "t-chip " + x[1], F.num(count(x[0]), C.lang) + " " + tx(x[2], x[3]))); });
@@ -205,13 +212,16 @@
     /* reminder to the mother */
     var rh = $("vx-remind"); wipe(rh);
     var target = vs.filter(function (v) { return v.status === "late" || v.status === "due"; })[0] || vs.filter(function (v) { return v.status === "upcoming"; })[0];
-    var gd = p.guardian, mother = gd ? /الأم|mother/i.test(gd.ar + gd.en) : false, gName = gd ? t(gd).replace(/\s*\((الأم|الأب|mother|father)\)\s*/i, "").split(" ")[0] : "";
+    /* the reminder goes to the family's holder (the parent on whose mobile the child's file sits) */
+    var G = CS ? CS.guardianOf(D, p.id, C.lang) : null, gd = p.guardian;
+    var mother = G ? G.mother : gd ? /الأم|mother/i.test(gd.ar + gd.en) : false, gName = G ? G.first : gd ? TamargiData.firstName(t(gd).replace(/\s*\((الأم|الأب|mother|father)\)\s*/i, "")) : "";
+    var gPhone = G && G.phone ? G.phone : p.phone;
     if (target) {
-      var msg = tx((mother ? "مدام " : "أستاذ ") + gName + "، معاك " + C.orgRec.ar + ". تطعيم " + t(p).split(" ")[0] + " (" + target.ar + ") ميعاده " + dd(target.due, "ar") + "." + (mother ? " ردّي على الرسالة دي عشان نحجز الميعاد." : " رد على الرسالة دي عشان نحجز الميعاد."),
-        "Hello " + gName + ", this is " + C.orgRec.en + ". " + p.en.split(" ")[0] + "'s vaccine (" + target.en + ") is due on " + dd(target.due, "en") + ". Reply to book.");
-      var wa = el("a", "t-btn soft"); wa.href = "https://wa.me/" + waNumber(p.phone) + "?text=" + encodeURIComponent(msg); wa.target = "_blank"; wa.rel = "noopener"; wa.id = "vx-wa"; wa.setAttribute("data-msg", msg);
+      var msg = tx((mother ? "مدام " : "أستاذ ") + gName + "، معاك " + C.orgRec.ar + ". تطعيم " + TamargiData.firstName(t(p)) + " (" + target.ar + ") ميعاده " + dd(target.due, "ar") + "." + (mother ? " ردّي على الرسالة دي عشان نحجز الميعاد." : " رد على الرسالة دي عشان نحجز الميعاد."),
+        "Hello " + gName + ", this is " + C.orgRec.en + ". " + TamargiData.firstName(p.en) + "'s vaccine (" + target.en + ") is due on " + dd(target.due, "en") + ". Reply to book.");
+      var wa = el("a", "t-btn soft"); wa.href = "https://wa.me/" + waNumber(gPhone) + "?text=" + encodeURIComponent(msg); wa.target = "_blank"; wa.rel = "noopener"; wa.id = "vx-wa"; wa.setAttribute("data-msg", msg);
       wa.appendChild(T.icon("whatsapp-line", "sm")); wa.appendChild(el("span", null, mother ? tx("فكّري الأم بواتساب", "Remind the mother on WhatsApp") : tx("فكّر ولي الأمر بواتساب", "Remind the guardian on WhatsApp")));
-      rh.appendChild(wa); rh.appendChild(el("span", "t-hint", t(target) + " · " + dd(target.due)));
+      rh.appendChild(wa); rh.appendChild(el("span", "t-hint", t(target) + " · " + dd(target.due) + (gPhone ? " · " + (G && G.name ? G.name + " " : "") + gPhone : "")));
     }
     var src = $("vx-src"); wipe(src); src.appendChild(document.createTextNode(tx("المصدر: ", "Source: ")));
     D.vaccineSources.forEach(function (s0, i) { if (i) src.appendChild(document.createTextNode(" · ")); var a = el("a", null, tx(s0.label, s0.labelEn)); a.href = s0.url; a.target = "_blank"; a.rel = "noopener noreferrer"; src.appendChild(a); });
@@ -222,7 +232,7 @@
     var st = /^stock:/.test(how) ? D.by("stock", how.slice(6)) : null;
     if (st && st.qty < 1) { T.toast(tx("التشغيلة دي خلصت من الثلاجة", "This batch is out of stock")); return; }
     var user = T.ctx.user || null;
-    KC.recordVaccination({ patient: p.id, dose: doseId, date: date, by: user, batch: st ? st.batch : null, stockItem: st ? st.id : null });
+    KC.recordVaccination({ patient: p.id, dose: doseId, date: date, by: user, batch: st ? st.batch : null, stockItem: st ? st.id : null, office: how === "office" });
     if (NET) NET.enqueue({ kind: "visit", ar: "تطعيم " + v.ar + " — " + p.ar, en: "Vaccine " + v.en + " — " + p.en, screen: "vaccination-card", ref: p.id });
     openDose = null;
     var ar = "اتسجلت الجرعة: " + v.ar + (st ? " — اتخصمت من الثلاجة (" + st.batch + ")" : ""), en = "Dose recorded: " + v.en + (st ? " — taken from the fridge (" + st.batch + ")" : "");
@@ -242,7 +252,7 @@
     q.appendChild(el("span", null, "تأكيد الكارت")); lh.appendChild(q); host.appendChild(lh);
     host.appendChild(el("h2", null, "كارت التطعيمات"));
     var kid = el("div", "kid");
-    [["الاسم", p.ar], ["تاريخ الميلاد", F.dateLong(p.dob, "ar", { noDay: true, year: true })], ["النوع", p.sex === "F" ? "أنثى" : "ذكر"], ["رقم الملف", p.fileNo], ["ولي الأمر", p.guardian ? p.guardian.ar : "—"], ["الموبايل", p.phone]].forEach(function (x) {
+    [["الاسم", p.ar], ["تاريخ الميلاد", F.dateLong(p.dob, "ar", { noDay: true, year: true })], ["النوع", p.sex === "F" ? "أنثى" : "ذكر"], ["رقم الملف", p.fileNo], ["ولي الأمر", (function () { var g = CS ? CS.guardianOf(D, p.id, "ar") : null; return g && g.name ? g.name : p.guardian ? p.guardian.ar : "—"; })()], ["الموبايل", (function () { var g = CS ? CS.guardianOf(D, p.id, "ar") : null; return g && g.phone ? g.phone : p.phone || "—"; })()]].forEach(function (x) {
       var d = el("div"); d.appendChild(el("span", null, x[0] + ": ")); var b = el("b", x[0] === "الموبايل" || x[0] === "رقم الملف" ? "t-ltr" : null, x[1]); d.appendChild(b); kid.appendChild(d);
     });
     host.appendChild(kid);
@@ -267,7 +277,7 @@
 
   function render() {
     var p = patient();
-    if (p) T.patientBanner($("vx-banner"), p.id, { debt: "hidden", compact: true }); else wipe($("vx-banner"));
+    if (p) { var bn = T.patientBanner($("vx-banner"), p.id, { debt: "hidden", compact: true }); if (CS) CS.bannerChip(bn, D, p.id, C.lang); } else wipe($("vx-banner"));
     renderPick(p); renderCold(); renderSchedule(p); renderCard(p);
   }
   document.addEventListener("click", function (e) {

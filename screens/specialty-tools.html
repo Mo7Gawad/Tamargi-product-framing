@@ -68,8 +68,9 @@
         <p class="t-sub mb-0" data-en="Each specialty gets its own nurse readings, charts and calculators on the doctor's pages.">كل تخصص ليه قياسات ممرضة ومنحنيات وحاسبات خاصة بيه في صفحات الدكتور.</p>
       </div>
       <div class="t-actions">
-        <a class="t-btn" href="settings-clinic.html"><svg class="t-icon sm"><use href="#i-settings"/></svg><span data-en="Switch tools on/off">تشغيل وإيقاف الأدوات</span></a>
-        <a class="t-btn primary" href="onboarding-wizard.html"><svg class="t-icon sm"><use href="#i-stethoscope"/></svg><span data-en="Set up a clinic">جهّز عيادة</span></a>
+        <a class="t-btn" href="settings-clinic.html" id="stOwnerSet"><svg class="t-icon sm"><use href="#i-settings"/></svg><span data-en="Switch tools on/off">تشغيل وإيقاف الأدوات</span></a>
+        <a class="t-btn primary" href="onboarding-wizard.html" id="stOwnerSetup"><svg class="t-icon sm"><use href="#i-stethoscope"/></svg><span data-en="Set up a clinic">جهّز عيادة</span></a>
+        <a class="t-btn primary" href="#stMineCard" id="stMineGo" hidden><svg class="t-icon sm"><use href="#i-stethoscope"/></svg><span data-en="Choose my tools">اختار أدواتي</span></a>
       </div>
     </header>
 
@@ -125,6 +126,7 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/demo-clinical.js"></script>
 <script src="../assets/clinical/growth-lms.js"></script>
 <script src="../assets/calculators.js"></script>
@@ -136,6 +138,11 @@
   "use strict";
   var W = window.TamargiWidgets, D = Tamargi.data, C = Tamargi.ctx, F = D.fmt;
   var $ = function (id) { return document.getElementById(id); };
+  /* clinic setup is the owner's; the doctor (and other staff) go to their own tools on this page */
+  (function () {
+    var owner = C.role === "owner" || C.role === "all";
+    $("stOwnerSetup").hidden = $("stOwnerSet").hidden = !owner; $("stMineGo").hidden = owner;
+  })();
   function L(ar, en) { return C.lang === "en" ? en : ar; }
   function t(o) { return F.t(o, C.lang); }
   function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
@@ -204,7 +211,7 @@
       if (!s.show && !shownSep) { shownSep = true; host.appendChild(el("span", "st-chips-sep", L("تخصصات تانية جاهزة:", "More specialties, ready to use:"))); }
       var b = el("button", "st-chip"); b.type = "button"; b.setAttribute("aria-pressed", String(id === cur)); b.setAttribute("data-sp", id);
       b.appendChild(el("span", null, t(s)));
-      if (!s.show) b.appendChild(el("span", "soon", L("متاح عند الاشتراك", "Available on sign-up")));
+      if (!s.show) b.appendChild(el("span", "soon", L("جاهزة · مفيش دكتور بيها في المثال", "Ready · no sample doctor yet")));
       host.appendChild(b);
     });
   }

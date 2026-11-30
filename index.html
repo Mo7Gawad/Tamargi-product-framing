@@ -107,6 +107,8 @@
     .mt-card .ttl { display: flex; align-items: center; gap: var(--s-2); font-weight: var(--fw-sb); flex-wrap: wrap; }
     .mt-card p { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
     .mt-card .f { font-family: var(--font-en); font-size: var(--fs-xs); color: var(--text-3); direction: ltr; text-align: start; }
+    .demo-state { flex-wrap: wrap; align-items: center; margin-block-end: var(--s-4); }
+    .demo-state .t-grow { flex: 1 1 260px; min-width: 0; }
     @media (max-width: 860px) {
       .hero { grid-template-columns: 1fr; }
       .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -206,7 +208,22 @@
   <!-- ===== Journeys ===== -->
   <section id="journeys">
     <h2 class="sec"><svg class="t-icon"><use href="#i-check"/></svg><span id="jrTitle">رحلات المستخدم</span></h2>
-    <p class="sec-sub" data-en="Click any step to open that screen in the right state and organization. Each journey is the real order of work in a Mansoura clinic or medical centre.">اضغط على أي خطوة عشان تفتح الشاشة في الحالة والمنشأة الصح. كل رحلة هي ترتيب الشغل الحقيقي في عيادة أو مجمع في المنصورة.</p>
+    <p class="sec-sub" data-en="Click any step to open that screen in the right state, organization and role. Each journey is the real order of work in a Mansoura clinic or medical centre. A step that continues the patient or booking you just made opens on it.">اضغط على أي خطوة عشان تفتح الشاشة في الحالة والمنشأة والدور الصح. كل رحلة هي ترتيب الشغل الحقيقي في عيادة أو مجمع في المنصورة. الخطوة اللي بتكمّل على المريض أو الحجز اللي لسه عاملُه بتفتح عليه هو.</p>
+    <div class="t-alert info demo-state" id="demoState">
+      <svg class="t-icon" aria-hidden="true"><use href="#i-info"/></svg>
+      <div class="t-grow">
+        <p class="mb-0" data-en="The demo keeps what you do (new patients, bookings, chats, payments) in this browser only, so every tab shows the same clinic. Another browser or device starts from the sample data.">الديمو بيحفظ اللي بتعمله (مرضى جداد، حجوزات، محادثات، مدفوعات) على المتصفح ده بس، فكل التابات بتشوف نفس العيادة. متصفح أو جهاز تاني بيبدأ من البيانات النموذجية.</p>
+        <p class="mb-0 t-small t-muted" id="demoCount"></p>
+      </div>
+      <div class="t-row tight" id="demoReset">
+        <button class="t-btn sm" type="button" id="resetBtn"><svg class="t-icon sm"><use href="#i-sync"/></svg><span data-en="Reset demo">ابدأ الديمو من الأول</span></button>
+        <span class="t-row tight" id="resetAsk" hidden>
+          <span class="t-small" data-en="Remove what was made in this browser?">تمسح اللي اتعمل على المتصفح ده؟</span>
+          <button class="t-btn sm danger" type="button" id="resetYes" data-en="Yes, start over">أيوه، ابدأ من الأول</button>
+          <button class="t-btn sm ghost" type="button" id="resetNo" data-en="Cancel">لأ</button>
+        </span>
+      </div>
+    </div>
     <div id="journeyList"></div>
   </section>
 
@@ -287,6 +304,7 @@
 </div>
 </main>
 <script src="assets/demo-data.js"></script>
+<script src="assets/patient-store.js"></script>
 <script src="assets/shell.js"></script>
 <script>
 (function () {
@@ -313,6 +331,7 @@
     { id: "reception", ar: "الاستقبال", en: "Reception" },
     { id: "doctor", ar: "الطبيب", en: "Doctor" },
     { id: "nurse", ar: "التمريض", en: "Nurse" },
+    { id: "cashier", ar: "الخزنة", en: "Cashier" },
     { id: "owner", ar: "المالك", en: "Owner" },
     { id: "public", ar: "الزائر والمريض", en: "Visitor & patient" }
   ];
@@ -369,6 +388,8 @@
       var cards = h("div", "cards");
       list.forEach(function (s) {
         var a = h("a", "scard"); a.href = "screens/" + s.f + ".html"; a.setAttribute("data-roles", s.roles.join(" "));
+        /* the cashier works on the billing screens plus the queue, search and sync (same rule as the app's role switch) */
+        a.setAttribute("data-cashier", s.g === "billing" || s.f === "reception-queue" || s.f === "patient-search" || s.f === "sync-status" ? "1" : "0");
         var th = h("div", "thumb"); th.setAttribute("aria-hidden", "true");
         if (live) { var fr = h("iframe"); fr.tabIndex = -1; fr.setAttribute("loading", "lazy"); fr.title = ""; fr.src = "screens/" + s.f + ".html"; th.appendChild(fr); }
         else { var ph = h("div", "ph"); ph.appendChild(icon(s.icon)); th.appendChild(ph); }
@@ -391,7 +412,8 @@
   }
   function applyRole() {
     Array.prototype.forEach.call(document.querySelectorAll(".scard"), function (c) {
-      c.classList.toggle("is-hidden", role !== "all" && c.getAttribute("data-roles").split(" ").indexOf(role) === -1);
+      var uses = role === "cashier" ? c.getAttribute("data-cashier") === "1" : c.getAttribute("data-roles").split(" ").indexOf(role) > -1;
+      c.classList.toggle("is-hidden", role !== "all" && !uses);
     });
     Array.prototype.forEach.call(document.querySelectorAll(".grp"), function (g) {
       g.classList.toggle("is-hidden", !g.querySelector(".scard:not(.is-hidden)"));
@@ -435,61 +457,61 @@
     });
   }
 
-  /* ---------- Journeys: [role, screen, query/state, ar, en] ---------- */
+  /* ---------- Journeys: [role, screen, query/state, ar, en, fallback?]. role=<step role> is in the query of every
+     in-app step; "last" (appt / p / date) continues the record made earlier, fallback = the sample record. ---------- */
   var J = [
     { ar: "مريض جاي من غير حجز — من الباب للروشتة", en: "Walk-in visit, door to prescription",
       dar: "اللفة الأساسية: الاستقبال يضيفه للدور، الخزنة تحصّل، التمريض ياخد العلامات، الطبيب يكشف ويطبع الروشتة.", den: "The core loop: reception queues, cashier collects, nurse takes vitals, doctor sees and prints the Rx.",
       steps: [
-        ["reception", "reception-queue", "?org=nile&branch=tor", "Ctrl K → اسم أو موبايل → إضافة للدور (F2)", "Ctrl K → name or phone → Add to queue (F2)"],
-        ["reception", "patient-quick-register", "?org=nile&branch=tor#state=new", "مريض جديد؟ ٥ خانات بس، وتحذير لو مكرر", "New patient? 5 fields, duplicate warning"],
-        ["reception", "cashier-checkout", "?org=nile&branch=tor&appt=n-a8#state=draft", "الرسوم متعبّية لوحدها → حصّل (F9)", "Fee pre-filled → Collect (F9)"],
-        ["reception", "receipt-print", "?org=nile&branch=tor&inv=ses-n-a8", "إيصال A5 على ترويسة العيادة", "A5 receipt on the clinic letterhead"],
-        ["nurse", "nurse-vitals", "?org=nile&branch=tor&appt=n-a8", "قياسات تخصص الدكتور → ابعت للطبيب", "The doctor's specialty vitals → Send to doctor"],
-        ["doctor", "doctor-home", "?org=nile&branch=tor&d=n-marwa", "نادي على اللي بعده (F4) → ابدأ الكشف", "Call next (F4) → Start visit"],
-        ["doctor", "visit-note", "?org=nile&branch=tor&appt=n-a8", "SOAP بالاختصارات والقوالب؛ خدمة تروح للفاتورة", "SOAP with shortcuts; added service goes to the bill"],
-        ["doctor", "prescription-builder", "?org=nile&branch=tor&appt=n-a8", "المفضلة: ضغطة واحدة للدوا والجرعة والمدة", "Favourites: one click drug, dose, duration"],
-        ["doctor", "prescription-print", "?org=nile&branch=tor&appt=n-a8#state=prescription", "اطبع الروشتة (Ctrl P)", "Print the Rx (Ctrl P)"]
+        ["reception", "reception-queue", "?org=nile&branch=tor&role=reception", "Ctrl K → اسم أو موبايل → إضافة للدور (F2)", "Ctrl K → name or phone → Add to queue (F2)"],
+        ["reception", "patient-quick-register", "?org=nile&branch=tor&role=reception#state=new", "مريض جديد؟ ٥ خانات بس، وتحذير لو مكرر", "New patient? 5 fields, duplicate warning"],
+        ["cashier", "cashier-checkout", "?org=nile&branch=tor&appt=last&role=cashier#state=draft", "نفس المريض من الخطوة اللي فاتت: الرسوم متعبّية لوحدها → حصّل (F9)", "The same patient as the step before: fee pre-filled → Collect (F9)", { appt: "n-a8" }],
+        ["cashier", "receipt-print", "?org=nile&branch=tor&appt=last&role=cashier", "إيصال A5 على ترويسة العيادة", "A5 receipt on the clinic letterhead", { appt: "n-a8" }],
+        ["nurse", "nurse-vitals", "?org=nile&branch=tor&appt=last&role=nurse", "قياسات تخصص الدكتور → ابعت للطبيب", "The doctor's specialty vitals → Send to doctor", { appt: "n-a8" }],
+        ["doctor", "doctor-home", "?org=nile&branch=tor&d=n-marwa&appt=last&role=doctor", "مريضك من الخطوة ٢ مختار من الدور: نادي عليه (F4) → ابدأ الكشف", "Your step-2 patient is picked from the queue: call (F4) → Start visit", { appt: "n-a8" }],
+        ["doctor", "visit-note", "?org=nile&branch=tor&appt=last&role=doctor", "SOAP بالاختصارات والقوالب؛ خدمة تروح للفاتورة", "SOAP with shortcuts; added service goes to the bill", { appt: "n-a8" }],
+        ["doctor", "prescription-builder", "?org=nile&branch=tor&appt=last&role=doctor", "المفضلة: ضغطة واحدة للدوا والجرعة والمدة", "Favourites: one click drug, dose, duration", { appt: "n-a8" }],
+        ["doctor", "prescription-print", "?org=nile&branch=tor&appt=last&role=doctor#state=prescription", "اطبع الروشتة (Ctrl P)", "Print the Rx (Ctrl P)", { appt: "n-a8" }]
       ] },
     { ar: "موعد محجوز — من الشات للكشف", en: "Booked appointment, chat to visit",
       dar: "المريض بيكتب في شات صفحة العيادة، الاستقبال يحجز، ولما يوصل يسجّل حضوره ويدخل الدور برسومه.", den: "Patient writes on the clinic page chat; reception books; arrival checks in and joins the queue with the fee.",
       steps: [
         ["public", "clinic-web-page", "?org=nile", "صفحة العيادة: المواعيد والعنوان والشات", "Clinic page: hours, address, chat"],
-        ["reception", "chat-inbox", "?org=nile&branch=tor&c=n4#state=inbox", "رسالة → احجز من نفس المحادثة", "Message → Book from the conversation"],
-        ["reception", "appointment-book", "?org=nile&branch=tor&p=n-p1&d=n-karim#state=existing-patient", "طبيب ويوم وميعاد فاضي → Enter", "Doctor, day, free slot → Enter"],
-        ["reception", "appointments-calendar", "?org=nile&branch=tor#state=day", "وصل → تسجيل حضور", "Arrived → Check in"],
-        ["reception", "reception-queue", "?org=nile&branch=tor", "بقى في دور الدكتور برسوم الكشف", "Now in the doctor's queue with the fee"],
-        ["reception", "cashier-checkout", "?org=nile&branch=tor&appt=n-a15#state=draft", "حصّل وكمّل زي رحلة ١", "Collect and continue as journey 1"]
+        ["reception", "chat-inbox", "?org=nile&branch=tor&c=n12&role=reception#state=inbox", "رسالة وائل الجديدة → احجزله النهارده بالليل من نفس المحادثة", "Wael's new message → book him tonight from the conversation"],
+        ["reception", "appointments-calendar", "?org=nile&branch=tor&appt=last&role=reception#state=day", "الحجز مفتوح في الجدول على النهارده: وصل → تسجيل حضور", "Today's booking opens in the calendar: arrived → check in", { appt: "n-a15" }],
+        ["reception", "reception-queue", "?org=nile&branch=tor&appt=last&role=reception", "بقى في دور الدكتور برقمه ورسوم الكشف", "Now in the doctor's queue with a ticket and the fee", { appt: "n-a15" }],
+        ["cashier", "cashier-checkout", "?org=nile&branch=tor&appt=last&role=cashier#state=draft", "حصّل رسوم الكشف وكمّل زي رحلة ١", "Collect the fee and continue as journey 1", { appt: "n-a15" }]
       ] },
     { ar: "متابعة مجانية داخل المدة", en: "Free follow-up inside the window",
       dar: "المريض راجع خلال مدة المتابعة: السيستم يعرف لوحده إنها مجانية، والطبيب يكرر الروشتة بضغطة.", den: "Patient returns inside the window: the system knows it is free; the doctor repeats the Rx in one click.",
       steps: [
-        ["reception", "patient-search", "?org=nile&branch=tor&q=01000000204#state=results", "دوّر بالموبايل → Alt+Q للدور", "Search by phone → Alt+Q to queue"],
-        ["reception", "reception-queue", "?org=nile&branch=tor", "نوع الزيارة: متابعة، الرسوم صفر", "Visit type: follow-up, fee 0"],
-        ["doctor", "patient-file", "?org=nile&p=n-p4", "آخر زيارة والقياسات من آخر مرة في صفحة واحدة", "Last visit and the change since last time on one page"],
-        ["doctor", "visit-note", "?org=nile&branch=tor&appt=n-a10", "الملاحظة السابقة جاهزة؛ عدّل بس", "Previous note pre-loaded; edit only"],
-        ["doctor", "prescription-builder", "?org=nile&branch=tor&appt=n-a10", "كرر آخر روشتة (Alt+R)", "Repeat last Rx (Alt+R)"],
-        ["reception", "appointment-book", "?org=nile&branch=tor&p=n-p4&d=n-ahmed&type=fu", "احجز المتابعة الجاية", "Book the next follow-up"]
+        ["reception", "patient-search", "?org=nile&branch=tor&q=01000000204&role=reception#state=results", "دوّر بالموبايل: مصطفى في الدور بالفعل (AS-2)، فـAlt+Q مش هيكرره", "Search by phone: Mostafa is already in the queue (AS-2), so Alt+Q won't add him twice"],
+        ["reception", "reception-queue", "?org=nile&branch=tor&role=reception", "نوع الزيارة: متابعة، الرسوم صفر", "Visit type: follow-up, fee 0"],
+        ["doctor", "patient-file", "?org=nile&p=n-p4&role=doctor", "آخر زيارة والقياسات من آخر مرة في صفحة واحدة", "Last visit and the change since last time on one page"],
+        ["doctor", "visit-note", "?org=nile&branch=tor&appt=n-a10&role=doctor", "الملاحظة السابقة جاهزة؛ عدّل بس", "Previous note pre-loaded; edit only"],
+        ["doctor", "prescription-builder", "?org=nile&branch=tor&appt=n-a10&role=doctor", "كرر آخر روشتة (Alt+R)", "Repeat last Rx (Alt+R)"],
+        ["reception", "appointment-book", "?org=nile&branch=tor&p=n-p4&d=n-ahmed&type=fu&role=reception", "المتابعة اللي الدكتور حجزها في الكشف: شوفها أو غيّر ميعادها", "The follow-up the doctor booked in the visit: see or move it"]
       ] },
     { ar: "تقفيل الخزنة آخر اليوم", en: "Daily cash close",
       dar: "الاستقبال يعدّ الدرج، الفرق يظهر بسبب، والمالك يشوف فلوس النهارده على موبايله الساعة ١١.", den: "Reception counts the drawer, any difference needs a note, the owner sees today's cash on the phone at 11 pm.",
       steps: [
-        ["reception", "cash-close", "?org=nile&branch=tor#state=counting", "المتوقع حسب طريقة الدفع → عدّ الفئات", "Expected by method → count notes"],
-        ["reception", "cash-close", "?org=nile&branch=tor#state=closed", "قفل الوردية؛ الفرق بملاحظة", "Close shift; difference needs a note"],
-        ["owner", "owner-dashboard", "?org=nile&branch=tor", "فلوس النهارده والاستثناءات", "Today's money and exceptions"],
-        ["owner", "invoice-detail", "?org=nile&branch=tor#state=credited", "مراجعة إشعار دائن بسببه", "Review a credit note and its reason"],
-        ["owner", "reports", "?org=nile&branch=tor", "الدخل حسب الطبيب والخدمة والمستخدم", "Income by doctor, service, user"]
+        ["cashier", "cash-close", "?org=nile&branch=tor&role=cashier#state=counting", "المتوقع حسب طريقة الدفع → عدّ الفئات", "Expected by method → count notes"],
+        ["cashier", "cash-close", "?org=nile&branch=tor&role=cashier#state=closed", "قفل الوردية؛ الفرق بملاحظة", "Close shift; difference needs a note"],
+        ["owner", "owner-dashboard", "?org=nile&branch=tor&role=owner", "فلوس النهارده والاستثناءات", "Today's money and exceptions"],
+        ["owner", "invoice-detail", "?org=nile&branch=tor&role=owner#state=credited", "مراجعة إشعار دائن بسببه", "Review a credit note and its reason"],
+        ["owner", "reports", "?org=nile&branch=tor&role=owner", "الدخل حسب الطبيب والخدمة والمستخدم", "Income by doctor, service, user"]
       ] },
     { ar: "تجهيز العيادة بعد التسجيل", en: "Clinic setup after sign-up",
       dar: "المالك يختار نوع المنشأة والفروع والدكاترة وتخصصاتهم، فأدوات كل تخصص بتتضاف لوحدها، وبعدين المواعيد والأسعار والترويسة.", den: "The owner picks the business type, branches, doctors and their specialties; each specialty's tools are added automatically; then hours, fees and letterhead.",
       steps: [
-        ["owner", "onboarding-wizard", "?org=selim#state=type", "عيادة ولا مجمع طبي؟", "Clinic or medical centre?"],
-        ["owner", "onboarding-wizard", "?org=selim#state=doctors", "الدكاترة وتخصصاتهم (أوضة لكل دكتور)", "Doctors and specialties (one room each)"],
-        ["owner", "onboarding-wizard", "?org=selim#state=widgets", "أدوات كل تخصص اتضافت لوحدها", "Each specialty's tools added automatically"],
-        ["owner", "doctor-schedule", "?org=selim", "مواعيد العمل والورديات", "Working hours and shifts"],
-        ["owner", "services-prices", "?org=selim", "سعر الكشف والاستشارة ومدة المتابعة", "Consult and follow-up fees, window"],
-        ["owner", "settings-letterhead", "?org=selim", "اللوجو والترويسة مع معاينة", "Logo and letterhead with preview"],
-        ["owner", "settings-users-roles", "?org=selim", "ادعُ المساعدة بدور جاهز", "Invite the assistant with a preset role"],
-        ["owner", "subscription-plan", "?org=selim#state=trial", "التجربة والاشتراك", "Trial and subscription"]
+        ["owner", "onboarding-wizard", "?org=selim&role=owner#state=type", "عيادة ولا مجمع طبي؟", "Clinic or medical centre?"],
+        ["owner", "onboarding-wizard", "?org=selim&role=owner#state=doctors", "الدكاترة وتخصصاتهم (أوضة لكل دكتور)", "Doctors and specialties (one room each)"],
+        ["owner", "onboarding-wizard", "?org=selim&role=owner#state=widgets", "أدوات كل تخصص اتضافت لوحدها", "Each specialty's tools added automatically"],
+        ["owner", "doctor-schedule", "?org=selim&role=owner", "مواعيد العمل والورديات", "Working hours and shifts"],
+        ["owner", "services-prices", "?org=selim&role=owner", "سعر الكشف والاستشارة ومدة المتابعة", "Consult and follow-up fees, window"],
+        ["owner", "settings-letterhead", "?org=selim&role=owner", "اللوجو والترويسة مع معاينة", "Logo and letterhead with preview"],
+        ["owner", "settings-users-roles", "?org=selim&role=owner", "ادعُ المساعدة بدور جاهز", "Invite the assistant with a preset role"],
+        ["owner", "subscription-plan", "?org=selim&role=owner#state=trial", "التجربة والاشتراك", "Trial and subscription"]
       ] },
     { ar: "التسجيل والدفع من الموقع", en: "Sign up and pay on the website",
       dar: "دكتور يدخل موقع تمرجي، يسجّل برقم الموبايل ويأكده بكود على واتساب أو SMS (الإيميل اختياري)، يختار الباقة ويدفع بالكارت عن طريق Paymob، وبعدين يجهّز عيادته.", den: "A doctor opens the Tamargi website, signs up with a mobile number and a code on WhatsApp or SMS (email optional), picks the plan, pays by card through Paymob, then sets up the clinic.",
@@ -501,8 +523,8 @@
         ["owner", "checkout-paymob", "#state=card", "فيزا / ماستركارد / ميزة", "Visa / Mastercard / Meeza"],
         ["owner", "payment-3ds", "#state=otp", "رمز البنك لتأكيد الكارت", "Bank code to confirm the card"],
         ["owner", "payment-result", "#state=success", "اتدفع — الاشتراك شغال", "Paid — subscription active"],
-        ["owner", "onboarding-wizard", "#state=type", "جهّز العيادة", "Set up the clinic"],
-        ["doctor", "doctor-home", "", "أول يوم شغل", "First working day"]
+        ["owner", "onboarding-wizard", "?role=owner#state=type", "جهّز العيادة", "Set up the clinic"],
+        ["doctor", "doctor-home", "?role=doctor&welcome=1", "أول يوم شغل باسمك وتخصصك", "First working day with your name and specialty"]
       ] },
     { ar: "الدفع بإنستاباي أو في منفذ دفع", en: "Pay with InstaPay or at a payment kiosk",
       dar: "لو مفيش كارت: كود دفع في أي منفذ، أو تحويل إنستاباي برقم مرجعي. الحساب شغال تجربة لحد ما الدفع يتأكد.", den: "No card: a reference code to pay at any kiosk, or an InstaPay transfer with a reference. The account runs on trial until payment is confirmed.",
@@ -517,35 +539,35 @@
     { ar: "زيارة طفل ومتابعة النمو", en: "Baby visit with growth follow-up",
       dar: "عيادة د. منى للأطفال: التمريض ياخد الوزن والطول نايم ومحيط الراس، والدكتورة تشوف منحنيات النمو والجرعة بالوزن.", den: "Dr. Mona's paediatric clinic: the nurse takes weight, lying length and head circumference; the doctor sees growth charts and the weight-based dose.",
       steps: [
-        ["reception", "reception-queue", "?org=mona", "دور د. منى في أوضتها", "Dr. Mona's queue in her room"],
-        ["nurse", "nurse-vitals", "?org=mona&appt=m-a6", "فورم الأطفال: وزن وطول نايم ومحيط راس", "Paediatric form: weight, lying length, head"],
-        ["doctor", "doctor-home", "?org=mona", "تنبيه النمو على كارت الطفل", "Growth alert on the child's card"],
-        ["doctor", "visit-note", "?org=mona&appt=m-a6", "الجرعة بالوزن والسوايل", "Weight-based dose and fluids"],
-        ["doctor", "patient-file", "?org=mona&p=m-p1", "منحنيات النمو (منظمة الصحة العالمية)", "Growth charts (WHO)"]
+        ["reception", "reception-queue", "?org=mona&role=reception", "دور د. منى في أوضتها", "Dr. Mona's queue in her room"],
+        ["nurse", "nurse-vitals", "?org=mona&appt=m-a6&role=nurse", "فورم الأطفال: وزن وطول نايم ومحيط راس", "Paediatric form: weight, lying length, head"],
+        ["doctor", "doctor-home", "?org=mona&role=doctor", "تنبيه النمو على كارت الطفل", "Growth alert on the child's card"],
+        ["doctor", "visit-note", "?org=mona&appt=m-a6&role=doctor", "الجرعة بالوزن والسوايل", "Weight-based dose and fluids"],
+        ["doctor", "patient-file", "?org=mona&p=m-p1&role=doctor", "منحنيات النمو (منظمة الصحة العالمية)", "Growth charts (WHO)"]
       ] },
     { ar: "متابعة حمل", en: "Antenatal visit",
       dar: "د. هبة في فرع الجامعة مع رحاب صلاح عيد (حامل ٣٤ أسبوع): الفورم فيه ارتفاع الرحم ونبض الجنين والزلال، وتنبيه لو الضغط عالي مع زلال، وملفها فيه كل الحمل.", den: "Dr. Heba at the University branch with Rehab Salah Eid (34 weeks): the form has fundal height, fetal heart and urine protein, an alert when high BP meets protein, and her file holds the whole pregnancy.",
       steps: [
-        ["nurse", "nurse-vitals", "?org=nile&branch=gam&appt=n-a19", "فورم النسا: ضغط وارتفاع رحم ونبض جنين", "OB form: BP, fundal height, fetal heart"],
-        ["doctor", "visit-note", "?org=nile&branch=gam&appt=n-a19", "عمر الحمل وميعاد الولادة وتنبيه الضغط", "Weeks, due date and BP flag"],
-        ["doctor", "patient-file", "?org=nile&p=n-p19", "رحاب في الأسبوع ٣٤: زيارات المتابعة والسونار وفصيلة الدم", "Rehab at week 34: antenatal contacts, scans and blood group"]
+        ["nurse", "nurse-vitals", "?org=nile&branch=gam&appt=n-a19&role=nurse", "فورم النسا: ضغط وارتفاع رحم ونبض جنين", "OB form: BP, fundal height, fetal heart"],
+        ["doctor", "visit-note", "?org=nile&branch=gam&appt=n-a19&role=doctor", "عمر الحمل وميعاد الولادة وتنبيه الضغط", "Weeks, due date and BP flag"],
+        ["doctor", "patient-file", "?org=nile&p=n-p19&role=doctor", "رحاب في الأسبوع ٣٤: زيارات المتابعة والسونار وفصيلة الدم", "Rehab at week 34: antenatal contacts, scans and blood group"]
       ] },
     { ar: "متابعة مريض كبير بأمراض مزمنة", en: "Chronic follow-up, elderly patient",
       dar: "سعد الفيومي (٧٨ سنة) في كل الخطوات: ١٢ زيارة، الكرياتينين بيطلع، أدويته المستمرة، وبعدها حاسبات القلب والروشتة.", den: "Saad El-Fayoumi (78) on every step: 12 visits, creatinine rising, his regular medicines, then the cardiac risk tools and the prescription.",
       steps: [
-        ["doctor", "patient-file", "?org=nile&p=n-p23", "١٢ زيارة: الضغط والسكر والتحاليل", "12 visits: BP, glucose, labs"],
-        ["doctor", "visit-note", "?org=nile&branch=tor&appt=n-a33", "حاسبات القلب وتنظيم السيولة", "Cardiac risk and anticoagulation tools"],
-        ["doctor", "prescription-builder", "?org=nile&branch=tor&appt=n-a33", "روشتة الشهر بضغطة وتنبيه التداخلات مع أدويته", "Monthly Rx in one tap, with interaction checks against his medicines"],
-        ["doctor", "prescription-print", "?org=nile&branch=tor&appt=n-a33#state=prescription", "اطبع الروشتة أو ابعتها واتساب", "Print the Rx or send it by WhatsApp"]
+        ["doctor", "patient-file", "?org=nile&p=n-p23&role=doctor", "١٢ زيارة: الضغط والسكر والتحاليل", "12 visits: BP, glucose, labs"],
+        ["doctor", "visit-note", "?org=nile&branch=tor&appt=n-a33&role=doctor", "حاسبات القلب وتنظيم السيولة", "Cardiac risk and anticoagulation tools"],
+        ["doctor", "prescription-builder", "?org=nile&branch=tor&appt=n-a33&role=doctor", "روشتة الشهر بضغطة وتنبيه التداخلات مع أدويته", "Monthly Rx in one tap, with interaction checks against his medicines"],
+        ["doctor", "prescription-print", "?org=nile&branch=tor&appt=n-a33&role=doctor#state=prescription", "اطبع الروشتة أو ابعتها واتساب", "Print the Rx or send it by WhatsApp"]
       ] },
     { ar: "قياسات المريض على مر الزيارات", en: "Vitals over the visits",
       dar: "الرسمة بتتغير حسب عدد الزيارات: من غير قياس سطر صغير، قياس واحد أرقام، قياسين قبل وبعد بالفرق، ٣ أو أكتر منحنى والطبيعي متظلل.", den: "The picture follows the number of visits: none = one short line, one = numbers, two = before and after with the change, three or more = a chart with the normal range shaded.",
       steps: [
-        ["doctor", "patient-file", "?p=m-p11", "مفيش قياسات لسه: سطر صغير", "No readings yet: one short line"],
-        ["doctor", "patient-file", "?p=m-p7", "زيارة واحدة: أرقام بالطبيعي", "One visit: numbers with the normal range"],
-        ["doctor", "patient-file", "?p=n-p29", "زيارتين: قبل وبعد والفرق", "Two visits: before, after and the change"],
-        ["doctor", "patient-file", "?p=n-p23", "١٢ زيارة: منحنيات ومدى طبيعي", "12 visits: charts with the normal range"],
-        ["doctor", "patient-file", "?p=m-p3", "طفل ١٢ زيارة: منحنى النمو", "Child, 12 visits: growth curve"]
+        ["doctor", "patient-file", "?p=m-p11&role=doctor", "مفيش قياسات لسه: سطر صغير", "No readings yet: one short line"],
+        ["doctor", "patient-file", "?p=m-p7&role=doctor", "زيارة واحدة: أرقام بالطبيعي", "One visit: numbers with the normal range"],
+        ["doctor", "patient-file", "?p=n-p29&role=doctor", "زيارتين: قبل وبعد والفرق", "Two visits: before, after and the change"],
+        ["doctor", "patient-file", "?p=n-p23&role=doctor", "١٢ زيارة: منحنيات ومدى طبيعي", "12 visits: charts with the normal range"],
+        ["doctor", "patient-file", "?p=m-p3&role=doctor", "طفل ١٢ زيارة: منحنى النمو", "Child, 12 visits: growth curve"]
       ] },
     { ar: "صفحة العيادة: دكتور واحد ولا مجمع", en: "Clinic page: one doctor or a centre",
       dar: "عيادة باسم الدكتور بتعرض بيانات الدكتور نفسه، والمجمع بيعرض الدكاترة بتخصصاتهم وأقرب ميعاد لكل واحد.", den: "A clinic named after its doctor shows the doctor's profile; a medical centre lists its doctors with their specialties and each one's next free slot.",
@@ -553,109 +575,153 @@
         ["public", "clinic-web-page", "?org=mona", "عيادة د. منى: بيانات الدكتورة", "Dr. Mona's clinic: the doctor's profile"],
         ["public", "clinic-web-page", "?org=selim", "عيادة بدكتورين", "A two-doctor clinic"],
         ["public", "clinic-web-page", "?org=nile", "مجمع النيل: فرعين وعشر دكاترة", "Nile centre: two branches, ten doctors"],
-        ["reception", "reception-queue", "?org=nile", "دور لكل دكتور في أوضته", "One queue per doctor, in his room"]
+        ["reception", "reception-queue", "?org=nile&role=reception", "دور لكل دكتور في أوضته", "One queue per doctor, in his room"]
       ] },
     { ar: "جولة في أدوات التخصصات", en: "Specialty tools tour",
       dar: "كل تخصص ليه حاسباته من مصادر معتمدة؛ بتتضاف لوحدها لما تختار تخصص الدكتور، وتقدر تقفل اللي مش محتاجه.", den: "Each specialty has its calculators from verified sources; they are added when you pick the doctor's specialty, and you can switch off the ones you do not need.",
       steps: [
-        ["doctor", "specialty-tools", "?org=nile", "بدّل بين التخصصات", "Switch between specialties"],
-        ["owner", "onboarding-wizard", "#state=widgets", "الأدوات اتضافت مع التخصص", "Tools added with the specialty"],
-        ["owner", "settings-clinic", "", "شغّل أو اقفل أدوات كل دكتور", "Turn each doctor's tools on or off"]
+        ["doctor", "specialty-tools", "?org=nile&role=doctor", "بدّل بين التخصصات", "Switch between specialties"],
+        ["owner", "onboarding-wizard", "?role=owner#state=widgets", "الأدوات اتضافت مع التخصص", "Tools added with the specialty"],
+        ["owner", "settings-clinic", "?role=owner", "شغّل أو اقفل أدوات كل دكتور", "Turn each doctor's tools on or off"]
       ] },
     { ar: "النت قطع في نص اليوم", en: "Internet cut mid-day",
       dar: "النت يفصل والعيادة مكمّلة: الدور والتسجيل والتحصيل كاش والكشف والروشتة بيتحفظوا على الجهاز، ولما النت يرجع كله بيتبعت لوحده.", den: "The internet drops and the clinic carries on: queue, registration, cash, visit and prescription are saved on the device and sent by themselves when it is back.",
       steps: [
-        ["reception", "reception-queue", "?org=nile&branch=tor&net=offline#state=offline", "الدور شغال وعدّاد المستني", "Queue keeps working, with the waiting counter"],
-        ["reception", "patient-quick-register", "?org=nile&branch=tor&net=offline#state=new", "تسجيل مريض جديد من غير نت", "Register a new patient offline"],
-        ["reception", "cashier-checkout", "?org=nile&branch=tor&appt=n-a11&net=offline#state=draft", "تحصيل كاش وإيصال برقم يومي", "Cash payment with a daily receipt number"],
-        ["nurse", "nurse-vitals", "?org=nile&branch=tor&appt=n-a11&net=offline", "العلامات الحيوية بتتحفظ", "Vitals are saved"],
-        ["doctor", "visit-note", "?org=nile&branch=tor&appt=n-a11&net=offline", "الكشف كامل", "The full visit"],
-        ["doctor", "prescription-print", "?org=nile&branch=tor&appt=n-a11&net=offline#state=prescription", "الروشتة بتتطبع", "The prescription prints"],
-        ["reception", "sync-status", "?org=nile&branch=tor#state=offline", "اللي مستني يتبعت", "What is waiting to be sent"],
-        ["reception", "sync-status", "?org=nile&branch=tor#state=syncing", "النت رجع: بيزامن", "Internet back: syncing"],
-        ["reception", "sync-status", "?org=nile&branch=tor#state=online", "كله اتبعت", "Everything sent"]
+        ["reception", "reception-queue", "?org=nile&branch=tor&net=offline&role=reception#state=offline", "الدور شغال وعدّاد المستني", "Queue keeps working, with the waiting counter"],
+        ["reception", "patient-quick-register", "?org=nile&branch=tor&net=offline&role=reception#state=new", "تسجيل مريض جديد من غير نت → ضيفه للدور", "Register a new patient offline → add him to the queue"],
+        ["cashier", "cashier-checkout", "?org=nile&branch=tor&appt=last&net=offline&role=cashier#state=draft", "نفس المريض: تحصيل كاش وإيصال برقم يومي", "The same patient: cash payment with a daily receipt number", { appt: "n-a11" }],
+        ["nurse", "nurse-vitals", "?org=nile&branch=tor&appt=last&net=offline&role=nurse", "العلامات الحيوية بتتحفظ", "Vitals are saved", { appt: "n-a11" }],
+        ["doctor", "visit-note", "?org=nile&branch=tor&appt=last&net=offline&role=doctor", "الكشف كامل (الرسوم اتدفعت)", "The full visit (the fee is already paid)", { appt: "n-a11" }],
+        ["doctor", "prescription-print", "?org=nile&branch=tor&appt=last&net=offline&role=doctor#state=prescription", "الروشتة بتتطبع", "The prescription prints", { appt: "n-a11" }],
+        ["reception", "sync-status", "?org=nile&branch=tor&role=reception#state=offline", "اللي مستني يتبعت", "What is waiting to be sent"],
+        ["reception", "sync-status", "?org=nile&branch=tor&role=reception#state=syncing", "النت رجع: بيزامن", "Internet back: syncing"],
+        ["reception", "sync-status", "?org=nile&branch=tor&role=reception#state=online", "كله اتبعت", "Everything sent"]
       ] },
     { ar: "مريض شركة أو تأمين", en: "Company and insurance patient",
       dar: "عادل الشامي موظف في شركة متعاقدة: بيانات الجهة والكارنيه، نصيب الشركة ونصيب المريض في الفاتورة، ومطالبة الشهر لحد ما تتحصّل.", den: "Adel El-Shamy works for a contracted company: payer and card number, the company's and the patient's shares on the invoice, and the monthly claim until it is paid.",
       steps: [
-        ["reception", "patient-quick-register", "?org=nile&branch=tor#state=new", "بيانات الجهة ورقم الكارنيه", "Payer and card number"],
-        ["reception", "appointment-book", "?org=nile&branch=tor&p=n-p18", "حجز بالتعاقد", "Book under the contract"],
-        ["reception", "cashier-checkout", "?org=nile&branch=tor&appt=n-a12#state=draft", "نصيب الشركة ونصيب المريض", "Company share and patient share"],
-        ["reception", "receipt-print", "?org=nile&branch=tor&inv=ses-n-a12", "إيصال بنصيب المريض", "Receipt for the patient's share"],
-        ["owner", "invoice-detail", "?org=nile&branch=tor&inv=ses-n-a12#state=corporate", "فاتورة الشركة والموافقة", "Company invoice and approval"],
-        ["owner", "insurance-billing", "?org=nile&claim=CL-DELTA-202611#state=claims", "مطالبة الشهر", "The month's claim"],
-        ["owner", "insurance-billing", "?org=nile#state=contracts", "عقود الشركات والنقابات والتأمين", "Company, syndicate and insurance contracts"]
+        ["reception", "patient-quick-register", "?org=nile&branch=tor&role=reception#state=new", "بيانات الجهة ورقم الكارنيه", "Payer and card number"],
+        ["reception", "appointment-book", "?org=nile&branch=tor&p=last&role=reception", "نفس المريض من الخطوة ١: حجز بالتعاقد", "The same patient as step 1: book under the contract", { p: "n-p18" }],
+        ["cashier", "cashier-checkout", "?org=nile&branch=tor&appt=last&role=cashier#state=draft", "نصيب الشركة ونصيب المريض", "Company share and patient share", { appt: "n-a12" }],
+        ["cashier", "receipt-print", "?org=nile&branch=tor&appt=last&role=cashier", "إيصال بنصيب المريض", "Receipt for the patient's share", { appt: "n-a12" }],
+        ["owner", "invoice-detail", "?org=nile&branch=tor&appt=last&role=owner#state=corporate", "فاتورة الشركة والموافقة", "Company invoice and approval", { appt: "n-a12" }],
+        ["owner", "insurance-billing", "?org=nile&claim=CL-DELTA-202611&role=owner#state=claims", "مطالبة الشهر", "The month's claim"],
+        ["owner", "insurance-billing", "?org=nile&role=owner#state=contracts", "عقود الشركات والنقابات والتأمين", "Company, syndicate and insurance contracts"]
       ] },
     { ar: "طلب تحاليل لحد النتيجة", en: "Lab order to result",
       dar: "د. طارق يطلب باقة متابعة السكر لسعد الفيومي، الورقة تتطبع، والاستقبال يتابع المعمل لحد ما النتيجة تتدخل والدكتور يراجعها.", den: "Dr. Tarek orders the diabetes bundle for Saad El-Fayoumi, the request prints, and reception follows the lab until the result is entered and reviewed.",
       steps: [
-        ["doctor", "visit-note", "?org=nile&branch=tor&appt=n-a33", "باقة متابعة السكر بضغطة", "Diabetes bundle in one tap"],
-        ["doctor", "lab-request-print", "?org=nile&branch=tor&appt=n-a33", "ورقة الطلب بالتعليمات", "The request with instructions"],
-        ["reception", "lab-orders", "?org=nile&branch=tor&p=n-p23#state=open", "متابعة الطلبات المفتوحة", "Track open orders"],
-        ["reception", "lab-orders", "?org=nile&branch=tor&p=n-p23#state=results", "إدخال النتيجة أو صورتها", "Enter the result or its photo"],
-        ["doctor", "patient-file", "?org=nile&p=n-p23", "النتيجة وتذكير السكر التراكمي", "The result and the HbA1c reminder"],
-        ["doctor", "doctor-home", "?org=nile&branch=tor&d=n-tarek", "النتيجة جاهزة على كارت المريض", "Result ready on the patient card"]
+        ["doctor", "visit-note", "?org=nile&branch=tor&appt=n-a33&role=doctor", "باقة متابعة السكر بضغطة", "Diabetes bundle in one tap"],
+        ["doctor", "lab-request-print", "?org=nile&branch=tor&appt=n-a33&role=doctor", "ورقة الطلب بالتعليمات", "The request with instructions"],
+        ["reception", "lab-orders", "?org=nile&branch=tor&p=n-p23&role=reception#state=open", "الاستقبال يتابع الطلب (الحالة بس، من غير قيم)", "Reception tracks the order (status only, no values)"],
+        ["nurse", "lab-orders", "?org=nile&branch=tor&p=n-p23&role=nurse#state=results", "التمريض يدخل القيم أو يقراها من صورة الورقة", "The nurse enters the values or reads them from the photo"],
+        ["doctor", "patient-file", "?org=nile&p=n-p23&role=doctor", "النتيجة وتذكير السكر التراكمي", "The result and the HbA1c reminder"],
+        ["doctor", "doctor-home", "?org=nile&branch=tor&d=n-tarek&role=doctor", "النتيجة جاهزة على كارت المريض", "Result ready on the patient card"]
       ] },
     { ar: "تسوية نسبة الدكتور آخر الشهر", en: "Month-end doctor commission",
       dar: "الخزنة تسلّم الدكتور نصيبه بإيصال، وآخر الشهر كشف تسوية بكل خدمة ونسبتها واللي اتسلّم والباقي.", den: "The cashier hands each doctor his share with a receipt; at month end a settlement lists every service, its percentage, what was paid and what is due.",
       steps: [
-        ["reception", "cash-close", "?org=nile&branch=tor&d=n-noha#state=handover", "تسليم الدكتور نصيبه بإيصال", "Hand the doctor his share with a receipt"],
-        ["owner", "commission-settlement", "?org=nile&d=n-noha#state=month", "نصيب كل دكتور في الشهر", "Each doctor's month"],
-        ["owner", "commission-settlement", "?org=nile&d=n-noha#state=print", "كشف التسوية للطباعة والتوقيع", "Settlement statement to print and sign"],
-        ["owner", "reports", "?org=nile", "النسب حسب الخدمة", "Shares by service"],
-        ["owner", "owner-dashboard", "?org=nile", "نصيب الدكاترة ونصيب العيادة", "Doctors' share and clinic's share"]
+        ["cashier", "cash-close", "?org=nile&branch=tor&d=n-noha&role=cashier#state=handover", "تسليم الدكتور نصيبه بإيصال", "Hand the doctor his share with a receipt"],
+        ["owner", "commission-settlement", "?org=nile&d=n-noha&role=owner#state=month", "نصيب كل دكتور في الشهر", "Each doctor's month"],
+        ["owner", "commission-settlement", "?org=nile&d=n-noha&role=owner#state=print", "كشف التسوية للطباعة والتوقيع", "Settlement statement to print and sign"],
+        ["owner", "reports", "?org=nile&role=owner", "النسب حسب الخدمة", "Shares by service"],
+        ["owner", "owner-dashboard", "?org=nile&role=owner", "نصيب الدكاترة ونصيب العيادة", "Doctors' share and clinic's share"]
       ] },
     { ar: "تطعيم طفل", en: "Child vaccination",
       dar: "عيادة د. منى: الدور، الوزن، جدول التطعيمات المصري (اللي اتاخد والمتأخر واللي جاي)، الكارت، ثلاجة التطعيمات، وتذكير الأم على واتساب.", den: "Dr. Mona's clinic: queue, weight, the Egyptian schedule (given, late, next), the card, the vaccine fridge and a WhatsApp reminder to the mother.",
       steps: [
-        ["reception", "reception-queue", "?org=mona", "الطفل في الدور", "The child in the queue"],
-        ["nurse", "nurse-vitals", "?org=mona&appt=m-a2", "الوزن والطول ومحيط الراس", "Weight, length and head"],
-        ["nurse", "vaccination-card", "?org=mona&p=m-p8#state=schedule", "اللي اتاخد والمتأخر واللي جاي", "Given, late and next"],
-        ["reception", "vaccination-card", "?org=mona&p=m-p8#state=card", "كارت التطعيم للطباعة", "The printable vaccination card"],
-        ["nurse", "stock", "?org=mona", "ثلاجة التطعيمات (سلسلة التبريد)", "Vaccine fridge (cold chain)"],
-        ["reception", "chat-inbox", "?org=mona#state=inbox", "تذكير الأم بواتساب", "WhatsApp reminder to the mother"]
+        ["reception", "reception-queue", "?org=mona&role=reception", "الطفل في الدور", "The child in the queue"],
+        ["nurse", "nurse-vitals", "?org=mona&appt=m-a2&role=nurse", "الوزن والطول ومحيط الراس", "Weight, length and head"],
+        ["nurse", "vaccination-card", "?org=mona&p=m-p8&role=nurse#state=schedule", "اللي اتاخد والمتأخر واللي جاي", "Given, late and next"],
+        ["reception", "vaccination-card", "?org=mona&p=m-p8&role=reception#state=card", "كارت التطعيم للطباعة", "The printable vaccination card"],
+        ["nurse", "stock", "?org=mona&role=nurse", "ثلاجة التطعيمات (سلسلة التبريد)", "Vaccine fridge (cold chain)"],
+        ["reception", "chat-inbox", "?org=mona&role=reception#state=inbox", "تذكير الأم بواتساب", "WhatsApp reminder to the mother"]
       ] },
     { ar: "باقة جلسات", en: "Session package",
       dar: "المريض بيشتري باقة جلسات، والجلسة بتتخصم بس لما يحضر، ولو مجاش متتخصمش؛ والرصيد ظاهر في حسابه.", den: "The patient buys a session package; a session is deducted only when he attends, never on a no-show; the balance shows on his account.",
       steps: [
-        ["reception", "packages-plans", "?org=nile&branch=tor#state=list", "الباقات والمرضى المشتركين", "Packages and their patients"],
-        ["reception", "reception-queue", "?org=nile&branch=tor", "المريض وصل", "The patient arrives"],
-        ["reception", "packages-plans", "?org=nile&branch=tor#state=attend", "الجلسة بتتخصم بعد الحضور بس", "A session is deducted only after attendance"],
-        ["reception", "patient-account", "?org=nile&p=n-p27", "رصيد الجلسات في حسابه", "Sessions left on his account"]
+        ["reception", "packages-plans", "?org=nile&branch=tor&role=reception#state=list", "الباقات والمرضى المشتركين", "Packages and their patients"],
+        ["reception", "reception-queue", "?org=nile&branch=tor&role=reception", "المريض وصل", "The patient arrives"],
+        ["reception", "packages-plans", "?org=nile&branch=tor&role=reception#state=attend", "الجلسة بتتخصم بعد الحضور بس", "A session is deducted only after attendance"],
+        ["reception", "patient-account", "?org=nile&p=n-p27&role=reception", "رصيد الجلسات في حسابه", "Sessions left on his account"]
       ] },
-    { ar: "حجز أونلاين بكود", en: "Online booking with a code",
-      dar: "المريض يحجز من صفحة العيادة ويأكد رقمه بكود، التأكيد يوصله واتساب، والحجز يظهر في جدول المواعيد بالعربون.", den: "The patient books on the clinic page and confirms the number with a code, gets a WhatsApp confirmation, and the booking appears in the calendar with its deposit.",
+    { ar: "حجز عيلة برقم موبايل واحد", en: "Family booking on one mobile",
+      dar: "رقم موبايل واحد عليه عيلة كاملة: الأب صاحب الرقم والزوجة والأولاد. المساعد يعرف صاحب الرقم ويتأكد منه بتاريخ الميلاد، ويسأل الزيارة لمين، ويحجز للابن وللزوجة على نفس الرقم. الحجزين بيوصلوا صندوق الرسائل وجدول المواعيد وملف العيلة ودور يوم الكشف.", den: "One mobile number holds a whole family: the father who owns the number, his wife and the children. The assistant recognises the owner, checks him by date of birth, asks who the visit is for, and books for the son and for the wife on the same number. Both bookings reach the inbox, the calendar, the family's file and the queue on the visit day.",
       steps: [
-        ["public", "clinic-web-page", "?org=nile#bot=book", "المساعد: الدكتور واليوم والميعاد", "Assistant: doctor, day and time"],
-        ["public", "clinic-web-page", "?org=nile#bot=book", "الموبايل والكود (جرّب الأرقام النموذجية)", "Mobile and code (try the sample numbers)"],
-        ["reception", "chat-inbox", "?org=nile#state=inbox", "تأكيد الحجز على واتساب", "Booking confirmed on WhatsApp"],
-        ["reception", "appointments-calendar", "?org=nile#state=day", "الحجز في جدول اليوم", "The booking in today's calendar"],
-        ["reception", "appointment-book", "?org=nile&branch=tor&p=n-p15&d=n-tarek#state=deposit", "العربون ضد عدم الحضور", "Deposit against no-shows"]
+        ["public", "clinic-web-page", "?org=selim#bot=book", "احجز للابن: موبايل ٠١٠٠٠٠٠٠١٠١ وتاريخ ميلاد الأب ١٢/٣/١٩٧٤ → عمر", "Book for the son: mobile 0100 000 0101, the father's date of birth 12/03/1974 → Omar"],
+        ["public", "clinic-web-page", "?org=selim#bot=book", "نفس الرقم تاني → الزيارة دي للزوجة (نجلاء)", "The same number again → this visit is for the wife (Naglaa)"],
+        ["reception", "chat-inbox", "?org=selim&role=reception#state=inbox", "الحجزين على نفس الرقم في الطلبات الجديدة", "Both bookings on the same number in the new requests"],
+        ["reception", "appointments-calendar", "?org=selim&date=last&role=reception#state=day", "الجدول مفتوح على يوم الحجز", "The calendar opens on the booking's day", { date: "last" }],
+        ["reception", "patient-file", "?org=selim&p=last&role=reception", "ملف العيلة: صاحب الرقم والزوجة والأولاد", "The family on the file: the number's owner, the wife and the children", { p: "s-p1" }],
+        ["reception", "reception-queue", "?org=selim&date=last&role=reception", "يوم الكشف: الابن والزوجة في الدور", "On the visit day: the son and the wife in the queue", { date: "last" }]
       ] },
     { ar: "موقع الدكتور: المساعد يحجز ويحوّل للاستقبال", en: "Doctor website: the assistant books and hands off",
       dar: "المريض بيفتح موقع الدكتور، يحجز لوحده من مساعد الشات من غير موظف، أو يطلب حد من الاستقبال. المحادثة بتنزل في صندوق الرسائل كطلب جديد، والاستقبال يرد والرد يظهر في شات الموقع.", den: "The patient opens the doctor's website, books alone in the chat assistant with no staff involved, or asks for a person. The conversation lands in the inbox as a new request; reception replies and the reply shows in the website chat.",
       steps: [
         ["public", "clinic-web-page", "?org=selim", "موقع الدكتور: الشهادات والأسعار والمواعيد", "The doctor's website: certificates, fees, hours"],
-        ["public", "clinic-web-page", "?org=selim#bot=book", "احجز لوحدك: يوم وميعاد واسم وموبايل وكود", "Self-book: day, time, name, mobile, code"],
+        ["public", "clinic-web-page", "?org=selim#bot=book", "احجز لوحدك: يوم وميعاد (المحجوز باهت) → موبايل وكود → تاريخ الميلاد → لمين → تأكيد", "Self-book: day and time (booked ones dimmed) → mobile and code → date of birth → who for → confirm"],
         ["public", "clinic-web-page", "?org=selim#bot=agent", "كلّم الاستقبال: الاسم والموبايل والرسالة", "Talk to reception: name, mobile, message"],
-        ["reception", "chat-inbox", "?org=selim#state=inbox", "الطلبات الجديدة فوق → ردّ", "New requests on top → reply"],
-        ["public", "clinic-web-page", "?org=selim", "رد الاستقبال في شات الموقع", "Reception's reply in the website chat"],
-        ["reception", "appointments-calendar", "?org=selim#state=day", "حجز المساعد في جدول المواعيد", "The assistant's booking in the calendar"]
+        ["reception", "chat-inbox", "?org=selim&role=reception#state=inbox", "الطلبات الجديدة فوق → ردّ", "New requests on top → reply"],
+        ["public", "clinic-web-page", "?org=selim#bot=open", "رد الاستقبال في شات الموقع", "Reception's reply in the website chat"],
+        ["reception", "appointments-calendar", "?org=selim&date=last&role=reception#state=day", "حجز المساعد في جدول المواعيد، مفتوح على يومه", "The assistant's booking in the calendar, opened on its day", { date: "last" }],
+        ["owner", "settings-clinic", "?org=selim&role=owner#sc-booking", "المالك يغيّر مدة الميعاد (مثلًا ٣٠ دقيقة) وتتحفظ", "The owner changes the booking slot length (e.g. 30 min) and saves"],
+        ["public", "clinic-web-page", "?org=selim#bot=book", "الشات بقى يعرض مواعيد كل ٣٠ دقيقة، والمحجوز لسه باهت", "The chat now offers a time every 30 minutes; booked ones still dimmed"]
       ] }
   ];
+  /* "last" in a step link = the patient / booking made in an earlier step of this browser (TamargiStore),
+     resolved when the link is used; when there is none (or it belongs to another clinic or patient) the
+     step opens on its sample id, so a tester who skips a step still lands on a real record. */
+  var STORE = window.TamargiStore || null;
+  function lastRec(kind) {
+    if (!STORE || !STORE.last || !D) return null;
+    try { var id = STORE.last(kind); return id ? (kind === "patient" ? D.patient(id) : D.by("appointments", id)) : null; } catch (e) { return null; }
+  }
+  function resolveQ(q, fb) {
+    if (!fb) return q;
+    var org = (/[?&]org=([\w-]+)/.exec(q) || [])[1], out = q;
+    if (fb.appt) {
+      var a = lastRec("appt"), ok = !!a && (!org || a.org === org) && (!fb.p || a.patient === fb.p) && a.status !== "cancelled";
+      out = out.replace(/([?&]appt=)last\b/, "$1" + (ok ? a.id : fb.appt));
+      if (ok) out = out.replace(/([?&]d=)[\w-]+/, "$1" + a.doctor).replace(/([?&]branch=)[\w-]+/, "$1" + a.branch);
+    }
+    if (fb.p && /[?&]p=last\b/.test(out)) {
+      var p = lastRec("patient"), okp = !!p && (!org || p.org === org);
+      out = out.replace(/([?&]p=)last\b/, "$1" + (okp ? p.id : fb.p));
+    }
+    if (fb.date && /[?&]date=last\b/.test(out)) {
+      var b = lastRec("booking"), okb = !!b && (!org || b.org === org) && /^\d{4}-\d{2}-\d{2}$/.test(b.date || "");
+      out = okb ? out.replace(/([?&]date=)last\b/, "$1" + b.date) : out.replace(/&date=last\b/, "").replace(/\?date=last&?/, "?");
+    }
+    return out;
+  }
+  function stepHref(s) { return "screens/" + s[1] + ".html" + resolveQ(s[2], s[5]); }
+  function bindLive(a, s) {
+    a.href = "screens/" + s[1] + ".html" + s[2];
+    if (!s[5]) return;
+    var fix = function () { a.href = stepHref(s); };
+    ["pointerdown", "focus", "click", "contextmenu"].forEach(function (ev) { a.addEventListener(ev, fix); });
+    fix();
+  }
+  function renderDemoState() {
+    var n = $("demoCount"); if (!n || !STORE || !STORE.state) return;
+    var st = null; try { st = STORE.state(); } catch (e) { st = null; }
+    var pats = st && st.patients ? st.patients.length : 0, appts = st && st.appts ? st.appts.length : 0;
+    n.textContent = tt("على المتصفح ده: " + num(pats) + " ملف جديد و" + num(appts) + " حجز/زيارة جديدة.", "In this browser: " + pats + " new files and " + appts + " new bookings/visits.");
+  }
   function renderJourneys() {
     var box = $("journeyList"); clear(box);
+    renderDemoState();
     J.forEach(function (j, i) {
       var art = h("article", "jr"), hd = h("div", "jr-head");
       hd.appendChild(h("span", "num", "J" + (i + 1)));
       hd.appendChild(h("h3", null, en() ? j.en : j.ar));
-      var st = h("a", "t-btn sm", tt("ابدأ الرحلة", "Start journey")); st.style.marginInlineStart = "auto"; st.href = "screens/" + j.steps[0][1] + ".html" + j.steps[0][2];
+      var st = h("a", "t-btn sm", tt("ابدأ الرحلة", "Start journey")); st.style.marginInlineStart = "auto"; bindLive(st, j.steps[0]);
       hd.appendChild(st);
       hd.appendChild(h("p", null, en() ? j.den : j.dar));
       art.appendChild(hd);
       var ol = h("ol", "steps-row");
       j.steps.forEach(function (s, k) {
-        var li = h("li"), a = h("a", "step"); a.href = "screens/" + s[1] + ".html" + s[2];
+        var li = h("li"), a = h("a", "step"); bindLive(a, s);
         a.appendChild(h("span", "n", String(k + 1)));
         a.appendChild(h("span", "who", roleName(s[0]) + " · " + sname(s[1])));
         a.appendChild(h("span", "what", en() ? s[4] : s[3]));
@@ -753,7 +819,7 @@
       ["مخزون العيادة: تشغيلة وانتهاء وتكلفة الخدمة وثلاجة التطعيمات", "Clinic stock: batch, expiry, cost per service, vaccine fridge", "M", "stock"],
       ["سجل الأجهزة: صيانة ومعايرة وضمان", "Equipment register: maintenance, calibration, warranty", "L", "equipment"] ] },
     { ar: "الإعدادات", en: "settings", items: [
-      ["بيانات العيادة ومدة المتابعة وأدوات كل دكتور", "Clinic profile, follow-up window, each doctor's tools", "M", "settings-clinic"],
+      ["بيانات العيادة ومدة الميعاد ومدة المتابعة وأدوات كل دكتور", "Clinic profile, booking slot length, follow-up window, each doctor's tools", "M", "settings-clinic"],
       ["الترويسة: لوجو ونقابة وعنوان ومعاينة", "Letterhead: logo, syndicate no., preview", "M", "settings-letterhead"],
       ["قوالب الكشف والاختصارات وباقات التخصص", "Visit templates, shortcuts, specialty packs", "M", "settings-templates"],
       ["قائمة الجاهزية (من غير شروط مخفية)", "Readiness checklist, no hidden prerequisites", "M", "onboarding-wizard"] ] }
@@ -804,6 +870,15 @@
     if (e.target.closest && e.target.closest("[data-shell-lang]")) { setTimeout(renderAll, 0); }
   });
   $("liveThumbs").addEventListener("change", function (e) { live = e.target.checked; renderMap(); });
+  /* Reset demo: clears what this browser made (TamargiStore.reset) after an inline confirmation */
+  (function () {
+    var btn = $("resetBtn"), ask = $("resetAsk");
+    if (!STORE || !STORE.reset) { $("demoReset").hidden = true; return; }
+    btn.addEventListener("click", function () { btn.hidden = true; ask.hidden = false; $("resetNo").focus(); });
+    $("resetNo").addEventListener("click", function () { ask.hidden = true; btn.hidden = false; btn.focus(); });
+    $("resetYes").addEventListener("click", function () { try { STORE.reset(); } catch (e) { /* storage blocked */ } location.reload(); });
+    if (STORE.on) STORE.on(function () { renderDemoState(); });
+  })();
 })();
 </script>
 </body>

@@ -120,6 +120,8 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
+<script src="../assets/clinical-sync.js"></script>
 <script src="../assets/demo-clinical.js"></script>
 <script src="../assets/qr.js"></script>
 <script src="../assets/shell.js"></script>
@@ -166,7 +168,8 @@
     return h;
   }
   function dateAr(iso) { var p = iso.split("-"); return F.num(+p[2], "ar") + " " + D.months[+p[1] - 1].ar + " " + F.num(p[0], "ar"); }
-  function rawDraft(apptId) { try { var d = JSON.parse(window.sessionStorage.getItem("tamargi.visit." + apptId) || "null"); return d && typeof d === "object" ? d : null; } catch (e) { return null; } }
+  /* the visit draft shared by every tab (TamargiStore.kv through TamargiClinicalSync) */
+  function rawDraft(apptId) { return window.TamargiClinicalSync ? TamargiClinicalSync.rawDraft(apptId) : null; }
   function store(key, val) { try { if (val === undefined) return JSON.parse(sessionStorage.getItem(key) || "null"); sessionStorage.setItem(key, JSON.stringify(val)); } catch (e) { return null; } return val; }
   /* the letter's visit: ?appt= wins (switching org / branch to it once), else the patient in the room */
   var want = K.wanted(), moved = false;
@@ -296,7 +299,7 @@
     if (!v) { V = null; show(false, "مفيش زيارة مفتوحة", "No open visit", "افتح الشهادة من الكشف أو من ملف المريض.", "Open the certificate from the visit or the patient file."); return; }
     show(true);
     if (v.appt.id !== curId) { curId = v.appt.id; load(v); } else V = v;
-    Tamargi.patientBanner($("#vBanner"), v.patient.id, { appt: v.appt.id });
+    (function (bn) { if (window.TamargiClinicalSync) TamargiClinicalSync.bannerChip(bn, D, v.patient.id, C.lang); })(Tamargi.patientBanner($("#vBanner"), v.patient.id, { appt: v.appt.id }));
     $("#lnRx").href = "prescription-print.html?appt=" + encodeURIComponent(v.appt.id);
     render();
   }

@@ -8,7 +8,10 @@
      periodTicket(session, avgMin)                   evening period: approximate queue number + time
      intent(text)                                    keyword router for free text (not AI)
      store: KEY, parse, load, save, upsert, addMessage, markRead, findBooking
-     toQueue(conv, ctx) / syncQueue(D, QS)           a bot booking as a calendar appointment
+     firstName / relFor / familyChips(found, D)      who is on this number, as the website may show it (first names + relation)
+     slotChips(slots, max) / bookingPlan(...)        the chat's time chips (taken ones kept, dimmed) and the next question
+     toQueue(conv, Store, who) / syncQueue(D, Store) a bot booking as a calendar appointment through TamargiStore
+                                                     (family of the mobile -> the chosen member -> Store.book; never by phone alone)
    Store = localStorage "tamargi.webchat" (shared by every tab of the browser, so the
    inbox sees a new chat at once and the website sees reception's reply through the
    storage event). Everything read back is validated; nothing is trusted beyond the shape.
@@ -19,7 +22,7 @@
   W.KEY = "tamargi.webchat";
   W.LIMITS = { convs: 40, msgs: 80, text: 600, name: 60, by: 60 };
 
-  var ID = /^[\w-]{1,40}$/, DATE = /^\d{4}-\d{2}-\d{2}$/, REF = /^[A-Z]{3}-\d{4}-\d{4}$/;
+  var ID = /^[\w-]{1,40}$/, XID = /^x-[\w-]{1,38}$/, HHID = /^hh-[\w-]{1,60}$/, DATE = /^\d{4}-\d{2}-\d{2}$/, REF = /^[A-Z]{3}-\d{4}-\d{4}$/;
   function num(x) { return typeof x === "number" && isFinite(x); }
   function str(x, max) { return typeof x === "string" && x.length <= max; }
 
@@ -134,7 +137,7 @@
     if (["confirmed", "cancelled"].indexOf(b.status) === -1) return null;
     return { ref: b.ref, date: b.date, from: b.from, mode: b.mode, session: b.session, queueNo: num(b.queueNo) ? b.queueNo : null,
       visitType: b.visitType, service: ID.test(b.service || "") ? b.service : null, dur: num(b.dur) ? b.dur : 15, fee: num(b.fee) ? b.fee : null,
-      deposit: num(b.deposit) ? b.deposit : 0, status: b.status, moved: b.moved === true };
+      deposit: num(b.deposit) ? b.deposit : 0, status: b.status, moved: b.moved === true, appt: XID.test(b.appt || "") ? b.appt : null };
   }
   W.validConv = function (c) {
     return !!(c && typeof c === "object" && ID.test(c.id) && /^bot-/.test(c.id) && ID.test(c.org) && ID.test(c.branch) && (c.doctor == null || ID.test(c.doctor)) &&
@@ -145,7 +148,8 @@
     var o = { v: 1, id: c.id, org: c.org, branch: c.branch, doctor: c.doctor || null, kind: c.kind, st: c.st, name: c.name, mobile: W.mobile(c.mobile),
       sex: c.sex === "M" || c.sex === "F" ? c.sex : null, unread: num(c.unread) ? Math.max(0, Math.min(99, c.unread | 0)) : 0,
       created: num(c.created) ? c.created : 0, updated: num(c.updated) ? c.updated : 0,
-      booking: cleanBooking(c.booking), msgs: c.msgs.slice(-W.LIMITS.msgs).map(cleanMsg).filter(Boolean) };
+      booking: cleanBooking(c.booking), msgs: c.msgs.slice(-W.LIMITS.msgs).map(cleanMsg).filter(Boolean),
+      patient: ID.test(c.patient || "") ? c.patient : null, household: HHID.test(c.household || "") ? c.household : null, review: c.review === true };
     if (o.kind === "booking" && !o.booking) return null;
     return o;
   };
@@ -157,6 +161,8 @@
     return out;
   };
   function ls(storage) { if (storage) return storage; try { return root.localStorage || null; } catch (e) { return null; } }
+  /* inside another page (the hub's live thumbnails): read only, never mark read or re-link */
+  W.preview = function () { try { return !!(root.top && root.self && root.top !== root.self); } catch (e) { return true; } };
   var memory = [];   /* when storage is blocked (private mode), this page keeps its own copy */
   W.load = function (storage) {
     var s = ls(storage); if (!s) return memory.slice();
@@ -165,7 +171,7 @@
   W.save = function (storage, list) {
     var clean = (list || []).map(W.clean).filter(Boolean).sort(function (a, b) { return b.updated - a.updated; }).slice(0, W.LIMITS.convs);
     memory = clean.slice();
-    var s = ls(storage); if (s) { try { s.setItem(W.KEY, JSON.stringify(clean)); } catch (e) { /* full or blocked: memory only */ } }
+    var s = ls(storage); if (s && !(storage == null && W.preview())) { try { s.setItem(W.KEY, JSON.stringify(clean)); } catch (e) { /* full or blocked: memory only */ } }
     return clean;
   };
   W.get = function (storage, id) { return W.load(storage).filter(function (c) { return c.id === id; })[0] || null; };
@@ -198,50 +204,169 @@
     return (list || []).filter(function (c) { return c.org === org && c.booking && c.mobile === m && c.booking.ref === r; })[0] || null;
   };
 
-  /* ---------- a bot booking as a calendar appointment (TamargiQueue overlay) ---------- */
-  /* ctx: { patients: [...org patients], fileNo: next file number (string), room: room id | null }
-     -> { patient: new provisional patient | null, patientId, appt } */
-  W.toQueue = function (conv, ctx) {
-    var c = W.clean(conv); if (!c || !c.booking || !c.doctor) return null;
-    ctx = ctx || {};
-    var b = c.booking, m = c.mobile;
-    var match = (ctx.patients || []).filter(function (p) { return p && p.org === c.org && !p.noMobile && W.digits(p.phone) === m; })[0] || null;
-    var pid = match ? match.id : "x-pw-" + c.id.slice(4);
-    var patient = match ? null : { id: pid, org: c.org, fileNo: String(ctx.fileNo || "1").slice(0, 10), ar: c.name, en: c.name, sex: c.sex || "M", age: 0,
-      phone: W.formatMobile(m), regBranch: c.branch, provisional: true };
-    var appt = { id: "x-bw-" + c.id.slice(4), org: c.org, branch: c.branch, room: ctx.room || null, doctor: c.doctor, patient: pid, date: b.date, from: b.from,
-      dur: b.dur, service: b.service, status: b.status === "cancelled" ? "cancelled" : "confirmed", source: "online", visitType: b.visitType, session: b.session,
-      sessionNo: b.mode === "period" ? b.queueNo : null, priority: "normal", deposit: null,
-      note: { ar: "حجز من مساعد صفحة العيادة · " + b.ref, en: "Booked with the clinic page assistant · " + b.ref } };
-    return { patient: patient, patientId: pid, appt: appt };
+  /* ---------- who is on this number (the website shows first names + relation only) ---------- */
+  /* compound first names stay whole: "عبد الله", "عبد الرحمن", "أبو بكر" */
+  W.firstName = function (s) { var w = String(s == null ? "" : s).trim().split(/\s+/); return (w[1] && /^(عبد|أبو|ابو|أبي|Abd|Abdel|Abdul|Abu|Abou)$/i.test(w[0]) ? w[0] + " " + w[1] : w[0]) || ""; };
+  /* relation of a family member as the person on the number sees them ({ar, en}); D gives relName / relMirror */
+  W.relFor = function (D, person, member, memberRel, personRel) {
+    if (!D || !D.relName) return { ar: "", en: "" };
+    if (person && member && person.id === member.id) return { ar: "انت", en: "You" };
+    if (!personRel || personRel === "self") return D.relName(memberRel, member.sex);
+    var m = D.relMirror ? D.relMirror(personRel, memberRel, member.sex) : null;      /* familyRels keys: spouse, child, father, mother, sibling */
+    if (m === "child") return D.relName(member.sex === "F" ? "daughter" : "son", member.sex);
+    if (m) return D.relName(m, member.sex);
+    return D.relName(memberRel === "self" ? "self" : "other", member.sex);
   };
-  /* make every bot booking of the store an appointment in this tab's reception overlay (idempotent) */
-  W.syncQueue = function (D, QS, storage) {
-    if (!D || !QS) return 0;
-    var n = 0;
-    W.load(storage).forEach(function (c) {
-      if (c.kind !== "booking" || !c.booking || !c.doctor || !D.doctor(c.doctor) || !D.branch(c.branch)) return;
-      var have = D.appointments.filter(function (a) { return a.id === "x-bw-" + c.id.slice(4); })[0];
-      if (have) {
-        var want = { date: c.booking.date, from: c.booking.from, status: c.booking.status === "cancelled" ? "cancelled" : have.status === "cancelled" ? "confirmed" : have.status };
-        if (have.date !== want.date || have.from !== want.from || have.status !== want.status) { QS.patch(have, want); n++; }
-        return;
-      }
-      var pts = D.patients.filter(function (p) { return p.org === c.org; }), mx = 0;
-      pts.forEach(function (p) { var f = parseInt(p.fileNo, 10); if (f > mx) mx = f; });
-      var room = D.roomOf ? D.roomOf(c.doctor, c.branch) : null;
-      var q = W.toQueue(c, { patients: pts, fileNo: String(mx + 1), room: room ? room.id : null });
-      if (!q) return;
-      if (q.patient && !D.patients.some(function (p) { return p.id === q.patient.id; })) QS.addPatient(q.patient);
-      if (QS.addAppt(q.appt)) n++;
+  /* found = TamargiStore.findHousehold(...) -> [{id, first:{ar,en}, rel:{ar,en}, sex, you}] the person on the number first.
+     Only first names and relations: no file numbers, dates of birth or mobiles reach the public page. */
+  W.familyChips = function (found, D) {
+    if (!found || !found.members) return [];
+    var person = found.person || found.primary, prel = null;
+    found.members.forEach(function (m) { if (person && m.patient && m.patient.id === person.id) prel = m.rel; });
+    var out = found.members.filter(function (m) { return m && m.patient; }).map(function (m) {
+      var p = m.patient;
+      return { id: p.id, first: { ar: W.firstName(p.ar), en: W.firstName(p.en || p.ar) }, rel: W.relFor(D, person, p, m.rel, prel), sex: p.sex === "F" ? "F" : "M", you: !!person && p.id === person.id };
     });
+    return out.filter(function (x) { return x.you; }).concat(out.filter(function (x) { return !x.you; }));
+  };
+
+  /* ---------- the chat's time chips ----------
+     slots = TamargiStore.slotsFor(...) -> up to max chips [{h, free, reason}]. Taken ones are KEPT (shown dimmed, not clickable);
+     the whole day from its first start, so a booked morning is seen as booked, not hidden. */
+  W.slotChips = function (slots, max) {
+    /* the whole day from opening time (taken / leave slots stay in place, dimmed); max only guards against a broken list */
+    var list = (slots || []).filter(function (s) { return s && num(s.h) && s.reason !== "past"; }), cap = max || 96;
+    return list.slice(0, cap).map(function (s) { return { h: s.h, free: !!s.free, reason: s.free ? null : s.reason || "booked" }; });
+  };
+  /* leave inside a working window, for the day chip ("إجازة لحد ١٢"): the leave spans [{from, to, kind}] where kind is
+     "all" (the whole window), "start" (from opening), "end" (to closing) or "mid". slots = slotsFor(...) of that window. */
+  W.leaveSpans = function (slots, win, slotMin) {
+    var step = num(slotMin) && slotMin > 0 ? slotMin / 60 : 0.25, eps = 1 / 120, out = [], cur = null;
+    if (!win || !num(win.from) || !num(win.to)) return out;
+    (slots || []).filter(function (s) { return s && num(s.h) && s.h >= win.from - eps && s.h < win.to - eps; })
+      .sort(function (a, b) { return a.h - b.h; }).forEach(function (s) {
+        if (s.reason === "leave") {
+          if (cur && s.h <= cur.to + eps) cur.to = Math.min(win.to, s.h + step);
+          else { cur = { from: s.h, to: Math.min(win.to, s.h + step) }; out.push(cur); }
+        } else cur = null;
+      });
+    out.forEach(function (x) {
+      var a = x.from <= win.from + eps, b = x.to >= win.to - eps;
+      x.kind = a && b ? "all" : a ? "start" : b ? "end" : "mid";
+    });
+    return out;
+  };
+  /* the next question of the booking chat, from what is known so far (pure: the page renders it)
+     d = {doctor, branch, vt, date, from|queueNo, mobile, otpOk, household (undefined = not looked up, null = new number),
+          verified, patient, confirmed} */
+  W.bookingPlan = function (d) {
+    d = d || {};
+    if (!d.doctor) return "doctor";
+    if (!d.branch) return "branch";
+    if (!d.vt) return "vt";
+    if (!d.date) return "day";
+    if (d.from == null && d.queueNo == null) return "time";
+    if (!d.mobile) return "mobile";
+    if (!d.otpOk) return "otp";
+    if (d.household === undefined) return "lookup";
+    if (d.household === null) return "owner";            /* a new number: the owner's family file first */
+    if (!d.verified) return "dob";
+    if (!d.patient) return "who";
+    return d.confirmed ? "done" : "summary";
+  };
+
+  /* ---------- a bot booking as a calendar appointment (TamargiStore) ---------- */
+  /* the patient a booking conversation is for. who = {patient} (already chosen in the chat) or {ar, sex, dob, rel} for a new file.
+     Family of the mobile: a member with the same name (or the same first name, when only one has it) is that member; otherwise
+     a new member (needs a date of birth). No family on the number: a new family with this person as the account holder.
+     Never "the first patient with this phone". -> {ok, patient, household, created} | {ok:false, code:"need-dob"|"invalid"|"exists"} */
+  W.pickPatient = function (conv, Store, who) {
+    var c = W.clean(conv); if (!c || !Store || !Store.findHousehold) return { ok: false, code: "invalid" };
+    who = who || {}; var D = Store.data ? Store.data() : null; if (!D) return { ok: false, code: "invalid" };
+    function ok(p, created) { return { ok: true, patient: p.id, household: p.household || null, created: !!created }; }
+    var want = who.patient || c.patient, p0 = want ? D.patient(want) : null;
+    if (p0 && p0.org === c.org) return ok(p0);
+    var f = Store.findHousehold(c.org, c.mobile), name = W.cleanText(who.ar || c.name, W.LIMITS.name), nn = norm(name);
+    if (f && nn) {
+      var same = f.members.filter(function (m) { return m.patient && norm(m.patient.ar) === nn; })[0];
+      if (!same && !who.dob) {
+        var byFirst = f.members.filter(function (m) { return m.patient && norm(W.firstName(m.patient.ar)) === norm(W.firstName(name)); });
+        if (byFirst.length === 1) same = byFirst[0];
+      }
+      if (same) return ok(same.patient);
+    }
+    if (!who.dob) return { ok: false, code: "need-dob" };
+    var meta = { source: who.source || "web", branch: c.branch, by: who.by || null };
+    var fields = { ar: name, en: who.en || name, sex: who.sex || c.sex || "M", dob: who.dob };
+    if (f) {
+      fields.rel = who.rel || "other";
+      var np = Store.addMember(f.household.id, fields, meta);
+      return np ? ok(np, true) : { ok: false, code: "invalid" };
+    }
+    var r = Store.createHousehold(c.org, c.mobile, fields, meta);
+    return r && r.ok ? ok(r.patient, true) : { ok: false, code: (r && r.code) || "invalid" };
+  };
+  W.apptIdOf = function (convId) { return "x-bw-" + String(convId).slice(4); };
+  /* book the conversation's slot for its patient. Idempotent: the appointment id is "x-bw-<conv>".
+     -> {ok, appt, patient, household} | {ok:false, code, reason?, appt?, patient?} (codes from Store.book, plus need-dob / invalid) */
+  W.toQueue = function (conv, Store, who) {
+    var c = W.clean(conv); if (!c || !c.booking || !c.doctor || !Store || !Store.book) return null;
+    var D = Store.data ? Store.data() : null; if (!D) return null;
+    var b = c.booking, have = D.by ? D.by("appointments", b.appt || W.apptIdOf(c.id)) : null;
+    if (have) { var hp = D.patient(have.patient); return { ok: true, appt: have, patient: have.patient, household: hp ? hp.household || null : null, existing: true }; }
+    var pk = W.pickPatient(c, Store, who); if (!pk.ok) return pk;
+    who = who || {};
+    var r = Store.book({ org: c.org, branch: c.branch, doctor: c.doctor, patient: pk.patient, date: b.date, from: b.from, visitType: b.visitType, mode: b.mode,
+      session: b.session, service: b.service || undefined, source: who.source || "web", by: who.by || null, conv: c.id, id: W.apptIdOf(c.id), over: who.over === true,
+      note: who.note || { ar: "حجز من مساعد صفحة العيادة", en: "Booked with the clinic page assistant" } });
+    if (!r || !r.ok) return { ok: false, code: r ? r.code : "invalid", reason: r ? r.reason : null, appt: r ? r.appt || null : null, patient: pk.patient, household: pk.household };
+    var a = r.appt;
+    /* an evening number booked today: its approximate time is never before now (+ a quarter hour to get there) */
+    if (a.mode === "period" && a.date === D.today && num(D.now) && a.from < D.now + 0.25 && Store.patch) {
+      var eta = Math.ceil((D.now + 0.25) * 4) / 4; a = Store.patch(a.id, { from: eta }) || a;
+    }
+    return { ok: true, appt: a, patient: pk.patient, household: pk.household, created: pk.created };
+  };
+  /* the conversation after its booking: reference, appointment id, the exact time and the patient (validated copy) */
+  W.withAppt = function (conv, appt, patient) {
+    var c = JSON.parse(JSON.stringify(conv || {})); if (!c.booking || !appt) return W.clean(c);
+    if (REF.test(appt.ref || "")) c.booking.ref = appt.ref;
+    c.booking.appt = appt.id; c.booking.date = appt.date; c.booking.from = appt.from; c.booking.session = appt.session === "pm" ? "pm" : "am";
+    if (appt.mode === "period") { c.booking.mode = "period"; c.booking.queueNo = appt.queueNo || appt.sessionNo || c.booking.queueNo; }
+    if (num(appt.dur)) c.booking.dur = appt.dur;
+    if (appt.status === "cancelled") c.booking.status = "cancelled";
+    if (patient) { c.patient = patient.id; c.household = patient.household || null; if (patient.sex === "M" || patient.sex === "F") c.sex = patient.sex; }
+    return W.clean(c);
+  };
+  /* keep every booking conversation of this browser and its appointment in step (idempotent):
+     a conversation without its appointment is booked (family of the number, same name), a cancellation from the chat
+     cancels it, and a change made at reception (moved / cancelled) reaches the conversation. -> number of changes */
+  W.syncQueue = function (D, Store, storage) {
+    if (!D || !Store || !Store.book) return 0;
+    var list = W.load(storage), n = 0, dirty = false;
+    list.forEach(function (c) {
+      if (c.kind !== "booking" || !c.booking || !c.doctor || !D.doctor(c.doctor) || !D.branch(c.branch)) return;
+      var b = c.booking, a = D.by("appointments", b.appt || W.apptIdOf(c.id));
+      if (!a) {
+        if (b.status === "cancelled") return;
+        var q = W.toQueue(c, Store, {}); if (!q || !q.ok) return;
+        a = q.appt; n++;
+      }
+      var p = D.patient(a.patient);
+      if (b.appt !== a.id || c.patient !== a.patient) { b.appt = a.id; c.patient = a.patient; c.household = p ? p.household || null : null; dirty = true; }
+      if (REF.test(a.ref || "") && b.ref !== a.ref) { b.ref = a.ref; dirty = true; }
+      if (b.status === "cancelled" && a.status !== "cancelled") { Store.cancel(a.id, { reason: { ar: "العميل لغى من مساعد الصفحة", en: "Cancelled by the customer with the page assistant" } }); n++; }
+      else if (a.status === "cancelled" && b.status !== "cancelled") { b.status = "cancelled"; c.st = "cancelled"; dirty = true; n++; }
+      else if (a.date !== b.date || Math.abs(a.from - b.from) > 1e-6) { b.date = a.date; b.from = a.from; b.moved = true; dirty = true; n++; }
+    });
+    if (dirty) W.save(storage, list);
     return n;
   };
 
   root.TamargiWebChat = W;
-  /* in the browser: bring this browser's bot bookings into the calendar / queue before the shell indexes ids */
-  if (root.document && root.TamargiData && root.TamargiQueue && root.TamargiQueue.store) {
-    try { W.syncQueue(root.TamargiData, root.TamargiQueue.store); } catch (e) { /* the screens still work without them */ }
+  /* in the browser: link this browser's bot bookings and their appointments (TamargiStore) before the shell indexes ids */
+  if (root.document && root.TamargiData && root.TamargiStore && root.TamargiStore.book) {
+    if (!W.preview()) try { W.syncQueue(root.TamargiData, root.TamargiStore); } catch (e) { /* the screens still work without them */ }
   }
   if (typeof module !== "undefined" && module.exports) module.exports = W;
 })(typeof window !== "undefined" ? window : globalThis);

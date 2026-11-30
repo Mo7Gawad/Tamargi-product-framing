@@ -151,12 +151,13 @@
     </div>
     <div class="t-modal-foot">
       <button class="t-btn ghost" type="button" data-close data-en="Cancel">إلغاء</button>
-      <button class="t-btn primary" type="button" data-close data-toast="اتحفظت المواعيد" data-toast-en="Hours saved"><span data-en="Save hours">احفظ المواعيد</span><span class="t-kbd">Enter</span></button>
+      <button class="t-btn primary" type="button" id="db-as-save"><span data-en="Save hours">احفظ المواعيد</span><span class="t-kbd">Enter</span></button>
     </div>
   </div>
 </div>
 
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/calculators.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
@@ -339,6 +340,41 @@
   render();
 
   Array.prototype.forEach.call(document.querySelectorAll("#db-assign .t-pick"), function (p) { p.addEventListener("click", function () { p.classList.toggle("is-on"); }); });
+  /* save for real: the doctor's week in TamargiStore (booking, the chat and the calendar use it) + his consult fee in that branch */
+  function hm2(v) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(v || "")); return m ? +m[1] + +m[2] / 60 : NaN; }
+  document.getElementById("db-as-save").addEventListener("click", function () {
+    var TS = window.TamargiStore, did = document.getElementById("db-doc").value, bid = document.getElementById("db-br").value, d = D.doctor(did);
+    var days = []; Array.prototype.forEach.call(document.querySelectorAll("#db-assign .t-pick"), function (p, i) { if (p.classList.contains("is-on")) days.push(i); });
+    var f = hm2(document.getElementById("db-from").value), to = hm2(document.getElementById("db-to").value); if (to === 0) to = 24;
+    if (!d || !TS) return;
+    if (!days.length) { T.toast(esc(tx("اختار يوم واحد على الأقل", "Pick at least one day"))); return; }
+    if (!(to > f)) { document.getElementById("db-to").classList.add("is-invalid"); T.toast(esc(tx("وقت النهاية لازم يبقى بعد البداية", "The end time must be after the start"))); return; }
+    document.getElementById("db-to").classList.remove("is-invalid");
+    var wk = TS.hoursOf(did).week, clash = null;
+    var week = wk.map(function (day, i) {
+      var list = day.map(function (w) { return { from: w.from, to: w.to, branch: w.branch }; });
+      if (days.indexOf(i) > -1) {
+        var hit = list.filter(function (w) { return w.from < to && f < w.to; })[0];
+        if (hit && !clash) clash = { day: i, w: hit };
+        if (!hit) list.push({ from: f, to: to, branch: bid });
+      }
+      return list.length ? list.sort(function (a, b) { return a.from - b.from; }) : null;
+    });
+    if (clash) { T.toast(esc(tx(d.shortAr + " عنده مواعيد " + F.range(clash.w.from, clash.w.to % 24, "ar") + " يوم " + F.day(clash.day, "ar") + " في " + shortB(clash.w.branch) + ". غيّر الوقت أو اليوم.", d.shortEn + " already works " + F.range(clash.w.from, clash.w.to % 24, "en") + " on " + F.day(clash.day, "en") + " in " + shortB(clash.w.branch) + ". Change the time or day."))); return; }
+    if (week.some(function (day) { return day && day.length > 3; })) { T.toast(esc(tx("ممكن ٣ فترات في اليوم بالكتير", "Up to 3 periods a day"))); return; }
+    if (!TS.setHours(did, week)) { T.toast(esc(tx("المتصفح مش بيحفظ: جرّب تاني", "The browser did not save: try again"))); return; }
+    var fee = Math.round(+document.getElementById("db-fee").value), cs = D.mainService(d.org, d.sp[0]);
+    if (cs && fee >= 0 && fee <= 100000 && TS.kv) {
+      var PK = "tamargi.prices.overrides", list = TS.kv.get(PK); list = Array.isArray(list) ? list : [];
+      list = list.filter(function (q) { return !(q.service === cs.id && q.doctor === did && q.branch === bid && (q.list || "normal") === "normal"); });
+      list.push({ org: d.org, service: cs.id, doctor: did, branch: bid, list: "normal", price: fee }); TS.kv.set(PK, list);
+      for (var i = D.prices.length - 1; i >= 0; i--) { var q0 = D.prices[i]; if (q0.service === cs.id && q0.doctor === did && q0.branch === bid && q0.session) D.prices.splice(i, 1); }
+      D.prices.push({ org: d.org, service: cs.id, doctor: did, branch: bid, list: "normal", price: fee, session: true });
+    }
+    document.getElementById("db-assign").hidden = true;
+    render();
+    T.toast(esc(tx("اتحفظت مواعيد " + d.shortAr + " في " + shortB(bid) + " · الحجز والشات بيعرضوها دلوقتي", d.shortEn + "'s hours in " + shortB(bid) + " saved · booking and the chat show them now")));
+  });
   Array.prototype.forEach.call(document.querySelectorAll(".t-scrim"), function (s) { s.addEventListener("click", function (e) { if (e.target === s) s.hidden = true; }); });
   document.addEventListener("keydown", function (e) {
     if (!drawer.hidden && (e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) { e.preventDefault(); saveDoctor(); return; }

@@ -56,13 +56,19 @@
     .ci-esc .reply { padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--line); }
     .ci-quick { display: flex; gap: var(--s-2); flex-wrap: wrap; padding: var(--s-3) var(--s-4) 0; }
     .ci-quick .t-pick { min-height: 36px; }
+    .ci-booked { display: grid; gap: 4px; padding: var(--s-3); border: 1px solid var(--success-line); background: var(--success-bg); border-radius: var(--r-md); }
+    .ci-booked b { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+    .ci-add { border: 1px dashed var(--primary-line); border-radius: var(--r-md); padding: var(--s-3); }
+    .ci-add h4 { font-size: var(--fs-sm); }
+    .ci-add-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--s-2); }
+    .ci-pt-host { display: grid; gap: var(--s-3); min-width: 0; }
+    #ci-layout > aside > * { min-width: 0; }
+    .ci-pt-host > * { min-width: 0; }
     .ci-compose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2); align-items: end; padding: var(--s-3) var(--s-4) var(--s-4); }
     .ci-compose .t-textarea { min-height: 56px; }
     .ci-compose-btns { display: flex; flex-direction: column; gap: var(--s-1); }
     .ci-net { margin: var(--s-3) var(--s-4) 0; }
     .ci-slots { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-    .ci-slots .t-pick { min-height: 40px; }
-    .ci-slots .t-pick[disabled] { opacity: .45; text-decoration: line-through; cursor: not-allowed; }
     .ci-tpl { font-size: var(--fs-sm); line-height: 1.9; padding: var(--s-3); border: 1px dashed var(--line-strong); border-radius: var(--r-sm); background: var(--surface-sunk); }
     .ci-tok { display: inline-flex; align-items: center; height: 22px; padding-inline: 8px; border-radius: var(--r-pill); background: var(--info-bg); color: var(--info-fg); font-size: var(--fs-xs); font-weight: var(--fw-m); }
     .ci-vt { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -205,6 +211,7 @@
 </div>
 
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/queue-logic.js"></script>
 <script src="../assets/messages-data.js"></script>
 <script src="../assets/signup.js"></script>
@@ -213,7 +220,7 @@
 <script>
 (function () {
   "use strict";
-  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, M = window.TamargiMessages, S = window.TamargiSignup, WC = window.TamargiWebChat;
+  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, M = window.TamargiMessages, S = window.TamargiSignup, WC = window.TamargiWebChat, TS = window.TamargiStore;
   var $ = function (id) { return document.getElementById(id); };
   function L() { return C.lang === "en"; }
   function tx(o) { return F.t(o, C.lang); }
@@ -222,13 +229,6 @@
   /* text that reaches a toast is escaped (names come from patients typing on the public page) */
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (ch) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]; }); }
   function say(s) { T.toast(esc(s)); }
-  var QS = window.TamargiQueue ? window.TamargiQueue.store : null;
-  /* the patient's live booking on a day (from the calendar data, including this session's bookings) */
-  function bookingOn(pid, date) {
-    if (!pid) return null;
-    return D.appointments.filter(function (a) { return a.patient === pid && a.date === date && /^(booked|confirmed|arrived|waiting|called|inroom)$/.test(a.status); })[0] || null;
-  }
-
   /* ---------- DOM helpers (createElement + textContent only) ---------- */
   function el(tag, cls, kids, attrs) {
     var e = document.createElement(tag); if (cls) e.className = cls;
@@ -242,7 +242,7 @@
   /* ---------- state ---------- */
   var CONVS = M.convs.map(function (c) { var x = JSON.parse(JSON.stringify(c)); x.sent = []; return x; });
   var askedConv = (location.search.match(/[?&]c=([\w-]+)/) || [])[1] || null;
-  var st = { conv: askedConv, channel: askedConv ? "all" : "whatsapp", filter: "all", doc: null, vt: "new", day: null, slot: null, clock: D.now + 0.3, fresh: null };
+  var st = { conv: askedConv, channel: askedConv ? "all" : "whatsapp", filter: "all", doc: null, vt: "new", day: null, slot: null, clock: D.now, fresh: null };
   var sound = false; try { sound = localStorage.getItem("tamargi.chat.sound") === "1"; } catch (e) { /* ignore */ }
   function pageState() { return (location.hash.match(/state=([\w-]+)/) || [])[1] || "inbox"; }
 
@@ -257,7 +257,7 @@
   function multi() { return D.branchesOf(C.org).length > 1; }
   function bShort(id, lang) { var b = D.branch(id); return b ? ((lang || C.lang) === "en" ? b.shortEn : b.shortAr) : ""; }
   function dShort(d, lang) { return (lang || C.lang) === "en" ? d.shortEn : d.shortAr; }
-  function first(p, lang) { return ((lang || C.lang) === "en" ? p.en : p.ar).split(" ")[0]; }
+  function first(p, lang) { return TamargiData.firstName(((lang || C.lang) === "en" ? p.en : p.ar)); }
   function initials(name) { var w = String(name).replace(/^(د\.|Dr\.)\s*/, "").split(" "); return (w[0] || "").charAt(0) + " " + (w[1] || "").charAt(0); }
   function shiftsOn(docId, bId, day) { return D.shifts.filter(function (s) { return s.doctor === docId && s.branch === bId && s.days.indexOf(day) > -1; }).sort(function (a, b) { return a.from - b.from; }); }
   function onLeave(docId, iso) { var l = D.leaveAt(docId, iso); return !!(l && !l.hours); }
@@ -278,26 +278,46 @@
       .replace(/\{tmr\}/g, sh.map(function (s) { return F.range(s.from, s.to, lang); }).join(" / "));
   }
   function convName(c) { return c.patient ? tx(D.patient(c.patient)) : c.name ? tx(c.name) : c.phone; }
-  function phoneOf(c) { var p = c.patient ? D.patient(c.patient) : null; return p ? p.phone : c.phone; }
+  /* the number that wrote (and was verified): a website chat keeps its own mobile, never the member's own number */
+  function phoneOf(c) { if (c.kind === "bot" && c.phone) return c.phone; var p = c.patient ? D.patient(c.patient) : null; return p ? p.phone : c.phone; }
   function staffName(id) { var m = D.staff.filter(function (x) { return x.id === id; })[0]; if (!m) return ""; if (m.doctor) { var d = D.doctor(m.doctor); return d ? dShort(d) : ""; } return (L() ? (m.en || m.ar) : m.ar).split(" ").slice(0, 2).join(" "); }
   function branchStaff(bId) {
     return D.staff.filter(function (m) { return m.org === C.org && m.status !== "inactive" && m.grants.some(function (g) { return (g.branches === "all" || g.branches.indexOf(bId) > -1) && ["reception", "cashier", "manager", "secretary", "owner", "nurse"].indexOf(g.role) > -1; }); });
   }
   function me() { return C.user || null; }
+  /* who signs a reply on the patient's chat: the signed-in desk person; a doctor / owner account signs as the branch's receptionist */
+  function signer(bId) {
+    var u = D.staff.filter(function (x) { return x.id === me(); })[0];
+    if (u && !u.doctor) return u.id;
+    var rec = D.staff.filter(function (m) { return m.org === C.org && m.status !== "inactive" && !m.doctor && m.grants.some(function (g) { return g.role === "reception" && (g.branches === "all" || g.branches.indexOf(bId) > -1); }); })[0];
+    return rec ? rec.id : (u ? u.id : null);
+  }
 
   /* conversations built from the data: the vaccine reminder thread and online-booking confirmations */
   function vaccineMsgs(c, lang) {
     var p = D.patient(c.patient), en = lang === "en";
-    var today = (D.vaccinations || []).filter(function (v) { return v.patient === p.id && v.date === D.today; }).map(function (v) { return D.vaccineDose(v.dose); }).filter(Boolean);
+    var todayRecs = (D.vaccinations || []).filter(function (v) { return v.patient === p.id && v.date === D.today; });
+    var today = todayRecs.map(function (v) { return D.vaccineDose(v.dose); }).filter(Boolean);
+    var where = todayRecs[0] && todayRecs[0].place ? F.t(todayRecs[0].place, lang) : "";
     var next = (D.vaccineStatus(p.id, D.today) || []).filter(function (x) { return x.status !== "given" && !x.optional; });
     var due = next.length ? next[0].due : null, group = next.filter(function (x) { return x.due === due; });
     var nm = first(p, lang), mom = p.guardian ? F.t(p.guardian, lang).replace(/\s*\(.*\)$/, "") : "";
     var given = today.map(function (d) { return F.t(d, lang); }).join(en ? ", " : "، ");
     var nextTxt = group.map(function (d) { return F.t(d, lang).split(" — ")[0]; }).join(en ? ", " : "، ");
     var dueTxt = due ? F.dateLong(due, lang, { year: true }) : "";
+    if (!today.length) {
+      /* nothing recorded yet today: the reminder for the dose that is due (compulsory doses are given at the health office) */
+      var dueNow = group.length && due <= D.today;
+      return [
+        ["out", en ? "Hello " + (mom ? TamargiData.firstName(mom) : "") + ", " + (dueNow ? nm + "'s " + nextTxt + " dose is due now. Compulsory doses are given free at the health office; bring the card to the clinic so we record it in her file."
+            : "a reminder: " + nm + "'s next vaccine is " + nextTxt + " on " + dueTxt + ".") + "\nThe vaccination card: tamargi.app/v/" + p.fileNo
+          : "أهلًا يا أم " + nm + "، " + (dueNow ? "ميعاد " + nextTxt + " لـ" + nm + " دلوقتي. التطعيمات الإجبارية مجانية في مكتب الصحة، وهاتي الكارت معاكي العيادة نسجلها في ملفها." : "بنفكّرك إن تطعيم " + nm + " الجاي " + nextTxt + " يوم " + dueTxt + ".") + "\nكارت التطعيم: tamargi.app/v/" + p.fileNo, 17.35, "read"],
+        ["in", en ? "Thank you. We're coming to the clinic today for her check, I'll bring the card." : "شكرًا. إحنا جايين العيادة النهارده للكشف، وهجيب الكارت معايا.", 17.38]
+      ];
+    }
     return [
-      ["out", en ? "Hello " + (mom ? mom.split(" ")[0] : "") + ", " + nm + " had " + (given || "her vaccine") + " today ✓\nNext: " + nextTxt + " on " + dueTxt + ". We'll remind you two days before.\nThe vaccination card: tamargi.app/v/" + p.fileNo
-        : "أهلًا يا أم " + nm + "، " + nm + " خدت النهارده " + (given || "التطعيم") + " ✓\nالتطعيم الجاي: " + nextTxt + " يوم " + dueTxt + ". هنفكّرك قبلها بيومين.\nكارت التطعيم: tamargi.app/v/" + p.fileNo, 17.35, "read"],
+      ["out", en ? "Hello " + (mom ? TamargiData.firstName(mom) : "") + ", " + nm + " had " + (given || "her vaccine") + (where ? " (" + where + ")" : "") + " today ✓\nNext: " + nextTxt + " on " + dueTxt + ". We'll remind you two days before.\nThe vaccination card: tamargi.app/v/" + p.fileNo
+        : "أهلًا يا أم " + nm + "، " + nm + " خدت النهارده " + (given || "التطعيم") + (where ? " (" + where + ")" : "") + " ✓\nالتطعيم الجاي: " + nextTxt + " يوم " + dueTxt + ". هنفكّرك قبلها بيومين.\nكارت التطعيم: tamargi.app/v/" + p.fileNo, 17.35, "read"],
       ["in", en ? "Thank you, doctor. Will she need the card with her?" : "شكرًا يا دكتورة. أجيب الكارت معايا المرة الجاية؟", 17.38],
       ["out", en ? "Yes please, bring the paper card too so we stamp it." : "أيوه ياريت، وهاتي الكارت الورق كمان عشان نختمه.", 17.4, "read"]
     ];
@@ -333,13 +353,13 @@
   /* conversations from the clinic website's chat assistant (localStorage "tamargi.webchat", shared by every tab):
      self-bookings and requests for a person, newest first, at the top of the list */
   function botPatient(b) {
-    var a = D.appointments.filter(function (x) { return x.id === "x-bw-" + b.id.slice(4); })[0];
-    return a && D.patient(a.patient) ? a.patient : null;
+    var pid = b.patient || (b.booking && b.booking.appt && D.by("appointments", b.booking.appt) ? D.by("appointments", b.booking.appt).patient : null);
+    return pid && D.patient(pid) ? pid : null;
   }
   function syncBots() {
     if (!WC) return [];
     var list = WC.load(), fresh = [];
-    if (window.TamargiQueue && window.TamargiQueue.store) { try { WC.syncQueue(D, window.TamargiQueue.store); } catch (e) { /* calendar sync is best effort */ } }
+    if (TS && !WC.preview()) { try { WC.syncQueue(D, TS); } catch (e) { /* calendar sync is best effort */ } }
     list.forEach(function (b) {
       var c = CONVS.filter(function (x) { return x.id === b.id; })[0], last = b.msgs[b.msgs.length - 1];
       if (!c) { c = { id: b.id, channel: "web", assignedTo: null, kind: "bot", sent: [], msgs: [] }; CONVS.push(c); fresh.push(c); }
@@ -389,8 +409,12 @@
   function statusChip(c) {
     if (c.kind === "bot" && !c.escalated) {
       var bk = c.bot.booking;
-      if (c.bot.kind === "booking") return bk.status === "cancelled" ? el("span", "t-chip cancelled", tt("العميل لغى الحجز", "Cancelled by customer"))
-        : el("span", "t-chip paid", (bk.moved ? tt("المساعد غيّر الميعاد · ", "Moved by assistant · ") : tt("حجز بالمساعد · ", "Booked by assistant · ")) + relDay(bk.date) + " " + clock(bk.from));
+      if (c.bot.kind === "booking") {
+        var ba = bk.appt ? D.by("appointments", bk.appt) : null, byDesk = ba && (ba.channel === "inbox" || ba.channel === "whatsapp");
+        return bk.status === "cancelled" ? el("span", "t-chip cancelled", tt("الحجز اتلغى", "Booking cancelled"))
+          : el("span", "t-chip paid", (byDesk ? tt("اتحجز من الاستقبال · ", "Booked by reception · ") : bk.moved ? tt("الميعاد اتغير · ", "Moved · ") : tt("حجز بالمساعد · ", "Booked by assistant · ")) + relDay(bk.date) + " " + clock(bk.from));
+      }
+      if (c.bot.review) return el("span", "t-chip urgent", tt("اتأكد من الشخص", "Check who this is"));
       return c.st === "new" ? el("span", "t-chip urgent", tt("محتاج موظف", "Needs a person")) : el("span", "t-chip done", tt("اتردّ عليها", "Answered"));
     }
     if (c.escalated && !(c.escalated.reply && c.escalated.sentToPatient)) return el("span", "t-chip " + (c.escalated.reply ? "ready" : "urgent"), c.escalated.reply ? tt("الدكتور رد", "Doctor replied") : tt("مستني رد الدكتور", "Waiting for the doctor"));
@@ -459,7 +483,8 @@
     var p = c.patient ? D.patient(c.patient) : null, wa = c.channel === "whatsapp";
     $("ci-th-ini").textContent = p ? initials(p.ar) : "؟";
     $("ci-th-name").textContent = convName(c); $("ci-th-name").title = convName(c);
-    fill($("ci-th-sub"), [el("span", "t-ltr", phoneOf(c)), " · ", wa ? tt("واتساب العيادة", "Clinic WhatsApp") : c.kind === "bot" ? tt("شات صفحة العيادة · المساعد الآلي", "Clinic page chat · assistant") : tt("شات صفحة العيادة", "Clinic page chat"), multi() ? tt(" · فرع ", " · ") + bShort(c.branch) + tt("", " branch") : ""]);
+    var ownM = c.kind === "bot" && c.patient && D.patient(c.patient) && D.patient(c.patient).mobile && D.formatMobile && D.formatMobile(D.patient(c.patient).mobile) !== c.phone ? D.formatMobile(D.patient(c.patient).mobile) : null;
+    fill($("ci-th-sub"), [el("bdi", "t-ltr", phoneOf(c), { dir: "ltr" }), ownM ? " · " : null, ownM ? (D.patient(c.patient).sex === "F" ? tt("موبايلها ", "her own mobile ") : tt("موبايله ", "his own mobile ")) : null, ownM ? el("bdi", "t-ltr", ownM, { dir: "ltr" }) : null, " · ", wa ? tt("واتساب العيادة", "Clinic WhatsApp") : c.kind === "bot" ? tt("شات صفحة العيادة · المساعد الآلي", "Clinic page chat · assistant") : tt("شات صفحة العيادة", "Clinic page chat"), multi() ? tt(" · فرع ", " · ") + bShort(c.branch) + tt("", " branch") : ""]);
     fill($("ci-th-status"), statusChip(c));
 
     /* tools: assign + escalate + open in WhatsApp */
@@ -480,7 +505,7 @@
     if (!c.kind) nodes.push(el("span", "ci-sys", p ? tt(wa ? "اتعرف بالموبايل من ملف المريض · " : "الزائر كتب الاسم والموبايل في الصفحة · ", wa ? "Matched by mobile to the patient file · " : "Visitor gave name and mobile on the page · ") + clock((ms[0] ? ms[0][2] : 12) - 0.05)
       : tt("رقم مش متسجل · مفيش ملف مطابق · ", "Unknown number · no file matched · ") + clock((ms[0] ? ms[0][2] : 12) - 0.02)));
     ms.forEach(function (m) { nodes.push(m[0] === "sys" ? el("span", "ci-sys", m[1] + " · " + clock(m[2])) : bubble(m[0], m[1], m[2], m[3], m[4])); });
-    if (c.st === "booked" && c.appt && !c.kind) {
+    if (c.st === "booked" && c.appt && !c.kind && !c.bookedAppt) {
       var a = D.by("appointments", c.appt);
       if (a) nodes.push(bubble("out", confirmText(c, D.doctor(a.doctor), a.date, a.from, a.service, C.lang), c.t || 12, "read"));
     }
@@ -495,19 +520,88 @@
     if (c.kind === "vaccine") Q.unshift(["vax", "syringe", "تذكير التطعيم", "Vaccine reminder"]);
     fill($("ci-quick"), Q.map(function (q) { return el("button", "t-pick", [ic(q[1]), el("span", null, tt(q[2], q[3]))], { type: "button", "data-reply": q[0] }); }));
 
-    /* patient card */
-    var match = $("ci-pt-match"); match.hidden = false;
-    if (!p) {
-      match.className = "t-chip plain"; match.textContent = tt("مش متسجل", "No match");
-      fill($("ci-pt"), [el("p", "t-small t-muted", tt("مفيش ملف في " + tx(D.org(C.org)) + " بالموبايل ده.", "No patient file in " + tx(D.org(C.org)) + " has this mobile.")),
-        el("a", "t-btn sm", tt("ملف مبدئي بالموبايل", "Create provisional patient"), { href: "patient-quick-register.html#state=new" })]);
-      return;
+    /* patient card: the family on the conversation's number (same card as every reception screen), the picked / booked patient */
+    renderPatient(c);
+  }
+  /* the conversation's mobile: the website visitor's number, else the patient's own (or family) number, else the chat's number */
+  function convMobile(c) {
+    if (c.bot) return c.bot.mobile;
+    var p = c.patient ? D.patient(c.patient) : null;
+    return TS.mobile((p && (p.mobile || p.phone)) || c.phone || "");
+  }
+  /* who reception books for: the member picked on the family card, else the conversation's patient */
+  function pickedPatient(c) {
+    if (!c) return null;
+    var id = st.pick || (c.bot ? c.bot.patient : null) || c.patient || null, p = id ? D.patient(id) : null;
+    return p && p.org === C.org ? p : null;
+  }
+  function convAppt(c) {
+    if (!c) return null;
+    if (c.bot && c.bot.booking) return D.by("appointments", c.bot.booking.appt || WC.apptIdOf(c.id));
+    return c.lastAppt ? D.by("appointments", c.lastAppt) : c.appt ? D.by("appointments", c.appt) : null;
+  }
+  function calHref(a) { return "appointments-calendar.html?org=" + encodeURIComponent(a.org) + "&branch=" + encodeURIComponent(a.branch) + "&date=" + a.date + "&appt=" + encodeURIComponent(a.id); }
+  function fileHref(pid) { return "patient-file.html?org=" + encodeURIComponent(C.org) + "&p=" + encodeURIComponent(pid); }
+  function renderPatient(c) {
+    var host = $("ci-pt"), match = $("ci-pt-match"), m = convMobile(c), p = pickedPatient(c), a = convAppt(c), fam = m ? TS.findHousehold(C.org, m) : null;
+    match.hidden = false;
+    if (c.bot && c.bot.review) { match.className = "t-chip urgent"; match.textContent = tt("اتأكد من الشخص", "Check who this is"); }
+    else if (c.bot && c.bot.household) { match.className = "t-chip arrived plain"; match.textContent = tt("العيلة اتأكدت بالميلاد", "Family confirmed by DOB"); }
+    else if (fam) { match.className = "t-chip arrived plain"; match.textContent = tt("اتعرف بالموبايل", "Matched by mobile"); }
+    else { match.className = "t-chip plain"; match.textContent = tt("رقم جديد", "New number"); }
+    var nodes = [];
+    if (c.bot && c.bot.review) nodes.push(el("div", "t-alert warning", [ic("alert", ""), el("span", null, tt("تاريخ الميلاد اتكتب غلط ٣ مرات من صفحة العيادة على الرقم ده. اسأل عن الاسم وتاريخ الميلاد واتأكد قبل ما تحجز أو تدي أي بيانات.", "The date of birth was wrong 3 times on the clinic page for this number. Ask for the name and date of birth before booking or sharing details."))]));
+    if (a) {
+      var ap = D.patient(a.patient), ad = D.doctor(a.doctor);
+      nodes.push(el("div", "ci-booked", [el("b", null, [ic(a.status === "cancelled" ? "close" : "calendar"), (a.status === "cancelled" ? tt("الحجز ملغي: ", "Cancelled: ") : tt("الحجز: ", "Booking: ")) + (ap ? tx(ap) : "")]),
+        el("span", "t-small", (ad ? dShort(ad) : "") + " · " + relDay(a.date) + " " + F.dayMonth(a.date, C.lang) + " · " + (a.mode === "period" ? tt("رقم ", "no. ") + n(a.queueNo || a.sessionNo) : clock(a.from)) + (a.ref ? " · " : "")), a.ref ? el("span", "t-small t-ltr", a.ref) : null,
+        el("div", "t-row tight", [el("a", "t-btn sm", [ic("calendar"), tt("افتح في الجدول", "Open in the calendar")], { href: calHref(a) }), ap ? el("a", "t-btn sm ghost", tt("ملف المريض", "Patient file"), { href: fileHref(ap.id) }) : null])]));
     }
-    match.className = "t-chip arrived plain"; match.textContent = tt("اتعرف بالموبايل", "Matched by mobile");
-    var host = el("div");
-    fill($("ci-pt"), [host, el("div", "t-row tight mt-2", [el("a", "t-btn sm", tt("فتح الملف", "Open file"), { href: "patient-file.html?org=" + C.org + "&p=" + p.id }),
-      c.kind === "vaccine" ? el("a", "t-btn sm ghost", [ic("syringe"), tt("كارت التطعيم", "Vaccination card")], { href: "vaccination-card.html?org=" + C.org + "&p=" + p.id + "#state=card" }) : null])]);
-    if (T.patientBanner) T.patientBanner(host, p.id, { compact: true, doctor: c.doctor || null });
+    if (p) {
+      var bh = el("div");
+      nodes.push(el("div", "t-small t-muted", tt("هتحجز لـ:", "Booking for:")), bh);
+      if (!a || a.patient !== p.id) nodes.push(el("div", "t-row tight", [el("a", "t-btn sm ghost", tt("ملف المريض", "Patient file"), { href: fileHref(p.id) }),
+        c.kind === "vaccine" ? el("a", "t-btn sm ghost", [ic("syringe"), tt("كارت التطعيم", "Vaccination card")], { href: "vaccination-card.html?org=" + C.org + "&p=" + p.id + "#state=card" }) : null]));
+    }
+    var hh = el("div");
+    nodes.push(hh);
+    if (st.adding) nodes.push(addForm(c));
+    fill(host, nodes);
+    if (p && T.patientBanner) T.patientBanner(bh, p.id, { compact: true, doctor: c.doctor || null, role: "reception" });
+    if (!m) { fill(hh, el("p", "t-small t-muted", tt("مفيش رقم موبايل صحيح في المحادثة دي.", "No valid mobile in this chat."))); return; }
+    if (T.householdPicker) T.householdPicker(hh, { org: C.org, mobile: m, role: "reception", allowNewHousehold: true,
+      onPick: function (pt) { st.pick = pt.id; st.adding = null; render(); var b = $("ci-book"); if (b && !b.disabled) b.focus(); },
+      onAddMember: function (h, mob) { st.adding = { hh: h ? h.id : null, mobile: mob || m }; render(); var f = $("ci-add-name"); if (f) f.focus(); } });
+  }
+  /* a new family member, or the owner of a new number (a new family): name, sex, date of birth (+ relation) */
+  function addForm(c) {
+    var a = st.adding, h = a.hh ? D.household(a.hh) : null, prim = h ? D.patient(h.primary) : null;
+    var rels = ["spouse", "son", "daughter", "father", "mother", "sibling", "other"];
+    var f = el("form", "t-stack ci-add", [
+      el("h4", "mb-0", h ? tt("فرد جديد في عيلة ", "New member in the family of ") + (prim ? tx(prim) : "") : tt("صاحب الرقم · ملف عيلة جديد", "Number owner · new family file")),
+      el("div", "t-field", [el("label", "t-label", tt("الاسم بالكامل", "Full name"), { "for": "ci-add-name" }), el("input", "t-input", null, { id: "ci-add-name", autocomplete: "off", maxlength: "60" })]),
+      el("div", "ci-add-row", [
+        el("div", "t-field", [el("label", "t-label", tt("النوع", "Sex"), { "for": "ci-add-sex" }), el("select", "t-select", [el("option", null, tt("ذكر", "Male"), { value: "M" }), el("option", null, tt("أنثى", "Female"), { value: "F" })], { id: "ci-add-sex" })]),
+        el("div", "t-field", [el("label", "t-label", tt("تاريخ الميلاد", "Date of birth"), { "for": "ci-add-dob" }), el("input", "t-input t-ltr", null, { id: "ci-add-dob", placeholder: tt("يوم/شهر/سنة", "dd/mm/yyyy"), inputmode: "numeric", autocomplete: "off" })])]),
+      h ? el("div", "t-field", [el("label", "t-label", tt("صلته بصاحب الرقم", "Relation to the account holder"), { "for": "ci-add-rel" }), el("select", "t-select", rels.map(function (r) { return el("option", null, tx(D.relLabels[r]), { value: r }); }), { id: "ci-add-rel" })]) : null,
+      el("span", "t-error", null, { id: "ci-add-e", role: "alert" }),
+      el("div", "t-row tight", [el("button", "t-btn primary sm", tt("حفظ واختيار", "Save and pick"), { type: "submit" }), el("button", "t-btn sm ghost", tt("إلغاء", "Cancel"), { type: "button", id: "ci-add-cancel" })])
+    ]);
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = TS.cleanName($("ci-add-name").value), sex = $("ci-add-sex").value, dob = TS.parseDob($("ci-add-dob").value, D.today), er = $("ci-add-e");
+      if (!name || name.split(/\s+/).length < 2) { er.textContent = tt("اكتب الاسم (اسمين على الأقل)", "Type the name (at least two words)"); $("ci-add-name").focus(); return; }
+      if (!dob) { er.textContent = tt("اكتب تاريخ ميلاد صحيح، زي 12/3/1974", "Type a valid date of birth, like 12/3/1974"); $("ci-add-dob").focus(); return; }
+      var meta = { source: "inbox", branch: c.branch, by: C.user || null }, pt = null;
+      if (h) pt = TS.addMember(h.id, { ar: name, en: name, sex: sex, dob: dob, rel: $("ci-add-rel").value }, meta);
+      else { var r = TS.createHousehold(C.org, a.mobile, { ar: name, en: name, sex: sex, dob: dob }, meta); pt = r.ok ? r.patient : null; if (!r.ok && r.code === "exists") { st.adding = null; render(); return; } }
+      if (!pt) { er.textContent = tt("مقدرناش نحفظ الملف، راجع البيانات.", "Couldn't save the file; check the details."); return; }
+      st.pick = pt.id; st.adding = null;
+      say(tt("اتفتح ملف ", "File opened for ") + tx(pt) + tt(" · ملف ", " · file ") + pt.fileNo);
+      render();
+    });
+    f.querySelector("#ci-add-cancel").addEventListener("click", function () { st.adding = null; render(); });
+    return f;
   }
   function escCard(c) {
     var e = c.escalated, doc = D.doctor(e.doctor), done = !!e.reply;
@@ -524,63 +618,64 @@
     return el("div", "ci-esc" + (done ? " done" : ""), kids, { role: "note" });
   }
 
-  /* ---------- slots (book from the chat) ---------- */
+  /* ---------- slots (book from the chat): TamargiStore.slotsFor (saved hours, slot length, leave); taken ones dimmed ---------- */
   function vtMin(docId, vt) { var v = (D.visitTypesFor(docId) || []).filter(function (x) { return x.id === vt; })[0]; return v ? v.min : 20; }
-  function slotsFor(docId, bId, iso, minutes) {
-    var sh = shiftsOn(docId, bId, D.dayIndex(iso)), out = [], step = minutes / 60;
-    var taken = D.appointments.filter(function (a) { return a.doctor === docId && a.date === iso && a.status !== "cancelled"; });
-    sh.forEach(function (s) {
-      for (var h = s.from; h + step <= s.to + 1e-6; h += step) {
-        var hh = Math.round(h * 60) / 60;
-        if (iso === D.today && hh < D.now + 0.25) continue;
-        var full = taken.some(function (a) { return a.from < hh + step - 1e-6 && a.from + (a.dur || 20) / 60 > hh + 1e-6; });
-        out.push({ h: hh, full: full });
-      }
-    });
-    return out.slice(0, 12);
-  }
+  function slotsFor(docId, bId, iso, vt) { return TS.slotsFor({ doctor: docId, branch: bId, date: iso, visitType: vt || "new" }); }
   function freeUntil(p, doc) {
     if (!p || !doc || !D.followupFee) return null;
     var f = D.followupFee(p.id, doc.id, D.today); return f && f.kind !== "full" ? f : null;
   }
+  var DAYS = 7;
   function renderSlots() {
     var c = cur(), card = $("ci-book-card");
     if (!c) { card.hidden = true; return; } card.hidden = false;
     var docs = docsIn(c.branch);
-    if (!st.doc || !docs.some(function (d) { return d.id === st.doc; })) { st.doc = c.doctor || (docs[0] && docs[0].id); st.day = null; }
+    if (!st.doc || !docs.some(function (d) { return d.id === st.doc; })) { st.doc = c.doctor && docs.some(function (d) { return d.id === c.doctor; }) ? c.doctor : (docs[0] && docs[0].id); st.day = null; }
     var vts = (D.visitTypesFor(st.doc) || []).filter(function (v) { return v.id === "new" || v.id === "followup"; });
     if (!vts.some(function (v) { return v.id === st.vt; })) st.vt = "new";
-    var mins = vtMin(st.doc, st.vt);
-    if (st.day == null) { var okDays = [0, 1, 2, 3].filter(function (i) { var d = D.addDays(D.today, i); return !onLeave(st.doc, d) && slotsFor(st.doc, c.branch, d, mins).some(function (x) { return !x.full; }); }); st.day = okDays.length ? okDays[0] : 1; }
+    if (st.day == null) { var okDays = []; for (var k = 0; k < DAYS; k++) { var d0 = D.addDays(D.today, k); if (!onLeave(st.doc, d0) && slotsFor(st.doc, c.branch, d0, st.vt).some(function (x) { return x.free; })) okDays.push(k); } st.day = okDays.length ? okDays[0] : 1; }
     var sb = $("ci-slot-branch"); sb.hidden = !multi(); sb.textContent = multi() ? tt("فرع ", "Branch: ") + bShort(c.branch) : "";
     var dsel = $("ci-doc"); fill(dsel, docs.map(function (d) { return el("option", null, dShort(d) + " · " + tx(D.specialties[d.sp[0]]), { value: d.id }); })); dsel.value = st.doc;
     fill($("ci-vt"), vts.map(function (v) { return el("button", "t-pick", tx(v) + " · " + (L() ? vtMin(st.doc, v.id) + " min" : n(vtMin(st.doc, v.id)) + " د"), { type: "button", "data-vt": v.id, "aria-pressed": String(v.id === st.vt) }); }));
-    var tabs = []; for (var i = 0; i < 4; i++) { var iso = D.addDays(D.today, i); tabs.push(el("button", "t-tab", i === 0 ? tt("النهارده", "Today") : F.day(D.dayIndex(iso), C.lang) + " " + n(+iso.slice(8)), { role: "tab", type: "button", "aria-selected": String(i === st.day), "data-day": i })); }
+    var tabs = []; for (var i = 0; i < DAYS; i++) { var iso = D.addDays(D.today, i); tabs.push(el("button", "t-tab", i === 0 ? tt("النهارده", "Today") : F.day(D.dayIndex(iso), C.lang) + " " + n(+iso.slice(8)), { role: "tab", type: "button", "aria-selected": String(i === st.day), "data-day": i })); }
     fill($("ci-days"), tabs);
-    var doc = D.doctor(st.doc), date = D.addDays(D.today, st.day), box = $("ci-slots"), list = slotsFor(st.doc, c.branch, date, mins), b = D.branch(c.branch);
+    var doc = D.doctor(st.doc), date = D.addDays(D.today, st.day), box = $("ci-slots"), list = slotsFor(st.doc, c.branch, date, st.vt), b = D.branch(c.branch);
+    box.className = "ci-slots t-slots";
     if (onLeave(st.doc, date)) {
       fill(box, el("div", "t-alert warning w-full", [ic("alert", ""), el("span", null, tt(dShort(doc) + " إجازة يوم " + F.dayMonth(date, "ar") + ". اختار يوم تاني.", dShort(doc) + " is on leave on " + F.dayMonth(date, "en") + ". Pick another day."))]));
       st.slot = null;
     } else if (!list.length) {
       var other = D.shifts.filter(function (s) { return s.doctor === st.doc && s.branch !== c.branch && s.days.indexOf(D.dayIndex(date)) > -1; })[0];
       var why = b.closedDays.indexOf(D.dayIndex(date)) > -1 ? tt("الفرع مقفول اليوم ده.", "The branch is closed this day.")
-        : other ? tt("اليوم ده " + dShort(doc) + " في فرع " + bShort(other.branch) + "، مش هنا.", "That day " + dShort(doc) + " works at " + bShort(other.branch) + ", not here.") : tt("مفيش وقت فاضي اليوم ده.", "No free time this day.");
+        : other ? tt("اليوم ده " + dShort(doc) + " في فرع " + bShort(other.branch) + "، مش هنا.", "That day " + dShort(doc) + " works at " + bShort(other.branch) + ", not here.") : tt("مفيش مواعيد اليوم ده.", "No hours this day.");
       fill(box, el("div", "t-alert w-full", [ic("alert", ""), el("span", null, why)]));
       st.slot = null;
     } else {
-      if (!list.some(function (s) { return s.h === st.slot && !s.full; })) st.slot = (list.filter(function (s) { return !s.full; })[0] || { h: null }).h;
-      fill(box, list.map(function (s) { return el("button", "t-pick" + (s.h === st.slot ? " is-on" : ""), clock(s.h), { type: "button", "data-slot": s.h, disabled: s.full ? true : null, title: s.full ? tt("محجوز", "Full") : null, "aria-pressed": String(s.h === st.slot) }); }));
+      if (!list.some(function (s) { return s.free && Math.abs(s.h - st.slot) < 1e-6; })) st.slot = (list.filter(function (s) { return s.free; })[0] || { h: null }).h;
+      var nodes = list.map(function (s) {
+        var on = s.free && Math.abs(s.h - st.slot) < 1e-6;
+        if (!s.free) return el("button", "t-slot", [clock(s.h), el("span", "t-slot-tag", s.reason === "leave" ? tt("إجازة", "Leave") : s.reason === "limit" ? tt("الحد اكتمل", "Full") : tt("محجوز", "Booked"))], { type: "button", disabled: true, "aria-disabled": "true" });
+        return el("button", "t-slot", clock(s.h), { type: "button", "data-slot": s.h, "aria-pressed": String(on) });
+      });
+      if (list.some(function (s) { return !s.free; })) nodes.push(el("p", "t-hint w-full mb-0", tt("المواعيد المشطوبة محجوزة لمرضى تانيين ومش بتتختار.", "Struck-out times are booked for other patients and can't be picked.")));
+      if (!list.some(function (s) { return s.free; })) nodes.push(el("div", "t-alert w-full", [ic("alert", ""), el("span", null, tt("اليوم ده اتملى. اختار يوم تاني.", "This day is full. Pick another day."))]));
+      fill(box, nodes);
     }
-    var p = c.patient ? D.patient(c.patient) : null, fu = freeUntil(p, doc), cs = D.mainService(doc.org, doc.sp[0]), price = cs ? D.price(cs.id, doc.id, c.branch) : null;
+    var p = pickedPatient(c), fu = freeUntil(p, doc), cs = D.mainService(doc.org, doc.sp[0]), price = cs ? D.price(cs.id, doc.id, c.branch) : null;
     var visit = $("ci-visit");
     if (st.vt === "followup" && fu) fill(visit, [el("span", "t-chip free", fu.kind === "free" ? tt("متابعة مجانية · 0 ج.م", "Free follow-up · 0 EGP") : tt("متابعة بنص السعر · ", "Reduced follow-up · ") + money(fu.fee)), " ", el("span", "t-faint", tt("لحد ", "until ") + F.dayMonth(fu.until, C.lang))]);
-    else fill(visit, [el("span", "t-chip info", tx(D.visitType(st.vt)) + (price != null && st.vt === "new" ? " · " + money(price) : "")), " ", el("span", "t-faint", p ? (fu ? tt("ليه متابعة لحد ", "follow-up window until ") + F.dayMonth(fu.until, C.lang) : tt("مفيش متابعة مفتوحة مع ", "no open follow-up with ") + dShort(doc)) : tt("مريض جديد", "new patient"))]);
-    var have = p ? bookingOn(p.id, date) : null;
-    if (have) visit.appendChild(el("div", "t-alert warning mt-2", [ic("alert", ""), el("span", null, tt((p.sex === "F" ? "عندها" : "عنده") + " حجز " + relDay(date) + " " + clock(have.from) + " مع " + dShort(D.doctor(have.doctor)) + ". غيّر الميعاد من «خيارات أكتر» بدل حجز تاني.", "Already booked " + relDay(date) + " " + clock(have.from) + " with " + dShort(D.doctor(have.doctor)) + ". Move it from “More options” instead of booking twice."))]));
-    $("ci-book").disabled = st.slot == null || !!have || (c.st === "booked" && !!c.bookedAppt);
+    else fill(visit, [el("span", "t-chip info", tx(D.visitType(st.vt)) + (price != null && st.vt === "new" ? " · " + money(price) : "")), " ", el("span", "t-faint", p ? (fu ? tt("ليه متابعة لحد ", "follow-up window until ") + F.dayMonth(fu.until, C.lang) : tt("مفيش متابعة مفتوحة مع ", "no open follow-up with ") + dShort(doc)) : tt("اختار المريض من كارت العيلة", "Pick the patient on the family card"))]);
+    var cb = p ? TS.canBook(p.id, doc.id, date) : null, have = cb && !cb.ok ? cb.appt : null;
+    if (cb && !cb.ok) {
+      var msg = cb.reason === "same-day" && have ? tt((p.sex === "F" ? "عندها" : "عنده") + " حجز " + relDay(date) + " " + clock(have.from) + " مع " + dShort(D.doctor(have.doctor)) + ". غيّر الميعاد من «خيارات أكتر» بدل حجز تاني.", "Already booked " + relDay(date) + " " + clock(have.from) + " with " + dShort(D.doctor(have.doctor)) + ". Move it from “More options” instead of booking twice.")
+        : cb.reason === "max" ? tt("المريض عليه حجزين مفتوحين (الحد الأقصى للفرد). غيّر أو الغي واحد الأول.", "This patient already has two open bookings (the most per person). Move or cancel one first.")
+        : tt("العيلة عليها ٦ حجوزات مفتوحة على الرقم ده.", "The family already has 6 open bookings on this number.");
+      visit.appendChild(el("div", "t-alert warning mt-2", [ic("alert", ""), el("span", null, msg)]));
+    }
+    $("ci-book").disabled = !p || st.slot == null || !!(cb && !cb.ok);
     var more = $("ci-more");
-    if (more) more.href = "appointment-book.html?" + ["org=" + encodeURIComponent(C.org), "branch=" + encodeURIComponent(c.branch || C.branch)].concat(p ? ["p=" + encodeURIComponent(p.id)] : []).concat(doc ? ["d=" + encodeURIComponent(doc.id)] : []).concat(have ? ["move=" + encodeURIComponent(have.id)] : []).join("&");
-    $("ci-book-l").textContent = st.slot != null ? tt("احجز " + relDay(date) + " " + clock(st.slot), "Book " + relDay(date) + " " + clock(st.slot)) : tt("اختار ميعاد", "Pick a slot");
+    if (more) more.href = "appointment-book.html?" + ["org=" + encodeURIComponent(C.org), "branch=" + encodeURIComponent(c.branch || C.branch), "date=" + date].concat(p ? ["p=" + encodeURIComponent(p.id)] : []).concat(doc ? ["d=" + encodeURIComponent(doc.id)] : []).concat(have ? ["move=" + encodeURIComponent(have.id)] : []).join("&");
+    $("ci-book-l").textContent = !p ? tt("اختار المريض الأول", "Pick the patient first") : st.slot != null ? tt("احجز لـ" + first(p, "ar") + " " + relDay(date) + " " + clock(st.slot), "Book " + first(p, "en") + " " + relDay(date) + " " + clock(st.slot)) : tt("اختار ميعاد", "Pick a slot");
   }
 
   /* ---------- render ---------- */
@@ -592,7 +687,7 @@
   function render() {
     applyPageState();
     var list = scoped().filter(matches);
-    if (!list.some(function (c) { return c.id === st.conv; })) { st.conv = list[0] ? list[0].id : null; st.doc = null; st.slot = null; st.day = null; }
+    if (!list.some(function (c) { return c.id === st.conv; })) { st.conv = list[0] ? list[0].id : null; st.doc = null; st.slot = null; st.day = null; st.pick = null; st.adding = null; }
     renderList(); renderThread(); renderSlots();
   }
 
@@ -620,7 +715,7 @@
     if (extra) Object.keys(extra).forEach(function (k) { m[k] = extra[k]; });
     if (c.kind === "bot" && WC) {
       /* goes back to the visitor's chat on the website (same browser: the storage event delivers it) */
-      var by = extra && extra.fromDoc ? extra.fromDoc : me() ? staffName(me()) : "";
+      var sg = signer(c.branch), by = extra && extra.fromDoc ? extra.fromDoc : sg ? staffName(sg) : "";
       WC.addMessage(null, c.id, { d: "out", ar: ar, en: en, at: h, by: by });
       if (T.net) T.net.enqueue({ kind: "message", ar: tt("رسالة لـ ", "Message to ") + convName(c), en: "Message to " + convName(c), screen: "chat-inbox", ref: c.id });
       syncBots();
@@ -660,17 +755,36 @@
   }
   function book() {
     var c = cur(); if (!c || st.slot == null || $("ci-book").disabled) return;
-    var doc = D.doctor(st.doc), date = D.addDays(D.today, st.day), p = c.patient ? D.patient(c.patient) : null, fu = freeUntil(p, doc);
-    var isFu = st.vt === "followup", svc = isFu ? (D.services.filter(function (s) { return s.org === doc.org && s.kind === "followup" && s.sp === doc.sp[0]; })[0] || D.mainService(doc.org, doc.sp[0])) : D.mainService(doc.org, doc.sp[0]);
-    var ar = confirmText(c, doc, date, st.slot, svc.id, "ar"), en = confirmText(c, doc, date, st.slot, svc.id, "en");
+    var p = pickedPatient(c); if (!p) return;
+    var doc = D.doctor(st.doc), date = D.addDays(D.today, st.day), fu = freeUntil(p, doc);
+    /* a website hand-off booked here becomes that conversation's booking (the visitor's chat shows the confirmation card) */
+    var takeOver = c.kind === "bot" && c.bot && c.bot.kind === "handoff" && !c.bot.booking;
+    var r = TS.book({ org: C.org, branch: c.branch || C.branch, doctor: doc.id, patient: p.id, date: date, from: st.slot, visitType: st.vt, mode: "slot",
+      source: c.channel === "whatsapp" ? "whatsapp" : "inbox", by: C.user || null, conv: c.kind === "bot" ? c.id : null, id: takeOver ? WC.apptIdOf(c.id) : undefined });
+    if (!r.ok) {
+      say(r.code === "taken" ? tt("الميعاد ده لسه اتحجز. اختار ميعاد تاني.", "That time was just taken. Pick another.")
+        : r.code === "patient-open" ? tt("المريض عنده حجز مفتوح يمنع حجز تاني (نفس الدكتور واليوم، أو حجزين مفتوحين).", "The patient has an open booking that blocks another (same doctor and day, or two open bookings).")
+        : r.code === "limit" ? tt("الحد الأقصى اكتمل للفترة دي أو للعيلة.", "The limit for this period or family is reached.") : tt("الميعاد ده مش متاح.", "That time isn't available."));
+      st.slot = null; renderSlots(); return;
+    }
+    var a = r.appt, svc = D.service(a.service) || D.mainService(doc.org, doc.sp[0]), isFu = st.vt === "followup";
+    var shim = { patient: p.id, branch: a.branch, name: c.name, phone: c.phone };
+    var ar = confirmText(shim, doc, a.date, a.from, svc.id, "ar") + (a.ref ? " رقم الحجز " + a.ref + "." : ""), en = confirmText(shim, doc, a.date, a.from, svc.id, "en") + (a.ref ? " Booking number " + a.ref + "." : "");
     if (isFu && fu && fu.kind === "free") { ar = ar.replace(F.t(svc, "ar"), "متابعة مجانية"); en = en.replace(F.t(svc, "en"), "free follow-up"); }
-    if (p && bookingOn(p.id, date)) return;
     var m = push(c, ar, en);
-    /* the booking goes where the calendar and the queue read it */
-    if (QS && p) QS.addAppt({ id: "x-b-" + Date.now().toString(36), org: doc.org, branch: c.branch || C.branch, room: null, doctor: doc.id, patient: p.id, date: date, from: st.slot, dur: 15, service: svc.id, status: "booked", source: c.channel === "whatsapp" ? "whatsapp" : "online", visitType: st.vt, priority: "normal", note: null, deposit: null });
-    c.st = "booked"; c.bookedAppt = { date: date, from: st.slot, doctor: doc.id }; c.appt = null;
-    if (T.net) T.net.enqueue({ kind: "booking", ar: "حجز " + (p ? p.ar : c.phone) + " مع " + doc.shortAr, en: "Booking for " + (p ? p.en : c.phone) + " with " + doc.shortEn, screen: "appointments-calendar", ref: c.id });
-    var msg = tt("اتحجز " + relDay(date) + " " + clock(st.slot) + " واتضاف لجدول المواعيد", "Booked " + relDay(date) + " " + clock(st.slot) + " and added to the calendar");
+    if (takeOver && WC) {
+      var cc = WC.get(null, c.id);
+      if (cc) {
+        var cs = D.mainService(doc.org, doc.sp[0]), fee = isFu && fu ? (fu.kind === "free" ? 0 : fu.fee) : (cs ? D.price(cs.id, doc.id, a.branch) : null);
+        cc.kind = "booking"; cc.st = "booked"; cc.doctor = doc.id; cc.branch = a.branch; cc.patient = p.id; cc.household = p.household || null; cc.updated = Date.now();
+        cc.booking = { ref: a.ref, appt: a.id, date: a.date, from: a.from, mode: "slot", session: a.session === "pm" ? "pm" : "am", queueNo: null, visitType: isFu ? "followup" : "new", service: a.service, dur: a.dur, fee: fee, deposit: 0, status: "confirmed" };
+        cc.msgs.push({ d: "sys", ar: "اتحجز من صندوق الرسائل · " + (a.ref || ""), en: "Booked from the inbox · " + (a.ref || ""), at: nowTxt() });
+        WC.upsert(null, cc); syncBots();
+      }
+    } else if (c.kind !== "bot") { c.st = "booked"; c.bookedAppt = { date: a.date, from: a.from, doctor: doc.id }; c.appt = a.id; }
+    c.lastAppt = a.id;
+    if (T.net) T.net.enqueue({ kind: "booking", ar: "حجز " + p.ar + " مع " + doc.shortAr, en: "Booking for " + p.en + " with " + doc.shortEn, screen: "appointments-calendar", ref: a.id });
+    var msg = tt("اتحجز " + first(p, "ar") + " " + relDay(a.date) + " " + clock(a.from) + " واتضاف لجدول المواعيد", "Booked " + first(p, "en") + " " + relDay(a.date) + " " + clock(a.from) + " and added to the calendar");
     if (m.status === "pending") T.net.toast(msg + tt("، والتأكيد مستني النت", "; the confirmation waits for the internet"), msg); else say(msg + tt(" · التأكيد اتبعت", " · confirmation sent"));
     render();
   }
@@ -750,7 +864,7 @@
     }
     if ((b = e.target.closest("[data-set-state]"))) { st.userFilter = false; st.filter = b.getAttribute("data-set-state") === "escalated" ? "escalated" : "all"; if (st.filter === "all") st.channel = "whatsapp"; setTimeout(render, 0); return; }
     if ((b = e.target.closest(".ci-conv[data-id]"))) {
-      if (b.getAttribute("data-id") !== st.conv) { st.conv = b.getAttribute("data-id"); st.doc = null; st.slot = null; st.day = null; st.vt = "new"; $("ci-text").value = ""; var c = cur(); if (c) { c.unread = 0; if (c.kind === "bot" && WC) WC.markRead(null, c.id); } render(); }
+      if (b.getAttribute("data-id") !== st.conv) { st.conv = b.getAttribute("data-id"); st.doc = null; st.slot = null; st.day = null; st.vt = "new"; st.pick = null; st.adding = null; $("ci-text").value = ""; var c = cur(); if (c) { c.unread = 0; if (c.kind === "bot" && WC) WC.markRead(null, c.id); } render(); }
     }
   });
   document.addEventListener("change", function (e) {
@@ -781,10 +895,13 @@
   /* website chats waiting for reception open first */
   (function () {
     syncBots();
-    var waiting = CONVS.filter(function (c) { return c.kind === "bot" && c.unread && D.inScope(c, C); });
+    var webs = CONVS.filter(function (c) { return c.kind === "bot" && D.inScope(c, C); });
+    var waiting = webs.filter(function (c) { return c.unread || c.st === "new"; });
+    /* website bookings and requests always sit at the top of "all" for reception */
     if (askedConv && CONVS.some(function (c) { return c.id === askedConv && c.kind === "bot"; })) { st.channel = "all"; }
     else if (waiting.length) { st.channel = "all"; if (!askedConv) st.conv = waiting[0].id; }
-    var c0 = cur(); if (c0 && c0.kind === "bot" && WC) { WC.markRead(null, c0.id); c0.unread = 0; }
+    else if (webs.length && !askedConv) { st.channel = "all"; }
+    var c0 = cur(); if (c0 && c0.kind === "bot" && WC && !WC.preview()) { WC.markRead(null, c0.id); c0.unread = 0; }
   })();
   window.addEventListener("storage", function (e) {
     if (!WC || e.key !== WC.KEY) return;
@@ -792,7 +909,7 @@
     var fresh = syncBots(), moved = CONVS.filter(function (c) { return c.kind === "bot" && before[c.id] != null && c.bot.msgs.length > before[c.id] && c.bot.msgs[c.bot.msgs.length - 1].d !== "out"; });
     var hit = fresh.concat(moved).filter(function (c) { return D.inScope(c, C); })[0];
     if (hit) {
-      if (hit.id === st.conv) { WC.markRead(null, hit.id); hit.unread = 0; }
+      if (hit.id === st.conv && !WC.preview()) { WC.markRead(null, hit.id); hit.unread = 0; }
       st.fresh = hit.id; beep();
       say(tt("طلب جديد من شات الموقع: ", "New website chat request: ") + convName(hit));
       if (st.channel === "whatsapp") st.channel = "all";
@@ -800,7 +917,7 @@
     }
     render();
   });
-  T.onCtx(render);
+  T.onCtx(function (cx, reason) { if (reason === "data") syncBots(); render(); });
   render();
 })();
 </script>

@@ -422,6 +422,7 @@
 </div>
 
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/clinical/growth-lms.js"></script>
 <script src="../assets/calculators.js"></script>
 <script src="../assets/signup.js"></script>
@@ -488,7 +489,7 @@
     if (series.length >= 3) {
       var vals = series.map(function (s) { return s.value; }), last = vals[vals.length - 1];
       fill(tr, [
-        h("div", { "class": "sh-trend-head" }, [h("span", { text: tx("وزن ", "Weight · ") + t(kid).split(" ")[0] }), h("span", { "class": "t-muted t-small", text: tx(D.fmt.count(series.length, "visit", "ar"), series.length + " visits") }),
+        h("div", { "class": "sh-trend-head" }, [h("span", { text: tx("وزن ", "Weight · ") + TamargiData.firstName(t(kid)) }), h("span", { "class": "t-muted t-small", text: tx(D.fmt.count(series.length, "visit", "ar"), series.length + " visits") }),
           h("b", { "class": "t-ltr", text: last + " kg" })]),
         spark(vals, 320, 72),
         h("span", { "class": "t-hint", text: tx("من " + num(vals[0]).replace(".", "٫") + " لـ " + num(last).replace(".", "٫") + " كجم، على منحنى النمو بتاع منظمة الصحة العالمية", "From " + vals[0] + " to " + last + " kg, plotted on the WHO growth curve") })

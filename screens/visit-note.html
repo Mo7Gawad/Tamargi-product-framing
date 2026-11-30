@@ -6,6 +6,8 @@
   <title data-en="Visit workspace — Tamargi">الكشف — تمرجي</title>
   <link rel="stylesheet" href="../assets/tamargi.css">
   <style>
+    /* the doctor's assistant prepares drafts and never sees money */
+    .vn-nomoney #svcBody .t-money, .vn-nomoney #svcBody .t-chip.free, .vn-nomoney #svcTotal, .vn-nomoney #svcFoot, .vn-nomoney #sumCard, .vn-nomoney .vn-price { display: none; }
     /* visit-note: tokens only */
     table.t-sr { display: block; }   /* screen-reader data tables of the charts must not widen the page */
     .vn-last { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); padding: var(--s-2) var(--s-4); margin-block-end: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-sunk); font-size: var(--fs-sm); }
@@ -253,7 +255,7 @@
           <table class="t-table">
             <thead><tr><th data-en="Service">الخدمة</th><th data-en="Added by">أضافها</th><th class="num" data-en="Price">السعر</th><th></th></tr></thead>
             <tbody id="svcBody"></tbody>
-            <tfoot><tr><td colspan="2" data-en="Due for this visit">المطلوب للزيارة دي</td><td class="num" id="svcTotal"></td><td></td></tr></tfoot>
+            <tfoot id="svcFoot"><tr><td colspan="2" data-en="Due for this visit">المطلوب للزيارة دي</td><td class="num" id="svcTotal"></td><td></td></tr></tfoot>
           </table>
           </div>
         </section>
@@ -306,7 +308,7 @@
           <div class="vn-tpl-prev mt-4" id="tplPrev" hidden></div>
         </section>
 
-        <section class="t-card sunk" aria-labelledby="sumT">
+        <section class="t-card sunk" aria-labelledby="sumT" id="sumCard">
           <div class="t-card-head"><h3 id="sumT" data-en="When you finish">لما تخلص</h3></div>
           <dl class="t-totals" id="sumList"></dl>
           <p class="t-hint mt-2 mb-0" data-en="You never handle money. Reception sees this on the branch queue as 'Balance due'.">إنت مش بتمسك فلوس. الاستقبال بيشوفها في دور الفرع «مطلوب تحصيل».</p>
@@ -346,13 +348,16 @@
         <button class="t-btn icon ghost" type="button" data-close aria-label="إغلاق" data-en-aria-label="Close" title="إغلاق" data-en-title="Close"><svg class="t-icon"><use href="#i-close"/></svg></button></div>
       <div class="t-modal-body t-stack" id="fdBody"></div>
       <div class="t-modal-foot" style="flex-wrap:wrap">
-        <a class="t-btn" href="doctor-home.html" data-en="Finish, no print">إنهاء بدون طباعة</a>
+        <a class="t-btn" href="doctor-home.html" id="lnDocHome" data-en="Finish, back to my day">إنهاء ورجوع ليومي</a>
+        <a class="t-btn" href="cashier-checkout.html" id="lnCash"><svg class="t-icon sm"><use href="#i-cash"/></svg><span data-en="Finish & send to the cashier">إنهاء وللخزنة</span></a>
         <a class="t-btn primary" id="lnPrint2" href="prescription-print.html"><svg class="t-icon sm"><use href="#i-print"/></svg><span data-en="Finish & print Rx">إنهاء وطباعة الروشتة</span></a>
       </div>
     </div>
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
+<script src="../assets/clinical-sync.js"></script>
 <script src="../assets/demo-clinical.js"></script>
 <script src="../assets/clinical/growth-lms.js"></script>
 <script src="../assets/calculators.js"></script>
@@ -363,7 +368,8 @@
 <script>
 (function () {
   "use strict";
-  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, K = window.TamargiClinical;
+  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, K = window.TamargiClinical, CS2 = window.TamargiClinicalSync || null;
+  function hydrate() { if (CS2 && window.TamargiStore && TamargiStore.kv) CS2.hydrateVitals(D, TamargiStore.kv, D.appointments.filter(function (a) { return a.date === D.today; })); }
   var EN = function () { return C.lang === "en"; };
   var L = function (ar, en) { return EN() ? en : ar; };
   /* Arabic count of hours: ساعة، ساعتين، ٣–١٠ ساعات، ١١ ساعة فأكتر */
@@ -415,7 +421,14 @@
   function freshState(v) {
     var rx = [];
     if (v.pack === "im") (v.patient.chronic || []).forEach(function (c) { var m = K.chronic[c.en]; if (m) rx.push({ k: m.drug, cont: true }); });
-    return { dx: [], rx: rx, svc: [], fu: v.org.followupDays, booked: false };
+    /* services already put on the bill in this visit (raw draft, any tab) */
+    var svc = [];
+    try {
+      var kv = window.TamargiStore && window.TamargiStore.kv ? window.TamargiStore.kv : D.kv, d0 = kv.get("tamargi.visit." + v.appt.id);
+      if (d0 && d0.svc instanceof Array) d0.svc.slice(0, 20).forEach(function (x) { var id = x && typeof x.id === "string" ? x.id : typeof x === "string" ? x : null; if (id && D.service(id) && !svc.some(function (y) { return y.id === id; })) svc.push({ id: id, src: x && x.src || null }); });
+    } catch (e) { /* none */ }
+    var fuA = D.appointments.filter(function (a) { return a.patient === v.patient.id && a.doctor === v.doctor.id && a.channel === "visit" && a.date > D.today && a.status !== "cancelled"; })[0];
+    return { dx: [], rx: rx, svc: svc, fu: v.org.followupDays, booked: fuA ? fuA.id : false };
   }
   function link(base) { return base + "?appt=" + encodeURIComponent(V.appt.id); }
 
@@ -425,6 +438,13 @@
   function saveDraft() {
     if (!V || !S) return;
     K.saveDraft(V.appt.id, { rx: S.rx.map(function (x) { return x.line || K.rxLine(x.k, x); }).filter(Boolean), dx: S.dx.filter(function (c) { return K.icd[c]; }), fu: S.fu });
+    /* the services the doctor put on the bill go to the cashier through the same draft (raw key: loadDraft keeps only rx/dx/fu) */
+    try {
+      var key = "tamargi.visit." + V.appt.id, kv = ST && ST.kv ? ST.kv : D.kv, d0 = kv.get(key) || {};
+      d0.svc = S.svc.map(function (x) { return { id: x.id, src: x.src || null }; });
+      var pv = $("p") ? $("p").value.trim() : ""; if (pv) d0.notes = pv.slice(0, 1000);
+      kv.set(key, d0);
+    } catch (e) { /* storage blocked: this tab only */ }
     writeOrders();
   }
   /* S/O/A/P start at two lines and grow with what is written */
@@ -463,6 +483,7 @@
   function renderHead() {
     var v = V, a = v.appt, sp = D.specialties[v.sp], multi = D.branchesOf(v.org.id).length > 1;
     var bn = Tamargi.patientBanner($("vBanner"), v.patient.id, { appt: a.id });
+    if (CS2) CS2.bannerChip(bn, D, v.patient.id, C.lang);
     if (bn) { var facts = bn.querySelector(".t-banner-facts"); if (facts) facts.appendChild(el("span", null, L("دور ", "Queue #") + F.num(a.queueNo || "—", C.lang) + " · " + F.t(D.apptStatus[a.status], C.lang))); }
     var meta = clearEl($("vMeta"));
     meta.appendChild(document.createTextNode(L(v.doctor.shortAr, v.doctor.shortEn) + " "));
@@ -649,8 +670,9 @@
     }).join("") : '<span class="t-hint">' + L("مفيش تشخيص لسه. ابحث فوق أو اختار من الملف.", "No diagnosis yet. Search above or pick from the file.") + "</span>";
     var sugg = [];
     (V.patient.chronic || []).forEach(function (c) { var m = K.chronic[c.en]; if (m && sugg.indexOf(m.icd) === -1) sugg.push(m.icd); });
-    (K.templates[V.pack] || []).slice(0, 3).forEach(function (t) { if (sugg.indexOf(t.dx[0]) === -1) sugg.push(t.dx[0]); });
-    $("dxFile").innerHTML = '<span class="t-small t-muted">' + L("من الملف والتخصص:", "From file & specialty:") + "</span>" + sugg.slice(0, 4).map(function (c) {
+    var fromFile = sugg.length;
+    tpls().forEach(function (t) { if (sugg.indexOf(t.dx[0]) === -1) sugg.push(t.dx[0]); });
+    $("dxFile").innerHTML = '<span class="t-small t-muted">' + (fromFile ? L("من الملف والتخصص:", "From file & specialty:") : L("الأكتر في التخصص:", "Common in this specialty:")) + "</span>" + sugg.slice(0, 4).map(function (c) {
       return '<button class="t-pick" type="button" data-adddx="' + c + '"><span class="t-ltr">' + c + "</span> " + esc(L(K.icd[c][0], K.icd[c][1])) + "</button>";
     }).join("");
   }
@@ -680,8 +702,10 @@
 
   /* ---------- services (prices from D.price: doctor+branch > doctor > branch > org) ---------- */
   function svcPrice(id) { return D.price(id, V.doctor.id, V.branch.id); }
-  function consultDue() { return V.free ? 0 : V.price; }
-  function svcTotal() { return consultDue() + S.svc.reduce(function (s, x) { return s + svcPrice(x.id); }, 0); }
+  /* what reception already collected for this visit (any tab): a paid consult is not asked again */
+  function billed() { return D.billedFor ? D.billedFor(V.appt.id, V.service && V.service.id) : { consult: false, services: {}, invoices: [], paid: 0 }; }
+  function consultDue() { return V.free || billed().consult ? 0 : V.price; }
+  function svcTotal() { var b = billed(); return consultDue() + S.svc.reduce(function (s, x) { return s + (b.services[x.id] ? 0 : svcPrice(x.id)); }, 0); }
   function quickServices() {
     var out = [];
     (K.templates[V.pack] || []).forEach(function (t) { t.svc.concat(t.svcOff).forEach(function (c) { var s = K.service(c, V.org.id); if (s && out.indexOf(s.id) === -1) out.push(s.id); }); });
@@ -689,11 +713,11 @@
     return out.slice(0, 3);
   }
   function renderSvc() {
-    $("svcPicks").innerHTML = quickServices().map(function (id) { var s = D.service(id); return '<button class="t-pick" type="button" data-svc="' + id + '">+ ' + esc(F.t(s, C.lang)) + " " + F.money(svcPrice(id)) + "</button>"; }).join("");
+    $("svcPicks").innerHTML = quickServices().map(function (id) { var s = D.service(id); return '<button class="t-pick" type="button" data-svc="' + id + '">+ ' + esc(F.t(s, C.lang)) + ' <span class="vn-price">' + F.money(svcPrice(id)) + "</span></button>"; }).join("");
     var sv = V.service;
     var head = "<tr><td><span class=\"t-name\">" + esc(F.t(sv, C.lang)) + '</span><span class="t-meta">' +
       (V.free ? L("جوه مدة المتابعة المجانية لحد " + K.dateText(V.patient.followupUntil, "ar", false), "Inside the free follow-up window until " + K.dateText(V.patient.followupUntil, "en", false)) : L("سعر فرع " + V.branch.shortAr, V.branch.shortEn + " price")) +
-      "</span></td><td>" + L("الاستقبال · عند الوصول", "Reception · at check-in") + '</td><td class="num">' + (V.free ? '<span class="t-chip free">' + L("مجانية · ٠", "Free · 0") + "</span>" : money(V.price)) + "</td><td></td></tr>";
+      "</span></td><td>" + L("الاستقبال · عند الوصول", "Reception · at check-in") + '</td><td class="num">' + (billed().consult && !V.free ? '<span class="t-chip paid">' + L("اتدفع", "Paid") + " · " + F.money(V.price) + "</span>" : V.free ? '<span class="t-chip free">' + L("مجانية · ٠", "Free · 0") + "</span>" : money(V.price)) + "</td><td></td></tr>";
     $("svcBody").innerHTML = head + S.svc.map(function (x, i) {
       var s = D.service(x.id);
       return '<tr><td><span class="t-name">' + esc(F.t(s, C.lang)) + '</span><span class="t-meta">' + (x.src ? L("من القالب", "From template") : L("أضفتها دلوقتي", "Added now")) + "</span></td><td>" + esc(L(V.doctor.shortAr, V.doctor.shortEn)) + ' <span class="t-chip info">' + L("على الفاتورة", "On the bill") + '</span></td><td class="num">' + money(svcPrice(x.id)) + '</td><td class="actions"><button class="t-btn sm ghost" type="button" data-rmsvc="' + i + '">' + L("شيل", "Remove") + "</button></td></tr>";
@@ -701,7 +725,7 @@
     var t = svcTotal(), debt = V.patient.debt || 0;
     $("svcTotal").innerHTML = money(t);
     $("sumList").innerHTML =
-      "<dt>" + L("الكشف", "Consult") + "</dt><dd>" + (V.free ? '<span class="t-chip free">' + L("مجانية", "Free follow-up") + "</span>" : money(V.price)) + "</dd>" +
+      "<dt>" + L("الكشف", "Consult") + "</dt><dd>" + (billed().consult && !V.free ? '<span class="t-chip paid">' + L("اتدفع", "Paid") + "</span>" : V.free ? '<span class="t-chip free">' + L("مجانية", "Free follow-up") + "</span>" : money(V.price)) + "</dd>" +
       "<dt>" + L("خدمات مضافة", "Services added") + "</dt><dd>" + money(t - consultDue()) + "</dd>" +
       "<dt>" + L("مديونية قديمة", "Old debt") + "</dt><dd>" + money(debt, debt ? "debt" : "") + "</dd>" +
       '<dt class="grand">' + L("الاستقبال هيحصّل", "Reception will collect") + '</dt><dd class="grand">' + money(t + debt) + "</dd>";
@@ -717,7 +741,7 @@
     return f || "xithrone";
   }
   function renderFavPicks() {
-    $("favPicks").innerHTML = '<span class="t-small t-muted">' + L("المفضلة:", "Favourites:") + "</span>" + (K.favs[V.pack] || []).slice(0, 5).map(function (x) {
+    $("favPicks").innerHTML = '<span class="t-small t-muted">' + L("المفضلة:", "Favourites:") + "</span>" + (K.favs[V.pack] || []).filter(function (x) { return !K.ageOk || K.ageOk(x[0], V.patient, D.today); }).slice(0, 5).map(function (x) {
       return '<button class="t-pick" type="button" data-fav="' + x[0] + '"><span class="t-ltr">' + esc(K.drug(x[0]).drug) + "</span></button>";
     }).join("");
   }
@@ -770,7 +794,7 @@
   });
 
   /* ---------- templates: preview + selective apply ---------- */
-  function tpls() { return (K.templates[V.pack] || []).slice(0, 3); }
+  function tpls() { return (K.templatesForAge ? K.templatesForAge(V.pack, V.patient, D.today) : K.templates[V.pack] || []).slice(0, 3); }
   function tpl(id) { return tpls().filter(function (t) { return t.id === id; })[0] || null; }
   function renderTplList() {
     var list = tpls();
@@ -800,6 +824,8 @@
     if (!e.target.closest("#tplApply")) return;
     var picks = Array.prototype.filter.call($("tplPrev").querySelectorAll("[data-pick]"), function (c) { return c.checked; }).map(function (c) { return c.getAttribute("data-pick").split(":"); });
     var drugs = [];
+    var tp = curTpl && tpl(curTpl);
+    if (tp && tp.p && !$("p").value.trim()) $("p").value = L(tp.p.ar, tp.p.en);
     picks.forEach(function (p) {
       if (p[0] === "dx") addDx(p[1]);
       if (p[0] === "svc") addSvc(p[1], true);
@@ -826,41 +852,81 @@
 
   /* ---------- follow-up: next shift of THIS doctor in THIS branch ---------- */
   function fuOptions() { var fd = V.org.followupDays, o = [7]; if (fd !== 7) o.push(fd); return o.concat([30, 0]); }
+  /* the fee the follow-up will really cost (same rule as the booking and the cashier: this visit counts as done) */
+  function fuFee(n) { return n && D.followupFee ? D.followupFee(V.patient.id, V.doctor.id, n.iso, V.branch.id, V.appt.id) : null; }
   function fuInfo(days) {
     if (!days) return { date: L("بدون متابعة", "No follow-up"), hint: L("المريض يرجع لو احتاج", "Patient returns if needed") };
-    var n = K.nextShift(V.doctor.id, V.branch.id, days), fd = V.org.followupDays, bn = L(V.branch.shortAr, V.branch.shortEn);
+    var n = K.nextShift(V.doctor.id, V.branch.id, days), bn = L(V.branch.shortAr, V.branch.shortEn);
     if (!n) return { date: L("مفيش مواعيد", "No slots"), hint: L("الدكتور ملوش شيفت في الفرع ده الـ ٣ أسابيع الجايين", "The doctor has no shift in this branch in the next 3 weeks") };
-    var main = D.mainService(V.org.id, V.sp), fee = main ? D.price(main.id, V.doctor.id, V.branch.id) : V.price;
-    return { date: K.dateText(n.iso, C.lang) + " · " + F.hour(n.from, C.lang), n: n,
-      hint: n.k <= fd ? L("جوه مدة الاستشارة المجانية (" + F.num(fd, "ar") + " يوم) · شيفت " + V.doctor.shortAr + " في " + bn, "Inside the free window (" + fd + " days) · " + V.doctor.shortEn + "'s shift in " + bn)
-                     : L("بعد المدة المجانية: كشف بأجر " + F.money(fee) + " ج.م في " + bn, "After the free window: paid consult " + F.money(fee) + " EGP in " + bn) };
+    var f = fuFee(n) || { kind: "full", fee: V.price };
+    return { date: K.dateText(n.iso, C.lang) + " · " + F.hour(n.from, C.lang), n: n, fee: f,
+      hint: f.kind === "free" ? L("متابعة مجانية (جوه المدة لحد " + K.dateText(f.until, "ar", false) + ") · شيفت " + V.doctor.shortAr + " في " + bn, "Free follow-up (inside the window until " + K.dateText(f.until, "en", false) + ") · " + V.doctor.shortEn + "'s shift in " + bn)
+        : f.kind === "reduced" ? L("متابعة بنص السعر: " + F.money(f.fee) + " ج.م في " + bn, "Half-price follow-up: " + F.money(f.fee) + " EGP in " + bn)
+        : L("بعد المدة المجانية: كشف بأجر " + F.money(f.fee) + " ج.م في " + bn, "After the free window: paid consult " + F.money(f.fee) + " EGP in " + bn) };
   }
   function renderFu() {
-    var fd = V.org.followupDays;
     $("fuSeg").innerHTML = fuOptions().map(function (d) {
       var lab = d === 0 ? L("بدون", "None") : d === 7 ? L("أسبوع", "1 week") : d === 30 ? L("شهر", "1 month") : L(F.count(d, "day", "ar"), d + " days");
-      if (d === fd) lab += L(" (مجانية)", " (free)");
+      var f = d ? fuFee(K.nextShift(V.doctor.id, V.branch.id, d)) : null;
+      if (f && f.kind === "free") lab += L(" (مجانية)", " (free)");
       return '<button type="button" aria-pressed="' + (S.fu === d) + '" data-fu="' + d + '">' + lab + "</button>";
     }).join("");
     var f = fuInfo(S.fu);
     $("fuDate").textContent = f.date; $("fuHint").textContent = f.hint;
-    $("fuBook").disabled = S.fu === 0 || !f.n;
+    $("fuBook").disabled = !S.booked && (S.fu === 0 || !f.n);
     $("fuBook").innerHTML = S.booked ? '<svg class="t-icon sm"><use href="#i-check"/></svg><span>' + L("اتحجزت", "Booked") + "</span>" : '<svg class="t-icon sm"><use href="#i-calendar"/></svg><span>' + L("احجز المتابعة", "Book follow-up") + "</span>";
+  }
+  /* book the follow-up for real (the calendar, the patient file and the booking screen all see it) */
+  function bookFu() {
+    if (S.booked || !S.fu || !ST || !ST.book || C.role === "secretary") return !!S.booked;
+    var f = fuInfo(S.fu), n = f.n; if (!n) return false;
+    var open = D.appointments.filter(function (a) { return a.patient === V.patient.id && a.doctor === V.doctor.id && a.date > D.today && a.status !== "cancelled" && a.status !== "noshow"; })[0];
+    if (open) { S.booked = open.id; return true; }
+    var base = { org: V.org.id, branch: V.branch.id, doctor: V.doctor.id, patient: V.patient.id, visitType: "followup", source: "visit", by: C.user || null, keepLast: true,
+      note: L("متابعة حجزها " + V.doctor.shortAr + " في الكشف", "Follow-up booked by " + V.doctor.shortEn + " in the visit") };
+    var r = null;
+    for (var k = 0; k < 7 && !(r && r.ok); k++) {
+      var iso = D.addDays(n.iso, k), free = ST.slotsFor({ doctor: V.doctor.id, branch: V.branch.id, date: iso, visitType: "followup" }).filter(function (x) { return x.free; });
+      if (free.length) r = ST.book(Object.assign({ date: iso, from: free[0].h, mode: "slot" }, base));
+    }
+    if (!r || !r.ok) r = ST.book(Object.assign({ date: n.iso, mode: "period", over: true }, base));
+    if (!r || !r.ok) { Tamargi.toast(L("مفيش ميعاد فاضي للمتابعة. الاستقبال هيحجزها.", "No free time for the follow-up. Reception will book it.")); return false; }
+    S.booked = r.appt.id; S.fuAppt = r.appt;
+    return true;
+  }
+  function fuBookedText() {
+    var a = S.booked && D.by("appointments", S.booked); if (!a) return fuInfo(S.fu).date;
+    return K.dateText(a.date, C.lang) + " · " + F.hour(a.from, C.lang);
   }
   $("fuSeg").addEventListener("click", function (e) {
     var b = e.target.closest("[data-fu]"); if (!b) return;
-    S.fu = +b.getAttribute("data-fu"); S.booked = false; renderFu(); dirty();
+    if (S.booked) { Tamargi.toast(L("المتابعة اتحجزت بالفعل: " + fuBookedText() + ". غيّرها من شاشة الحجز.", "The follow-up is already booked: " + fuBookedText() + ". Move it on the booking screen.")); return; }
+    S.fu = +b.getAttribute("data-fu"); renderFu(); dirty();
   });
-  $("fuBook").addEventListener("click", function () { S.booked = true; renderFu(); Tamargi.toast(L("اتحجزت المتابعة: ", "Follow-up booked: ") + fuInfo(S.fu).date); });
+  $("fuBook").addEventListener("click", function () {
+    if (S.booked) { location.href = "appointment-book.html?org=" + encodeURIComponent(V.org.id) + "&branch=" + encodeURIComponent(V.branch.id) + "&appt=" + encodeURIComponent(S.booked) + "&role=reception"; return; }
+    if (bookFu()) { renderFu(); Tamargi.toast(L("اتحجزت المتابعة: ", "Follow-up booked: ") + fuBookedText()); }
+  });
 
   /* =================== lab and imaging orders (DOM API) =================== */
-  var VT = window.TamargiVisitTools, LAB = VT.labStore(window.sessionStorage), O = null, DEF = {}, saveBundleOpen = false;
+  var VT = window.TamargiVisitTools, LAB = VT.labStore(window.TamargiClinicalSync ? TamargiClinicalSync.sharedStorage() : window.sessionStorage), O = null, DEF = {}, saveBundleOpen = false;
   function emptyOrders() { return { tests: [], urgent: false, labKind: "in-house", labName: null, note: "", onRx: false, orderId: null, letterNo: null, sent: false }; }
-  function rawDraft() { try { var d = JSON.parse(window.sessionStorage.getItem(K.draftKey(V.appt.id)) || "null"); return d && typeof d === "object" ? d : {}; } catch (e) { return {}; } }
+  var ST = window.TamargiStore || null, CS = window.TamargiClinicalSync || null;
+  /* the raw visit draft (shared by every tab through TamargiStore.kv; this tab's sessionStorage without it) */
+  function rawDraft() {
+    try {
+      var d = ST && ST.kv ? ST.kv.get(K.draftKey(V.appt.id)) : JSON.parse(window.sessionStorage.getItem(K.draftKey(V.appt.id)) || "null");
+      return d && typeof d === "object" && !(d instanceof Array) ? d : {};
+    } catch (e) { return {}; }
+  }
+  function putDraft(d) {
+    if (ST && ST.kv) { ST.kv.set(K.draftKey(V.appt.id), d); return; }
+    try { window.sessionStorage.setItem(K.draftKey(V.appt.id), JSON.stringify(d)); } catch (e) { /* private mode */ }
+  }
   /* the visit draft keeps the orders next to rx / dx / fu (read by the lab request letter and the printout) */
   function writeOrders() {
     if (!V || !O) return;
-    try { var d = rawDraft(); d.orders = O.tests.length ? O : null; window.sessionStorage.setItem(K.draftKey(V.appt.id), JSON.stringify(d)); } catch (e) { /* private mode */ }
+    var d = rawDraft(); d.orders = O.tests.length ? O : null; putDraft(d);
   }
   function loadOrders() {
     var d = rawDraft(), o = emptyOrders();
@@ -1153,6 +1219,8 @@
       return;
     }
     var t = svcTotal(), debt = V.patient.debt || 0, f = fuInfo(S.fu), fn = K.firstName(V.patient, C.lang), bn = L(V.branch.shortAr, V.branch.shortEn);
+    $("lnCash").href = "cashier-checkout.html?org=" + encodeURIComponent(V.org.id) + "&branch=" + encodeURIComponent(V.branch.id) + "&appt=" + encodeURIComponent(V.appt.id) + "#state=draft";
+    $("lnDocHome").href = "doctor-home.html?d=" + encodeURIComponent(V.doctor.id);
     $("fdBody").innerHTML =
       '<div class="t-alert success"><svg class="t-icon"><use href="#i-check"/></svg><span>' + L("الملاحظة محفوظة. بعد الإنهاء التعديل بيتسجل كإضافة بتاريخها.", "Note saved. After finishing, edits are logged as dated addenda.") + "</span></div>" +
       '<dl class="t-dl">' +
@@ -1160,17 +1228,43 @@
       "<dt>" + L("التشخيص", "Diagnosis") + "</dt><dd>" + (S.dx.length ? S.dx.map(function (c) { return '<span class="t-ltr">' + esc(c.charAt(0) === "—" ? icd(c)[0] : c) + "</span>"; }).join("، ") : '<span class="t-faint">' + L("مفيش (مسموح)", "None (allowed)") + "</span>") + "</dd>" +
       "<dt>" + L("الروشتة", "Prescription") + "</dt><dd>" + F.num(S.rx.length, C.lang) + " " + L("أدوية", "drugs") + "</dd>" +
       "<dt>" + L("للاستقبال", "To reception") + "</dt><dd>" + money(t) + " " + L("للزيارة", "this visit") + (debt ? " + " + money(debt, "debt") + " " + L("قديم", "old") : "") + "</dd>" +
-      "<dt>" + L("المتابعة", "Follow-up") + "</dt><dd>" + esc(f.date) + (S.booked ? ' <span class="t-chip confirmed">' + L("محجوزة", "Booked") + "</span>" : (S.fu && f.n ? ' <span class="t-chip booked">' + L("هتتحجز", "Will be booked") + "</span>" : "")) + "</dd>" +
+      "<dt>" + L("المتابعة", "Follow-up") + "</dt><dd>" + esc(S.booked ? fuBookedText() : f.date) + (f.fee && S.fu ? " · " + (f.fee.kind === "free" ? L("مجانية", "free") : F.money(f.fee.fee) + L(" ج.م", " EGP")) : "") + (S.booked ? ' <span class="t-chip confirmed">' + L("محجوزة", "Booked") + "</span>" : (S.fu && f.n ? ' <span class="t-chip booked">' + L("هتتحجز", "Will be booked") + "</span>" : "")) + "</dd>" +
       "</dl>" +
       '<p class="t-hint mb-0">' + L(esc(fn) + " " + (V.patient.sex === "F" ? "هترجع" : "هيرجع") + " لدور " + esc(bn) + " بحالة «انتهى — مطلوب تحصيل " + F.money(t + debt) + " ج.م».", esc(fn) + " returns to the " + esc(bn) + " queue as 'Done — balance due " + F.money(t + debt) + " EGP'.") + "</p>";
     $("finishDrawer").hidden = false;
   }
   $("finishBtn").addEventListener("click", function (e) { e.stopPropagation(); openFinish(); });
+  /* the visit is over for everyone: the booking goes "done" (reception's queue turns it to "collect"), the draft is kept */
+  function finishAppt() {
+    if (!V || C.role === "secretary") return;
+    var a = D.by("appointments", V.appt.id); if (!a || a.status === "done") return;
+    var tt = {}; if (a.t) for (var k in a.t) tt[k] = a.t[k];
+    if (tt.inroom == null) tt.inroom = Math.max(a.from, D.now - 0.25);
+    tt.done = D.now;
+    if (ST && ST.patch) ST.patch(a.id, { status: "done", t: tt }); else { a.status = "done"; a.t = tt; }
+    K.saveDraft(a.id, { doneAt: D.now });
+    /* the drawer said "will be booked": it is booked now */
+    if (S && S.fu && !S.booked) bookFu();
+  }
+  /* opening a waiting patient's visit puts the booking "in the room" (the doctor-home start does the same) */
+  function enterRoom(a) {
+    if (!a || C.role === "secretary" || C.role === "reception" || a.date !== D.today) return;
+    if (a.status !== "arrived" && a.status !== "waiting" && a.status !== "called") return;
+    var tt = {}; if (a.t) for (var k in a.t) tt[k] = a.t[k];
+    if (tt.called == null) tt.called = D.now; tt.inroom = D.now;
+    /* one doctor, one patient in the room: the visit still open before this one is finished */
+    D.appointments.filter(function (x) { return x.doctor === a.doctor && x.date === a.date && x.id !== a.id && x.status === "inroom"; }).forEach(function (x) {
+      var t2 = {}; if (x.t) for (var k2 in x.t) t2[k2] = x.t[k2]; t2.done = D.now;
+      if (ST && ST.patch) ST.patch(x.id, { status: "done", t: t2 });
+    });
+    if (ST && ST.patch) ST.patch(a.id, { status: "inroom", t: tt });
+  }
   $("finishDrawer").addEventListener("click", function (e) {
     var a = e.target.closest("a.t-btn"); if (!a || !V) return;
     saveDraft(); if (O && O.tests.length) syncOrder();
     Tamargi.net.enqueue({ kind: "visit", ar: "كشف " + V.patient.ar.split(" ").slice(0, 2).join(" ") + " · " + V.doctor.shortAr, en: "Visit " + V.patient.en.split(" ").slice(0, 2).join(" ") + " · " + V.doctor.shortEn, screen: "visit-note", ref: V.appt.id });
     try { window.sessionStorage.setItem("tamargi.visitDone." + V.appt.id, "1"); } catch (err) { /* private mode */ }
+    finishAppt();
   });
 
   /* ---------- visit picker ---------- */
@@ -1182,18 +1276,30 @@
     ["finishBtn", "lnRx", "lnFile", "pickWrap"].forEach(function (id) { $(id).hidden = !on; });
     if (!on) { $("vEmptyT").textContent = L(tAr, tEn); $("vEmptyP").textContent = L(pAr, pEn); $("vMeta").textContent = C.branchName; }
   }
+  /* a store change made while rendering (the visit going "in the room") must not re-enter the render */
+  var rendering = false;
   function render(ctx, reason) {
+    if (rendering) return;
+    rendering = true;
+    try { renderNow(ctx, reason); } finally { rendering = false; }
+  }
+  function renderNow(ctx, reason) {
     if (reason === "org" || reason === "branch") want = null;
+    hydrate();
+    document.documentElement.classList.toggle("vn-nomoney", C.role === "secretary");
     PICK = K.pickVisit(C, want);
     Tamargi.scopeNotice(PICK.requested ? { org: PICK.requested.org, branch: PICK.requested.branch, what: { ar: "الكشف ده", en: "This visit" } } : { needBranch: true, what: { ar: "الكشف", en: "The visit" } });
     var sec = C.role === "secretary";
     $("secNote").hidden = !sec;
     $("finishLbl").textContent = sec ? L("ابعت المسودة للدكتور", "Send draft to the doctor") : L("إنهاء الكشف", "Finish visit");
     if (C.role === "reception") { V = null; showBody(false, "الكشف للأطباء بس", "Clinical notes are for clinicians", "دور الاستقبال مبيشوفش محتوى طبي في أي فرع (تاريخ الزيارة والدكتور والفرع والحالة بس).", "Receptionists see no clinical content at any branch: only visit date, doctor, branch and status."); return; }
+    /* the nurse sees the reason for the visit and the readings at the nurse station, not the doctor's note */
+    if (C.role === "nurse" || C.role === "cashier" || C.role === "owner" || C.role === "manager") { V = null; showBody(false, "ملاحظات الكشف للطبيب بس", "Visit notes are for the doctor only", C.role === "nurse" ? "سبب الزيارة والقياسات في محطة التمريض." : "الكشف والتشخيص والروشتة للطبيب ومساعده بس.", C.role === "nurse" ? "The reason for the visit and the readings are on the nurse station." : "The visit, diagnosis and prescription are for the doctor and the doctor's assistant only."); return; }
     if (!PICK.appt) { V = null; showBody(false, "مفيش مريض في الكشف دلوقتي", "No patient in the room right now", "مفيش حد في الكشف أو منتظر في " + C.branchName + " النهارده.", "Nobody is in the room or waiting in " + C.branchName + " today."); return; }
     showBody(true);
     var a = PICK.appt;
     if (a.id !== curId) {
+      enterRoom(a); a = D.by("appointments", a.id) || a;
       curId = a.id; V = K.visit(a); S = freshState(V); examState = {}; curTpl = null;
       var dr = K.loadDraft(a.id);
       if (dr) {

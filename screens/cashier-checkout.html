@@ -92,6 +92,7 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/money.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
@@ -147,7 +148,13 @@
   }
 
   /* ---------- the visit at the cashier ---------- */
-  var URL_APPT = (location.search.match(/[?&]appt=([\w-]+)/) || [])[1] || null;
+  /* ?appt=<id> or ?appt=last (the booking / visit made last in this browser: TamargiStore) */
+  var STORE = window.TamargiStore || null;
+  var URL_APPT = (function () {
+    var v = (location.search.match(/[?&]appt=([\w-]+)/) || [])[1] || null;
+    if (v === "last") return STORE && STORE.resolve ? STORE.resolve("last", "appt", null) : null;
+    return v;
+  })();
   var S = null, LAST = null, REF = { done: null };
   function urlAppt() { var a = URL_APPT ? D.by("appointments", URL_APPT) : null; return a && a.org === C.org ? a : null; }
   function pickBranch() {
@@ -191,25 +198,47 @@
     var br = pickBranch(), a = pickVisit(br);
     S = { branch: br, br: D.branch(br), visit: a, lines: [], tier: null, reason: "", reasonNote: "", approval: "", oldOn: false, pays: [], given: "", charged: null, err: {} };
     if (!a) return false;
-    S.pat = D.patient(a.patient); S.doc = D.doctor(a.doctor); S.svc = D.service(a.service);
+    S.pat = D.patient(a.patient); S.doc = D.doctor(a.doctor);
+    if (!S.pat || !S.doc) { S.visit = null; return false; }
+    /* the visit type decides the main line; a booking without a service gets the doctor's main service */
+    S.svc = D.service(a.service) || D.mainService(C.org, S.doc.sp[0]);
+    if (!S.svc) { S.visit = null; return false; }
     S.payer = payerOf(S.pat);
     /* a deposit paid when booking (WhatsApp / online) comes off what the patient pays now */
     S.dep = a.deposit && +a.deposit.amount > 0 ? { amount: +a.deposit.amount, method: a.deposit.method || "instapay", ref: a.deposit.ref || null } : null;
     S.inv = D.nextInvoiceNo(br);
     S.fu = S.svc.kind === "followup" && D.followupFee ? D.followupFee(S.pat.id, S.doc.id, D.today, br) : null;
-    var list = priceOf(a.service, S.doc.id);
-    S.pkg = packageFor(S.pat.id, a.service);
+    var list = priceOf(S.svc.id, S.doc.id);
+    S.pkg = packageFor(S.pat.id, S.svc.id);
     var v;
     if (S.pkg) v = line(S.svc, 0, { ar: "من " + S.pkg.def.ar + " · فاضل " + N(S.pkg.left) + " من " + N(S.pkg.def.sessions), en: "From " + S.pkg.def.en + " · " + S.pkg.left + " of " + S.pkg.def.sessions + " left" }, { pkg: S.pkg.pp.id, listPrice: list, fixed: true });
     else if (S.fu && S.fu.kind === "free") v = line(S.svc, 0, { ar: "من الموعد · " + S.doc.shortAr, en: "From the appointment · " + S.doc.shortEn }, { free: true, listPrice: list, fixed: true });
     else if (S.fu && S.fu.kind === "reduced") v = line(S.svc, S.fu.fee, { ar: "متابعة بنص السعر لحد " + F.dayMonth(S.fu.until, "ar"), en: "Half-price follow-up until " + F.dayMonth(S.fu.until, "en") }, { reduced: true, listPrice: list, fixed: true });
     else v = line(S.svc, list, { ar: "من الموعد · " + S.doc.shortAr, en: "From the appointment · " + S.doc.shortEn }, { fixed: true });
-    S.lines.push(v);
-    /* one service the doctor added during the visit lands here by itself */
-    var extra = D.services.filter(function (s) { return s.org === C.org && !s.sp && (S.doc.sp[0] === "im" ? s.kind === "test" : /inj$/.test(s.id)); })[0];
-    if (extra && (a.status === "inroom" || a.status === "done" || a.status === "left")) S.lines.push(line(extra, priceOf(extra.id, S.doc.id), { ar: "ضافها " + S.doc.shortAr + " في الكشف", en: "Added by " + S.doc.shortEn + " in the visit" }));
+    /* what this visit already paid (any tab): a paid visit only bills what the doctor added after it, never the consult twice */
+    S.billed = D.billedFor ? D.billedFor(a.id, S.svc.id) : { invoices: [], services: {}, consult: false, paid: 0 };
+    if (S.billed.consult) { S.dep = null; S.pkg = null; } else S.lines.push(v);
+    /* services the doctor added during the visit (the visit draft, shared by every tab) land here by themselves; only what he really added */
+    var added = doctorAdded(a).filter(function (x) { return !S.billed.services[x.id]; });
+    added.forEach(function (x) { S.lines.push(line(x, priceOf(x.id, S.doc.id), { ar: "ضافها " + S.doc.shortAr + " في الكشف", en: "Added by " + S.doc.shortEn + " in the visit" })); });
+    if (S.billed.consult) S.inv = D.nextInvoiceNo(br);
     S.pays = [{ method: "cash", amount: 0, ref: "", auto: true }];
     return true;
+  }
+
+  /* the visit draft (tamargi.visit.<appt>): services the doctor put on the bill ({id} or "id"), checked against this org's catalogue */
+  function doctorAdded(a) {
+    var d = null;
+    try { d = STORE && STORE.kv ? STORE.kv.get("tamargi.visit." + a.id) : D.kv.get("tamargi.visit." + a.id); } catch (e) { d = null; }
+    var list = d && (d.svc instanceof Array ? d.svc : d.services instanceof Array ? d.services : null);
+    if (!list) return [];
+    var seen = {}, out = [];
+    list.slice(0, 20).forEach(function (x) {
+      var id = typeof x === "string" ? x : x && typeof x.id === "string" ? x.id : null, s = id ? D.service(id) : null;
+      if (!s || s.org !== C.org || seen[s.id] || (S.svc && s.id === S.svc.id)) return;
+      seen[s.id] = true; out.push(s);
+    });
+    return out;
   }
 
   /* ---------- money ---------- */
@@ -290,6 +319,10 @@
     var card = h("section", { "class": "t-card" },
       h("div", { "class": "t-card-head" }, h("h2", { text: tx("الفاتورة", "Invoice") }), h("span", { "class": "t-chip unpaid", text: tx("لسه متحصّلتش", "Not collected") })),
       from, h("div", { "class": "co-lines", id: "co-lines", "data-note": "Lines come from the visit: a free follow-up is priced 0 with its reason; charging it anyway needs a reason that is logged. Long service names wrap and the amounts keep their own column.", "data-note-ar": "البنود جاية من الزيارة: المتابعة المجانية بصفر وسببها مكتوب، ولو هتتحاسب لازم سبب بيتسجل. أسماء الخدمات الطويلة بتنزل سطر والمبالغ في عمودها." }));
+    if (S.billed && S.billed.consult) {
+      var pb = S.billed.invoices[S.billed.invoices.length - 1];
+      card.insertBefore(h("div", { "class": "t-alert info" }, ico("check", ""), h("span", { text: tx("الكشف اتدفع قبل كده (إيصال رقم " + N(pb.daily || D.dailyNo(pb).n) + " · " + fm(S.billed.paid) + " ج.م). الفاتورة دي للي اتضاف في الكشف بس.", "The visit was already paid (receipt " + (pb.daily || D.dailyNo(pb).n) + " · " + fm(S.billed.paid) + " EGP). This invoice is only for what was added in the visit.") })), card.querySelector("#co-lines"));
+    }
     renderLines(card.querySelector("#co-lines"));
     /* add a service */
     var input = h("input", { "class": "t-input", type: "search", autocomplete: "off", id: "co-search", placeholder: tx("ضيف خدمة: اكتب اسمها", "Add a service: type its name"), "aria-label": tx("ضيف خدمة", "Add a service") });
@@ -519,7 +552,7 @@
   /* ---------- collect ---------- */
   function collect() {
     if (!S || !S.visit || curState() === "collected" || curState() === "refund") return;
-    var already = collectedFor(S.visit.id);
+    var already = S.billed && S.billed.consult && S.lines.length ? null : collectedFor(S.visit.id);
     if (already) { LAST = already; Tamargi.toast(tx("الزيارة دي اتحصّلت قبل كده — إيصال رقم " + N(already.daily || D.dailyNo(already).n), "This visit was already collected — receipt " + (already.daily || D.dailyNo(already).n))); Tamargi.setState("collected"); return; }
     if (C.all) { Tamargi.toast(tx("اختار فرع الأول: الفاتورة لازم تبقى على خزنة فرع", "Pick a branch first: the invoice goes to one branch's drawer")); return; }
     var t = totals(); S.err.tried = true; update();
@@ -547,7 +580,7 @@
     if (t.depUsed) payments.unshift({ method: S.dep.method, amount: t.depUsed, ref: S.dep.ref, at: S.visit.from, by: null, pending: false, booking: true });
     var main = mm.method === "deposit" ? (pays.filter(function (p) { return p.method !== "deposit"; })[0] || { method: "cash" }).method : mm.method;
     var tier = t.tier, reasonTxt = S.reason === "other" ? S.reasonNote.trim().slice(0, 80) : (DREASONS.filter(function (r) { return r[0] === S.reason; })[0] || null);
-    var inv = { id: "ses-" + S.visit.id, no: S.inv, org: C.org, branch: S.branch, patient: S.pat.id, doctor: S.doc.id, appointment: S.visit.id, date: D.today, time: at,
+    var inv = { id: "ses-" + S.visit.id + (S.billed && S.billed.invoices.length ? "-" + (S.billed.invoices.length + 1) : ""), no: S.inv, org: C.org, branch: S.branch, patient: S.pat.id, doctor: S.doc.id, appointment: S.visit.id, date: D.today, time: at,
       lines: di.lines, total: t.after, paid: paidPatient, method: main, status: paidPatient >= t.patient ? "paid" : paidPatient > 0 ? "partial" : "unpaid", cashier: cashierId,
       note: S.pkg ? { ar: "الزيارة من " + S.pkg.def.ar, en: "Visit covered by the " + S.pkg.def.en } : S.payer ? { ar: S.payer.ar, en: S.payer.en } : S.charged ? { ar: "متابعة اتحاسبت — " + S.charged.reason.ar, en: "Follow-up charged — " + S.charged.reason.en } : null,
       payments: payments, refunds: [], followup: !!(S.lines[0].free && !S.charged && !S.pkg), package: S.pkg ? S.pkg.pp.id : null,
@@ -561,6 +594,8 @@
     if (!D.by("invoices", saved.id)) D.invoices.push(saved);
     saved.daily = D.dailyNo(saved).n;
     LAST = saved;
+    /* the visit is paid in the one store, so the queue, the doctor's day and the reports of every tab agree */
+    if (STORE) { try { STORE.patch(S.visit.id, { unpaid: saved.status !== "paid" }); STORE.setLast("invoice", saved.id); } catch (e) { /* storage blocked: this tab only */ } }
     var cashPart = payments.filter(function (p) { return p.method === "cash"; }).reduce(function (s, p) { return s + p.amount; }, 0);
     Tamargi.net.enqueue({ kind: "payment", ar: "تحصيل " + fm(t.al.paid) + " ج.م — إيصال رقم " + N(saved.daily), en: "Payment " + fm(t.al.paid) + " EGP — receipt " + saved.daily, screen: "cashier-checkout", ref: saved.no });
     Tamargi.setState("collected");
@@ -614,6 +649,7 @@
       inv.oldDebtPaid ? tx("المديونية القديمة " + fm(inv.oldDebtPaid) + " اتحصّلت", "Old debt of " + fm(inv.oldDebtPaid) + " collected") : null,
       inv.discount ? tx("الخصم " + fm(inv.discount.amount) + " اتسجل بسببه", "Discount of " + fm(inv.discount.amount) + " logged with its reason") : null,
       inv.payerShare ? tx("نصيب الجهة " + fm(inv.payerShare) + " راح مطالبة الشهر", "Payer share " + fm(inv.payerShare) + " added to the month's claim") : null,
+      p && p.noMobile && p.phone ? tx("الإيصال على واتساب بيروح لرقم العيلة " + p.phone + " (المريض مالوش رقم)", "The WhatsApp receipt goes to the family's number " + p.phone + " (the patient has no own mobile)") : null,
       Tamargi.net.online() ? tx("محسوبة في تقفيل خزنة الليلة", "Counted in tonight's drawer close") : tx("محفوظة على الجهاز وهتتبعت أول ما النت يرجع", "Saved on this device; sent when the internet is back")
     ].forEach(function (s) { if (s) log.appendChild(h("li", { text: s })); });
     host.appendChild(h("div", { "class": "co-done-grid" }, main, h("aside", { "class": "t-card sunk" }, h("h3", { "class": "mb-2", text: tx("اللي حصل", "What happened") }), log)));
@@ -730,8 +766,9 @@
   Tamargi.onCtx(render); render(C, "init");
   /* opening an appointment that was already collected shows its receipt, not a second checkout (unless #state= asks for another view) */
   (function () {
-    var ua = urlAppt(); if (!ua || /state=/.test(location.hash)) return;
-    var inv = collectedFor(ua.id); if (inv) { LAST = inv; Tamargi.setState("collected"); }
+    var ua = urlAppt(); if (!ua || /state=(refund|split)/.test(location.hash)) return;
+    /* a real invoice wins over #state=draft: a paid visit opens on its receipt unless the doctor added something after it */
+    var inv = collectedFor(ua.id); if (inv && !(S && S.billed && S.billed.consult && S.lines.length)) { LAST = inv; Tamargi.setState("collected"); }
   })();
 })();
 </script>

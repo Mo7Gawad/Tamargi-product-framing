@@ -68,7 +68,7 @@
         <p class="t-sub mb-0" data-en="What the organization sells, at what price in each branch and with each doctor, and who gets a discount. The cashier fills these in by itself.">المنشأة بتقدم إيه، بكام في كل فرع ومع كل دكتور، ومين ليه خصم. الخزنة بتحطهم لوحدها.</p>
       </div>
       <div class="t-actions">
-        <button class="t-btn" type="button" data-toast="اتنزّل ملف Excel بالأسعار" data-toast-en="Price list exported to Excel"><svg class="t-icon sm"><use href="#i-download"/></svg><span data-en="Export price list">تصدير قائمة الأسعار</span></button>
+        <button class="t-btn" type="button" id="sp-export"><svg class="t-icon sm"><use href="#i-download"/></svg><span data-en="Export price list">تصدير قائمة الأسعار</span></button>
         <button class="t-btn primary" type="button" id="sp-add"><svg class="t-icon sm"><use href="#i-plus"/></svg><span data-en="Add service">إضافة خدمة</span><span class="t-kbd">N</span></button>
       </div>
     </header>
@@ -286,6 +286,7 @@
 </div>
 
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/owner-metrics.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
@@ -436,8 +437,32 @@
   function say(ar, en) { Tamargi.toast(esc(tx(ar, en))); }
   function egp(v) { return money(v) + tx(" ج.م", " EGP"); }
   function t(r) { return T(r); }
-  function readS(k) { try { var v = JSON.parse(sessionStorage.getItem(k) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
-  function writeS(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* this page only */ } }
+  /* kept in localStorage through TamargiStore.kv (every tab; the tab's sessionStorage copy is kept in step for older readers) */
+  function KV() { return window.TamargiStore && window.TamargiStore.kv ? window.TamargiStore.kv : null; }
+  function readS(k) { var v = null; try { v = KV() ? KV().get(k) : JSON.parse(sessionStorage.getItem(k) || "[]"); } catch (e) { v = null; } return Array.isArray(v) ? v : []; }
+  function writeS(k, v) { try { if (KV()) KV().set(k, v); else sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* this page only */ } }
+  /* services added or edited in the drawer: "tamargi.services.edits" {added:[service], edits:{id:{ar,en,base,freeWithinDays}}} */
+  var SVK = "tamargi.services.edits", EDIT = null;
+  function svcState() {
+    var v = null; try { v = KV() ? KV().get(SVK) : null; } catch (e) { v = null; }
+    if (!v || typeof v !== "object" || Array.isArray(v)) v = {};
+    return { added: Array.isArray(v.added) ? v.added : [], edits: v.edits && typeof v.edits === "object" && !Array.isArray(v.edits) ? v.edits : {} };
+  }
+  function okName(x) { return typeof x === "string" && x.trim().length > 0 && x.length <= 80; }
+  (function applySvc() {
+    var st0 = svcState(), KINDS = ["consult", "followup", "procedure", "test", "session", "other"];
+    st0.added.forEach(function (x) {
+      if (!x || !/^x-sv-[a-z0-9]+$/.test(x.id || "") || D.service(x.id) || !okName(x.ar) || !(x.base >= 0 && x.base <= 100000) || !D.org(x.org)) return;
+      D.services.push({ id: x.id, org: x.org, ar: x.ar, en: okName(x.en) ? x.en : x.ar, kind: KINDS.indexOf(x.kind) > -1 ? x.kind : "other", base: Math.round(x.base), sp: typeof x.sp === "string" && D.specialties[x.sp] ? x.sp : null, freeWithinDays: x.freeWithinDays > 0 ? Math.round(x.freeWithinDays) : null, added: true });
+    });
+    if (D.reindex) D.reindex();
+    Object.keys(st0.edits).forEach(function (id) {
+      var s0 = D.service(id), e = st0.edits[id]; if (!s0 || !e || typeof e !== "object") return;
+      if (okName(e.ar)) s0.ar = e.ar; if (okName(e.en)) s0.en = e.en;
+      if (e.base >= 0 && e.base <= 100000) s0.base = Math.round(e.base);
+      if ("freeWithinDays" in e) s0.freeWithinDays = e.freeWithinDays > 0 ? Math.round(e.freeWithinDays) : null;
+    });
+  })();
 
   /* --- price matrix: doctor x list (normal / urgent / home / late); exceptions kept for the session --- */
   var PK = "tamargi.prices.overrides", mxKind = "consult";
@@ -599,7 +624,7 @@
   /* drawer */
   function setKind(k) { $$("#sp-f-type button").forEach(function (x) { x.setAttribute("aria-pressed", String(x.getAttribute("data-k") === k)); }); }
   function openDrawer(id) {
-    var s = id ? D.service(id) : null, o = D.org(C.org);
+    var s = id ? D.service(id) : null, o = D.org(C.org); EDIT = s ? s.id : null;
     $("#sp-dr-h").textContent = s ? tx("تعديل خدمة", "Edit service") : tx("خدمة جديدة", "New service");
     $("#sp-f-ar").value = s ? s.ar : ""; $("#sp-f-en").value = s ? s.en : "";
     $("#sp-f-price").value = s ? s.base : ""; $("#sp-f-min").value = s ? minOf(s) : "";
@@ -636,6 +661,19 @@
     if (e.target.closest("#sp-py-copy")) copyList();
   });
   $("#sp-add").addEventListener("click", function () { openDrawer(null); });
+  /* export: a CSV file (opens in Excel) with every service and its price in each branch */
+  $("#sp-export").addEventListener("click", function () {
+    var brs = D.branchesOf(C.org), q = function (v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var rows = [[tx("الخدمة", "Service"), tx("النوع", "Kind"), tx("السعر الأساسي", "Base price")].concat(brs.map(function (b) { return tx("فرع ", "Branch ") + bshort(b.id); }))];
+    orgServices().forEach(function (sv) { rows.push([t(sv), sv.kind, sv.base].concat(brs.map(function (b) { return D.price(sv.id, null, b.id); }))); });
+    var csv = "\ufeff" + rows.map(function (r) { return r.map(q).join(","); }).join("\r\n");
+    try {
+      var url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })), a = document.createElement("a");
+      a.href = url; a.download = "tamargi-prices-" + C.org + "-" + D.today + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      say("اتنزّل ملف الأسعار (يفتح في Excel)", "Price list downloaded (opens in Excel)");
+    } catch (e) { say("المتصفح منع التنزيل", "The browser blocked the download"); }
+  });
   $("#sp-drawer").addEventListener("click", function (e) { if (e.target === this) this.hidden = true; });
   function checkMin() {
     var p = +$("#sp-f-price").value, mn = +$("#sp-f-min").value, msg = $("#sp-f-min-msg"), bad = $("#sp-f-min").value !== "" && mn > p;
@@ -644,7 +682,37 @@
     return !bad;
   }
   $("#sp-f-min").addEventListener("input", checkMin); $("#sp-f-price").addEventListener("input", checkMin);
-  function saveSvc() { if (!checkMin() || !$("#sp-f-ar").value.trim()) { $("#sp-f-ar").classList.toggle("is-invalid", !$("#sp-f-ar").value.trim()); return; } $("#sp-drawer").hidden = true; toast("اتحفظت الخدمة", "Service saved"); }
+  function saveSvc() {
+    if (!checkMin() || !$("#sp-f-ar").value.trim()) { $("#sp-f-ar").classList.toggle("is-invalid", !$("#sp-f-ar").value.trim()); return; }
+    var ar = $("#sp-f-ar").value.trim().slice(0, 80), en = ($("#sp-f-en").value.trim() || ar).slice(0, 80), base = Math.round(+$("#sp-f-price").value);
+    if ($("#sp-f-price").value === "" || !(base >= 0 && base <= 100000)) { $("#sp-f-price").classList.add("is-invalid"); $("#sp-f-price").focus(); say("اكتب سعر صحيح", "Enter a valid price"); return; }
+    $("#sp-f-price").classList.remove("is-invalid");
+    var kb = document.querySelector('#sp-f-type [aria-pressed="true"]'), kind = kb ? kb.getAttribute("data-k") : "consult";
+    var fu = $("#sp-f-fu").value, fuDays = /^\d+$/.test(fu) ? +fu : null;
+    var st0 = svcState(), sv = EDIT ? D.service(EDIT) : null, isNew = !sv;
+    if (sv) { sv.ar = ar; sv.en = en; sv.base = base; sv.freeWithinDays = fuDays; st0.edits[sv.id] = { ar: ar, en: en, base: base, freeWithinDays: fuDays }; }
+    else {
+      sv = { id: "x-sv-" + Date.now().toString(36), org: C.org, ar: ar, en: en, kind: kind, base: base, sp: null, freeWithinDays: fuDays, added: true };
+      D.services.push(sv); if (D.reindex) D.reindex();
+      st0.added.push({ id: sv.id, org: sv.org, ar: ar, en: en, kind: kind, base: base, sp: null, freeWithinDays: fuDays });
+    }
+    try { if (KV()) KV().set(SVK, st0); } catch (e) { /* this page only */ }
+    /* branch prices = price exceptions without a doctor (the cashier reads them through D.price) */
+    var brs = D.branchesOf(C.org), store = readS(PK).filter(function (q) { return !(q.service === sv.id && !q.doctor && (q.list || "normal") === "normal"); });
+    /* the base price as an org-wide exception too, so every screen that loads the price exceptions charges it */
+    store.push({ org: C.org, service: sv.id, doctor: null, branch: null, list: "normal", price: base });
+    for (var i = D.prices.length - 1; i >= 0; i--) { var q0 = D.prices[i]; if (q0.service === sv.id && !q0.doctor && q0.session && (q0.list || "normal") === "normal") D.prices.splice(i, 1); }
+    Array.prototype.forEach.call(document.querySelectorAll("#sp-f-branches input"), function (inp, k) {
+      var v = inp.value.trim(), b = brs[k]; if (!b || v === "" || !(+v >= 0 && +v <= 100000)) return;
+      var row = { org: C.org, service: sv.id, doctor: null, branch: b.id, list: "normal", price: Math.round(+v) };
+      store.push(row); D.prices.push({ org: row.org, service: row.service, doctor: null, branch: row.branch, list: "normal", price: row.price, session: true });
+    });
+    D.prices.push({ org: C.org, service: sv.id, doctor: null, branch: null, list: "normal", price: base, session: true });
+    writeS(PK, store);
+    $("#sp-drawer").hidden = true; render();
+    say(isNew ? "اتضافت «" + ar + "» بـ" + money(base) + " ج.م · بتظهر في الخزنة" : "اتحفظت «" + ar + "» بـ" + money(base) + " ج.م · الخزنة بتحسبها كده من دلوقتي",
+          isNew ? "'" + en + "' added at " + money(base) + " EGP · it shows at the cashier" : "'" + en + "' saved at " + money(base) + " EGP · the cashier charges it from now on");
+  }
   $("#sp-f-save").addEventListener("click", saveSvc);
   document.addEventListener("keydown", function (e) {
     var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);

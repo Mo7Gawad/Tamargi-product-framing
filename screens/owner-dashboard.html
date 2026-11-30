@@ -275,6 +275,8 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
+<script src="../assets/money.js"></script>
 <script src="../assets/owner-metrics.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
@@ -285,7 +287,11 @@
               en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] };
   var WEEK_FROM = "2026-11-08", range = 7;
   function $(id) { return document.getElementById(id); }
-  function t(r) { return F.t(r, C.lang); }
+  /* names and other record text go into markup below: always escaped */
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+  function t(r) { return esc(F.t(r, C.lang)); }
+  /* the patient balance now: the opening balance plus what was left unpaid (or settled) at the cashier in this browser */
+  function debtOf(p) { var M = window.TamargiMoney; return Math.max(0, (p.debt || 0) + (M && M.sessionDebtDelta ? M.sessionDebtDelta(D.sessionInvoices(), p.id) : 0)); }
   function tx(a, e) { return C.lang === "en" ? e : a; }
   function n(x) { return F.num(x, C.lang); }
   function cur() { return '<span class="cur">' + tx("ج.م", "EGP") + "</span>"; }
@@ -352,6 +358,16 @@
     });
     if (f.leftDebt) items.push(tx("باقي على المرضى (مديونية) من النهارده: <b>" + F.money(f.leftDebt) + " ج.م</b> على " + n(f.inv.filter(function (i) { return i.paid < i.total; }).length) + " فاتورة.",
                                   "<b>" + F.money(f.leftDebt) + " EGP</b> left as debt today on " + f.inv.filter(function (i) { return i.paid < i.total; }).length + " invoice(s).") + ' <a href="reports.html#debt">' + tx("المديونية", "Debt report") + "</a>");
+    /* a drawer closed today with a difference: the amount, who closed it and the required note */
+    var closes = D.cashCloses ? D.cashCloses() : {};
+    Object.keys(closes).forEach(function (k) {
+      var br = k.split("|")[0], iso = k.split("|")[1], r = closes[k], b = D.branch(br);
+      if (iso !== D.today || !b || b.org !== C.org || (!C.all && br !== C.branch) || !r.diff) return;
+      var who = r.by && D.member(r.by), amt = F.money(Math.abs(r.diff));
+      items.push(tx((r.diff < 0 ? "عجز " : "زيادة ") + "<b>" + amt + " ج.م</b> في خزنة " + esc(b.shortAr) + " (قفلها " + esc(who ? D.memberName(who, "ar") : "—") + " " + F.clock(r.at, "ar") + ")" + (r.note ? ": «" + esc(r.note) + "»" : "") + ".",
+                    (r.diff < 0 ? "Drawer short " : "Drawer over ") + "<b>" + amt + " EGP</b> at " + esc(b.shortEn) + " (closed by " + esc(who ? D.memberName(who, "en") : "—") + " " + F.clock(r.at, "en") + ")" + (r.note ? ": “" + esc(r.note) + "”" : "") + ".") +
+        ' <a href="cash-close.html?branch=' + encodeURIComponent(br) + '#state=closed">' + tx("التقفيل", "The close") + "</a>");
+    });
     D.scoped("equipment", C, function (e) { return e.status === "oos"; }).forEach(function (e) {
       items.push(tx("جهاز عطلان: " + e.ar + " · " + shortB(e.branch), "Out of service: " + e.en + " · " + shortB(e.branch)) + ' <a href="equipment.html">' + tx("الأجهزة", "Equipment") + "</a>");
     });
@@ -441,7 +457,7 @@
   function renderLeaks(leaks) {
     $("od-leak-n").textContent = n(leaks.length);
     $("od-leak").innerHTML = leaks.length ? leaks.map(function (r) {
-      var who = r.by ? D.memberName(r.by, C.lang) : "—", br = multi() ? " · " + shortB(r.inv.branch) : "";
+      var who = r.by ? esc(D.memberName(r.by, C.lang)) : "—", br = multi() ? " · " + shortB(r.inv.branch) : "";
       if (r.kind === "credit") return '<tr><td><span class="t-chip credit">' + tx("مرتجع", "Credit note") + '</span><span class="od-reason">' + who + " · " + t(r.cn.reason) + ' · <span class="t-ltr">' + r.cn.no + "</span>" + br + "</span></td>" + '<td class="num">' + money(-r.amount, "debt") + "</td></tr>";
       return '<tr><td><span class="t-chip info plain">' + tx("خصم", "Discount") + '</span><span class="od-reason">' + who + " · " + (r.inv.note ? t(r.inv.note) : t(r.line)) + " " + n(r.pct) + tx("٪", "%") + (r.above ? tx(" · ⚠ فوق الحد", " · ⚠ above cap") : "") + br + "</span></td>" + '<td class="num">' + money(r.amount) + "</td></tr>";
     }).join("") : '<tr class="is-muted"><td colspan="2">' + tx("مفيش خصومات ولا مرتجعات في آخر ٧ أيام.", "No discounts or credit notes in the last 7 days.") + "</td></tr>";
@@ -449,13 +465,13 @@
   }
 
   function renderDebts() {
-    var owing = D.patients.filter(function (p) { return p.org === C.org && p.debt > 0; }).sort(function (a, b) { return b.debt - a.debt; });
+    var owing = D.patients.filter(function (p) { return p.org === C.org && debtOf(p) > 0; }).sort(function (a, b) { return debtOf(b) - debtOf(a); });
     $("od-debt-all").textContent = tx("كل الـ" + n(owing.length) + " مريض", "All " + owing.length + " patients");
     $("od-debts").innerHTML = owing.slice(0, 3).map(function (p) {
       var last = D.patientAppointments(p.id).filter(function (a) { return a.date <= D.today && a.status !== "cancelled" && a.status !== "noshow"; })[0];
       var lastTxt = last ? (last.date === D.today ? tx("النهارده", "Today") : dShort(last.date)) + " · " + docShort(last.doctor) + (multi() ? " " + brTag(last.branch) : "") : "—";
-      return '<tr><td><span class="t-name">' + t(p) + '</span><span class="t-meta t-ltr">' + p.phone + "</span></td>" +
-        '<td class="od-hide-sm">' + lastTxt + '</td><td class="num">' + money(p.debt, "debt") + '</td><td class="actions"><a class="t-btn sm ghost" href="patient-account.html">' + tx("الحساب", "Account") + "</a></td></tr>";
+      return '<tr><td><span class="t-name">' + t(p) + '</span><span class="t-meta t-ltr">' + esc(p.phone) + "</span></td>" +
+        '<td class="od-hide-sm">' + lastTxt + '</td><td class="num">' + money(debtOf(p), "debt") + '</td><td class="actions"><a class="t-btn sm ghost" href="patient-account.html?p=' + encodeURIComponent(p.id) + '">' + tx("الحساب", "Account") + "</a></td></tr>";
     }).join("") || '<tr class="is-muted"><td colspan="4">' + tx("مفيش مديونيات.", "No debts.") + "</td></tr>";
   }
 
@@ -494,7 +510,7 @@
   }
   function renderKpis(f) {
     var pats = D.patients.filter(function (p) { return p.org === C.org; });
-    var owing = pats.filter(function (p) { return p.debt > 0; }), dep = pats.filter(function (p) { return p.deposit > 0; });
+    var owing = pats.filter(function (p) { return debtOf(p) > 0; }), dep = pats.filter(function (p) { return p.deposit > 0; });
     var freeVal = sum(f.free, freeValue), tot = f.counts.totals, avg = noshowAvg();
     function stat(label, value, delta, deltaCls) { return el("div", "t-stat", [el("span", "t-stat-label", label), value, delta ? el("span", "t-delta" + (deltaCls ? " " + deltaCls : ""), delta) : null]); }
     function big(v, small) { return el("span", "t-stat-value t-num", [v, small ? el("small", null, small) : null]); }
@@ -507,7 +523,7 @@
         tx(n(tot.noshowRate) + "٪ النهارده · متوسط آخر ٤ أسابيع " + n(avg) + "٪" + (tot.cancelled ? " · " + n(tot.cancelled) + " اتلغى" : ""), tot.noshowRate + "% today · last 4 weeks " + avg + "%" + (tot.cancelled ? " · " + tot.cancelled + " cancelled" : "")),
         tot.noshowRate > avg ? "down" : null),
       el("a", "od-link", tx("فتح المواعيد", "Open calendar"), { href: "appointments-calendar.html" })]);
-    fill($("od-k-debt"), [stat(tx("باقي على المرضى (مديونية)", "Owed by patients"), el("span", "t-stat-value", moneyEl(sum(owing, function (p) { return p.debt; }), "debt")),
+    fill($("od-k-debt"), [stat(tx("باقي على المرضى (مديونية)", "Owed by patients"), el("span", "t-stat-value", moneyEl(sum(owing, function (p) { return debtOf(p); }), "debt")),
         tx(n(owing.length) + " مريض" + (f.leftDebt ? " · +" + F.money(f.leftDebt) + " النهارده" : ""), owing.length + " patients" + (f.leftDebt ? " · +" + F.money(f.leftDebt) + " today" : "")), "down"),
       el("span", "od-kpi-foot", [tx("رصيد مقدّم محفوظ: ", "Deposits held: "), moneyEl(sum(dep, function (p) { return p.deposit; }), "deposit"), tx(" (" + n(dep.length) + " مرضى)", " (" + dep.length + " patients)"), multi() ? " · " + tx("على مستوى المنشأة", "org-wide") : ""])]);
   }

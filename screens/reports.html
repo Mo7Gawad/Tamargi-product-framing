@@ -218,6 +218,8 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
+<script src="../assets/money.js"></script>
 <script src="../assets/owner-metrics.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
@@ -228,7 +230,11 @@
               en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] };
   var group = "service";
   function $(id) { return document.getElementById(id); }
-  function t(r) { return F.t(r, C.lang); }
+  /* names and other record text go into markup below: always escaped */
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+  function t(r) { return esc(F.t(r, C.lang)); }
+  /* the patient balance now: the opening balance plus what was left unpaid (or settled) at the cashier in this browser */
+  function debtOf(p) { var M = window.TamargiMoney; return Math.max(0, (p.debt || 0) + (M && M.sessionDebtDelta ? M.sessionDebtDelta(D.sessionInvoices(), p.id) : 0)); }
   function tx(a, e) { return C.lang === "en" ? e : a; }
   function n(x) { return F.num(x, C.lang); }
   function m(x) { return F.money(x); }
@@ -241,7 +247,7 @@
   function brMeta(id) { return multi() ? " " + brTag(id) : ""; }
   function spTag(sp) { var s = D.specialties[sp]; return s ? '<span class="t-spec-tag ' + s.cls + '">' + t(s) + "</span>" : ""; }
   function docShort(id) { var d = D.doctor(id); return d ? (C.lang === "en" ? d.shortEn : d.shortAr) : ""; }
-  function who(id) { var x = D.member(id); return x ? D.memberName(x, C.lang) : "—"; }
+  function who(id) { var x = D.member(id); return x ? esc(D.memberName(x, C.lang)) : "—"; }
   function dShort(s) { var p = s.split("-"); return s === D.today ? tx("النهارده", "Today") : n(+p[2]) + " " + MON[C.lang][+p[1] - 1]; }
   function hm(h) { var hh = Math.floor(h), mm = Math.round((h - hh) * 60); return ("0" + hh).slice(-2) + ":" + ("0" + mm).slice(-2); }
   function owner() { return D.staff.filter(function (x) { return x.org === C.org && x.grants.some(function (g) { return g.role === "owner"; }); })[0]; }
@@ -374,11 +380,11 @@
   /* ---------- debt (org-wide: one patient file per organization) ---------- */
   function renderDebt() {
     var pats = D.patients.filter(function (p) { return p.org === C.org; });
-    var owing = pats.filter(function (p) { return p.debt > 0; }).sort(function (a, b) { return b.debt - a.debt; });
+    var owing = pats.filter(function (p) { return debtOf(p) > 0; }).sort(function (a, b) { return debtOf(b) - debtOf(a); });
     var dep = pats.filter(function (p) { return p.deposit > 0; }), T = [0, 0, 0];
     $("rp-debt").innerHTML = owing.map(function (p) {
       var open = D.patientInvoices(p.id).filter(function (i) { return i.paid < i.total && i.status !== "credit" && i.status !== "void"; });
-      var b = [0, 0, 0], left = p.debt;
+      var b = [0, 0, 0], left = debtOf(p);
       open.sort(function (a, c) { return a.date < c.date ? 1 : -1; }).forEach(function (i) {
         var age = -D.daysTo(i.date), amt = Math.min(left, i.total - i.paid); left -= amt;
         b[age <= 30 ? 0 : age <= 60 ? 1 : 2] += amt;
@@ -386,11 +392,11 @@
       b[2] += left; /* balance carried from before the system = oldest bucket */
       T[0] += b[0]; T[1] += b[1]; T[2] += b[2];
       var chips = open.map(function (i) { return '<span class="t-chip ' + i.status + '">' + '<span class="t-ltr">' + i.no + "</span></span>" + brMeta(i.branch); }).join(" ") || '<span class="t-small t-muted">' + tx("رصيد قديم", "Carried balance") + "</span>";
-      return '<tr><td><span class="t-name">' + t(p) + '</span><span class="t-meta"><span class="t-ltr">' + p.phone + "</span> · " + tx("ملف", "File") + ' <span class="t-ltr">' + p.fileNo + "</span></span></td>" +
-        '<td class="num">' + m(b[0]) + '</td><td class="num rp-hide-sm">' + m(b[1]) + '</td><td class="num rp-hide-sm">' + m(b[2]) + '</td><td class="num"><span class="t-money debt">' + m(p.debt) + "</span></td>" +
-        '<td class="rp-hide-sm">' + chips + '</td><td class="actions"><a class="t-btn sm ghost" href="patient-account.html">' + tx("الحساب", "Account") + "</a></td></tr>";
+      return '<tr><td><span class="t-name">' + t(p) + '</span><span class="t-meta"><span class="t-ltr">' + esc(p.phone) + "</span> · " + tx("ملف", "File") + ' <span class="t-ltr">' + p.fileNo + "</span></span></td>" +
+        '<td class="num">' + m(b[0]) + '</td><td class="num rp-hide-sm">' + m(b[1]) + '</td><td class="num rp-hide-sm">' + m(b[2]) + '</td><td class="num"><span class="t-money debt">' + m(debtOf(p)) + "</span></td>" +
+        '<td class="rp-hide-sm">' + chips + '</td><td class="actions"><a class="t-btn sm ghost" href="patient-account.html?p=' + encodeURIComponent(p.id) + '">' + tx("الحساب", "Account") + "</a></td></tr>";
     }).join("") || '<tr class="is-muted"><td colspan="7">' + tx("مفيش مديونيات.", "No debts.") + "</td></tr>";
-    var total = sum(owing, function (p) { return p.debt; });
+    var total = sum(owing, function (p) { return debtOf(p); });
     $("rp-debt-foot").innerHTML = "<tr><td>" + tx("الإجمالي", "Total") + '</td><td class="num">' + m(T[0]) + '</td><td class="num rp-hide-sm">' + m(T[1]) + '</td><td class="num rp-hide-sm">' + m(T[2]) + '</td><td class="num">' + m(total) + '</td><td class="rp-hide-sm"></td><td></td></tr>';
     $("rp-debt-sum").innerHTML = stat(tx("إجمالي المديونية", "Total owed"), '<span class="t-money debt">' + m(total) + cur() + "</span>") +
       stat(tx("مرضى عليهم", "Patients owing"), '<span class="t-num">' + n(owing.length) + "</span>") +
@@ -518,7 +524,7 @@
       if (i.paid >= i.total) out.push({ d: i.date, h: i.time, u: i.cashier, br: i.branch, kind: "money", chip: "paid", act: tx("حصّل", "Collected"),
         det: m(i.paid) + " " + tx("ج.م ", "EGP ") + t(meth) + tx(" على ", " on ") + '<a class="t-ltr" href="invoice-detail.html">' + i.no + "</a>" });
       else out.push({ d: i.date, h: i.time, u: i.cashier, br: i.branch, kind: "money", chip: "partial", act: tx("دفع جزئي", "Partial payment"),
-        det: tx(p.ar + " دفع " + m(i.paid) + " من " + m(i.total) + " — اتسجل " + m(i.total - i.paid) + " ج.م مديونية", p.en + " paid " + m(i.paid) + " of " + m(i.total) + " — " + m(i.total - i.paid) + " EGP recorded as debt") + ' · <a class="t-ltr" href="invoice-detail.html">' + i.no + "</a>" });
+        det: tx(esc(p.ar) + " دفع " + m(i.paid) + " من " + m(i.total) + " — اتسجل " + m(i.total - i.paid) + " ج.م مديونية", esc(p.en) + " paid " + m(i.paid) + " of " + m(i.total) + " — " + m(i.total - i.paid) + " EGP recorded as debt") + ' · <a class="t-ltr" href="invoice-detail.html">' + i.no + "</a>" });
       i.lines.forEach(function (l) {
         if (!l.discount) return;
         var mem = D.member(i.cashier), cap = mem && mem.discountCap != null ? mem.discountCap : 100, pct = Math.round(l.discount / (l.qty * l.price) * 100);

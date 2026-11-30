@@ -308,7 +308,11 @@
               </summary>
               <div class="ob-task-body">
                 <p class="t-small t-muted" data-en="Used by the calendar, the booking slots and your public page. Split shifts, Ramadan hours and leaves are in Doctor hours.">بيستخدمها جدول المواعيد وصفحة العيادة. الفترتين ومواعيد رمضان والإجازات في شاشة مواعيد الطبيب.</p>
-                <a class="t-btn sm" href="doctor-schedule.html"><span data-en="Edit hours">تعديل المواعيد</span><svg class="t-icon sm flip"><use href="#i-chevron"/></svg></a>
+                <p class="t-small mb-2" id="ob-sum-slots"></p>
+                <div class="t-row tight">
+                  <a class="t-btn sm" href="doctor-schedule.html" id="ob-cl-hours"><span data-en="Edit hours">تعديل المواعيد</span><svg class="t-icon sm flip"><use href="#i-chevron"/></svg></a>
+                  <a class="t-btn sm" href="settings-clinic.html#sc-booking" id="ob-cl-rules"><span data-en="Slot length &amp; booking rules">مدة الميعاد وقواعد الحجز</span><svg class="t-icon sm flip"><use href="#i-chevron"/></svg></a>
+                </div>
               </div>
             </details>
 
@@ -418,7 +422,7 @@
                 </div>
                 <div class="t-row">
                   <button class="t-btn primary" type="button" data-done="4"><svg class="t-icon sm flip"><use href="#i-send"/></svg><span data-en="Send invite by SMS">ابعت الدعوة في رسالة</span></button>
-                  <button class="t-btn" type="button" data-toast="اتنسخ لينك الدعوة" data-toast-en="Invite link copied"><svg class="t-icon sm"><use href="#i-copy"/></svg><span data-en="Copy link">انسخ اللينك</span></button>
+                  <button class="t-btn" type="button" id="ob-inv-copy"><svg class="t-icon sm"><use href="#i-copy"/></svg><span data-en="Copy link">انسخ اللينك</span></button>
                   <button class="t-btn ghost" type="button" data-skip="4" data-en="Skip for later">أجّلها</button>
                 </div>
               </div>
@@ -469,7 +473,7 @@
                   <b class="t-small" data-en="Stuck? We set it up with you">واقف في حاجة؟ نجهّزها معاك</b>
                   <div class="t-hint" data-en="Chat with our Mansoura team, 10 am–10 pm">كلّم فريقنا في المنصورة من ١٠ ص لـ ١٠ م</div>
                 </div>
-                <button class="t-btn sm" type="button" data-toast="فتحنا محادثة مع الدعم" data-toast-en="Support chat opened" data-en="Chat">محادثة</button>
+                <button class="t-btn sm" type="button" data-toast="طلبك وصل لفريق الدعم، هيكلموك خلال ساعة على موبايلك" data-toast-en="Your request reached our support team; they will call your mobile within an hour" data-en="Call me">كلّموني</button>
               </div>
             </div>
           </aside>
@@ -489,6 +493,10 @@
               <a class="t-btn primary" href="reception-queue.html"><span data-en="Go to the live queue">روح للدور</span><span class="t-kbd">F2</span></a>
               <a class="t-btn" href="doctor-home.html" data-en="My day as a doctor">يومي كدكتور</a>
             </div>
+            <div class="t-row tight mt-4">
+              <a class="t-btn sm ghost" id="ob-ready-hours" href="doctor-schedule.html"><svg class="t-icon sm"><use href="#i-clock"/></svg><span data-en="Doctor hours &amp; slot length">مواعيد الأطباء ومدة الميعاد</span></a>
+              <a class="t-btn sm ghost" id="ob-ready-rules" href="settings-clinic.html#sc-booking"><svg class="t-icon sm"><use href="#i-calendar"/></svg><span data-en="Booking rules">قواعد الحجز</span></a>
+            </div>
           </div>
         </section>
       </div>
@@ -497,6 +505,8 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
+<script src="../assets/schedule-rules.js"></script>
 <script src="../assets/calculators.js"></script>
 <script src="../assets/signup.js"></script>
 <script src="../assets/owner-metrics.js"></script>
@@ -509,7 +519,7 @@
      else from the sample business of the same type in Tamargi.data. Progress is kept in
      localStorage "tamargi.onboarding" after every step. */
   var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, NS = "http://www.w3.org/2000/svg";
-  var CALC = window.TamargiCalc || null, SU = window.TamargiSignup || null;
+  var CALC = window.TamargiCalc || null, SU = window.TamargiSignup || null, TS = window.TamargiStore || null, SR = window.TamargiSchedule || null;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   function L() { return C.lang === "en"; }
@@ -615,15 +625,25 @@
       base.branches = [{ id: null, name: { ar: base.name.ar, en: base.name.en }, gov: base.gov, addr: { ar: "", en: "" }, phone: (h.owner && h.owner.mobile) || "", week: defaultWeek() }];
       base.doctors = [{ id: null, name: { ar: bare(h.owner.name), en: bare(h.owner.name) }, title: "dr", sp: [sp || "im"], branch: 0, consult: f.consult, followup: f.followup, freeDays: f.freeDays }];
       base.ownerIsDoctor = true;
-    } else if (sp) {
-      base.doctors[0].sp = [sp];
+    } else {
+      /* a clinic or a centre that just signed up: its own place (the governorate picked, no sample address) and the doctor who signed up;
+         more doctors and branches are added in these steps, never the sample ones */
+      var f2 = feesOf(null, sp || "im"), mob = (h.owner && h.owner.mobile) || "";
+      base.branches = [{ id: null, name: { ar: base.name.ar, en: base.name.en }, gov: base.gov, addr: { ar: "", en: "" }, phone: mob, week: defaultWeek() }];
+      base.doctors = h.owner && h.owner.role !== "manager" && h.owner.role !== "other" && h.owner.name
+        ? [{ id: null, name: { ar: bare(h.owner.name), en: bare(h.owner.name) }, title: "dr", sp: [sp || "im"], branch: 0, consult: f2.consult, followup: f2.followup, freeDays: f2.freeDays }]
+        : [{ id: null, name: { ar: "", en: "" }, title: "dr", sp: [sp || "im"], branch: 0, consult: f2.consult, followup: f2.followup, freeDays: f2.freeDays }];
+      base.ownerIsDoctor = h.owner ? h.owner.role === "owner" : true;
     }
+    base.sample = false;
     if (h.owner && (h.owner.name || h.owner.mobile)) base.owner = { name: h.owner.name, mobile: h.owner.mobile, email: h.owner.email };
     return base;
   }
   function init() {
     var saved = readJSON("localStorage", KEY), hand = readJSON("sessionStorage", "tamargi.signup");
-    if (saved && saved.v === 3 && saved.doctors && saved.branches) { S = saved; normalize(); return; }
+    /* a sign-up made after the last saved setup (another owner name or business) starts a fresh setup from it */
+    var fresh = hand && hand.business && hand.owner && hand.owner.name && !(saved && saved.owner && saved.owner.name === hand.owner.name && saved.name && saved.name.ar === (hand.business.name || saved.name.ar));
+    if (saved && saved.v === 3 && saved.doctors && saved.branches && !fresh) { S = saved; normalize(); return; }
     if (hand && hand.business && (hand.owner && (hand.owner.name || hand.owner.email))) S = fromSignup(hand);
     else S = fromSample(D.isSoloDoctor(C.org) ? "solo" : (D.org(C.org).type === "medical_center" ? "medical_center" : "clinic"));
     S.v = 3; normalize();
@@ -638,7 +658,7 @@
     var doc = inOrg(org);
     if (!doc) { doc = D.doctors.filter(function (d) { return d.sp[0] === sp; })[0] || null; if (doc && S.type !== "medical_center") org = doc.org; }
     if (S.type === "medical_center") return "reception-queue.html?org=nile";
-    return "doctor-home.html?org=" + encodeURIComponent(org) + (doc && doc.org === org ? "&d=" + encodeURIComponent(doc.id) : "");
+    return "doctor-home.html?org=" + encodeURIComponent(org) + (doc && doc.org === org ? "&d=" + encodeURIComponent(doc.id) : "") + "&role=doctor&welcome=1";
   }
   /* the toast follows how the sign-up was paid */
   function paidStatus() { try { return SU && SU.load ? SU.load().payment.status : ""; } catch (e) { return ""; } }
@@ -755,6 +775,15 @@
   /* ---------- step 3: doctors ---------- */
   var SP_IDS = Object.keys(D.specialties);
   function spOptions() { return SP_IDS.map(function (s) { return [s, t(D.specialties[s])]; }); }
+  /* slot length per doctor: a sample doctor's saved length, else the specialty's usual length; written to TamargiStore */
+  function slotOf(d) { if (d.slotMin) return d.slotMin; if (d.id && D.doctor(d.id) && TS) return TS.slotMin(d.id); return SR ? SR.slotDefault(d.sp[0]) : 20; }
+  function slotField(d, i) {
+    var choices = SR ? SR.SLOT_CHOICES : [10, 15, 20, 30, 45, 60], min = slotOf(d), vNew = d.id && D.doctor(d.id) ? D.visitTypesFor(d.id)[0].min : 20;
+    return field(tx("مدة الميعاد", "Slot length"), select(choices.map(function (m) { return [m, tx(n(m) + " دقيقة", m + " min")]; }), min, { "data-d-f": "slot", "data-i": i }),
+      tx("الحجز (الشات والاستقبال والجدول) بيقسم مواعيده بالمدة دي. الكشف الجديد " + n(vNew) + " دقيقة = " + (Math.ceil(vNew / min) === 1 ? "ميعاد واحد" : n(Math.ceil(vNew / min)) + " مواعيد") + ".",
+         "Booking (chat, reception, calendar) splits his hours into these slots. A new visit of " + vNew + " min = " + Math.ceil(vNew / min) + (Math.ceil(vNew / min) === 1 ? " slot." : " slots.")));
+  }
+  function storeSlot(d) { if (TS && d.id && D.doctor(d.id) && d.slotMin) TS.setSlotMin(D.doctor(d.id).org, d.id, d.slotMin); }
   function roomLine(d, i) {
     var brs = S.type === "medical_center" ? (d.branches || [0]).map(function (k) { return S.branches[k]; }).filter(Boolean) : [S.branches[0]];
     var where = S.type === "medical_center" ? brs.map(function (b) { return nameOf(b.name); }).join(tx(" و", " and ")) : "";
@@ -773,7 +802,8 @@
       el("div", "t-form-grid", [
         field(tx("اللقب", "Title"), select([["dr", tx("د.", "Dr.")], ["prof", tx("أ.د.", "Prof.")]], d.title, { "data-d-f": "title", "data-i": i })),
         field(tx("الاسم بالكامل", "Full name"), input("", nameOf(d.name), { "data-d-f": "name", "data-i": i, autocomplete: "name" }), null, true),
-        field(tx("التخصص الأساسي", "Main specialty"), select(spOptions(), d.sp[0], { "data-d-f": "sp", "data-i": i }), null, true, true)
+        field(tx("التخصص الأساسي", "Main specialty"), select(spOptions(), d.sp[0], { "data-d-f": "sp", "data-i": i }), null, true, true),
+        slotField(d, i)
       ]),
       el("div", "t-field", [el("span", "t-label", [tx("تخصصات فرعية ", "Sub-specialties "), el("span", "opt", tx("(اختياري)", "(optional)"))]), subs]),
       el("p", "t-hint mb-0", tx("الأسعار والورديات لكل فرع في الخطوة الجاية.", "Fees and shifts per branch come in the next step.")),
@@ -788,6 +818,7 @@
         field(tx("اللقب", "Title"), select([["dr", tx("د.", "Dr.")], ["prof", tx("أ.د.", "Prof.")]], d.title, { "data-d-f": "title", "data-i": i })),
         field(tx("الاسم", "Name"), input("", nameOf(d.name), { "data-d-f": "name", "data-i": i, autocomplete: "off", placeholder: tx("الاسم الأول واسم العيلة", "First and family name") }), null, true),
         field(tx("التخصص", "Specialty"), select(spOptions(), d.sp[0], { "data-d-f": "sp", "data-i": i }), null, true),
+        slotField(d, i),
         center && S.branches.length > 1 ? el("div", "t-field", [el("span", "t-label", tx("بيشتغل في", "Works in")), el("div", "t-row tight", S.branches.map(function (b, k) {
           var on = d.branches.indexOf(k) > -1; return el("button", "t-pick" + (on ? " is-on" : ""), nameOf(b.name) || tx("فرع " + n(k + 1), "Branch " + (k + 1)), { type: "button", "data-d-br": i + "|" + k, "aria-pressed": String(on) });
         }))], { style: "grid-column: 1 / -1" }) : null,
@@ -981,6 +1012,7 @@
   function next() {
     if (!validate()) return;
     if (S.done.indexOf(step) < 0) S.done.push(step);
+    if (step === "doctors") S.doctors.forEach(function (d) { if (!d.slotMin) d.slotMin = slotOf(d); storeSlot(d); });
     saveS();
     var i = stepIndex(step);
     toast("اتحفظت خطوة «" + STEPS[i][1] + "»", "'" + STEPS[i][2] + "' saved");
@@ -1078,9 +1110,11 @@
     if (x.getAttribute("data-br-f") === "gov") { S.branches[i].gov = x.value; saveS(); return; }
     if (x.hasAttribute("data-d-f")) {
       var df = x.getAttribute("data-d-f"), d = S.doctors[i];
+      if (df === "slot") { d.slotMin = +x.value; d.slotTouched = true; storeSlot(d); saveS(); renderDoctors(); var bs0 = $('[data-d-f="slot"][data-i="' + i + '"]'); if (bs0) bs0.focus();
+        toast("مدة ميعاد " + docLabel(d) + ": " + F.num(d.slotMin, "ar") + " دقيقة · الحجز بيستخدمها", docLabel(d) + "'s slot: " + d.slotMin + " min · booking uses it"); return; }
       if (df === "title") d.title = x.value;
       if (df === "branch") d.branch = +x.value;
-      if (df === "sp") { d.sp = [x.value].concat(d.sp.slice(1).filter(function (s) { return s !== x.value; })); if (!d.id) { var f = feesOf(null, x.value); d.consult = f.consult; d.followup = f.followup; d.freeDays = f.freeDays; } d.id = d.id && D.doctor(d.id) && D.doctor(d.id).sp[0] === x.value ? d.id : null; }
+      if (df === "sp") { d.sp = [x.value].concat(d.sp.slice(1).filter(function (s) { return s !== x.value; })); if (!d.id) { var f = feesOf(null, x.value); d.consult = f.consult; d.followup = f.followup; d.freeDays = f.freeDays; } d.id = d.id && D.doctor(d.id) && D.doctor(d.id).sp[0] === x.value ? d.id : null; if (!d.slotTouched) d.slotMin = SR ? SR.slotDefault(x.value) : 20; if (d.id && TS) d.slotMin = d.slotTouched ? d.slotMin : TS.slotMin(d.id); }
       saveS(); renderDoctors(); var back = $('[data-d-f="' + df + '"][data-i="' + i + '"]'); if (back) back.focus(); return;
     }
     if (x.hasAttribute("data-w")) {
@@ -1128,7 +1162,13 @@
     var o = sampleOrg(), brs = D.branchesOf(o.id), multi = S.branches.length > 1 || S.type === "medical_center", b0 = brs[0], d0 = S.doctors[0];
     var closed = b0.closedDays.map(function (d) { return F.day(d, C.lang); }).join(tx(" و", " & "));
     void closed; void daysTxt;
-    $("#ob-sum-hours").textContent = S.branches.map(function (b) { return (multi ? nameOf(b.name) + ": " : "") + weekText(b); }).join(" · ");
+    $("#ob-sum-slots").textContent = tx("مدة الميعاد: ", "Slot length: ") + S.doctors.map(function (d) { return docLabel(d) + " " + tx(n(slotOf(d)) + " د", slotOf(d) + " min"); }).join(" · ");
+    var og = "?org=" + encodeURIComponent(o.id);
+    ["#ob-cl-hours", "#ob-ready-hours"].forEach(function (id) { $(id).setAttribute("href", "doctor-schedule.html" + og); });
+    ["#ob-cl-rules", "#ob-ready-rules"].forEach(function (id) { $(id).setAttribute("href", "settings-clinic.html" + og + "#sc-booking"); });
+    /* the clinic's opening hours, then each doctor's own hours (what the booking and the chat use) */
+    $("#ob-sum-hours").textContent = tx("العيادة: ", "Clinic: ") + S.branches.map(function (b) { return (multi ? nameOf(b.name) + ": " : "") + weekText(b); }).join(" · ") +
+      S.doctors.slice(0, 3).map(function (d) { var sh = (d.shifts || []); if (!sh.length) return ""; return " · " + docLabel(d) + ": " + sh.map(function (x) { var dd = (x.days || []).slice().sort(); return (dd.length ? (dd.length > 1 ? dayName(dd[0]) + "–" + dayName(dd[dd.length - 1]) : dayName(dd[0])) + " " : "") + F.clock(x.from, C.lang) + "–" + F.clock(x.to, C.lang); }).join(tx(" و", " & ")); }).join("");
     $("#ob-sum-fees").textContent = S.doctors.slice(0, 3).map(function (d) {
       return docLabel(d) + " " + d.branches.map(function (k) { var fe = d.fees[k], sh = d.shifts.filter(function (x) { return x.branch === k; });
         return (d.branches.length > 1 ? brLabel(k) + " " : "") + egp(fe.consult) + tx(" · " + n(sh.length) + " وردية", " · " + sh.length + (sh.length === 1 ? " shift" : " shifts")) + (fe.freeDays ? tx(" · مجانية " + F.count(fe.freeDays, "day", "ar"), " · free " + fe.freeDays + " days") : ""); }).join(tx(" / ", " / "));
@@ -1152,7 +1192,7 @@
     $("#ob-lh-addr").textContent = multi ? tx("كل فرع بيطبع عنوانه وتليفونه: ", "Each branch prints its own address and phone: ") + S.branches.map(function (b) { return nameOf(b.name); }).join(" · ") : [nameOf(b1.addr), b1.phone].filter(Boolean).join(" · ");
     var inv = S.team.filter(function (m) { return m.mobile || m.name; })[0];
     if (inv && !$("#ob-inv-name").value) { $("#ob-inv-name").value = inv.name; $("#ob-inv-mob").value = inv.mobile; }
-    var first = ($("#ob-inv-name").value || "").split(" ")[0];
+    var first = TamargiData.firstName(($("#ob-inv-name").value || ""));
     $("#ob-inv-h").textContent = tx("ضيف " + (first || "المساعدة"), "Invite " + (first || "your assistant"));
     $("#ob-inv-cap").textContent = tx("أقصى خصم تقدر تديه لوحدها: ٢٠٪. تقدر تغيّره في المستخدمين والصلاحيات.", "Max discount she can give alone: 20%. Change it any time in Users & roles.");
     $("#ob-inv-brs-f").hidden = !multi;
@@ -1213,7 +1253,7 @@
   }
   $$("[data-done]").forEach(function (b) {
     b.addEventListener("click", function (e) {
-      var k = b.getAttribute("data-done"), first = ($("#ob-inv-name").value || "").split(" ")[0];
+      var k = b.getAttribute("data-done"), first = TamargiData.firstName(($("#ob-inv-name").value || ""));
       if (b.tagName === "A") { e.preventDefault(); var href = b.href; setTimeout(function () { location.href = href; }, 700); }
       var msg = { 3: ["اتحفظت الترويسة", "Letterhead saved"], 4: ["اتبعتت الدعوة لـ" + first, "Invite sent to " + first], 5: ["اتطبعت روشتة التجربة", "Test Rx printed"] }[k];
       toast(msg[0], msg[1]); mark(k, "done");
@@ -1221,8 +1261,20 @@
   });
   $$("[data-skip]").forEach(function (b) { b.addEventListener("click", function () { toast("اتأجلت — هتلاقيها هنا", "Skipped — it stays on this list"); mark(b.getAttribute("data-skip"), "skip"); }); });
   $("#ob-continue").addEventListener("click", openNext);
+  $("#ob-inv-copy").addEventListener("click", function () {
+    var link = location.href.split("/screens/")[0] + "/screens/reception-queue.html?org=" + encodeURIComponent(SAMPLE[S.type] || "selim") + "&role=reception";
+    var done = function () { toast("اتنسخ لينك الدعوة · ابعته لها على واتساب", "Invite link copied · send it on WhatsApp"); };
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, done); else done(); } catch (e) { done(); }
+  });
+  /* logo: shown on the mini letterhead straight away (kept in this browser only) */
+  $("#ob-logo").addEventListener("change", function () {
+    var f = this.files && this.files[0]; if (!f || !/^image\//.test(f.type)) return;
+    if (f.size > 2e6) { toast("الصورة أكبر من ٢ ميجا، اختار صورة أصغر", "The image is over 2 MB, pick a smaller one"); return; }
+    var r = new FileReader(); r.onload = function () { var img = document.createElement("img"); img.src = String(r.result); img.alt = ""; img.style.cssText = "width:100%;height:100%;object-fit:contain;border-radius:inherit"; fill($("#ob-lh-mark"), img); toast("اتحط اللوجو على الترويسة", "Logo placed on the letterhead"); };
+    r.readAsDataURL(f);
+  });
   $("#ob-title").addEventListener("input", function (e) { $("#ob-lh-title").textContent = e.target.value; });
-  $("#ob-inv-name").addEventListener("input", function () { var f = ($("#ob-inv-name").value || "").split(" ")[0]; $("#ob-inv-h").textContent = tx("ضيف " + (f || "المساعدة"), "Invite " + (f || "your assistant")); });
+  $("#ob-inv-name").addEventListener("input", function () { var f = TamargiData.firstName(($("#ob-inv-name").value || "")); $("#ob-inv-h").textContent = tx("ضيف " + (f || "المساعدة"), "Invite " + (f || "your assistant")); });
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-inv-br]"); if (b) { b.classList.toggle("is-on"); return; }
     b = e.target.closest("#ob-t4 .ob-task-body .t-row .t-pick"); if (b && !b.hasAttribute("data-inv-br")) b.classList.toggle("is-on");
@@ -1233,7 +1285,7 @@
   var first = cur();
   if (first === "signup") first = "type";             /* old link to the removed mobile sign-up */
   go(first, true);
-  T.onCtx(function () { if (stepIndex(step) > -1) renderStep(); else renderChecklist(); });
+  T.onCtx(function (ctx, why) { if (why === "data") return; if (stepIndex(step) > -1) renderStep(); else renderChecklist(); });
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-set-state]"); if (!b) return;
     step = b.getAttribute("data-set-state"); if (stepIndex(step) > -1) renderStep(); else renderChecklist();

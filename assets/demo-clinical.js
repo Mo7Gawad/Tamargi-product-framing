@@ -234,6 +234,11 @@
         [{ ar: "سخونية وألم في الزور من ___ أيام، الأكل قليل.", en: "Fever and sore throat for ___ days, eating less." },
          { ar: "اللوز متضخم وعليه صديد، الوزن ___ كجم.", en: "Enlarged tonsils with exudate, weight ___ kg." },
          { ar: "الجرعة محسوبة على الوزن، سوائل كتير.", en: "Weight-based dose, plenty of fluids." }]),
+      T("nb", "متابعة حديث ولادة", "Newborn check", 41, ["Z00.1"], [], [],
+        [{ ar: "متابعة بعد الولادة: الرضاعة ___ مرة في اليوم، البول والبراز طبيعيين، الصفار ___.", en: "Newborn follow-up: feeds ___ times a day, normal urine and stool, jaundice ___." },
+         { ar: "الوزن ___ كجم، المحيط ___ سم، السرة نضيفة، اليافوخ طبيعي، الفحص العام سليم.", en: "Weight ___ kg, head ___ cm, clean umbilicus, normal fontanelle, normal general exam." },
+         { ar: "رضاعة طبيعية حسب الطلب، شمس الصبح، ممنوع أي دوا من غير الدكتور، يرجع فورًا لو السخونية ٣٨ أو الصفار زاد أو الرضاعة قلت.", en: "Breastfeed on demand; no medicine without the doctor; come back at once for a temperature of 38, more jaundice or poor feeding." }],
+        { maxAgeDays: 90 }),
       T("urti-c", "نزلة برد (أطفال)", "URTI (child)", 52, ["J06.9"], ["cetal", "otrivinPed"], ["neb"],
         [{ ar: "رشح وكحة من ___ أيام.", en: "Runny nose and cough for ___ days." },
          { ar: "الصدر سليم، الأذن سليمة.", en: "Chest clear, ears normal." },
@@ -407,7 +412,7 @@
     };
   };
   K.initials = function (p) { var w = p.ar.split(" "); return w[0].charAt(0) + " " + (w[w.length - 1] || "").replace(/^ال/, "").charAt(0); };
-  K.firstName = function (p, lang) { return (lang === "en" ? p.en : p.ar).split(" ")[0]; };
+  K.firstName = function (p, lang) { var s = lang === "en" ? p.en : p.ar; return D.firstName ? D.firstName(s) : s.split(" ")[0]; };
   K.sexWord = function (p, lang) { return lang === "en" ? (p.sex === "F" ? "F" : "M") : (p.sex === "F" ? "أنثى" : "ذكر"); };
   K.isMine = function (a) { var d = D.doctor(a.doctor); return !!(d && d.person === D.me); };
 
@@ -522,7 +527,7 @@
     return "<span>" + (withHours ? "مواعيد " + esc(v.doctor.shortAr) + ": " + K.hoursText(v.doctor.id, b.id, "ar") + "<br>" : "") + esc(b.addressAr) + '<br><span class="t-ltr">' + esc(b.phone) + "</span></span>";
   };
 
-  /* ---------- one visit draft per appointment (sessionStorage "tamargi.visit.<appt>") ----------
+  /* ---------- one visit draft per appointment ("tamargi.visit.<appt>", localStorage via TamargiStore.kv) ----------
      The visit note, the prescription builder and the printout read and write the same draft:
      { rx: [line], dx: [icd codes], fu: follow-up days (0 = none), notes: advice text,
        cc: chief complaint typed by the nurse, ccBy: staff id, nurseNote: the nursing note }.
@@ -543,10 +548,25 @@
     return l;
   };
   K.draftKey = function (apptId) { return "tamargi.visit." + apptId; };
+  /* stored through TamargiStore.kv (localStorage, every tab; reads an older sessionStorage copy once) when loaded */
+  function draftGet(apptId) {
+    var S = window.TamargiStore; if (S && S.kv) return S.kv.get(K.draftKey(apptId));
+    try { return JSON.parse(window.sessionStorage.getItem(K.draftKey(apptId)) || "null"); } catch (e) { return null; }
+  }
+  function draftSet(apptId, val) {
+    var S = window.TamargiStore; if (S && S.kv) return S.kv.set(K.draftKey(apptId), val);
+    try { window.sessionStorage.setItem(K.draftKey(apptId), JSON.stringify(val)); return true; } catch (e) { return false; }
+  }
+  /* the advice of the template that matches the visit's diagnoses (never another condition's advice); "" when none fits */
+  K.adviceFor = function (pack, dx, lang) {
+    var codes = dx instanceof Array ? dx : [];
+    var t = (K.templates[pack] || []).filter(function (x) { return x.p && x.dx.some(function (c) { return codes.indexOf(c) > -1; }); })[0];
+    return t ? (lang === "en" ? t.p.en : t.p.ar) : "";
+  };
   K.loadDraft = function (apptId) {
     if (!apptId) return null;
     try {
-      var d = JSON.parse(window.sessionStorage.getItem(K.draftKey(apptId)) || "null");
+      var d = draftGet(apptId);
       if (!d || typeof d !== "object") return null;
       var out = {};
       if (d.rx instanceof Array) out.rx = d.rx.map(cleanLine).filter(Boolean).slice(0, 30);
@@ -563,10 +583,10 @@
     if (!apptId) return null;
     /* merge onto the stored draft so fields owned by other screens (rxMeta, orders, line extras) survive */
     var cur = null;
-    try { cur = JSON.parse(window.sessionStorage.getItem(K.draftKey(apptId)) || "null"); } catch (e) { cur = null; }
+    cur = draftGet(apptId);
     if (!cur || typeof cur !== "object" || cur instanceof Array) cur = {};
     for (var key in patch) if (Object.prototype.hasOwnProperty.call(patch, key)) cur[key] = patch[key];
-    try { window.sessionStorage.setItem(K.draftKey(apptId), JSON.stringify(cur)); } catch (e) { /* private mode */ }
+    draftSet(apptId, cur);
     return K.loadDraft(apptId) || cur;
   };
 
@@ -603,6 +623,26 @@
     "J06.9": K.icd["J06.9"], "Z00.0": ["كشف دوري", "General health check"], "C50.9": ["ورم الثدي", "Breast cancer"], "R11.2": ["غثيان وترجيع", "Nausea with vomiting"], "Z51.1": ["جلسة علاج كيماوي", "Chemotherapy session"]
   };
   Object.keys(ICD_MORE).forEach(function (c) { if (!K.icd[c]) K.icd[c] = ICD_MORE[c]; });
+  if (!K.icd["Z00.1"]) K.icd["Z00.1"] = ["كشف متابعة روتيني للطفل", "Routine child health examination"];
+
+  /* the youngest age (days) a drug line is meant for (labelled minimum ages: ibuprofen 3 months, BNFc; co-amoxiclav 457 mg/5 ml
+     2 months; azithromycin suspension 6 months; xylometazoline paediatric drops 2 years) — suggestions skip it below that age */
+  K.minAgeDays = { brufenSyr: 90, brufen: 4380, augSusp: 60, zithroSusp: 180, otrivinPed: 730, mucosolvan: 730, congestal: 4380 };
+  K.ageDays = function (patient, today) {
+    if (!patient || !patient.dob) return null;
+    var a = Date.parse(patient.dob + "T00:00:00Z"), b = Date.parse((today || patient.dob) + "T00:00:00Z");
+    return isNaN(a) || isNaN(b) ? null : Math.round((b - a) / 864e5);
+  };
+  K.ageOk = function (drugKey, patient, today) { var d = K.ageDays(patient, today), m = K.minAgeDays[drugKey]; return d == null || m == null || d >= m; };
+  /* templates that fit the patient's age: every ticked drug allowed at this age, and the template's own age band */
+  K.templatesForAge = function (pack, patient, today) {
+    var d = K.ageDays(patient, today);
+    return (K.templates[pack] || []).filter(function (t) {
+      if (d == null) return !t.maxAgeDays;
+      if (t.maxAgeDays != null && d > t.maxAgeDays) return false;
+      return t.rx.every(function (k) { return K.ageOk(k, patient, today); });
+    });
+  };
   K.spSets = {
     neuro: [{ ar: "صداع نصفي", en: "Migraine", dx: "G43.9", items: ["imigran", "panadol"], uses: 22 }, { ar: "صرع — متابعة", en: "Epilepsy follow-up", dx: "G40.9", items: ["keppra"], uses: 14 },
             { ar: "التهاب أعصاب سكري", en: "Diabetic neuropathy", dx: "G62.9", items: ["lyrica"], uses: 18 }, { ar: "بعد نقص تروية عابر", en: "After TIA", dx: "G45.9", items: ["plavix", "atorva"], uses: 9 }],
@@ -675,8 +715,10 @@
        "tamargi.urgent"  = [appointment ids marked urgent by the nurse]
        "tamargi.vax"     = [{ id, patient, dose, date, by, batch, stockItem, site }]
        "tamargi.cold"    = [{ branch, at: "YYYY-MM-DD HH:MM", temp, by }] */
-  function ssGet(key) { try { var v = window.sessionStorage.getItem(key); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
-  function ssSet(key, val) { try { window.sessionStorage.setItem(key, JSON.stringify(val)); return true; } catch (e) { return false; } }
+  /* through TamargiStore.kv when it is loaded (localStorage: the nurse's allergy or dose shows in the doctor's tab too) */
+  function kvOf() { return window.TamargiStore && window.TamargiStore.kv ? window.TamargiStore.kv : null; }
+  function ssGet(key) { var kv = kvOf(); if (kv) { try { return kv.get(key); } catch (e0) { /* fall back */ } } try { var v = window.sessionStorage.getItem(key); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function ssSet(key, val) { var kv = kvOf(); if (kv) { try { kv.set(key, val); return true; } catch (e0) { /* fall back */ } } try { window.sessionStorage.setItem(key, JSON.stringify(val)); return true; } catch (e) { return false; } }
   function str(x, n) { return typeof x === "string" ? x.slice(0, n || 200) : ""; }
   var KINDS = ["drug", "food", "other"], SEV = ["mild", "severe"], HX = ["medical", "surgical", "family", "social", "obstetric"];
   function cleanPatient(o) {
@@ -727,11 +769,11 @@
   K.vaxSession = function () {
     var a = ssGet("tamargi.vax"); if (!(a instanceof Array)) return [];
     return a.filter(function (v) { return v && typeof v.patient === "string" && typeof v.dose === "string" && D.vaccineDose && D.vaccineDose(v.dose) && /^\d{4}-\d{2}-\d{2}$/.test(v.date); }).slice(0, 100)
-      .map(function (v) { return { id: "ss-" + str(v.patient, 20) + "-" + str(v.dose, 20), patient: str(v.patient, 20), dose: str(v.dose, 20), date: v.date, by: str(v.by, 30) || null, batch: str(v.batch, 30) || null, stockItem: str(v.stockItem, 20) || null, site: null, place: { ar: "في العيادة", en: "At the clinic" }, session: true }; });
+      .map(function (v) { return { id: "ss-" + str(v.patient, 20) + "-" + str(v.dose, 20), patient: str(v.patient, 20), dose: str(v.dose, 20), date: v.date, by: str(v.by, 30) || null, batch: str(v.batch, 30) || null, stockItem: str(v.stockItem, 20) || null, site: null, office: v.office === true, place: v.office === true ? { ar: "مكتب الصحة", en: "Health office" } : { ar: "في العيادة", en: "At the clinic" }, session: true }; });
   };
   K.recordVaccination = function (rec) {
     var a = K.vaxSession().filter(function (v) { return !(v.patient === rec.patient && v.dose === rec.dose); });
-    a.push(rec); ssSet("tamargi.vax", a.map(function (v) { return { patient: v.patient, dose: v.dose, date: v.date, by: v.by, batch: v.batch, stockItem: v.stockItem }; }));
+    a.push(rec); ssSet("tamargi.vax", a.map(function (v) { return { patient: v.patient, dose: v.dose, date: v.date, by: v.by, batch: v.batch, stockItem: v.stockItem, office: v.office === true }; }));
     applyVax(); return a;
   };
   var COUNTED = {};   /* session doses already taken out of the fridge stock */

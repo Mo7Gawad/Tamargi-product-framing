@@ -58,6 +58,7 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/signup.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
@@ -97,7 +98,9 @@
   }
   function btn(cls, href, ar, enT, ico) { return h("a", { "class": "t-btn " + cls, href: href }, [ico ? icon(ico, "sm") : null, h("span", { text: tx(ar, enT) })]); }
   function setupBtn() {
-    return S.payFrom() === "account" ? btn("primary lg block", "subscription-plan.html#state=subscribed", "ارجع للاشتراك", "Back to your subscription")
+    var org = null; try { org = sessionStorage.getItem("tamargi.payorg"); } catch (e) { org = null; }
+    if (!org || !/^[\w-]{1,20}$/.test(org)) org = window.Tamargi && Tamargi.ctx && Tamargi.ctx.org || null;
+    return S.payFrom() === "account" ? btn("primary lg block", "subscription-plan.html" + (org ? "?org=" + encodeURIComponent(org) + "&role=owner" : "") + "#state=subscribed", "ارجع للاشتراك", "Back to your subscription")
       : btn("primary lg block", "onboarding-wizard.html", "جهّز عيادتك", "Set up your clinic");
   }
 

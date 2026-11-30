@@ -301,6 +301,8 @@
     .bm-card { margin-block-start: 6px; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--surface); white-space: normal; }
     .bm-card .ok { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--success-bg); color: var(--success-fg); font-weight: var(--fw-sb); }
     .bm-card .ok.x { background: var(--surface-sunk); color: var(--text-2); }
+    .bm-card .ok.p { background: var(--info-bg); color: var(--info-fg); }
+    .bm .blinks { display: flex; flex-wrap: wrap; gap: 4px 14px; }
     .bm-card dl { margin: 0; padding: 8px 10px; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 10px; font-size: var(--fs-xs); }
     .bm-card dt { color: var(--text-3); }
     .bm-card dd { margin: 0; font-weight: var(--fw-m); color: var(--text); }
@@ -323,6 +325,14 @@
     .bot-chips button.strong { background: var(--primary); color: var(--text-on-primary); border-color: var(--primary); }
     .bot-chips button.danger { background: var(--surface); border-color: var(--danger-line); color: var(--danger-fg); }
     .bot-chips button small { display: block; font-size: 11px; font-weight: var(--fw-r); opacity: .85; }
+    .bot-chips button.slot { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 76px; }
+    .bot-chips button[aria-disabled="true"], .bot-chips button[aria-disabled="true"]:hover { background: var(--surface-sunk); color: var(--text-3); border-color: var(--line-strong); border-style: dashed; cursor: not-allowed; }
+    .bot-chips button[aria-disabled="true"] .t { text-decoration: line-through; text-decoration-color: var(--text-3); }
+    .bot-chips .tag { display: inline-block; font-size: 10px; font-weight: var(--fw-sb); padding: 0 6px; border-radius: var(--r-pill); background: var(--surface); color: var(--text-2); border: 1px solid var(--line); }
+    .bot-legend { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: var(--fs-xs); color: var(--text-2); }
+    .bot-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .bot-legend i { width: 18px; height: 12px; border-radius: 4px; display: inline-block; border: 1px solid var(--primary-line); background: var(--primary-soft); }
+    .bot-legend i.taken { border-style: dashed; border-color: var(--line-strong); background: var(--surface-sunk); }
     .bot-form { display: flex; gap: var(--s-2); padding: var(--s-3); border-block-start: 1px solid var(--line); background: var(--surface); }
     .bot-form .t-input { flex: 1; min-width: 0; height: 44px; }
     .bot-form .t-btn { height: 44px; width: 44px; }
@@ -399,6 +409,7 @@
 </section>
 
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/queue-logic.js"></script>
 <script src="../assets/messages-data.js"></script>
 <script src="../assets/signup.js"></script>
@@ -408,8 +419,8 @@
 (function () {
   "use strict";
   var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, NS = "http://www.w3.org/2000/svg";
-  var W = window.TamargiWebChat, S = window.TamargiSignup, Q = window.TamargiQueue, QS = Q ? Q.store : null;
-  var MD = window.TamargiMessages || { blocked: [], noShows: {}, openBookings: [], demoCode: "246813" };
+  var W = window.TamargiWebChat, S = window.TamargiSignup, TS = window.TamargiStore;
+  var MD = window.TamargiMessages || { blocked: [], noShows: {}, demoCode: "246813" };
   var $ = function (s, r) { return (r || document).querySelector(s); };
   function L() { return C.lang === "en"; }
   function tx(o) { return F.t(o, C.lang); }
@@ -468,39 +479,32 @@
   }
   function pageUrl(docId) { return "clinic-web-page.html?org=" + encodeURIComponent(C.org) + (docId ? "&doctor=" + encodeURIComponent(docId) : ""); }
 
-  /* ---------- schedule + availability ---------- */
-  function shiftsOn(docId, bId, iso) { return D.shifts.filter(function (s) { return s.doctor === docId && s.branch === bId && s.days.indexOf(D.dayIndex(iso)) > -1; }).sort(function (a, b) { return a.from - b.from; }); }
+  /* ---------- schedule + availability (TamargiStore: saved hours, slot length, leaves and the real bookings) ---------- */
+  /* the doctor's working windows in a branch on a day: [{branch, from, to, session, limit}] */
+  function shiftsOn(docId, bId, iso) { return TS && TS.windowsFor ? TS.windowsFor(docId, bId, iso).slice().sort(function (a, b) { return a.from - b.from; }) : []; }
   function onLeave(docId, iso) { var l = D.leaveAt(docId, iso); return !!(l && !l.hours); }
   function vtMin(docId, vt) { var v = (D.visitTypesFor(docId) || []).filter(function (x) { return x.id === vt; })[0]; return v ? v.min : 20; }
-  function dataDay(iso) { return D.appointments.some(function (a) { return a.org === C.org && a.date === iso && !a.x; }); }
-  function booked(docId, iso) { return D.appointments.filter(function (a) { return a.doctor === docId && a.date === iso && a.status !== "cancelled"; }).map(function (a) { return { id: a.id, from: a.from, min: a.dur || 15 }; }); }
-  function demoBusy(docId, iso, h) { return iso > D.today && !dataDay(iso) && D.demoLoad(docId, iso, Math.floor(h * 2) / 2) >= D.slotPer(docId); }
-  /* free starts for one shift (session) of a doctor on a day */
-  function slotsFor(docId, iso, sh, mins) {
-    var now = iso === D.today ? D.now + 0.25 : null;
-    return W.daySlots({ windows: [{ from: sh.from, to: sh.to }], booked: booked(docId, iso), dur: mins, now: now })
-      .map(function (s) { return { h: s.h, free: s.free && !demoBusy(docId, iso, s.h) }; });
+  /* every start of one window, the taken ones included (free:false, reason "booked" / "leave" / "limit") */
+  function slotsFor(docId, bId, iso, vt, sh) {
+    return TS.slotsFor({ doctor: docId, branch: bId, date: iso, visitType: vt || "new" }).filter(function (s) { return s.h >= sh.from - 1e-6 && s.h < sh.to - 1e-6; });
   }
-  /* evening period: how many are already booked (real bookings + the demo load on days the dataset does not cover) */
-  function periodOf(docId, iso, sh, mins) {
-    var real = D.appointments.filter(function (a) { return a.doctor === docId && a.date === iso && a.status !== "cancelled" && a.from >= sh.from && a.from < sh.to; }).length, est = 0;
-    if (iso > D.today && !dataDay(iso)) for (var h = sh.from; h < sh.to; h += 0.5) est += Math.min(D.demoLoad(docId, iso, h), D.slotPer(docId));
-    var t = W.periodTicket({ from: sh.from, to: sh.to, limit: sh.limit, booked: real + est }, mins);
-    if (iso === D.today && t.eta < D.now + 0.25) t.eta = Math.ceil((D.now + 0.25) * 4) / 4;
-    t.closed = iso === D.today && D.now >= sh.to - mins / 60;
-    return t;
+  /* evening period: the next queue number and its approximate time, from the real bookings */
+  function periodOf(docId, bId, iso, sh) {
+    var p = TS.periodFor({ doctor: docId, branch: bId, date: iso, session: sh.session });
+    if (iso === D.today && p.eta != null && p.eta < D.now + 0.25) p.eta = Math.ceil((D.now + 0.25) * 4) / 4;
+    return p;
   }
-  function bookable(docId, bId, iso, mins) {
+  function bookable(docId, bId, iso, vt) {
     var b = D.branch(bId); if (!b || b.closedDays.indexOf(D.dayIndex(iso)) > -1 || onLeave(docId, iso)) return false;
-    return shiftsOn(docId, bId, iso).some(function (sh) { return sh.session === "pm" ? !periodOf(docId, iso, sh, mins).full && !periodOf(docId, iso, sh, mins).closed : slotsFor(docId, iso, sh, mins).some(function (s) { return s.free; }); });
+    return shiftsOn(docId, bId, iso).some(function (sh) { if (sh.session === "pm") { var p = periodOf(docId, bId, iso, sh); return !p.full && !p.closed; } return slotsFor(docId, bId, iso, vt, sh).some(function (s) { return s.free; }); });
   }
-  function nextFree(docId, bId, mins) {
+  function nextFree(docId, bId, vt) {
     for (var k = 0; k < 14; k++) {
-      var iso = D.addDays(D.today, k); if (!bookable(docId, bId, iso, mins)) continue;
+      var iso = D.addDays(D.today, k); if (!bookable(docId, bId, iso, vt)) continue;
       var sh = shiftsOn(docId, bId, iso);
       for (var i = 0; i < sh.length; i++) {
-        if (sh[i].session === "pm") { var p = periodOf(docId, iso, sh[i], mins); if (!p.full && !p.closed) return { iso: iso, h: p.eta, period: true }; }
-        else { var f = slotsFor(docId, iso, sh[i], mins).filter(function (s) { return s.free; })[0]; if (f) return { iso: iso, h: f.h }; }
+        if (sh[i].session === "pm") { var p = periodOf(docId, bId, iso, sh[i]); if (!p.full && !p.closed) return { iso: iso, h: p.eta, period: true }; }
+        else { var f = slotsFor(docId, bId, iso, vt, sh[i]).filter(function (s) { return s.free; })[0]; if (f) return { iso: iso, h: f.h }; }
       }
     }
     return null;
@@ -512,14 +516,6 @@
     if (cur) return { open: true, text: bi(function (l) { return (l === "en" ? "In the clinic now · until " : "في العيادة دلوقتي · لحد ") + F.hour(cur.to, l); }) };
     if (later) return { open: false, text: bi(function (l) { return (l === "en" ? "Today from " : "النهارده من ") + F.hour(later.from, l); }) };
     return { open: false, text: bi(function (l) { return l === "en" ? "Done for today" : "خلّص النهارده"; }) };
-  }
-  function weekHours(docId, bId) {
-    var out = [];
-    for (var d = 0; d < 7; d++) {
-      var sh = D.shifts.filter(function (s) { return s.doctor === docId && s.branch === bId && s.days.indexOf(d) > -1; }).sort(function (a, b) { return a.from - b.from; });
-      out.push({ day: d, sh: sh });
-    }
-    return out;
   }
   function addr(b, lang) { lang = lang || C.lang; var a = lang === "en" ? b.addressEn : b.addressAr, c = fx(b.city, lang); return a.indexOf(c) > -1 ? a : a + (lang === "en" ? ", " : "، ") + c; }
   function tel(p) { return "tel:" + String(p).replace(/\s/g, ""); }
@@ -658,7 +654,7 @@
   }
 
   function heroDoctor(d) {
-    var b = D.branch(view.branch), P = D.doctorProfile(d.id, b.id), rv = reviewsFor(d.id), on = openNow(d.id, b.id), nf = nextFree(d.id, b.id, vtMin(d.id, "new"));
+    var b = D.branch(view.branch), P = D.doctorProfile(d.id, b.id), rv = reviewsFor(d.id), on = openNow(d.id, b.id), nf = nextFree(d.id, b.id, "new");
     var crumbs = isCentre() || d.id !== leadDoctor().id ? el("nav", "dw-crumbs", [el("a", null, tx(org()), { href: pageUrl(null) }), ic("chevron", "sm flip"), el("a", null, tt("الدكاترة", "Doctors"), { href: pageUrl(null) + "#doctors" }), ic("chevron", "sm flip"), el("span", null, shortDoc(d), { "aria-current": "page" })], { "aria-label": tt("مكانك في الموقع", "Breadcrumb") }) : null;
     var titleTxt = (d.title && d.title.en === "Prof." ? tt("أستاذ ", "Professor of ") : tt(d.years >= 14 ? "استشاري " : "أخصائي ", d.years >= 14 ? "Consultant in " : "Specialist in ")) + P.specialties.map(function (s) { return tx(s); }).join(tt(" و", " & "));
     var cta = el("div", "dw-cta", [
@@ -757,7 +753,7 @@
     for (var k = 0; k < 7; k++) {
       var di = (todayIdx + k) % 7, iso = D.addDays(D.today, k), closed = b.closedDays.indexOf(di) > -1, chips;
       if (docId) {
-        var sh = D.shifts.filter(function (s) { return s.doctor === docId && s.branch === bId && s.days.indexOf(di) > -1; }).sort(function (a, c) { return a.from - c.from; });
+        var sh = shiftsOn(docId, bId, iso);
         chips = closed || !sh.length ? el("span", "off", closed ? tt("العيادة مقفولة", "Closed") : tt(D.doctor(docId).gender === "F" ? "مش موجودة" : "مش موجود", "Not in")) : onLeave(docId, iso) ? el("span", "t-chip left", tt("إجازة", "On leave"))
           : sh.map(function (s) { return el("span", "t-chip plain", (s.session === "pm" ? tt("مساءً ", "Evening ") : tt("صباحًا ", "Morning ")) + F.range(s.from, s.to, C.lang)); });
       } else {
@@ -772,7 +768,7 @@
     var d = view.doctor ? D.doctor(view.doctor) : null, ids = d ? D.doctorBranches(d.id) : D.branchesOf(C.org).map(function (b) { return b.id; }), bId = view.hoursBranch, b = D.branch(bId);
     var right;
     if (d) {
-      var nf = nextFree(d.id, bId, vtMin(d.id, "new")), pm = D.shifts.some(function (s) { return s.doctor === d.id && s.branch === bId && s.session === "pm"; });
+      var nf = nextFree(d.id, bId, "new"), pm = D.shifts.some(function (s) { return s.doctor === d.id && s.branch === bId && s.session === "pm"; });
       right = el("div", null, [el("div", "dw-facts", [
         el("div", null, [ic("calendar", ""), el("div", null, [el("b", null, tt("أقرب ميعاد متاح", "Next available")), el("span", null, nf ? dayLabel(nf.iso) + " · " + (nf.period ? tt("حوالي ", "about ") : "") + F.clock(nf.h, C.lang) : tt("مفيش مواعيد قريبة، كلّم العيادة", "Nothing soon, please call"))])]),
         el("div", null, [ic("queue", ""), el("div", null, [el("b", null, tt("نظام الدور", "How the queue works")), el("span", null, pm ? tt("بالليل الحجز برقم في الدور وميعاد تقريبي، وتيجي قبله بربع ساعة. الصبح الحجز بساعة محددة.", "Evenings book a queue number with an approximate time; come 15 minutes before. Mornings book an exact time.") : tt("الحجز بساعة محددة، وتيجي قبلها بربع ساعة.", "Bookings are for an exact time; come 15 minutes early."))])]),
@@ -799,7 +795,7 @@
             el("button", "t-btn", [ic("copy"), tt("انسخ العنوان", "Copy address")], { type: "button", "data-copy-addr": b.id })])])])]);
   }
   function doctorCard(d, bId) {
-    var dbs = D.doctorBranches(d.id), bid = dbs.indexOf(bId) > -1 ? bId : dbs[0], P = D.doctorProfile(d.id, bid), nf = nextFree(d.id, bid, vtMin(d.id, "new"));
+    var dbs = D.doctorBranches(d.id), bid = dbs.indexOf(bId) > -1 ? bId : dbs[0], P = D.doctorProfile(d.id, bid), nf = nextFree(d.id, bid, "new");
     return el("article", "dw-doc", [el("div", "dw-doc-top", [mini(d), el("div", null, [el("h3", null, el("a", null, tx(d), { href: pageUrl(d.id) })), el("div", "tags", P.specialties.map(function (s) { return spTag(s.id); }))])]),
       el("div", "line", [P.fees.consult != null ? el("span", null, [ic("tag"), tt("الكشف ", "Consult ") + money(P.fees.consult)]) : null, el("span", null, [ic("star"), n(d.years) + tt(" سنة خبرة", " yrs")]),
         isCentre() ? el("span", null, [ic("pin"), dbs.map(function (x) { return bShort(D.branch(x)); }).join(tt(" و", " & "))]) : null]),
@@ -912,8 +908,11 @@
 
   /* =====================================================================
      Chat assistant (guided conversation with quick replies + keyword matching; not an AI)
+     Bookings go through TamargiStore (the same patients, families and appointments the reception screens use):
+     doctor -> branch -> visit type -> day -> time (taken ones dimmed) -> mobile -> WhatsApp code -> the family on the number
+     (date of birth of the number's owner) -> who the visit is for -> summary -> confirm.
      ===================================================================== */
-  var bot = { open: false, msgs: [], chips: [], expect: null, d: {}, conv: null, seen: 0, otp: null, waiting: false, started: false, flow: 0 };
+  var bot = { open: false, msgs: [], chips: [], expect: null, d: {}, conv: null, seen: 0, otp: null, waiting: false, started: false, flow: 0, v: null, watch: {} };
   var SESSION = "tamargi.webchat.session";
   var t0 = Date.now();
   function nowH() { return Math.min(23.9, D.now + (Date.now() - t0) / 3600000); }
@@ -935,6 +934,10 @@
     fill($("#bot-safety"), [ic("alert"), el("span", null, [tt("المساعد مابيديش نصايح طبية. في الطوارئ اتصل ", "No medical advice here. In an emergency call "), el("a", null, tt("١٢٣", "123"), { href: "tel:123" }), "."])]);
     renderLog(); renderChips(); renderInput();
   }
+  function linkNode(l, lang) {
+    var ext = /^https?:/.test(l.href);
+    return el("a", "blink", [ic(l.icon || "pin"), lang === "en" ? l.en : l.ar], { href: l.href, target: ext ? "_blank" : null, rel: ext ? "noopener" : null });
+  }
   function bubble(m) {
     var lang = C.lang, text = lang === "en" ? m.en : m.ar;
     if (m.d === "sys") return el("div", "bm sys", text);
@@ -944,18 +947,22 @@
     kids.push(text);
     if (m.list) kids.push(el("ul", null, m.list.map(function (x) { return el("li", null, lang === "en" ? x.en : x.ar); })));
     if (m.card) kids.push(bookingCard(m.card));
-    if (m.link) kids.push(el("a", "blink", [ic(m.link.icon || "pin"), lang === "en" ? m.link.en : m.link.ar], { href: m.link.href, target: /^https?:/.test(m.link.href) ? "_blank" : null, rel: /^https?:/.test(m.link.href) ? "noopener" : null }));
+    if (m.link) kids.push(linkNode(m.link, lang));
+    if (m.links) kids.push(el("span", "blinks", m.links.map(function (l) { return linkNode(l, lang); })));
     kids.push(el("time", null, F.clock(m.at, lang)));
     return el("div", "bm " + cls, kids);
   }
+  /* c = {ref|null, org, branch, doctor, who:{ar,en}, date, from, mode, queueNo, visitType, fee, deposit, status, moved, pending} */
   function bookingCard(c) {
     var doc = D.doctor(c.doctor), b = D.branch(c.branch), x = c.status === "cancelled", mult = D.branchesOf(c.org).length > 1;
-    var rows = [[tt("رقم الحجز", "Reference"), el("span", "ref", c.ref)], [tt("المريض", "Patient"), c.name], [tt("الدكتور", "Doctor"), doc ? shortDoc(doc) : ""],
-      mult ? [tt("الفرع", "Branch"), bShort(b)] : null, [tt("الزيارة", "Visit"), tx(D.visitType(c.visitType))], [tt("اليوم", "Day"), dayLabel(c.date)],
-      [c.mode === "period" ? tt("دورك", "Your number") : tt("الساعة", "Time"), c.mode === "period" ? tt("رقم " + n(c.queueNo) + " · تعالى حوالي " + F.clock(c.from - 0.25, "ar"), "No. " + c.queueNo + " · come about " + F.clock(c.from - 0.25, "en")) : F.clock(c.from, C.lang)],
-      c.fee != null ? [tt("السعر", "Fee"), c.fee === 0 ? tt("متابعة مجانية", "Free follow-up") : money(c.fee) + tt(" · في العيادة", " · at the clinic")] : null].filter(Boolean);
-    return el("div", "bm-card", [el("div", "ok" + (x ? " x" : ""), [ic(x ? "close" : "check"), x ? tt("الحجز ملغي", "Booking cancelled") : c.moved ? tt("الميعاد اتغير", "Time changed") : tt("الحجز متأكد", "Booking confirmed")]),
-      el("dl", null, rows.map(function (r) { return [el("dt", null, r[0]), el("dd", null, r[1])]; }))]);
+    var rows = [c.ref ? [tt("رقم الحجز", "Reference"), el("span", "ref t-ltr", c.ref)] : null, [tt("المريض", "Patient"), c.who ? tx(c.who) : ""], [tt("الدكتور", "Doctor"), doc ? shortDoc(doc) : ""],
+      mult && b ? [tt("الفرع", "Branch"), bShort(b)] : null, [tt("الزيارة", "Visit"), tx(D.visitType(c.visitType))], [tt("اليوم", "Day"), dayLabel(c.date)],
+      [c.mode === "period" ? tt("دورك", "Your number") : tt("الساعة", "Time"), c.mode === "period" ? tt("رقم " + n(c.queueNo) + " · دورك حوالي " + F.clock(c.from, "ar") + " (الوصول قبلها بربع ساعة)", "No. " + c.queueNo + " · your turn about " + F.clock(c.from, "en") + " (arrive 15 min before)") : F.clock(c.from, C.lang)],
+      c.fee != null ? [tt("السعر", "Fee"), c.fee === 0 ? tt("متابعة مجانية", "Free follow-up") : money(c.fee) + tt(" · في العيادة", " · at the clinic")] : null,
+      c.deposit ? [tt("العربون", "Deposit"), money(c.deposit) + tt(" · بيتخصم من الكشف", " · comes off the fee")] : null].filter(Boolean);
+    var head = c.pending ? el("div", "ok p", [ic("calendar"), tt("راجع الحجز قبل التأكيد", "Check the booking before confirming")])
+      : el("div", "ok" + (x ? " x" : ""), [ic(x ? "close" : "check"), x ? tt("الحجز ملغي", "Booking cancelled") : c.moved ? tt("الميعاد اتغير", "Time changed") : tt("الحجز متأكد", "Booking confirmed")]);
+    return el("div", "bm-card", [head, el("dl", null, rows.map(function (r) { return [el("dt", null, r[0]), el("dd", null, r[1])]; }))]);
   }
   function renderLog() {
     var log = $("#bot-log"); if (!log) return;
@@ -964,16 +971,25 @@
     fill(log, nodes);
     log.scrollTop = log.scrollHeight;
   }
+  /* chips: {ar, en, subAr, subEn, cls, go} | a taken slot {taken: true, ar, en} (shown dimmed, not clickable) | {legend: true} */
   function renderChips() {
     var host = $("#bot-chips"); if (!host) return;
     fill(host, bot.chips.map(function (c, i) {
-      return el("button", c.cls || null, [C.lang === "en" ? c.en : c.ar, c.subAr ? el("small", null, C.lang === "en" ? c.subEn : c.subAr) : null], { type: "button", "data-chip": i });
+      if (c.legend) return el("span", "bot-legend", [el("span", null, [el("i", null, null, { "aria-hidden": "true" }), tt("متاح", "Free")]), el("span", null, [el("i", "taken", null, { "aria-hidden": "true" }), tt("محجوز (مش متاح)", "Booked (not available)")])]);
+      var label = C.lang === "en" ? c.en : c.ar;
+      if (c.taken) { var tg = c.reason === "leave" ? tt("إجازة", "Leave") : c.reason === "limit" ? tt("مكتمل", "Full") : tt("محجوز", "Booked");
+        return el("button", "slot", [el("span", "t", label), el("span", "tag", tg)], { type: "button", disabled: true, "aria-disabled": "true", "aria-label": label + " — " + tg }); }
+      return el("button", (c.cls || "") + (c.slot ? " slot" : "") || null, [label, c.subAr ? el("small", null, C.lang === "en" ? c.subEn : c.subAr) : null], { type: "button", "data-chip": i });
     }));
   }
   var INPUT = {
-    name: ["اكتب اسم المريض بالكامل", "Type the patient's full name", "text", "name"],
     mobile: ["01xxxxxxxxx", "01xxxxxxxxx", "tel", "tel"],
     otp: ["الكود (٦ أرقام)", "The code (6 digits)", "numeric", "one-time-code"],
+    dob: ["تاريخ الميلاد: يوم/شهر/سنة", "Date of birth: day/month/year", "text", "off"],
+    oname: ["اسم صاحب الرقم بالكامل", "Full name of the number's owner", "text", "name"],
+    odob: ["تاريخ ميلاده: يوم/شهر/سنة", "Date of birth: day/month/year", "text", "bday"],
+    mname: ["اسم فرد العيلة بالكامل", "Family member's full name", "text", "off"],
+    mdob: ["تاريخ ميلاده: يوم/شهر/سنة", "Date of birth: day/month/year", "text", "off"],
     refmobile: ["رقم الموبايل اللي حجزت بيه", "The mobile you booked with", "tel", "tel"],
     ref: ["رقم الحجز، زي SLM-1611-4821", "Booking number, e.g. SLM-1611-4821", "text", "off"],
     hname: ["اسمك", "Your name", "text", "name"],
@@ -987,16 +1003,16 @@
     i.placeholder = tt(x[0], x[1]); $("#bot-in-l").textContent = tt(x[0], x[1]);
     i.setAttribute("inputmode", x[2]); i.setAttribute("autocomplete", x[3]);
     i.type = x[2] === "tel" ? "tel" : "text";
-    i.dir = x[2] === "tel" || x[2] === "numeric" || bot.expect === "ref" ? "ltr" : "auto";
+    i.dir = x[2] === "tel" || x[2] === "numeric" || bot.expect === "ref" || /dob$/.test(bot.expect || "") ? "ltr" : "auto";
   }
+  function firstChip() { return $("#bot-chips button:not([disabled])"); }
   function openBot(focus) {
     bot.open = true; $("#bot").hidden = false; $("#bot-fab").hidden = true; $("#bot-fab").setAttribute("aria-expanded", "true"); $("#bot-pip").hidden = true;
     if (!bot.started) greet();
     renderLog();
-    if (focus !== false) setTimeout(function () { var f = bot.chips.length ? $("#bot-chips button") : $("#bot-in"); (f || $("#bot-in")).focus(); }, 30);
+    if (focus !== false) setTimeout(function () { var f = bot.chips.length ? firstChip() : $("#bot-in"); (f || $("#bot-in")).focus(); }, 30);
   }
   function closeBot() { bot.open = false; $("#bot").hidden = true; $("#bot-fab").hidden = false; $("#bot-fab").setAttribute("aria-expanded", "false"); $("#bot-fab").focus(); }
-
   /* ----- menu ----- */
   var MENU = [
     { id: "book", ar: "احجز ميعاد", en: "Book an appointment", cls: "strong" },
@@ -1086,7 +1102,7 @@
   }
   function prepare() {
     var d = scopeDocs()[0], sp = d && scopeDocs().length === 1 ? d.sp[0] : null;
-    var items = [["تعالى قبل ميعادك بربع ساعة عشان التسجيل والقياسات.", "Come 15 minutes early for check-in and measurements."],
+    var items = [["الوصول قبل الميعاد بربع ساعة عشان التسجيل والقياسات.", "Come 15 minutes early for check-in and measurements."],
       ["هات البطاقة، وكارنيه التأمين أو النقابة لو عندك.", "Bring your ID, and your insurance or syndicate card if you have one."],
       ["هات التحاليل والأشعة والروشتات القديمة.", "Bring previous tests, scans and prescriptions."],
       ["اكتب أسماء الأدوية اللي بتاخدها، أو هات العلب معاك.", "List the medicines you take, or bring the boxes."]];
@@ -1111,8 +1127,9 @@
     chips(backChips([{ ar: "احجز ميعاد", en: "Book a time", cls: "strong", go: function () { me(tt("احجز ميعاد", "Book a time")); startBook({}); } }, { ar: "كلّم الاستقبال", en: "Talk to reception", go: function () { me(tt("كلّم الاستقبال", "Talk to reception")); agent(); } }]));
   }
 
-  /* ----- booking (self-service, end to end) ----- */
+  /* ----- booking (self-service, end to end, through TamargiStore) ----- */
   function startBook(o) {
+    o = o || {};
     bot.d = { doctor: o.doctor || null, branch: o.branch || null, vt: o.vt || null, reschedule: o.reschedule || null };
     bot.flow = bot.msgs.length - 1;
     var list = docs();
@@ -1140,10 +1157,9 @@
     var d = botDoc(), brs = D.doctorBranches(d.id);
     if (bot.d.branch && brs.indexOf(bot.d.branch) > -1) return pickVt();
     if (brs.length === 1) { bot.d.branch = brs[0]; return pickVt(); }
-    say(d.shortAr + " بيكشف في فرعين. تحب أنهي فرع؟".replace("بيكشف", d.gender === "F" ? "بتكشف" : "بيكشف"), d.shortEn + " works in two branches. Which one?");
+    say(d.shortAr + (d.gender === "F" ? " بتكشف" : " بيكشف") + " في فرعين. تحب أنهي فرع؟", d.shortEn + " works in two branches. Which one?");
     chips(backChips(brs.map(function (bId) {
-      var b = D.branch(bId), days = []; D.shifts.filter(function (s) { return s.doctor === d.id && s.branch === bId; }).forEach(function (s) { s.days.forEach(function (x) { if (days.indexOf(x) === -1) days.push(x); }); });
-      days.sort();
+      var b = D.branch(bId), days = []; TS.hoursOf(d.id).week.forEach(function (day, i) { if (day.some(function (w) { return w.branch === bId; })) days.push(i); });
       return { ar: "فرع " + b.shortAr, en: b.shortEn + " branch", subAr: days.map(function (x) { return F.day(x, "ar"); }).join("، "), subEn: days.map(function (x) { return F.day(x, "en"); }).join(", "), go: function () { me(tt("فرع " + b.shortAr, b.shortEn + " branch")); bot.d.branch = bId; pickVt(); } };
     })));
   }
@@ -1157,62 +1173,93 @@
       { ar: "دكتور تاني", en: "Another doctor", cls: "ghost", go: function () { me(tt("دكتور تاني", "Another doctor")); startBook({ anyDoc: true }); } }
     ]));
   }
+  function winLabel(s, lang) { return (s.session === "pm" ? (lang === "en" ? "evening " : "مساءً ") : (lang === "en" ? "morning " : "صباحًا ")) + F.range(s.from, s.to, lang); }
+  /* partial leave said on the day chip, so a mostly blocked morning is no surprise */
+  function leaveHint(docId, iso, vt, win, lang) {
+    if (!TS || !TS.slotsFor || !W.leaveSpans) return "";
+    var sp = W.leaveSpans(TS.slotsFor({ doctor: docId, branch: bot.d.branch, date: iso, visitType: vt, showPast: true }), win, TS.slotMin ? TS.slotMin(docId) : 15);
+    return sp.map(function (x) {
+      return x.kind === "all" ? (lang === "en" ? " (on leave)" : " (إجازة)")
+        : x.kind === "start" ? (lang === "en" ? " (on leave until " + F.clock(x.to, "en") + ")" : " (إجازة لحد " + F.clock(x.to, "ar") + ")")
+        : x.kind === "end" ? (lang === "en" ? " (on leave from " + F.clock(x.from, "en") + ")" : " (إجازة من " + F.clock(x.from, "ar") + ")")
+        : (lang === "en" ? " (on leave " + F.range(x.from, x.to, "en") + ")" : " (إجازة " + F.range(x.from, x.to, "ar") + ")");
+    }).join("");
+  }
   function pickDay() {
-    var d = botDoc(), mins = vtMin(d.id, bot.d.vt || "new"), days = [];
-    for (var k = 0; k < 14 && days.length < 6; k++) { var iso = D.addDays(D.today, k); if (bookable(d.id, bot.d.branch, iso, mins)) days.push(iso); }
+    var d = botDoc(), vt = bot.d.vt || "new", days = [];
+    for (var k = 0; k < 14 && days.length < 6; k++) { var iso = D.addDays(D.today, k); if (bookable(d.id, bot.d.branch, iso, vt)) days.push(iso); }
     if (!days.length) {
       say("للأسف مفيش مواعيد فاضية مع " + d.shortAr + " الأسبوعين الجايين. أوصلك بالاستقبال يشوفولك حل؟", "Sorry, no free times with " + d.shortEn + " in the next two weeks. Shall I connect you to reception?");
       return chips(backChips([{ ar: "كلّم الاستقبال", en: "Talk to reception", cls: "strong", go: function () { me(tt("كلّم الاستقبال", "Talk to reception")); agent(); } }, { ar: "دكتور تاني", en: "Another doctor", go: function () { me(tt("دكتور تاني", "Another doctor")); startBook({ anyDoc: true }); } }]));
     }
-    say("اختار اليوم:", "Pick a day:");
+    say(bot.d.reschedule ? "اختار اليوم الجديد:" : "اختار اليوم:", bot.d.reschedule ? "Pick the new day:" : "Pick a day:");
     chips(backChips(days.map(function (iso) {
-      return { ar: dayLabel(iso, "ar"), en: dayLabel(iso, "en"), subAr: shiftsOn(d.id, bot.d.branch, iso).map(function (s) { return (s.session === "pm" ? "مساءً " : "صباحًا ") + F.range(s.from, s.to, "ar"); }).join(" و"), subEn: shiftsOn(d.id, bot.d.branch, iso).map(function (s) { return (s.session === "pm" ? "evening " : "morning ") + F.range(s.from, s.to, "en"); }).join(" & "),
+      var ws = shiftsOn(d.id, bot.d.branch, iso);
+      return { ar: dayLabel(iso, "ar"), en: dayLabel(iso, "en"), subAr: ws.map(function (s) { return winLabel(s, "ar") + leaveHint(d.id, iso, vt, s, "ar"); }).join(" و"), subEn: ws.map(function (s) { return winLabel(s, "en") + leaveHint(d.id, iso, vt, s, "en"); }).join(" & "),
         go: function () { me(tt(dayLabel(iso, "ar"), dayLabel(iso, "en"))); bot.d.date = iso; pickTime(); } };
     })));
   }
-  function pickTime(showSlots) {
-    var d = botDoc(), iso = bot.d.date, mins = vtMin(d.id, bot.d.vt || "new"), list = [], explain = false;
+  /* times of the day: every start of the morning window(s) with the taken ones dimmed ("محجوز"), the evening by queue number
+     (or an exact time on request). The whole day from opening time. */
+  function pickTime(exact) {
+    var d = botDoc(), iso = bot.d.date, vt = bot.d.vt || "new", list = [], explain = false, anyFree = false, anyTaken = false;
     shiftsOn(d.id, bot.d.branch, iso).forEach(function (sh) {
-      if (sh.session === "pm" && !showSlots) {
-        var p = periodOf(d.id, iso, sh, mins); if (p.full || p.closed) return;
-        explain = true;
-        list.push({ ar: "الفترة المسائية " + F.range(sh.from, sh.to, "ar"), en: "Evening period " + F.range(sh.from, sh.to, "en"), subAr: "دورك تقريبًا رقم " + F.num(p.n, "ar") + " · حوالي " + F.clock(p.eta, "ar"), subEn: "about number " + p.n + " · around " + F.clock(p.eta, "en"), cls: "strong",
+      if (sh.session === "pm" && !exact) {
+        var p = periodOf(d.id, bot.d.branch, iso, sh); if (p.full || p.closed) return;
+        explain = true; anyFree = true;
+        list.push({ ar: "الفترة المسائية " + F.range(sh.from, sh.to, "ar"), en: "Evening period " + F.range(sh.from, sh.to, "en"), subAr: "دورك تقريبًا رقم " + F.num(p.n, "ar") + " · حوالي " + F.clock(p.eta, "ar") + (p.booked ? " · قبلك " + F.num(p.booked, "ar") : ""), subEn: "about number " + p.n + " · around " + F.clock(p.eta, "en") + (p.booked ? " · " + p.booked + " booked before you" : ""), cls: "strong",
           go: function () { me(tt("الفترة المسائية · رقم " + F.num(p.n, "ar"), "Evening period · no. " + p.n)); bot.d.mode = "period"; bot.d.session = "pm"; bot.d.from = p.eta; bot.d.queueNo = p.n; afterTime(); } });
         list.push({ ar: "عايز ساعة محددة", en: "I need an exact time", cls: "ghost", go: function () { me(tt("عايز ساعة محددة", "I need an exact time")); pickTime(true); } });
-      } else {
-        slotsFor(d.id, iso, sh, mins).filter(function (s) { return s.free; }).slice(0, showSlots ? 10 : 8).forEach(function (s) {
-          list.push({ ar: F.clock(s.h, "ar"), en: F.clock(s.h, "en"), go: function () { me(tt(F.clock(s.h, "ar"), F.clock(s.h, "en"))); bot.d.mode = "slot"; bot.d.session = sh.session; bot.d.from = s.h; bot.d.queueNo = null; afterTime(); } });
-        });
+        return;
       }
+      var all = TS.slotsFor({ doctor: d.id, branch: bot.d.branch, date: iso, visitType: vt, ignore: bot.d.reschedule || undefined }).filter(function (s) { return s.h >= sh.from - 1e-6 && s.h < sh.to - 1e-6; });
+      W.slotChips(all).forEach(function (s) {
+        var lab = { ar: F.clock(s.h, "ar"), en: F.clock(s.h, "en") };
+        if (!s.free) { anyTaken = true; list.push({ taken: true, reason: s.reason, ar: lab.ar, en: lab.en }); return; }
+        anyFree = true;
+        list.push({ ar: lab.ar, en: lab.en, slot: true, go: function () { me(tt(lab.ar, lab.en)); bot.d.mode = "slot"; bot.d.session = sh.session; bot.d.from = s.h; bot.d.queueNo = null; afterTime(); } });
+      });
     });
-    if (!list.length) { say("اليوم ده اتملى. اختار يوم تاني:", "That day is full. Pick another day:"); return pickDay(); }
+    if (!anyFree) { say("اليوم ده اتملى. اختار يوم تاني:", "That day is full. Pick another day:"); return pickDay(); }
     if (explain) say("بالليل العيادة شغالة بالدور: بتحجز رقم، وتيجي قبل ميعادك التقريبي بربع ساعة. ولو عايز ساعة محددة اختارها.", "Evenings run by queue number: you book a number and come 15 minutes before its approximate time. Or pick an exact time.");
-    else say("الأوقات الفاضية " + dayLabel(iso, "ar") + ":", "Free times " + dayLabel(iso, "en") + ":");
+    else say("المواعيد " + dayLabel(iso, "ar") + (anyTaken ? ". المواعيد الباهتة محجوزة ومش متاحة:" : ":"), "Times " + dayLabel(iso, "en") + (anyTaken ? ". Dimmed times are booked and can't be picked:" : ":"));
+    if (anyTaken) list.push({ legend: true });
     chips(backChips(list.concat([{ ar: "يوم تاني", en: "Another day", cls: "ghost", go: function () { me(tt("يوم تاني", "Another day")); pickDay(); } }])));
   }
+  function timeText(lang) {
+    var dd = bot.d, d = botDoc();
+    return lang === "en" ? d.shortEn + ", " + dayLabel(dd.date, "en") + (dd.mode === "period" ? ", number " + dd.queueNo + " (around " + F.clock(dd.from, "en") + ")" : " at " + F.clock(dd.from, "en"))
+      : d.shortAr + "، " + dayLabel(dd.date, "ar") + (dd.mode === "period" ? "، رقم " + F.num(dd.queueNo, "ar") + " (حوالي " + F.clock(dd.from, "ar") + ")" : "، الساعة " + F.clock(dd.from, "ar"));
+  }
+  function verified() { return bot.v && bot.v.org === C.org && TS.findHousehold(C.org, bot.v.mobile) ? bot.v : null; }
   function afterTime() {
     if (bot.d.reschedule) return finishReschedule();
-    var d = botDoc();
-    say("تمام ✓ " + d.shortAr + "، " + dayLabel(bot.d.date, "ar") + (bot.d.mode === "period" ? "، رقم " + F.num(bot.d.queueNo, "ar") + " (حوالي " + F.clock(bot.d.from, "ar") + ")" : "، الساعة " + F.clock(bot.d.from, "ar")) + ".\nاكتب اسم المريض بالكامل:",
-      "Got it ✓ " + d.shortEn + ", " + dayLabel(bot.d.date, "en") + (bot.d.mode === "period" ? ", number " + bot.d.queueNo + " (around " + F.clock(bot.d.from, "en") + ")" : " at " + F.clock(bot.d.from, "en")) + ".\nType the patient's full name:");
-    chips(backChips([{ ar: "غيّر الميعاد", en: "Change the time", cls: "ghost", go: function () { me(tt("غيّر الميعاد", "Change the time")); pickDay(); } }]));
-    expect("name");
+    say("تمام ✓ " + timeText("ar") + ".", "Got it ✓ " + timeText("en") + ".");
+    var v = verified();
+    if (v) { bot.d.mobile = v.mobile; bot.d.deposit = bot.d.deposit || v.deposit || 0;
+      say("الرقم " + W.formatMobile(v.mobile) + " اتأكد قبل كده في الجلسة دي ✓ (مش محتاج كود تاني).", "The number " + W.formatMobile(v.mobile) + " is already verified in this session ✓ (no new code needed).");
+      return whoFor(); }
+    askMobile();
   }
-  function gotName(v) {
-    if (!W.validName(v)) { err("اكتب الاسم بالحروف (اسمين على الأقل)، من غير أرقام.", "Type the name in letters (at least two), no digits."); return; }
-    bot.d.name = W.cleanText(v, W.LIMITS.name); me(bot.d.name); expect(null);
-    say("المريض ذكر ولا أنثى؟", "Is the patient male or female?");
-    chips([{ ar: "ذكر", en: "Male", go: function () { me(tt("ذكر", "Male")); bot.d.sex = "M"; askMobile(); } }, { ar: "أنثى", en: "Female", go: function () { me(tt("أنثى", "Female")); bot.d.sex = "F"; askMobile(); } }]);
+
+  /* ----- mobile + WhatsApp code ----- */
+  /* the demo families of this clinic (prototype hint only): number + the owner's date of birth */
+  function demoFamilies() {
+    return (D.households || []).filter(function (h) { return h.org === C.org && h.members.length > 1 && D.patient(h.primary) && D.patient(h.primary).dob; })
+      .sort(function (a, b) { return b.members.length - a.members.length || (a.mobile < b.mobile ? -1 : 1); }).slice(0, 3);
   }
+  function dmy(iso, lang) { var p = String(iso).split("-"); var s = (+p[2]) + "/" + (+p[1]) + "/" + p[0]; return lang === "en" ? s : F.num ? s.replace(/\d/g, function (x) { return "٠١٢٣٤٥٦٧٨٩".charAt(+x); }) : s; }
   function askMobile() {
-    say("رقم الموبايل؟ هنبعتلك عليه كود تأكيد واتساب، وعليه هيوصلك التأكيد والتذكير.", "Your mobile number? We'll send a confirmation code on WhatsApp, then the confirmation and a reminder.");
-    chips([{ ar: "رجوع", en: "Back", cls: "ghost", go: function () { me(tt("رجوع", "Back")); expect(null); afterTime(); } }]);
-    say("للنموذج: جرّب 0100 000 0666 (رقم موقوف) أو 0100 000 0777 (مجاش مرتين قبل كده).", "Prototype: try 0100 000 0666 (blocked) or 0100 000 0777 (missed twice before).", { kind: "hint" });
+    say("رقم الموبايل؟ هنبعتلك عليه كود تأكيد واتساب، وعليه هيوصلك التأكيد والتذكير. لو العيلة كلها بتحجز على رقم واحد اكتبه.", "Your mobile number? We'll send a confirmation code on WhatsApp, then the confirmation and a reminder. If the whole family books on one number, use it.");
+    chips([{ ar: "رجوع", en: "Back", cls: "ghost", go: function () { me(tt("رجوع", "Back")); expect(null); pickTime(); } }]);
+    var fams = demoFamilies();
+    say("للنموذج: عيلات متسجلة: " + fams.map(function (h) { return W.formatMobile(h.mobile) + " (ميلاد صاحب الرقم " + dmy(D.patient(h.primary).dob, "ar") + "، " + F.num(h.members.length, "ar") + " أفراد)"; }).join("، ") + ". أي رقم تاني = عيلة جديدة. 0100 000 0666 رقم موقوف، و0100 000 0777 مجاش مرتين (عربون).",
+      "Prototype: registered families: " + fams.map(function (h) { return W.formatMobile(h.mobile) + " (owner born " + dmy(D.patient(h.primary).dob, "en") + ", " + h.members.length + " people)"; }).join("; ") + ". Any other number = a new family. 0100 000 0666 is blocked; 0100 000 0777 missed twice (deposit).", { kind: "hint" });
     expect("mobile");
   }
   function guardCtx() {
-    var mine = W.load().filter(function (c) { return c.org === C.org && c.booking && c.booking.status === "confirmed"; }).map(function (c) { return { mobile: c.mobile, status: "confirmed" }; });
-    return { bookings: MD.openBookings.filter(function (b) { return b.org === C.org; }).concat(mine), blocked: MD.blocked.filter(function (b) { return b.org === C.org; }).map(function (b) { return b.mobile; }), noShows: MD.noShows, attempts: [] };
+    /* limits are per patient (TamargiStore.canBook), so no mobile-level count of open bookings here: blocked numbers, rate and the no-show deposit only */
+    return { bookings: [], blocked: MD.blocked.filter(function (b) { return b.org === C.org; }).map(function (b) { return b.mobile; }), noShows: MD.noShows, attempts: [] };
   }
   function gotMobile(v) {
     var m = W.mobile(v);
@@ -1221,13 +1268,12 @@
     var g = S.bookingGuard(m, guardCtx());
     if (!g.ok) {
       expect(null);
-      if (g.reason === "blocked") { say("الرقم ده مش بيقدر يحجز أونلاين. ممكن أوصلك بالاستقبال يكملوا معاك.", "This number can't book online. I can connect you to reception to help."); return chips(backChips([{ ar: "كلّم الاستقبال", en: "Talk to reception", cls: "strong", go: function () { me(tt("كلّم الاستقبال", "Talk to reception")); agent(); } }])); }
-      if (g.reason === "pending-limit") { say("الرقم ده عليه حجزين لسه مفتوحين. الغي واحد الأول أو استنى لما يخلص.", "This number already has two open bookings. Cancel one first or wait until one is done."); return chips(backChips([{ ar: "حجزي", en: "My booking", cls: "strong", go: function () { me(tt("حجزي", "My booking")); manage(); } }])); }
+      if (g.reason === "blocked") { say("الرقم ده مش بيقدر يحجز أونلاين. ممكن أوصلك بالاستقبال يكملوا معاك.", "This number can't book online. I can connect you to reception to help."); return chips(backChips([{ ar: "كلّم الاستقبال", en: "Talk to reception", cls: "strong", go: function () { me(tt("كلّم الاستقبال", "Talk to reception")); agent({ mobile: m }); } }])); }
       say("محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.", "Too many tries in a short time. Please wait a little."); return chips(backChips());
     }
     bot.d.mobile = m; bot.d.deposit = g.deposit ? ((D.settings[C.org] || {}).depositAmount || 100) : 0;
     bot.otp = S.createOtp({ code: MD.demoCode });
-    say("بعتنالك كود من ٦ أرقام واتساب على " + W.formatMobile(m) + ". اكتبه هنا عشان الحجز يتأكد.", "We sent a 6-digit code on WhatsApp to " + W.formatMobile(m) + ". Type it here to confirm.");
+    say("بعتنالك كود من ٦ أرقام واتساب على " + W.formatMobile(m) + ". اكتبه هنا عشان نتأكد إن الرقم بتاعك.", "We sent a 6-digit code on WhatsApp to " + W.formatMobile(m) + ". Type it here so we know the number is yours.");
     say("للنموذج: الكود " + MD.demoCode, "Prototype: the code is " + MD.demoCode, { kind: "hint" });
     otpChips();
     expect("otp");
@@ -1245,10 +1291,160 @@
     if (code.length !== 6) { err("الكود ٦ أرقام.", "The code is 6 digits."); return; }
     me("••••••");
     var r = bot.otp.submit(code);
-    if (r.ok) return finishBooking();
-    if (r.reason === "locked") { expect(null); say("الكود اتكتب غلط ٥ مرات فاتقفل ١٥ دقيقة للأمان. ممكن الاستقبال يكملوا معاك.", "The code was wrong 5 times, so it's locked for 15 minutes. Reception can help you."); return chips(backChips([{ ar: "كلّم الاستقبال", en: "Talk to reception", go: function () { me(tt("كلّم الاستقبال", "Talk to reception")); agent(); } }])); }
+    if (r.ok) { expect(null); return lookup(); }
+    if (r.reason === "locked") { expect(null); say("الكود اتكتب غلط ٥ مرات فاتقفل ١٥ دقيقة للأمان. ممكن الاستقبال يكملوا معاك.", "The code was wrong 5 times, so it's locked for 15 minutes. Reception can help you."); return chips(backChips([{ ar: "كلّم الاستقبال", en: "Talk to reception", go: function () { me(tt("كلّم الاستقبال", "Talk to reception")); agent({ mobile: bot.d.mobile }); } }])); }
     if (r.reason === "expired") return say("الكود انتهى. اطلب كود جديد.", "The code expired. Ask for a new one.");
     say("الكود غلط. باقي " + (r.left > 2 ? F.num(r.left, "ar") + " محاولات" : r.left === 2 ? "محاولتين" : "محاولة واحدة") + ".", "Wrong code. " + r.left + " tr" + (r.left > 1 ? "ies" : "y") + " left.");
+  }
+
+  /* ----- who is it: the family on the number (names only after the owner's date of birth) ----- */
+  function lookup() {
+    var f = TS.findHousehold(C.org, bot.d.mobile);
+    if (!f) {
+      bot.d.hh = null;
+      say("أول مرة الرقم ده يحجز معانا 👋 هنفتح ملف عيلة على الرقم، وصاحب الرقم أول فرد فيه (وبعدها تقدر تحجز لأي حد من العيلة على نفس الرقم).\nاكتب اسم صاحب الرقم بالكامل:", "First time this number books with us 👋 We'll open a family file on it, with the number's owner as the first member (then you can book for anyone in the family on the same number).\nType the full name of the number's owner:");
+      chips(backChips()); expect("oname"); return;
+    }
+    bot.d.hh = f.household.id; bot.d.person = f.person.id;
+    var pre = TS.verifyDob(f.household.id, "", Date.now(), f.person.id);
+    if (pre.locked) return dobLocked();
+    say("عندنا ملف على الرقم ده ✓ للتأكيد إن ده انت، اكتب تاريخ ميلاد صاحب الرقم (يوم/شهر/سنة):", "We have a file on this number ✓ To confirm it's you, type the date of birth of the number's owner (day/month/year):");
+    chips(backChips([{ ar: "غيّر الرقم", en: "Change the number", cls: "ghost", go: function () { me(tt("غيّر الرقم", "Change the number")); askMobile(); } }]));
+    expect("dob");
+  }
+  function dobLocked() {
+    expect(null);
+    say("تاريخ الميلاد اتكتب غلط ٣ مرات، فوقفنا التأكيد على الرقم ده ١٥ دقيقة لحماية بيانات العيلة. الاستقبال يقدر يكمّل الحجز معاك.", "The date of birth was wrong 3 times, so we paused checks on this number for 15 minutes to protect the family's data. Reception can finish the booking with you.", { kind: "warn" });
+    chips(backChips([{ ar: "كلّم الاستقبال", en: "Talk to reception", cls: "strong", go: function () { me(tt("كلّم الاستقبال", "Talk to reception")); agent({ mobile: bot.d.mobile, review: true, about: bookingNote() }); } }]));
+  }
+  function bookingNote() { var d = botDoc(); return d && bot.d.date ? { ar: "كان بيحجز: " + timeText("ar"), en: "Was booking: " + timeText("en") } : null; }
+  function gotDob(v) {
+    var r = TS.verifyDob(bot.d.hh, v, Date.now(), bot.d.person);
+    if (r.code === "format") { err("اكتب التاريخ كده: 12/3/1974", "Type the date like 12/3/1974"); return; }
+    me("••/••/••••");
+    if (r.code === "locked") return dobLocked();
+    if (!r.ok) { say("التاريخ مش مطابق للملف. باقي " + (r.left === 1 ? "محاولة واحدة" : r.left === 2 ? "محاولتين" : F.num(r.left, "ar") + " محاولات") + ".", "That date doesn't match the file. " + r.left + " tr" + (r.left > 1 ? "ies" : "y") + " left."); return; }
+    expect(null);
+    var p = D.patient(r.person || bot.d.person);
+    bot.v = { org: C.org, mobile: bot.d.mobile, hh: bot.d.hh, person: p.id, deposit: bot.d.deposit || 0, at: Date.now() }; saveSession();
+    say("أهلًا يا " + W.firstName(p.ar) + (p.sex === "F" ? " 👋 اتأكدنا إنها انتي ✓" : " 👋 اتأكدنا إنه انت ✓"), "Hi " + W.firstName(p.en || p.ar) + " 👋 You're confirmed ✓");
+    whoFor();
+  }
+  /* new number: the owner's file first (name, sex, date of birth) */
+  function gotOName(v) {
+    if (!W.validName(v)) { err("اكتب الاسم بالحروف (اسمين على الأقل)، من غير أرقام.", "Type the name in letters (at least two), no digits."); return; }
+    bot.d.oname = W.cleanText(v, W.LIMITS.name); me(bot.d.oname); expect(null);
+    say("صاحب الرقم ذكر ولا أنثى؟", "Is the number's owner male or female?");
+    chips([{ ar: "ذكر", en: "Male", go: function () { me(tt("ذكر", "Male")); bot.d.osex = "M"; askODob(); } }, { ar: "أنثى", en: "Female", go: function () { me(tt("أنثى", "Female")); bot.d.osex = "F"; askODob(); } }]);
+  }
+  function askODob() { var f = bot.d.osex === "F"; say(f ? "تاريخ ميلادها (يوم/شهر/سنة)؟ هنستخدمه بعد كده نتأكد بيه إنها انتي." : "تاريخ ميلاده (يوم/شهر/سنة)؟ هنستخدمه بعد كده نتأكد بيه إنه انت.", "Date of birth (day/month/year)? We'll use it to confirm it's you next time."); chips(backChips()); expect("odob"); }
+  function gotODob(v) {
+    var iso = TS.parseDob(v, D.today);
+    if (!iso) { err("اكتب تاريخ صحيح كده: 12/3/1974", "Type a valid date like 12/3/1974"); return; }
+    me(dmy(iso, C.lang)); expect(null);
+    var r = TS.createHousehold(C.org, bot.d.mobile, { ar: bot.d.oname, en: bot.d.oname, sex: bot.d.osex, dob: iso }, { source: "web", branch: bot.d.branch });
+    if (!r.ok && r.code === "exists") return lookup();
+    if (!r.ok) { say("مقدرناش نفتح الملف، راجع البيانات.", "We couldn't open the file; please check the details."); return askODob(); }
+    bot.d.hh = r.household.id; bot.d.person = r.patient.id;
+    bot.v = { org: C.org, mobile: bot.d.mobile, hh: r.household.id, person: r.patient.id, deposit: bot.d.deposit || 0, at: Date.now() }; saveSession();
+    say("اتفتح ملف العيلة على " + W.formatMobile(bot.d.mobile) + " ✓ (هيتأكد من الاستقبال يوم الزيارة).", "The family file on " + W.formatMobile(bot.d.mobile) + " is open ✓ (reception confirms it on the day of the visit).");
+    whoFor();
+  }
+  /* who the visit is for: each member's first name + relation (the person on the number first), or a new family member */
+  function whoFor() {
+    var v = verified(); if (!v) return askMobile();
+    var f = TS.findHousehold(C.org, v.mobile), list = W.familyChips(f, D);
+    var me0 = D.patient(v.person), fem = me0 && me0.sex === "F";
+    /* a children's clinic: the parent is the account holder and contact; only the children can be the patient */
+    var kidsOnly = pedsOnly();
+    if (kidsOnly) list = list.filter(function (x) { var q = D.patient(x.id), g = q && D.ageOf ? D.ageOf(q) : null; return !g || g.years < 18; });
+    if (kidsOnly) say("العيادة دي للأطفال: الزيارة لأنهي طفل؟" + (list.length ? "" : " ضيف بيانات الطفل الأول."), "This is a children's clinic: which child is the visit for?" + (list.length ? "" : " Add the child's details first."));
+    else say(list.length > 1 ? "الزيارة دي لمين من العيلة؟" : (fem ? "الزيارة دي ليكي ولا لحد من العيلة؟" : "الزيارة دي ليك ولا لحد من العيلة؟"), list.length > 1 ? "Who in the family is this visit for?" : "Is this visit for you or someone in your family?");
+    chips(list.map(function (x) {
+      return { ar: x.first.ar, en: x.first.en, subAr: x.rel.ar, subEn: x.rel.en, cls: x.you ? "strong" : null, go: function () { me(tt(x.first.ar, x.first.en)); pickPatient(x.id); } };
+    }).concat([{ ar: "+ فرد جديد من العيلة", en: "+ New family member", go: function () { me(tt("فرد جديد من العيلة", "New family member")); newMember(); } },
+      { ar: "رقم تاني", en: "Another number", cls: "ghost", go: function () { me(tt("رقم تاني", "Another number")); bot.v = null; saveSession(); askMobile(); } }]));
+  }
+  function pedsOnly() { var ds = D.doctors.filter(function (d) { return d.org === C.org; }); return ds.length > 0 && ds.every(function (d) { return d.sp.length === 1 && d.sp[0] === "peds"; }); }
+  function whoLabel(pid) {
+    var p = D.patient(pid); if (!p) return { ar: "", en: "" };
+    var v = verified(), f = v ? TS.findHousehold(C.org, v.mobile) : null, x = W.familyChips(f, D).filter(function (c) { return c.id === pid; })[0];
+    return x ? { ar: x.first.ar + " (" + x.rel.ar + ")", en: x.first.en + " (" + x.rel.en + ")" } : { ar: W.firstName(p.ar), en: W.firstName(p.en || p.ar) };
+  }
+  var RELS_WEB = [["son", "ابن", "Son", "M"], ["daughter", "بنت", "Daughter", "F"], ["spouse", "زوج / زوجة", "Spouse", null], ["father", "أب", "Father", "M"], ["mother", "أم", "Mother", "F"], ["sibling", "أخ / أخت", "Brother / sister", null], ["other", "قريب", "Relative", null]];
+  function newMember() {
+    bot.d.m = {};
+    say("اكتب اسم فرد العيلة بالكامل (زي ما في البطاقة أو شهادة الميلاد):", "Type the family member's full name (as on the ID or birth certificate):");
+    chips(backChips([{ ar: "رجوع", en: "Back", cls: "ghost", go: function () { me(tt("رجوع", "Back")); expect(null); whoFor(); } }])); expect("mname");
+  }
+  function gotMName(v) {
+    if (!W.validName(v)) { err("اكتب الاسم بالحروف (اسمين على الأقل)، من غير أرقام.", "Type the name in letters (at least two), no digits."); return; }
+    bot.d.m.ar = W.cleanText(v, W.LIMITS.name); me(bot.d.m.ar); expect(null);
+    say("ذكر ولا أنثى؟", "Male or female?");
+    chips([{ ar: "ذكر", en: "Male", go: function () { me(tt("ذكر", "Male")); bot.d.m.sex = "M"; askMDob(); } }, { ar: "أنثى", en: "Female", go: function () { me(tt("أنثى", "Female")); bot.d.m.sex = "F"; askMDob(); } }]);
+  }
+  function askMDob() { say(bot.d.m && bot.d.m.sex === "F" ? "تاريخ ميلادها (يوم/شهر/سنة)؟" : "تاريخ ميلاده (يوم/شهر/سنة)؟", "Date of birth (day/month/year)?"); chips(backChips()); expect("mdob"); }
+  function gotMDob(v) {
+    var iso = TS.parseDob(v, D.today);
+    if (!iso) { err("اكتب تاريخ صحيح كده: 5/6/2018", "Type a valid date like 5/6/2018"); return; }
+    bot.d.m.dob = iso; me(dmy(iso, C.lang)); expect(null);
+    var sex = bot.d.m.sex, p = D.patient(verified().person);
+    say((sex === "F" ? "تقرب لـ" : "يقرب لـ") + W.firstName(p.ar) + " إيه؟", "How is this person related to " + W.firstName(p.en || p.ar) + "?");
+    /* a spouse is of the other sex than the person on the number (a man's wife, a woman's husband) */
+    chips(RELS_WEB.filter(function (r) { return (!r[3] || r[3] === sex) && (r[0] !== "spouse" || !p.sex || p.sex !== sex); }).map(function (r) {
+      var lab = r[0] === "spouse" || r[0] === "sibling" ? D.relName(r[0], sex) : { ar: r[1], en: r[2] };
+      return { ar: lab.ar, en: lab.en, go: function () { me(tt(lab.ar, lab.en)); addMemberAs(r[0]); } };
+    }));
+  }
+  function addMemberAs(relToPerson) {
+    var v = verified(), person = D.patient(v.person), rel = relToPerson;
+    /* the family keeps relations to the account holder: when the number is a member's own (e.g. the wife), her children stay son / daughter */
+    if (person.rel && person.rel !== "self") rel = (person.rel === "spouse" && (rel === "son" || rel === "daughter")) ? rel : "other";
+    var m = bot.d.m, p = TS.addMember(v.hh, { ar: m.ar, en: m.ar, sex: m.sex, dob: m.dob, rel: rel }, { source: "web", branch: bot.d.branch });
+    if (!p) { say("مقدرناش نضيف الفرد ده. راجع البيانات، أو كلّم الاستقبال.", "We couldn't add this person. Check the details, or talk to reception."); return chips(backChips([{ ar: "جرّب تاني", en: "Try again", go: function () { me(tt("جرّب تاني", "Try again")); newMember(); } }, { ar: "كلّم الاستقبال", en: "Talk to reception", go: function () { me(tt("كلّم الاستقبال", "Talk to reception")); agent({ mobile: v.mobile }); } }])); }
+    say("اتضاف " + W.firstName(p.ar) + " لملف العيلة ✓", W.firstName(p.en || p.ar) + " was added to the family file ✓");
+    pickPatient(p.id);
+  }
+  /* per-patient limits: one booking per doctor per day, 2 open per patient, 6 per family */
+  function pickPatient(pid) {
+    var p = D.patient(pid), d = botDoc(); if (!p || !d) return whoFor();
+    var g = D.ageOf ? D.ageOf(p) : null;
+    if (pedsOnly() && g && g.years >= 18) { say("العيادة دي للأطفال، فالكشف لازم يكون لطفل. اختار الطفل أو ضيفه.", "This is a children's clinic, so the visit must be for a child. Pick or add the child."); return whoFor(); }
+    var cb = TS.canBook(pid, d.id, bot.d.date);
+    if (!cb.ok) return blockedFor(p, cb);
+    bot.d.patient = pid;
+    summary();
+  }
+  function blockedFor(p, cb) {
+    var nm = { ar: W.firstName(p.ar), en: W.firstName(p.en || p.ar) }, a = cb.appt, ad = a ? D.doctor(a.doctor) : null;
+    var others = { ar: "فرد تاني من العيلة", en: "Another family member", go: function () { me(tt("فرد تاني من العيلة", "Another family member")); whoFor(); } };
+    if (cb.reason === "same-day" && a) {
+      say(nm.ar + (p.sex === "F" ? " عندها" : " عنده") + " حجز مع " + ad.shortAr + " نفس اليوم (" + apptTime(a, "ar") + "). مش هنحجز مرتين؛ تحب تشوفه أو تغيّر ميعاده؟", nm.en + " already has a booking with " + ad.shortEn + " that day (" + apptTime(a, "en") + "). We won't book twice; see it or move it?");
+      return chips(backChips([{ ar: "اعرض الحجز", en: "Show the booking", cls: "strong", go: function () { me(tt("اعرض الحجز", "Show the booking")); showBooking(a.id); } },
+        { ar: "غيّر ميعاده", en: "Move it", go: function () { me(tt("غيّر ميعاده", "Move it")); startBook({ doctor: a.doctor, branch: a.branch, vt: a.visitType, reschedule: a.id }); } }, others]));
+    }
+    if (cb.reason === "max") {
+      say(nm.ar + (p.sex === "F" ? " عندها" : " عنده") + " حجزين لسه مفتوحين، ودي أقصى حاجة للفرد. ممكن تغيّر أو تلغي واحد منهم:", nm.en + " already has two open bookings, the most per person. You can move or cancel one:");
+      return chips(backChips((cb.open || []).map(function (x) { return bookingChip(x); }).concat([others])));
+    }
+    say("العيلة عليها ٦ حجوزات مفتوحة على الرقم ده. الاستقبال يقدر يساعدك.", "The family already has 6 open bookings on this number. Reception can help.");
+    chips(backChips([{ ar: "كلّم الاستقبال", en: "Talk to reception", cls: "strong", go: function () { me(tt("كلّم الاستقبال", "Talk to reception")); agent({ mobile: bot.d.mobile }); } }, { ar: "حجوزات العيلة", en: "Family bookings", go: function () { me(tt("حجوزات العيلة", "Family bookings")); familyBookings(); } }]));
+  }
+  function feeFor(docId, bId, vt, pid, date) {
+    var P = D.doctorProfile(docId, bId);
+    if (vt !== "followup") return P.fees.consult;
+    var f = pid && D.followupFee ? D.followupFee(pid, docId, date) : null;
+    if (f && f.kind === "free") return 0;
+    if (f && f.kind !== "full" && f.fee != null) return f.fee;
+    return P.fees.followup != null ? P.fees.followup : P.fees.consult;
+  }
+  function summary() {
+    var dd = bot.d, fee = feeFor(dd.doctor, dd.branch, dd.vt || "new", dd.patient, dd.date);
+    say("راجع الحجز:", "Check the booking:", { card: { pending: true, org: C.org, branch: dd.branch, doctor: dd.doctor, who: whoLabel(dd.patient), date: dd.date, from: dd.from, mode: dd.mode, queueNo: dd.queueNo, visitType: dd.vt || "new", fee: fee, deposit: dd.deposit || 0 } });
+    chips([{ ar: "أكّد الحجز ✓", en: "Confirm the booking ✓", cls: "strong", go: function () { me(tt("أكّد الحجز", "Confirm the booking")); confirmBook(); } },
+      { ar: "غيّر الميعاد", en: "Change the time", cls: "ghost", go: function () { me(tt("غيّر الميعاد", "Change the time")); bot.d.from = null; bot.d.queueNo = null; pickDay(); } },
+      { ar: "غيّر المريض", en: "Change the patient", cls: "ghost", go: function () { me(tt("غيّر المريض", "Change the patient")); bot.d.patient = null; whoFor(); } },
+      { ar: "القائمة الرئيسية", en: "Main menu", cls: "ghost", go: function () { menu(true); } }]);
   }
   function convMsgsFrom(start) {
     return bot.msgs.slice(Math.max(0, start)).filter(function (m) { return m.kind !== "hint"; }).map(function (m) {
@@ -1260,115 +1456,176 @@
   }
   function cardText(c, lang) {
     var doc = D.doctor(c.doctor), e = lang === "en";
-    return (e ? "Ref " : "رقم الحجز ") + c.ref + " · " + (doc ? shortDoc(doc, lang) : "") + " · " + dayLabel(c.date, lang) + " · " + (c.mode === "period" ? (e ? "no. " + c.queueNo + ", about " : "رقم " + F.num(c.queueNo, "ar") + "، حوالي ") + F.clock(c.from, lang) : F.clock(c.from, lang));
+    return (c.ref ? (e ? "Ref " : "رقم الحجز ") + c.ref + " · " : "") + (c.who ? F.t(c.who, lang) + " · " : "") + (doc ? shortDoc(doc, lang) : "") + " · " + dayLabel(c.date, lang) + " · " + (c.mode === "period" ? (e ? "no. " + c.queueNo + ", about " : "رقم " + F.num(c.queueNo, "ar") + "، حوالي ") + F.clock(c.from, lang) : F.clock(c.from, lang));
   }
-  function bookingFrom(dd) {
-    var P = D.doctorProfile(dd.doctor, dd.branch), fee = dd.vt === "followup" ? (P.fees.followup != null ? P.fees.followup : P.fees.consult) : P.fees.consult;
-    return { ref: dd.ref, date: dd.date, from: dd.from, mode: dd.mode, session: dd.session, queueNo: dd.queueNo, visitType: dd.vt || "new",
-      service: dd.vt === "followup" ? (P.fees.followupService || P.fees.consultService) : P.fees.consultService, dur: vtMin(dd.doctor, dd.vt || "new"), fee: fee, deposit: dd.deposit || 0, status: "confirmed" };
+  function bookingFrom(dd, ref) {
+    var P = D.doctorProfile(dd.doctor, dd.branch);
+    return { ref: ref, date: dd.date, from: dd.from, mode: dd.mode, session: dd.session, queueNo: dd.queueNo, visitType: dd.vt || "new",
+      service: dd.vt === "followup" ? (P.fees.followupService || P.fees.consultService) : P.fees.consultService, dur: vtMin(dd.doctor, dd.vt || "new"),
+      fee: feeFor(dd.doctor, dd.branch, dd.vt || "new", dd.patient, dd.date), deposit: dd.deposit || 0, status: "confirmed" };
   }
-  function finishBooking() {
+  function cardOf(conv, appt) {
+    var bk = conv.booking;
+    return { ref: bk.ref, org: conv.org, branch: conv.branch, doctor: conv.doctor, who: whoLabel(appt ? appt.patient : conv.patient), date: bk.date, from: bk.from, mode: bk.mode, queueNo: bk.queueNo, visitType: bk.visitType, fee: bk.fee, deposit: bk.deposit, status: bk.status, moved: bk.moved };
+  }
+  function confirmBook() {
     expect(null);
-    var dd = bot.d, b = D.branch(dd.branch), taken = W.load().filter(function (c) { return c.booking; }).map(function (c) { return c.booking.ref; });
-    dd.ref = W.bookingRef(b.code, dd.date, dd.doctor + "|" + dd.mobile + "|" + dd.from + "|" + Date.now(), taken);
-    var bk = bookingFrom(dd), card = { ref: dd.ref, org: C.org, branch: dd.branch, doctor: dd.doctor, name: dd.name, date: dd.date, from: dd.from, mode: dd.mode, queueNo: dd.queueNo, visitType: bk.visitType, fee: bk.fee, status: "confirmed" };
+    var dd = bot.d, b = D.branch(dd.branch), p = D.patient(dd.patient), id = W.newId();
+    if (!p) return whoFor();
+    var conv = { id: id, org: C.org, branch: dd.branch, doctor: dd.doctor, kind: "booking", st: "booked", name: String(p.ar).slice(0, W.LIMITS.name), mobile: dd.mobile, sex: p.sex,
+      unread: 1, created: Date.now(), updated: Date.now(), booking: bookingFrom(dd, W.bookingRef(b.code, dd.date, id)), msgs: [], patient: p.id, household: p.household || null };
+    var q = W.toQueue(conv, TS, { patient: p.id, source: "web" });
+    if (!q || !q.ok) return bookFailed(q || { code: "invalid" }, p);
+    var a = q.appt;
+    conv = W.withAppt(conv, a, p);
+    var card = cardOf(conv, a);
     say("تمام، الحجز اتأكد ✓ التأكيد وصلك واتساب، وهنفكّرك قبل الميعاد بيوم.", "Done, your booking is confirmed ✓ The confirmation is on WhatsApp, and we'll remind you a day before.", { card: card });
     if (dd.deposit) say("علشان الرقم ده ماجاش مرتين قبل كده، محتاجين عربون " + money(dd.deposit, "ar") + " يثبّت الحجز (كاش أو إنستاباي في العيادة)، وبيتخصم من الكشف.", "Because this number missed two visits before, a " + money(dd.deposit, "en") + " deposit keeps the booking (cash or InstaPay at the clinic); it comes off the fee.", { kind: "warn" });
-    var id = W.newId();
-    var msgs = [{ d: "sys", ar: "حجز ذاتي بمساعد صفحة العيادة · الموبايل اتأكد بكود", en: "Self-booked with the clinic page assistant · mobile confirmed by code", at: nowH() }].concat(convMsgsFrom(bot.flow));
-    var conv = W.upsert(null, { id: id, org: C.org, branch: dd.branch, doctor: dd.doctor, kind: "booking", st: "booked", name: dd.name, mobile: dd.mobile, sex: dd.sex, unread: 1, created: Date.now(), updated: Date.now(), booking: bk, msgs: msgs });
-    if (conv && QS) { try { W.syncQueue(D, QS); } catch (e) { /* calendar sync is best effort here */ } }
-    if (T.net) T.net.enqueue({ kind: "booking", ar: "حجز من مساعد الصفحة: " + dd.ref, en: "Assistant booking: " + dd.ref, screen: "appointments-calendar", ref: id });
-    chips(backChips([
+    conv.msgs = [{ d: "sys", ar: "حجز ذاتي بمساعد صفحة العيادة · الموبايل اتأكد بكود" + (bot.v && bot.v.person ? " · العيلة اتأكدت بتاريخ الميلاد" : ""), en: "Self-booked with the clinic page assistant · mobile confirmed by code" + (bot.v && bot.v.person ? " · family confirmed by date of birth" : ""), at: nowH() }].concat(convMsgsFrom(bot.flow));
+    var saved = W.upsert(null, conv);
+    if (saved) watch(saved.id, saved, true);
+    if (T.net) T.net.enqueue({ kind: "booking", ar: "حجز من مساعد الصفحة: " + a.ref, en: "Assistant booking: " + a.ref, screen: "appointments-calendar", ref: a.id });
+    bot.d = { doctor: dd.doctor, branch: dd.branch };
+    chips([
+      { ar: "احجز لفرد تاني من العيلة", en: "Book for another family member", cls: "strong", go: function () { me(tt("احجز لفرد تاني من العيلة", "Book for another family member")); startBook({ doctor: dd.doctor, branch: dd.branch }); } },
       { ar: "إزاي أوصل؟", en: "How do I get there?", go: function () { me(tt("إزاي أوصل؟", "How do I get there?")); say(addr(b, "ar"), addr(b, "en"), { link: { href: b.map, ar: "افتح على الخريطة", en: "Open in maps", icon: "pin" } }); } },
       { ar: "أجهز إيه؟", en: "What to bring?", go: function () { me(tt("أجهز إيه؟", "What to bring?")); prepare(); } },
-      { ar: "احجز لحد تاني", en: "Book for someone else", go: function () { me(tt("احجز لحد تاني", "Book for someone else")); startBook({}); } }
-    ]));
-    say("للنموذج: افتح صندوق رسائل الاستقبال في نفس المتصفح، هتلاقي المحادثة دي فوق كطلب جديد.", "Prototype: open the reception inbox in this browser; this conversation is at the top as a new request.", { kind: "hint", link: { href: "chat-inbox.html?org=" + C.org + "&branch=" + dd.branch + "&c=" + id + "#state=inbox", ar: "افتح صندوق الرسائل", en: "Open the inbox", icon: "chat" } });
-    T.toast(tt("الحجز اتأكد · ", "Booking confirmed · ") + dd.ref);
+      { ar: "القائمة الرئيسية", en: "Main menu", cls: "ghost", go: function () { menu(true); } }
+    ]);
+    var q2 = "org=" + encodeURIComponent(C.org) + "&branch=" + encodeURIComponent(dd.branch);
+    say("للنموذج: الحجز وصل للاستقبال على طول: في صندوق الرسائل، وفي الجدول والطابور يوم " + dayLabel(a.date, "ar") + " باسم " + W.firstName(p.ar) + ".", "Prototype: the booking reached reception at once: in the inbox, and in the calendar and queue on " + dayLabel(a.date, "en") + " under " + W.firstName(p.en || p.ar) + ".",
+      { kind: "hint", links: [{ href: "chat-inbox.html?" + q2 + "&role=reception&c=" + encodeURIComponent(conv.id) + "#state=inbox", ar: "افتح صندوق الرسائل", en: "Open the inbox", icon: "chat" },
+        { href: "appointments-calendar.html?" + q2 + "&role=reception&date=" + a.date + "&appt=" + encodeURIComponent(a.id), ar: "افتح في الجدول", en: "Open in the calendar", icon: "calendar" }] });
+    T.toast(tt("الحجز اتأكد · ", "Booking confirmed · ") + a.ref);
+  }
+  function bookFailed(q, p) {
+    if (q.code === "patient-open" || (q.code === "limit" && q.reason === "household")) return blockedFor(p, { ok: false, code: q.code, reason: q.reason, appt: q.appt, open: TS.openBookingsOf(p.id) });
+    if (q.code === "taken") { say("الميعاد ده لسه حد حجزه حالًا. اختار ميعاد تاني:", "Someone just took that time. Pick another one:"); bot.d.from = null; return pickTime(); }
+    if (q.code === "limit" || q.code === "closed" || q.code === "past" || q.code === "leave") { say("الميعاد ده مبقاش متاح. اختار يوم أو ميعاد تاني:", "That time is no longer available. Pick another day or time:"); bot.d.from = null; return pickDay(); }
+    say("حصلت مشكلة في الحجز. الاستقبال يقدر يكمّله معاك دلوقتي.", "Something went wrong with the booking. Reception can finish it with you now.");
+    chips(backChips([{ ar: "كلّم الاستقبال", en: "Talk to reception", cls: "strong", go: function () { me(tt("كلّم الاستقبال", "Talk to reception")); agent({ mobile: bot.d.mobile, about: bookingNote() }); } }]));
   }
 
-  /* ----- my booking: check / cancel / reschedule ----- */
-  function sampleBooking() {
-    var b = D.branchesOf(C.org)[0], d = docs().filter(function (x) { return D.doctorBranches(x.id).indexOf(b.id) > -1; })[0];
-    var date = D.addDays(D.today, 2); while (!shiftsOn(d.id, b.id, date).length) date = D.addDays(date, 1);
-    var sh = shiftsOn(d.id, b.id, date)[0];
-    return { id: "bot-sample-" + C.org, org: C.org, branch: b.id, doctor: d.id, kind: "booking", st: "booked", name: tt("منى عبد الله السيد", "Mona Abdallah El-Sayed"), mobile: "01000000222", sex: "F", unread: 0, created: Date.now(), updated: Date.now(),
-      booking: { ref: b.code + "-" + date.slice(8, 10) + date.slice(5, 7) + "-2048", date: date, from: sh.from + 0.5, mode: "slot", session: sh.session, queueNo: null, visitType: "new", service: D.doctorProfile(d.id, b.id).fees.consultService, dur: vtMin(d.id, "new"), fee: D.doctorProfile(d.id, b.id).fees.consult, status: "confirmed" },
-      msgs: [{ d: "sys", ar: "اتحجز من صفحة العيادة قبل كده", en: "Booked on the clinic page earlier", at: 11 }] };
+  /* ----- my booking: check / cancel / move (mobile + reference, then the family's bookings) ----- */
+  function apptTime(a, lang) { return dayLabel(a.date, lang) + " " + (a.mode === "period" ? (lang === "en" ? "no. " + (a.queueNo || a.sessionNo) : "رقم " + F.num(a.queueNo || a.sessionNo, "ar")) : F.clock(a.from, lang)); }
+  function convOf(a) { return a ? W.load().filter(function (c) { return c.org === C.org && c.booking && (c.booking.appt === a.id || W.apptIdOf(c.id) === a.id); })[0] || null : null; }
+  function apptCard(a) {
+    var c = convOf(a);
+    return { ref: a.ref || (c && c.booking.ref) || null, org: a.org, branch: a.branch, doctor: a.doctor, who: whoLabel(a.patient), date: a.date, from: a.from, mode: a.mode, queueNo: a.queueNo || a.sessionNo,
+      visitType: a.visitType === "followup" ? "followup" : "new", fee: c ? c.booking.fee : feeFor(a.doctor, a.branch, a.visitType, a.patient, a.date), deposit: c ? c.booking.deposit : 0, status: a.status === "cancelled" ? "cancelled" : "confirmed", moved: !!a.moved };
+  }
+  function lastWebBooking() {
+    var list = W.load().filter(function (c) { return c.org === C.org && c.kind === "booking" && c.booking && c.booking.status === "confirmed" && c.booking.date >= D.today && c.booking.appt && D.by("appointments", c.booking.appt); });
+    return list[0] || null;
   }
   function manage() {
     bot.d = {}; bot.flow = bot.msgs.length - 1;
     say("اكتب رقم الموبايل اللي حجزت بيه:", "Type the mobile you booked with:");
-    var sb = sampleBooking();
-    say("للنموذج: جرّب 0100 000 0222 ورقم الحجز " + sb.booking.ref, "Prototype: try 0100 000 0222 with booking number " + sb.booking.ref, { kind: "hint" });
-    chips(backChips()); expect("refmobile");
+    var lw = lastWebBooking();
+    if (lw) say("للنموذج: آخر حجز اتعمل هنا: الموبايل " + W.formatMobile(lw.mobile) + " ورقم الحجز " + lw.booking.ref + ".", "Prototype: the last booking made here: mobile " + W.formatMobile(lw.mobile) + ", booking number " + lw.booking.ref + ".", { kind: "hint" });
+    else say("للنموذج: احجز الأول من «احجز ميعاد» (رقم الحجز بيظهر في التأكيد)، وبعدها ارجع هنا بنفس الموبايل ورقم الحجز.", "Prototype: book first with 'Book an appointment' (the booking number is in the confirmation), then come back here with the same mobile and number.", { kind: "hint" });
+    chips(backChips(lw ? [] : [{ ar: "احجز ميعاد", en: "Book an appointment", cls: "strong", go: function () { me(tt("احجز ميعاد", "Book an appointment")); startBook({}); } }])); expect("refmobile");
   }
   function gotRefMobile(v) {
     var m = W.mobile(v); if (!m) { err("اكتب موبايل مصري ١١ رقم.", "Enter an 11-digit Egyptian mobile."); return; }
     me(W.formatMobile(m)); bot.d.mobile = m;
     say("ورقم الحجز اللي وصلك (زي SLM-1611-4821)؟", "And the booking number you received (like SLM-1611-4821)?"); expect("ref");
   }
+  /* the booking with that reference whose patient is in the family of that mobile */
+  function findByRef(m, r) {
+    var f = TS.findHousehold(C.org, m); if (!f) return null;
+    var ids = {}; f.members.forEach(function (x) { ids[x.patient.id] = 1; });
+    var a = D.appointments.filter(function (x) { return x.org === C.org && x.ref === r && ids[x.patient]; })[0];
+    if (!a) { var c = W.findBooking(W.load(), C.org, m, r); a = c ? D.by("appointments", c.booking.appt || W.apptIdOf(c.id)) : null; }
+    return a ? { appt: a, found: f } : null;
+  }
   function gotRef(v) {
     var r = W.normRef(v); me(r);
-    var c = W.findBooking(W.load(), C.org, bot.d.mobile, r), sb = sampleBooking();
-    if (!c && bot.d.mobile === sb.mobile && r === sb.booking.ref) { c = W.get(null, sb.id) || W.upsert(null, sb); }
+    var hit = findByRef(bot.d.mobile, r);
     expect(null);
-    if (!c) {
+    if (!hit) {
       say("مش لاقي حجز بالموبايل ورقم الحجز دول. اتأكد من الرقم، أو أوصلك بالاستقبال.", "I can't find a booking with that mobile and number. Check it, or I can connect you to reception.");
-      return chips(backChips([{ ar: "جرّب تاني", en: "Try again", go: function () { me(tt("جرّب تاني", "Try again")); manage(); } }, { ar: "كلّم الاستقبال", en: "Talk to reception", go: function () { me(tt("كلّم الاستقبال", "Talk to reception")); agent(); } }]));
+      return chips(backChips([{ ar: "جرّب تاني", en: "Try again", go: function () { me(tt("جرّب تاني", "Try again")); manage(); } }, { ar: "كلّم الاستقبال", en: "Talk to reception", go: function () { me(tt("كلّم الاستقبال", "Talk to reception")); agent({ mobile: bot.d.mobile }); } }]));
     }
-    bot.d.convId = c.id;
-    showBooking(c);
+    /* the mobile + reference prove the visitor holds this family's booking: they may manage the family's bookings in this tab */
+    if (!verified() || bot.v.mobile !== hit.found.household.mobile) { bot.v = { org: C.org, mobile: hit.found.household.mobile, hh: hit.found.household.id, person: hit.found.person.id, deposit: 0, at: Date.now(), byRef: true }; saveSession(); }
+    showBooking(hit.appt.id);
   }
-  function showBooking(c) {
-    var bk = c.booking, card = { ref: bk.ref, org: c.org, branch: c.branch, doctor: c.doctor, name: c.name, date: bk.date, from: bk.from, mode: bk.mode, queueNo: bk.queueNo, visitType: bk.visitType, fee: bk.fee, status: bk.status, moved: bk.moved };
-    say(bk.status === "cancelled" ? "الحجز ده ملغي." : "ده حجزك:", bk.status === "cancelled" ? "This booking is cancelled." : "Here is your booking:", { card: card });
-    if (bk.status === "cancelled") return chips(backChips([{ ar: "احجز من جديد", en: "Book again", cls: "strong", go: function () { me(tt("احجز من جديد", "Book again")); startBook({ doctor: c.doctor }); } }]));
+  function familyOpen() {
+    var v = verified(); if (!v) return [];
+    return TS.bookings({ org: C.org, household: v.hh }).filter(function (a) { return (a.status === "booked" || a.status === "confirmed") && a.date >= D.today; });
+  }
+  function bookingChip(a) {
+    var p = D.patient(a.patient), d = D.doctor(a.doctor);
+    return { ar: W.firstName(p.ar) + " · " + d.shortAr, en: W.firstName(p.en || p.ar) + " · " + d.shortEn, subAr: apptTime(a, "ar"), subEn: apptTime(a, "en"), go: function () { me(tt(W.firstName(p.ar) + " · " + apptTime(a, "ar"), W.firstName(p.en || p.ar) + " · " + apptTime(a, "en"))); showBooking(a.id); } };
+  }
+  function familyBookings() {
+    var list = familyOpen();
+    if (!list.length) { say("مفيش حجوزات مفتوحة للعيلة دلوقتي.", "The family has no open bookings right now."); return chips(backChips([{ ar: "احجز ميعاد", en: "Book an appointment", cls: "strong", go: function () { me(tt("احجز ميعاد", "Book an appointment")); startBook({}); } }])); }
+    say("حجوزات العيلة المفتوحة (" + F.num(list.length, "ar") + "):", "The family's open bookings (" + list.length + "):");
+    chips(backChips(list.slice(0, 8).map(bookingChip)));
+  }
+  function showBooking(id) {
+    var a = D.by("appointments", id); if (!a) { say("الحجز ده مش موجود.", "That booking doesn't exist."); return chips(backChips()); }
+    var cancelled = a.status === "cancelled", done = !cancelled && a.status !== "booked" && a.status !== "confirmed", fam = familyOpen().filter(function (x) { return x.id !== a.id; });
+    say(cancelled ? "الحجز ده ملغي." : done ? "الحجز ده اتسجل حضوره في العيادة." : "ده الحجز:", cancelled ? "This booking is cancelled." : done ? "This booking has already been checked in at the clinic." : "Here is the booking:", { card: apptCard(a) });
+    var more = fam.length ? [{ ar: "حجوزات العيلة (" + F.num(fam.length + (cancelled ? 0 : 1), "ar") + ")", en: "Family bookings (" + (fam.length + (cancelled ? 0 : 1)) + ")", go: function () { me(tt("حجوزات العيلة", "Family bookings")); familyBookings(); } }] : [];
+    if (cancelled || done) return chips(backChips([{ ar: "احجز من جديد", en: "Book again", cls: "strong", go: function () { me(tt("احجز من جديد", "Book again")); startBook({ doctor: a.doctor, branch: a.branch }); } }].concat(more)));
     chips(backChips([
-      { ar: "غيّر الميعاد", en: "Change the time", cls: "strong", go: function () { me(tt("غيّر الميعاد", "Change the time")); startBook({ doctor: c.doctor, branch: c.branch, vt: bk.visitType, reschedule: c.id }); } },
-      { ar: "الغي الحجز", en: "Cancel the booking", cls: "danger", go: function () { me(tt("الغي الحجز", "Cancel the booking")); confirmCancel(c.id); } }
-    ]));
+      { ar: "غيّر الميعاد", en: "Change the time", cls: "strong", go: function () { me(tt("غيّر الميعاد", "Change the time")); startBook({ doctor: a.doctor, branch: a.branch, vt: a.visitType === "followup" ? "followup" : "new", reschedule: a.id }); } },
+      { ar: "الغي الحجز", en: "Cancel the booking", cls: "danger", go: function () { me(tt("الغي الحجز", "Cancel the booking")); confirmCancel(a.id); } }
+    ].concat(more)));
   }
   function confirmCancel(id) {
     say("متأكد إنك عايز تلغي الحجز؟", "Are you sure you want to cancel?");
     chips([{ ar: "أيوه، الغيه", en: "Yes, cancel it", cls: "danger", go: function () { me(tt("أيوه، الغيه", "Yes, cancel it")); doCancel(id); } }, { ar: "لا، سيبه", en: "No, keep it", cls: "ghost", go: function () { me(tt("لا، سيبه", "No, keep it")); say("تمام، الحجز زي ما هو.", "OK, the booking stays."); chips(backChips()); } }]);
   }
-  function updateConv(id, fn, ar, en) {
-    var c = W.get(null, id); if (!c) return null;
+  /* the website conversation of a booking follows the appointment (status, time) so the inbox shows what happened */
+  function updateConv(a, fn, ar, en) {
+    var c = convOf(a); if (!c) return null;
     fn(c);
     c.msgs = c.msgs.concat(convMsgsFrom(bot.flow)); c.msgs.push({ d: "sys", ar: ar, en: en, at: nowH() });
     c.unread = (c.unread || 0) + 1; c.updated = Date.now();
-    var out = W.upsert(null, c);
-    if (out && QS) { try { W.syncQueue(D, QS); } catch (e) { /* best effort */ } }
-    return out;
+    return W.upsert(null, W.withAppt(c, D.by("appointments", a.id)));
   }
   function doCancel(id) {
-    var c = updateConv(id, function (x) { x.booking.status = "cancelled"; x.st = "cancelled"; }, "العميل لغى الحجز من المساعد", "The customer cancelled with the assistant");
-    if (!c) return say("حصلت مشكلة، جرّب تاني.", "Something went wrong, please try again.");
-    say("اتلغى الحجز ✓ ووصلك تأكيد الإلغاء واتساب. لو حبيت تحجز تاني أنا موجود.", "Cancelled ✓ A cancellation message is on WhatsApp. I'm here if you'd like to book again.");
-    chips(backChips([{ ar: "احجز ميعاد تاني", en: "Book another time", cls: "strong", go: function () { me(tt("احجز ميعاد تاني", "Book another time")); startBook({ doctor: c.doctor }); } }]));
+    var r = TS.cancel(id, { reason: { ar: "العميل لغى من مساعد الصفحة", en: "Cancelled by the customer with the page assistant" } });
+    if (!r.ok) { say("حصلت مشكلة، جرّب تاني أو كلّم الاستقبال.", "Something went wrong; try again or talk to reception."); return chips(backChips([{ ar: "كلّم الاستقبال", en: "Talk to reception", go: function () { me(tt("كلّم الاستقبال", "Talk to reception")); agent({ mobile: bot.d.mobile }); } }])); }
+    updateConv(r.appt, function (x) { x.booking.status = "cancelled"; x.st = "cancelled"; }, "العميل لغى الحجز من المساعد", "The customer cancelled with the assistant");
+    if (T.net) T.net.enqueue({ kind: "booking", ar: "إلغاء من مساعد الصفحة: " + (r.appt.ref || ""), en: "Assistant cancellation: " + (r.appt.ref || ""), screen: "appointments-calendar", ref: id });
+    say("اتلغى الحجز ✓ ووصلك تأكيد الإلغاء واتساب، والميعاد بقى متاح لحد تاني. لو حبيت تحجز تاني أنا موجود.", "Cancelled ✓ A cancellation message is on WhatsApp and the time is free for someone else. I'm here if you'd like to book again.", { card: apptCard(r.appt) });
+    chips(backChips([{ ar: "احجز ميعاد تاني", en: "Book another time", cls: "strong", go: function () { me(tt("احجز ميعاد تاني", "Book another time")); startBook({ doctor: r.appt.doctor, branch: r.appt.branch }); } }]));
   }
   function finishReschedule() {
     var id = bot.d.reschedule, dd = bot.d;
-    var c = updateConv(id, function (x) { x.booking.date = dd.date; x.booking.from = dd.from; x.booking.mode = dd.mode; x.booking.session = dd.session; x.booking.queueNo = dd.queueNo; x.booking.moved = true; x.branch = dd.branch; x.st = "booked"; },
-      "العميل غيّر الميعاد من المساعد", "The customer moved the booking with the assistant");
-    if (!c) return say("حصلت مشكلة، جرّب تاني.", "Something went wrong, please try again.");
+    var r = TS.reschedule(id, { date: dd.date, from: dd.from, branch: dd.branch, mode: dd.mode, session: dd.session });
+    if (!r.ok) {
+      if (r.code === "taken") { say("الميعاد ده لسه حد حجزه. اختار ميعاد تاني:", "Someone just took that time. Pick another:"); dd.from = null; return pickTime(); }
+      if (r.code === "patient-open") { say("المريض عنده حجز تاني نفس اليوم مع نفس الدكتور. اختار يوم تاني:", "The patient already has another booking that day with this doctor. Pick another day:"); return pickDay(); }
+      say("الميعاد ده مش متاح. اختار يوم تاني:", "That time isn't available. Pick another day:"); return pickDay();
+    }
+    updateConv(r.appt, function (x) { x.branch = r.appt.branch; x.st = "booked"; x.booking.moved = true; x.booking.status = "confirmed"; }, "العميل غيّر الميعاد من المساعد", "The customer moved the booking with the assistant");
     bot.d = {};
-    say("اتغير الميعاد ✓ نفس رقم الحجز، والتأكيد الجديد وصلك واتساب.", "Moved ✓ Same booking number; the new confirmation is on WhatsApp.", { card: { ref: c.booking.ref, org: c.org, branch: c.branch, doctor: c.doctor, name: c.name, date: c.booking.date, from: c.booking.from, mode: c.booking.mode, queueNo: c.booking.queueNo, visitType: c.booking.visitType, fee: c.booking.fee, status: "confirmed", moved: true } });
-    chips(backChips());
+    say("اتغير الميعاد ✓ نفس رقم الحجز، والتأكيد الجديد وصلك واتساب.", "Moved ✓ Same booking number; the new confirmation is on WhatsApp.", { card: apptCard(r.appt) });
+    say("للنموذج: الميعاد الجديد ظاهر في الجدول.", "Prototype: the new time is in the calendar.", { kind: "hint", link: { href: "appointments-calendar.html?org=" + encodeURIComponent(C.org) + "&branch=" + encodeURIComponent(r.appt.branch) + "&role=reception&date=" + r.appt.date + "&appt=" + encodeURIComponent(r.appt.id), ar: "افتح في الجدول", en: "Open in the calendar", icon: "calendar" } });
+    chips(backChips(familyOpen().length > 1 ? [{ ar: "حجوزات العيلة", en: "Family bookings", go: function () { me(tt("حجوزات العيلة", "Family bookings")); familyBookings(); } }] : []));
   }
 
   /* ----- hand-off to reception ----- */
-  function agent() {
+  /* o = {mobile (already known), review (the family check failed), about ({ar, en} what they were doing)} */
+  function agent(o) {
+    o = o || {};
     if (bot.conv) { say("انت متوصل بالاستقبال بالفعل، اكتب رسالتك وهتوصلهم.", "You're already connected to reception; type your message."); expect("chat"); return chips(backChips()); }
-    bot.d = { handoffFrom: 0 };
+    var v = verified(), p = v ? D.patient(v.person) : null;
+    bot.d = { handoff: true, mobile: o.mobile || (v ? v.mobile : null), review: !!o.review, about: o.about || null, name: p && !o.review ? String(p.ar).slice(0, W.LIMITS.name) : null };
+    if (bot.d.name && bot.d.mobile) { say("حاضر، هوصلك بالاستقبال. اكتب رسالتك ليهم:", "Sure, I'll connect you to reception. Type your message for them:"); chips(backChips()); return expect("hmsg"); }
     say("حاضر، هوصلك بالاستقبال. الأول اسمك إيه؟", "Sure, I'll connect you to reception. First, your name?");
     chips(backChips()); expect("hname");
   }
   function gotHName(v) {
     if (!W.validName(v)) { err("اكتب الاسم بالحروف.", "Type your name in letters."); return; }
     bot.d.name = W.cleanText(v, W.LIMITS.name); me(bot.d.name);
+    if (bot.d.mobile) { say("اكتب رسالتك للاستقبال:", "Type your message for reception:"); return expect("hmsg"); }
     say("ورقم موبايلك؟ (لو الشات اتقفل، الاستقبال يقدر يكلمك عليه)", "And your mobile? (If the chat closes, reception can call you on it.)"); expect("hmobile");
   }
   function gotHMobile(v) {
@@ -1380,15 +1637,19 @@
     var text = W.cleanText(v); if (text.length < 2) { err("اكتب رسالتك.", "Type your message."); return; }
     me(text); expect(null);
     if (W.intent(text) === "emergency") emergency();
-    var bId = view.branch, b = D.branch(bId), on = view.doctor ? openNow(view.doctor, bId) : { open: (b.hours[D.dayIndex(D.today)] || []).some(function (h) { return D.now >= h.from && D.now < h.to; }) };
-    var id = W.newId();
-    var msgs = [{ d: "sys", ar: "طلب كلام مع موظف من مساعد صفحة العيادة", en: "Asked for a person from the clinic page assistant", at: nowH() }].concat(convMsgsFrom(0));
-    var c = W.upsert(null, { id: id, org: C.org, branch: bId, doctor: view.doctor || null, kind: "handoff", st: "new", name: bot.d.name, mobile: bot.d.mobile, unread: 1, created: Date.now(), updated: Date.now(), booking: null, msgs: msgs });
+    /* reception answers while the branch is open (the doctor's own hours do not matter for a message) */
+    var bId = view.branch, b = D.branch(bId), on = { open: (b.hours[D.dayIndex(D.today)] || []).some(function (h) { return D.now >= h.from && D.now < h.to; }) };
+    var id = W.newId(), v = verified(), dd = bot.d;
+    var head = [{ d: "sys", ar: "طلب كلام مع موظف من مساعد صفحة العيادة", en: "Asked for a person from the clinic page assistant", at: nowH() }];
+    if (dd.review) head.push({ d: "sys", ar: "تنبيه: تاريخ الميلاد اتكتب غلط ٣ مرات على الرقم ده. اتأكد من الشخص قبل ما تحجز أو تدي بيانات.", en: "Check: the date of birth was wrong 3 times on this number. Confirm who this is before booking or sharing details.", at: nowH() });
+    if (dd.about) head.push({ d: "sys", ar: dd.about.ar, en: dd.about.en, at: nowH() });
+    var c = W.upsert(null, { id: id, org: C.org, branch: bot.d.branch || bId, doctor: bot.d.doctor || view.doctor || null, kind: "handoff", st: "new", name: dd.name, mobile: dd.mobile, unread: 1, created: Date.now(), updated: Date.now(), booking: null,
+      msgs: head.concat(convMsgsFrom(0)), review: !!dd.review, household: !dd.review && v ? v.hh : null, patient: !dd.review && v ? v.person : null });
     if (!c) return say("حصلت مشكلة في الإرسال، جرّب تاني.", "Sending failed, please try again.");
-    bot.conv = id; bot.seen = 0; bot.waiting = true;
-    say("وصلت رسالتك للاستقبال ✓ هيردوا عليك هنا في نفس الشات" + (on.open ? " (عادة في خلال دقايق)." : ". العيادة مقفولة دلوقتي، فهيردوا أول ما تفتح.") + " ولو قفلت الصفحة، هيكلموك على " + W.formatMobile(bot.d.mobile) + ".",
-      "Your message is with reception ✓ They'll reply here in this chat" + (on.open ? " (usually within minutes)." : ". The clinic is closed now, so they'll reply when it opens.") + " If you close the page, they'll call " + W.formatMobile(bot.d.mobile) + ".");
-    say("للنموذج: افتح صندوق رسائل الاستقبال في تاب تاني في نفس المتصفح وردّ، والرد هيظهر هنا.", "Prototype: open the reception inbox in another tab of this browser and reply; the reply shows here.", { kind: "hint", link: { href: "chat-inbox.html?org=" + C.org + "&branch=" + bId + "&c=" + id + "#state=inbox", ar: "افتح صندوق الرسائل", en: "Open the inbox", icon: "chat" } });
+    bot.conv = id; bot.waiting = true; watch(id, c, false);
+    say("وصلت رسالتك للاستقبال ✓ هيردوا عليك هنا في نفس الشات" + (on.open ? " (عادة في خلال دقايق)." : ". العيادة مقفولة دلوقتي، فهيردوا أول ما تفتح.") + " ولو قفلت الصفحة، هيكلموك على " + W.formatMobile(dd.mobile) + ".",
+      "Your message is with reception ✓ They'll reply here in this chat" + (on.open ? " (usually within minutes)." : ". The clinic is closed now, so they'll reply when it opens.") + " If you close the page, they'll call " + W.formatMobile(dd.mobile) + ".");
+    say("للنموذج: افتح صندوق رسائل الاستقبال في تاب تاني في نفس المتصفح وردّ أو احجز من هناك؛ الرد والحجز بيظهروا هنا.", "Prototype: open the reception inbox in another tab of this browser and reply or book from there; the reply and the booking show here.", { kind: "hint", link: { href: "chat-inbox.html?org=" + encodeURIComponent(C.org) + "&branch=" + encodeURIComponent(c.branch) + "&role=reception&c=" + encodeURIComponent(id) + "#state=inbox", ar: "افتح صندوق الرسائل", en: "Open the inbox", icon: "chat" } });
     expect("chat"); chips(backChips());
     saveSession();
   }
@@ -1399,54 +1660,90 @@
     bot.waiting = true; renderLog();
     if (W.intent(text) === "emergency") emergency();
   }
-  /* reception's replies (written by the inbox in another tab) */
+  /* conversations this tab follows (its hand-off and its bookings): reception's replies, and a booking made by reception */
+  function watch(id, c, cardShown) { bot.watch[id] = { seen: c ? c.msgs.filter(function (m) { return m.d === "out"; }).length : 0, card: !!cardShown, st: c && c.booking ? c.booking.status + "|" + c.booking.date + "|" + c.booking.from : null }; saveSession(); }
   function pullReplies() {
-    if (!bot.conv) return;
-    var c = W.get(null, bot.conv); if (!c) return;
-    var outs = c.msgs.filter(function (m) { return m.d === "out"; });
-    if (outs.length > bot.seen) {
-      outs.slice(bot.seen).forEach(function (m) { push({ d: "agent", ar: m.ar, en: m.en, at: m.at, by: m.by }); });
-      bot.seen = outs.length; bot.waiting = false; renderLog();
-      if (!bot.open) $("#bot-pip").hidden = false;
-      T.toast(tt("رد جديد من الاستقبال", "New reply from reception"));
-    }
+    var got = false;
+    Object.keys(bot.watch).forEach(function (id) {
+      var w = bot.watch[id], c = W.get(null, id); if (!c) return;
+      var outs = c.msgs.filter(function (m) { return m.d === "out"; });
+      if (outs.length > w.seen) { outs.slice(w.seen).forEach(function (m) { push({ d: "agent", ar: m.ar, en: m.en, at: m.at, by: m.by }); }); w.seen = outs.length; got = true; if (id === bot.conv) bot.waiting = false; }
+      if (c.kind === "booking" && c.booking) {
+        var a = D.by("appointments", c.booking.appt || W.apptIdOf(c.id)), key = c.booking.status + "|" + c.booking.date + "|" + c.booking.from;
+        if (!w.card) { w.card = true; w.st = key; say("الاستقبال حجزلك ✓", "Reception booked you ✓", { card: cardOf(c, a) }); got = true; if (id === bot.conv) { bot.waiting = false; } }
+        else if (w.st && w.st !== key) { w.st = key; say(c.booking.status === "cancelled" ? "الاستقبال لغى الحجز ده:" : "الاستقبال غيّر ميعاد الحجز:", c.booking.status === "cancelled" ? "Reception cancelled this booking:" : "Reception moved this booking:", { card: cardOf(c, a) }); got = true; }
+      }
+    });
+    if (got) { renderLog(); saveSession(); if (!bot.open) $("#bot-pip").hidden = false; T.toast(tt("رد جديد من الاستقبال", "New reply from reception")); }
   }
   window.addEventListener("storage", function (e) { if (e.key === W.KEY) pullReplies(); });
   function saveSession() {
-    try { sessionStorage.setItem(SESSION, JSON.stringify({ org: C.org, conv: bot.conv, seen: bot.seen })); } catch (e) { /* page only */ }
+    try { sessionStorage.setItem(SESSION, JSON.stringify({ org: C.org, conv: bot.conv, v: bot.v, watch: bot.watch })); } catch (e) { /* page only */ }
   }
   function loadSession() {
     var s = null; try { s = JSON.parse(sessionStorage.getItem(SESSION) || "null"); } catch (e) { s = null; }
-    if (!s || s.org !== C.org || typeof s.conv !== "string") return;
-    var c = W.get(null, s.conv); if (!c || c.kind !== "handoff") return;
-    bot.conv = c.id; bot.started = true; bot.seen = 0;
+    if (!s || s.org !== C.org) {
+      /* a new tab of the same browser: reopen the latest conversation reception answered in the last 12 hours (like a remembered chat) */
+      var rc = W.load().filter(function (c) { return c.org === C.org && c.msgs.some(function (m) { return m.d === "out"; }) && Date.now() - (c.updated || 0) < 12 * 3600000; })[0];
+      if (!rc) return;
+      s = { org: C.org, conv: rc.id };
+    }
+    if (s.v && typeof s.v === "object" && W.mobile(s.v.mobile) && /^hh-[\w-]{1,60}$/.test(s.v.hh || "") && /^[\w-]{1,40}$/.test(s.v.person || "") && D.patient(s.v.person))
+      bot.v = { org: C.org, mobile: W.mobile(s.v.mobile), hh: s.v.hh, person: s.v.person, deposit: typeof s.v.deposit === "number" ? s.v.deposit : 0, at: s.v.at || 0, byRef: !!s.v.byRef };
+    if (s.watch && typeof s.watch === "object") Object.keys(s.watch).slice(0, 20).forEach(function (id) { var w = s.watch[id]; if (/^bot-[\w-]{1,36}$/.test(id) && w && typeof w.seen === "number") bot.watch[id] = { seen: w.seen, card: !!w.card, st: typeof w.st === "string" ? w.st : null }; });
+    if (typeof s.conv !== "string") return;
+    var c = W.get(null, s.conv); if (!c) return;
+    bot.conv = c.id; bot.started = true;
     bot.msgs = c.msgs.map(function (m) { return { d: m.d === "in" ? "me" : m.d === "out" ? "agent" : m.d, ar: m.ar, en: m.en, at: m.at, by: m.by }; });
-    bot.seen = c.msgs.filter(function (m) { return m.d === "out"; }).length;
+    var w = bot.watch[c.id] || { card: false, st: null };
+    bot.watch[c.id] = { seen: c.msgs.filter(function (m) { return m.d === "out"; }).length, card: w.card, st: w.st };
+    /* the transcript keeps the text; the booking card is drawn again from the booking as it is now */
+    if (c.kind === "booking" && c.booking) { bot.watch[c.id].card = true; bot.watch[c.id].st = c.booking.status + "|" + c.booking.date + "|" + c.booking.from; bot.msgs.push({ d: "bot", ar: c.booking.status === "cancelled" ? "الحجز ده اتلغى:" : "حجزك:", en: c.booking.status === "cancelled" ? "This booking was cancelled:" : "Your booking:", card: cardOf(c, D.by("appointments", c.booking.appt || "")), at: nowH() }); }
     bot.waiting = c.st === "new";
     expect("chat"); bot.chips = backChips();
   }
 
+  /* text typed while the chips are showing: a chip with that label is picked; in the middle of a booking the booking is kept
+     and the question is asked again (never thrown back to the main menu) */
+  function typedChip(text) {
+    var q = W.cleanText(text).replace(/\s+/g, " ").trim(), norm = function (s) { return String(s || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim().toLowerCase(); };
+    var live = (bot.chips || []).filter(function (c) { return c && c.go && !c.taken && !c.legend; });
+    var hit = live.filter(function (c) { return norm(c.ar) === norm(q) || norm(c.en) === norm(q); })[0] ||
+      (norm(q).length >= 3 ? live.filter(function (c) { return norm(c.ar).indexOf(norm(q)) === 0 || norm(q).indexOf(norm(c.ar)) === 0 || norm(c.en).indexOf(norm(q)) === 0; })[0] : null);
+    if (hit) { bot.msgs.pop(); renderLog(); hit.go(); return true; }
+    if (!bot.d || !bot.d.doctor || !live.length) return false;
+    var m = W.mobile ? W.mobile(q) : null, keep = bot.chips;
+    if (m) {
+      var v = verified();
+      if (v && v.mobile === m) say("الرقم ده اتأكد بالفعل في الجلسة دي ✓. اختار من الاختيارات تحت.", "That number is already verified in this session ✓. Pick from the options below.");
+      else say("هنسألك على الموبايل بعد ما تكمّل الاختيار ده. اختار من الاختيارات تحت.", "We'll ask for the mobile right after this step. Pick from the options below.");
+    } else say("اختار من الاختيارات تحت عشان نكمّل الحجز (اللي اخترته محفوظ).", "Pick from the options below to carry on with the booking (what you chose is kept).");
+    chips(keep); return true;
+  }
   /* ----- input ----- */
   function submitInput() {
     var i = $("#bot-in"), v = i.value; err();
     if (!W.cleanText(v)) return;
     var k = bot.expect;
-    if (k === "name") gotName(v); else if (k === "mobile") gotMobile(v); else if (k === "otp") gotOtp(v);
+    if (k === "mobile") gotMobile(v); else if (k === "otp") gotOtp(v);
+    else if (k === "dob") gotDob(v); else if (k === "oname") gotOName(v); else if (k === "odob") gotODob(v);
+    else if (k === "mname") gotMName(v); else if (k === "mdob") gotMDob(v);
     else if (k === "refmobile") gotRefMobile(v); else if (k === "ref") gotRef(v);
     else if (k === "hname") gotHName(v); else if (k === "hmobile") gotHMobile(v); else if (k === "hmsg") gotHMsg(v);
     else if (k === "chat") sendChat(v);
-    else { var text = W.cleanText(v); me(text); var it = W.intent(text); if (!it) { say("معلش مافهمتش قصدك. اختار من الاختيارات، أو اكتب «احجز» أو «الأسعار» أو «العنوان»، أو كلّم الاستقبال.", "Sorry, I didn't get that. Pick an option, or type 'book', 'prices' or 'address', or talk to reception."); chips(menuChips()); } else route(it === "menu" ? null : it); }
+    else { var text = W.cleanText(v); me(text);
+      if (typedChip(text)) { i.value = ""; i.focus(); return; }
+      var it = W.intent(text); if (!it) { say("معلش مافهمتش قصدك. اختار من الاختيارات، أو اكتب «احجز» أو «الأسعار» أو «العنوان»، أو كلّم الاستقبال.", "Sorry, I didn't get that. Pick an option, or type 'book', 'prices' or 'address', or talk to reception."); chips(menuChips()); } else route(it === "menu" ? null : it); }
     if (!$("#bot-err").textContent) i.value = "";
     i.focus();
   }
   $("#bot-form").addEventListener("submit", function (e) { e.preventDefault(); submitInput(); });
   $("#bot-in").addEventListener("input", function () { if ($("#bot-err").textContent) err(); });
-  $("#bot-chips").addEventListener("click", function (e) { var b = e.target.closest("[data-chip]"); if (!b) return; var c = bot.chips[+b.getAttribute("data-chip")]; if (c && c.go) { err(); c.go(); var f = $("#bot-chips button"); if (bot.expect) $("#bot-in").focus(); else if (f) f.focus(); } });
+  $("#bot-chips").addEventListener("click", function (e) { var b = e.target.closest("[data-chip]"); if (!b) return; var c = bot.chips[+b.getAttribute("data-chip")]; if (c && c.go) { err(); c.go(); var f = firstChip(); if (bot.expect) $("#bot-in").focus(); else if (f) f.focus(); } });
   $("#bot-fab").addEventListener("click", function () { openBot(); });
   $("#bot-close").addEventListener("click", closeBot);
-  $("#bot-restart").addEventListener("click", function () { bot.msgs = []; bot.d = {}; bot.otp = null; bot.started = false; err(); if (!bot.conv) { greet(); } else { say("ابدأ من جديد. محادثتك مع الاستقبال لسه مفتوحة.", "Fresh start. Your chat with reception is still open."); menu(false); } $("#bot-in").value = ""; });
+  $("#bot-restart").addEventListener("click", function () { bot.msgs = []; bot.d = {}; bot.otp = null; bot.v = null; bot.started = false; err(); if (!bot.conv) { greet(); } else { say("ابدأ من جديد. محادثتك مع الاستقبال لسه مفتوحة.", "Fresh start. Your chat with reception is still open."); menu(false); } $("#bot-in").value = ""; saveSession(); });
   $("#bot").addEventListener("keydown", function (e) { if (e.key === "Escape") closeBot(); });
-
   /* ---------- page events ---------- */
   document.addEventListener("click", function (e) {
     var b;
@@ -1465,9 +1762,9 @@
     if (e.target.closest("#dw-drawer a")) { $("#dw-drawer").hidden = true; $("#dw-menu").setAttribute("aria-expanded", "false"); }
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !lb.hidden) closeCert(); });
-  function resetBot() { bot.msgs = []; bot.chips = []; bot.d = {}; bot.conv = null; bot.waiting = false; bot.started = false; bot.expect = null; try { sessionStorage.removeItem(SESSION); } catch (e) { /* ignore */ } if (bot.open) greet(); }
+  function resetBot() { bot.msgs = []; bot.chips = []; bot.d = {}; bot.conv = null; bot.v = null; bot.watch = {}; bot.waiting = false; bot.started = false; bot.expect = null; try { sessionStorage.removeItem(SESSION); } catch (e) { /* ignore */ } if (bot.open) greet(); }
 
-  T.onCtx(function (c, reason) { if (reason === "org") { askedDoc = null; view.branch = null; view.hoursBranch = null; view.sp = null; } render(); });
+  T.onCtx(function (c, reason) { if (reason === "org") { askedDoc = null; view.branch = null; view.hoursBranch = null; view.sp = null; } var y = window.scrollY; render(); if (reason === "data") { window.scrollTo(0, y); pullReplies(); } });
   loadSession();
   render();
   /* deep links: #bot=open | book | agent | manage | prices */
@@ -1475,8 +1772,8 @@
   if (deep || bot.conv) {
     openBot(false);
     if (deep && deep !== "open" && MENU.some(function (m) { return m.id === deep; })) { var mm = MENU.filter(function (m) { return m.id === deep; })[0]; me(tt(mm.ar, mm.en)); route(deep); }
-    pullReplies();
   }
+  pullReplies();
 })();
 </script>
 </body>

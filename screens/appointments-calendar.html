@@ -35,6 +35,10 @@
     .appt[draggable="true"] { cursor: grab; }
     .appt:hover { border-color: var(--primary-line); background: var(--surface-hover); }
     .appt.is-open { box-shadow: 0 0 0 2px var(--primary); }
+    .appt.is-flash { animation: cal-flash 1.6s ease 2; }
+    @keyframes cal-flash { 50% { background: var(--primary-soft); box-shadow: 0 0 0 3px var(--primary); } }
+    @media (prefers-reduced-motion: reduce) { .appt.is-flash { animation: none; box-shadow: 0 0 0 3px var(--primary); } }
+    .drw-next { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-block-start: var(--s-2); }
     .appt .nm { font-size: var(--fs-sm); font-weight: var(--fw-m); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .appt .ty { font-size: var(--fs-xs); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .appt .tg { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 3px; }
@@ -200,14 +204,16 @@
 </main>
 
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/queue-logic.js"></script>
-<script src="../assets/webchat.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
   "use strict";
   /* All data from assets/demo-data.js (+ this tab's reception changes); scope from Tamargi.ctx. */
-  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, Q = window.TamargiQueue, S = Q.store, NET = T.net;
+  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, Q = window.TamargiQueue, S = Q.store, TS = window.TamargiStore, NET = T.net;
+  function role() { return C.role === "all" ? "reception" : C.role; }
+  function pview(p) { return TS.project(p, role()) || p; }
   var $ = function (id) { return document.getElementById(id); };
   function L() { return C.lang === "en"; }
   function tx(a, e) { return L() ? e : a; }
@@ -235,8 +241,12 @@
   function moneyEl(v) { return el("span", "t-money", [F.money(v), el("span", "cur", t(D.currency))]); }
 
   var GROUP = { booked: "booked", confirmed: "confirmed", arrived: "arrived", waiting: "arrived", called: "arrived", inroom: "arrived", done: "done", left: "done", noshow: "noshow", cancelled: "cancelled" };
-  var VIA = { phone: ["تليفون", "phone"], whatsapp: ["واتساب", "WhatsApp"], walkin: ["حضوري", "in person"], online: ["الحجز أونلاين", "online booking"] };
-  var day = D.today, docFilter = "all", onlyFu = false, openId = null, undo = null, lastKey = "", view = "day";
+  var VIA = { phone: ["تليفون", "phone"], whatsapp: ["واتساب", "WhatsApp"], walkin: ["حضوري", "in person"], online: ["مساعد الموقع", "website assistant"] };
+  /* where the booking came from, as a small chip on every card */
+  var SRC = { online: ["info", "مساعد الموقع", "Online assistant"], whatsapp: ["info", "واتساب", "WhatsApp"], phone: ["plain", "تليفون", "Phone"], walkin: ["info", "من غير حجز", "Walk-in"] };
+  function srcChip(a) { var k = a.channel === "inbox" ? "whatsapp" : a.channel === "web" ? "online" : a.source; var s = SRC[k] || SRC.phone; return chipEl(s[0], tx(s[1], s[2])); }
+  var qs = {}; location.search.replace(/[?&]([^=&]+)=([^&#]*)/g, function (_, k, v) { try { qs[k] = decodeURIComponent(v); } catch (e) { /* bad link */ } });
+  var day = /^\d{4}-\d{2}-\d{2}$/.test(qs.date || "") ? qs.date : D.today, flashId = null, docFilter = "all", onlyFu = false, openId = null, undo = null, lastKey = "", view = "day";
 
   /* ---------- modal ---------- */
   var modalOpen = null;
@@ -301,8 +311,8 @@
   function confirmText(a) {
     var p = pById(a.patient), b = D.branch(a.branch), o = D.org(a.org), d = D.doctor(a.doctor);
     return {
-      ar: "أهلاً " + p.ar.split(" ")[0] + "،\nميعادك مع " + d.shortAr + " يوم " + F.dateLong(a.date, "ar") + " الساعة " + F.hour(a.from, "ar") + ".\n" + o.ar + " — " + b.addressAr + "\nاللوكيشن: " + b.map + "\nللتأكيد ابعت ١، وللإلغاء ابعت ٢." + (a.deposit ? "\nالعربون " + F.money(a.deposit.amount) + " ج.م مدفوع وهيتخصم من الكشف." : ""),
-      en: "Hello " + p.en.split(" ")[0] + ",\nYour appointment with " + d.shortEn + " is on " + F.dateLong(a.date, "en") + " at " + F.hour(a.from, "en") + ".\n" + o.en + " — " + b.addressEn + "\nMap: " + b.map + "\nReply 1 to confirm or 2 to cancel." + (a.deposit ? "\nYour deposit of " + a.deposit.amount + " EGP is paid and comes off the fee." : "")
+      ar: "أهلاً " + TamargiData.firstName(p.ar) + "،\nميعادك مع " + d.shortAr + " يوم " + F.dateLong(a.date, "ar") + " الساعة " + F.hour(a.from, "ar") + ".\n" + o.ar + " — " + b.addressAr + "\nاللوكيشن: " + b.map + "\nللتأكيد ابعت ١، وللإلغاء ابعت ٢." + (a.deposit ? "\nالعربون " + F.money(a.deposit.amount) + " ج.م مدفوع وهيتخصم من الكشف." : ""),
+      en: "Hello " + TamargiData.firstName(p.en) + ",\nYour appointment with " + d.shortEn + " is on " + F.dateLong(a.date, "en") + " at " + F.hour(a.from, "en") + ".\n" + o.en + " — " + b.addressEn + "\nMap: " + b.map + "\nReply 1 to confirm or 2 to cancel." + (a.deposit ? "\nYour deposit of " + a.deposit.amount + " EGP is paid and comes off the fee." : "")
     };
   }
   function sendConfirm(a, openLink) {
@@ -353,15 +363,15 @@
     if (!p) return null;
     var ty = fu ? (isFree(a) ? tx("متابعة · مجانية", "Follow-up · free") : tx("متابعة", "Follow-up")) : (D.visitType(a.visitType) ? t(D.visitType(a.visitType)) : t(s));
     ty = hr(a.from) + " · " + ty + (a.queueNo ? " · " + D.ticket(a) : "");
-    var tags = [];
-    if (a.source === "walkin") tags.push(chipEl("info", tx("من غير حجز", "Walk-in")));
+    var tags = [srcChip(a)];
     if (late && GROUP[a.status] !== "done") tags.push(chipEl("late", tx("اتأخر " + n(late) + " د", "Late " + late + " min")));
+    if (a.mode === "period" && a.sessionNo && a.source !== "walkin" && !a.queueNo) tags.push(chipEl("plain", tx("رقم " + n(a.sessionNo) + " في الفترة", "No. " + a.sessionNo + " in session")));
     if (a.priority === "urgent") tags.push(chipEl("urgent", tx("مستعجل", "Urgent")));
     if (a.deposit) tags.push(chipEl("credit", tx("عربون", "Deposit")));
     if (a.confirmSent) tags.push(chipEl("synced", tx("التأكيد اتبعت", "Confirmation sent")));
     if (a.note) tags.push(el("span", "t-chip", [ic("note", true), tx("ملاحظة", "Note")], { title: t(a.note) }));
-    var b = el("button", "appt" + (openId === a.id ? " is-open" : "") + (late && GROUP[a.status] !== "done" && a.status !== "cancelled" ? " is-late" : "") + (a.source === "walkin" ? " walkin" : ""), [
-      el("span", "nm", t(p)), chipEl(a.status, t(D.apptStatus[a.status])), el("span", "ty", ty), tags.length ? el("span", "tg", tags) : null],
+    var b = el("button", "appt" + (openId === a.id ? " is-open" : "") + (flashId === a.id ? " is-flash" : "") + (late && GROUP[a.status] !== "done" && a.status !== "cancelled" ? " is-late" : "") + (a.source === "walkin" ? " walkin" : ""), [
+      el("span", "nm", t(pview(p))), chipEl(a.status, t(D.apptStatus[a.status])), el("span", "ty", ty), tags.length ? el("span", "tg", tags) : null],
       { type: "button", "data-appt": a.id, "data-s": GROUP[a.status], "data-fu": fu ? "" : null, title: t(p) + (a.note ? " — " + t(a.note) : ""), draggable: movable(a) ? "true" : null });
     return b;
   }
@@ -379,7 +389,7 @@
       var live = c.appts.filter(function (a) { return a.status !== "cancelled"; }).length, walk = c.appts.filter(function (a) { return a.source === "walkin"; }).length;
       var hours = c.shifts.map(function (s) { return F.range(s.from, s.to, C.lang); }).join(tx(" و ", " & "));
       cal.appendChild(el("div", "cal-h", [el("b", null, docShort(c.doctor)), spTag(c.sp), el("span", "br", [ic("pin", true), brShort(c.branch) + (c.room ? " · " + t(D.room(c.room)) : "")]),
-        el("small", null, (hours || tx("خارج المواعيد", "off schedule")) + " · " + tx(n(c.per) + " لكل نص ساعة", c.per + " per half hour")),
+        el("small", null, (hours || tx("خارج المواعيد", "off schedule")) + " · " + tx("ميعاد كل " + n(slotMinOf(c.doctor)) + " دقيقة", "a slot every " + slotMinOf(c.doctor) + " min")),
         el("small", null, tx(n(live) + " حجز" + (walk ? " · " + n(walk) + " من غير حجز" : ""), live + " bookings" + (walk ? " · " + walk + " walk-in" : "")))]));
     });
     rows.forEach(function (r, i) {
@@ -396,7 +406,7 @@
         if (over) cell.appendChild(el("span", "over-tag", [ic("alert", true), tx("محجوز زيادة: " + n(live) + " من " + n(c.per), "Overbooked: " + live + " of " + c.per)]));
         list.forEach(function (a) { var b = apptBtn(a, c); if (b) cell.appendChild(b); });
         var future = day > D.today || (day === D.today && r + 0.5 > D.now);
-        if (inShift && !lv && live < c.per && future) cell.appendChild(el("a", "t-btn sm ghost cal-add", [ic("plus", true), tx("احجز هنا", "Book here")], { href: "appointment-book.html?d=" + c.doctor + "&b=" + c.branch + "&date=" + day + "&t=" + F.hhmm(r) }));
+        if (inShift && !lv && future && TS.slotsFor({ doctor: c.doctor, branch: c.branch, date: day, visitType: "new" }).some(function (x) { return x.free && x.h >= r - 1e-6 && x.h < r + 0.5 - 1e-6; })) cell.appendChild(el("a", "t-btn sm ghost cal-add", [ic("plus", true), tx("احجز هنا", "Book here")], { href: "appointment-book.html?d=" + c.doctor + "&b=" + c.branch + "&date=" + day + "&t=" + F.hhmm(r) }));
         cal.appendChild(cell);
       });
     });
@@ -455,7 +465,7 @@
   function waitlist() { return (D.waitlist || []).filter(function (w) { return w.org === C.org && C.branches.indexOf(w.branch) > -1 && (docFilter === "all" || w.doctor === docFilter); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }); }
   function waitWa(w) {
     var p = pById(w.patient), d = D.doctor(w.doctor);
-    return { ar: "أهلاً " + p.ar.split(" ")[0] + "، فيه ميعاد فضي مع " + d.shortAr + ". لو يناسبك ردّ بـ ١ ونحجزهولك.", en: "Hello " + p.en.split(" ")[0] + ", a place opened with " + d.shortEn + ". Reply 1 and we will book it for you." };
+    return { ar: "أهلاً " + TamargiData.firstName(p.ar) + "، فيه ميعاد فضي مع " + d.shortAr + ". لو يناسبك ردّ بـ ١ ونحجزهولك.", en: "Hello " + TamargiData.firstName(p.en) + ", a place opened with " + d.shortEn + ". Reply 1 and we will book it for you." };
   }
   function renderWaitlist() {
     var list = waitlist();
@@ -566,16 +576,23 @@
 
   /* ---------- drawer ---------- */
   function stamp(a, h) { return F.dateLong(a.date, C.lang, { noDay: true }) + " · " + hr(h); }
+  /* the booking slot length saved in the clinic settings / the doctor's schedule (TamargiStore) */
+  function slotMinOf(docId) { return TS && TS.slotMin ? TS.slotMin(docId) : (D.slotMinOf ? D.slotMinOf(docId) : 20); }
   function audit(a) {
     var ev = [], rc = receptionist(a.branch), via = VIA[a.source] || VIA.phone, inv = invoiceOf(a);
-    ev.push([a.source === "walkin" ? tx("وصل من غير حجز", "Walked in without a booking") : tx("اتحجز عن طريق " + via[0], "Booked via " + via[1]), a.source === "online" ? tx("المريض", "Patient") : rc, a.source === "walkin" ? stamp(a, a.from) : tx("١٢ نوفمبر · ٢:٠٥ م", "12 Nov · 2:05 pm")]);
-    if (a.deposit) ev.push([tx("عربون " + money(a.deposit.amount) + " · " + (a.deposit.method === "instapay" ? "إنستاباي " + (a.deposit.ref || "") : "كاش"), "Deposit " + money(a.deposit.amount) + " · " + (a.deposit.method === "instapay" ? "InstaPay " + (a.deposit.ref || "") : "cash")), rc, tx("١٢ نوفمبر · ٢:٠٨ م", "12 Nov · 2:08 pm")]);
+    /* a booking made in this demo (website, inbox, desk) shows when it really happened (the demo clock) and by whom; sample bookings keep their sample history */
+    var made = a.createdAt ? tx("النهارده · ", "Today · ") + hr(D.now) : null, byM = a.by && D.member ? D.member(a.by) : null, byName = byM ? D.memberName(byM, C.lang) : rc;
+    var web = a.channel === "web" || a.source === "online", visit = a.channel === "visit";
+    ev.push([a.source === "walkin" ? tx("وصل من غير حجز", "Walked in without a booking") : web ? tx("اتحجز عن طريق مساعد الموقع", "Booked through the website assistant") : visit ? tx("المتابعة اتحجزت في الكشف", "Follow-up booked in the visit") : tx("اتحجز عن طريق " + via[0], "Booked via " + via[1]),
+      web ? tx("المريض", "Patient") : visit ? (byM ? byName : docShort(a.doctor)) : byName, a.source === "walkin" ? stamp(a, a.from) : made || tx("١٢ نوفمبر · ٢:٠٥ م", "12 Nov · 2:05 pm")]);
+    if (a.deposit) ev.push([tx("عربون " + money(a.deposit.amount) + " · " + (a.deposit.method === "instapay" ? "إنستاباي " + (a.deposit.ref || "") : "كاش"), "Deposit " + money(a.deposit.amount) + " · " + (a.deposit.method === "instapay" ? "InstaPay " + (a.deposit.ref || "") : "cash")), web ? tx("المريض", "Patient") : rc, made || tx("١٢ نوفمبر · ٢:٠٨ م", "12 Nov · 2:08 pm")]);
     if (a.confirmSent) ev.push([tx("اتبعت تأكيد واتساب", "WhatsApp confirmation sent"), rc, tx("النهارده", "today")]);
-    if (a.status !== "booked" && a.status !== "cancelled" && a.status !== "noshow" && a.source !== "walkin") ev.push([tx("اتأكد", "Confirmed"), rc, tx("١٣ نوفمبر · ٧:١٥ م", "13 Nov · 7:15 pm")]);
+    if (web && a.createdAt && a.status !== "cancelled") ev.push([tx("اتأكد تلقائي (الموبايل اتأكد بكود)", "Confirmed automatically (mobile verified by code)"), tx("مساعد الموقع", "Website assistant"), made]);
+    else if (!a.createdAt && a.status !== "booked" && a.status !== "cancelled" && a.status !== "noshow" && a.source !== "walkin") ev.push([tx("اتأكد", "Confirmed"), rc, tx("١٣ نوفمبر · ٧:١٥ م", "13 Nov · 7:15 pm")]);
     if (a.transferredFrom) ev.push([tx("اتحوّل من " + docShort(a.transferredFrom), "Moved from " + docShort(a.transferredFrom)), rc, stamp(a, D.now)]);
     if (a.queueNo) ev.push([tx("تسجيل حضور ← تذكرة " + D.ticket(a), "Checked in → ticket " + D.ticket(a)) + (inv ? tx(" وفاتورة " + inv.no, ", bill " + inv.no) : ""), rc, stamp(a, a.t && a.t.arrived != null ? a.t.arrived : a.from)]);
     if (a.status === "noshow") ev.push([tx("اتعلم مجاش", "Marked no-show"), tx("النظام", "System"), stamp(a, a.from + 0.5)]);
-    if (a.status === "cancelled") ev.push([a._why ? tx("اتلغى · " + a._why[0], "Cancelled · " + a._why[1]) : tx("اتلغى · المريض اعتذر", "Cancelled · patient apologised"), rc, tx("١٣ نوفمبر · ٥:١٠ م", "13 Nov · 5:10 pm")]);
+    if (a.status === "cancelled") ev.push([a._why ? tx("اتلغى · " + a._why[0], "Cancelled · " + a._why[1]) : tx("اتلغى · المريض اعتذر", "Cancelled · patient apologised"), rc, a.createdAt ? tx("النهارده · ", "Today · ") + hr(D.now) : tx("١٣ نوفمبر · ٥:١٠ م", "13 Nov · 5:10 pm")]);
     return el("ol", "t-timeline", ev.map(function (e, i) { return el("li", i === ev.length - 1 ? null : "muted", [el("div", null, e[0]), el("div", "t-when", e[1] + " · " + e[2])]); }));
   }
   var drawerExtra = null;
@@ -584,9 +601,9 @@
     var p = pById(a.patient), d = D.doctor(a.doctor), s = D.service(a.service), inv = invoiceOf(a), lines = plannedLines(a), via = VIA[a.source] || VIA.phone, late = lateMin(a), c = contactOf(p);
     var total = lines.reduce(function (x, l) { return x + l.price; }, 0);
     var body = clear($("drw-body"));
-    body.appendChild(el("div", "t-row between mb-4", [el("div", null, [el("div", "t-banner-name", t(p)), el("div", "t-small t-muted", [el("span", "t-ltr", c.phone), p.noMobile ? tx(" (رقم " + t(c).split(" ")[0] + ")", " (" + t(c).split(" ")[0] + "'s number)") : "", " · " + tx("ملف ", "File ") + p.fileNo + " · " + (D.ageOf(p) ? t(D.ageOf(p).label) : n(p.age))])]), chipEl(a.status, t(D.apptStatus[a.status]))]));
-    var tags = [];
-    if (a.source === "walkin") tags.push(chipEl("info", tx("من غير حجز", "Walk-in")));
+    body.appendChild(el("div", "t-row between mb-4", [el("div", null, [el("div", "t-banner-name", t(p)), el("div", "t-small t-muted", [el("bdi", "t-ltr", c.phone, { dir: "ltr" }), p.noMobile ? tx(" (رقم " + TamargiData.firstName(t(c)) + ")", " (" + TamargiData.firstName(t(c)) + "'s number)") : "", " · " + tx("ملف ", "File ") + p.fileNo + " · " + (D.ageOf(p) ? t(D.ageOf(p).label) : n(p.age))])]), chipEl(a.status, t(D.apptStatus[a.status]))]));
+    var tags = [srcChip(a)];
+    if (a.ref) tags.push(chipEl("plain", tx("حجز ", "Ref ") + a.ref));
     if (late) tags.push(chipEl("late", tx("اتأخر " + n(late) + " د", "Late " + late + " min")));
     if (a.priority && a.priority !== "normal") tags.push(chipEl(a.priority === "urgent" ? "urgent" : "priority", a.priority === "urgent" ? tx("مستعجل", "Urgent") : a.priority === "elderly" ? tx("كبير سن", "Elderly") : a.priority === "pregnant" ? tx("حامل", "Pregnant") : tx("طفل صغير", "Small child")));
     if (a.confirmSent) tags.push(chipEl("synced", tx("التأكيد اتبعت", "Confirmation sent")));
@@ -617,7 +634,7 @@
       if (today && late) f.push(el("button", "t-btn ghost", tx("مجاش", "No-show"), { type: "button", "data-act": "noshow" }));
       f.push(el("button", "t-btn danger-ghost", tx("إلغاء", "Cancel"), { type: "button", "data-act": "cancel" }));
     } else if (D.isLive(a)) {
-      f.push(el("a", "t-btn primary", [ic("queue", true), tx("عرض في الدور", "Open in queue")], { href: "reception-queue.html" }));
+      f.push(el("a", "t-btn primary", [ic("queue", true), tx("عرض في الدور", "Open in queue")], { href: "reception-queue.html?appt=" + encodeURIComponent(a.id) }));
       f.push(el("a", "t-btn", [ic("cash", true), tx("التحصيل", "Collect")], { href: "cashier-checkout.html?appt=" + encodeURIComponent(a.id) }));
       f.push(el("a", "t-btn ghost", tx("ملف المريض", "Patient file"), { href: "patient-file.html?p=" + encodeURIComponent(p.id) }));
     } else if (a.status === "done") {
@@ -648,19 +665,41 @@
   }
   function act(kind) {
     var a = apptById($("appt-drawer").dataset.id); if (!a) return;
+    /* a file the website opened is provisional: check the person (date of birth from the ID) before the check-in */
+    var pv = kind === "checkin" ? D.patient(a.patient) : null;
+    if (pv && pv.provisional && TS.confirmPatient) {
+      var dobIn = el("input", "t-input ltr", null, { type: "text", inputmode: "numeric", placeholder: tx("يوم/شهر/سنة", "dd/mm/yyyy"), "aria-label": tx("تاريخ الميلاد من البطاقة", "Date of birth from the ID"), value: pv.dob ? pv.dob.split("-").reverse().join("/") : "" });
+      var errP = el("p", "t-error mb-0", "", { role: "alert" });
+      var okB = el("button", "t-btn sm primary", [ic("check", true), tx("اتأكدت — سجّل الحضور", "Checked — check in")], { type: "button" });
+      okB.addEventListener("click", function () {
+        var iso = TS.parseDob(dobIn.value, D.today);
+        if (!iso) { errP.textContent = tx("اكتب تاريخ الميلاد اللي في البطاقة.", "Type the date of birth from the ID."); dobIn.focus(); return; }
+        TS.confirmPatient(pv.id, { dob: iso }); drawerExtra = null; act("checkin");
+      });
+      drawerExtra = { id: a.id, node: el("div", "t-alert info drw-sec", [ic("info"), el("div", "t-grow t-stack", [
+        el("span", null, tx("ملف " + t(pv) + " اتفتح من مساعد الموقع ولسه مبدئي. اتأكد من الشخص (البطاقة أو شهادة الميلاد) قبل ما ياخد رقمه:", t(pv) + "'s file was opened by the website assistant and is provisional. Check the person (ID or birth certificate) before the number:")),
+        dobIn, errP, okB])]) };
+      openDrawer(a.id); return;
+    }
     if (kind === "checkin") {
       undo = { a: a, s: a.status, q: a.queueNo, inv: a._inv, checkin: true };
-      var q = 0; D.appointments.forEach(function (x) { if (x.org === a.org && x.branch === a.branch && x.date === a.date && x.doctor === a.doctor && x.queueNo) q = Math.max(q, x.queueNo); });
-      var late = lateMin(a);
-      S.patch(a, { status: "arrived", queueNo: q + 1, t: { arrived: D.now }, late: late });
+      /* an evening booking keeps its number when it is still free, else the next ticket */
+      var q = 0, keepNo = a.mode === "period" && a.queueNo && !D.appointments.some(function (x) { return x.id !== a.id && x.date === a.date && x.doctor === a.doctor && x.queueNo === a.queueNo && D.isLive(x); });
+      D.appointments.forEach(function (x) { if (x.id !== a.id && x.org === a.org && x.branch === a.branch && x.date === a.date && x.doctor === a.doctor && x.queueNo) q = Math.max(q, x.queueNo); });
+      var late = lateMin(a), feeNow = plannedLines(a).reduce(function (s0, l) { return s0 + l.price; }, 0), due = Math.max(0, feeNow - (a.deposit ? +a.deposit.amount || 0 : 0));
+      a = TS.patch(a.id, { status: "arrived", queueNo: keepNo ? a.queueNo : q + 1, t: { arrived: D.now }, late: late, unpaid: due > 0 });
+      TS.setLast("appt", a.id); TS.setLast("patient", a.patient);
       a._inv = { org: a.org, no: nextInvoiceNo(a.branch), status: "unpaid" };
-      drawerExtra = { id: a.id, node: el("div", "t-alert success drw-sec", [ic("check"), el("span", null, tx("اتسجل الحضور: تذكرة " + D.ticket(a) + " في دور " + docShort(a.doctor) + "، والفاتورة " + a._inv.no + " اتفتحت.", "Checked in: ticket " + D.ticket(a) + " in " + docShort(a.doctor) + "'s queue, bill " + a._inv.no + " opened."))]) };
+      var aid = encodeURIComponent(a.id);
+      drawerExtra = { id: a.id, node: el("div", "t-alert success drw-sec", [ic("check"), el("div", "t-grow", [el("span", null, tx("اتسجل الحضور: تذكرة " + D.ticket(a) + " في دور " + docShort(a.doctor) + " · المطلوب " + money(due) + (a.deposit ? " بعد العربون" : "") + ".", "Checked in: ticket " + D.ticket(a) + " in " + docShort(a.doctor) + "'s queue · due " + money(due) + (a.deposit ? " after the deposit" : "") + ".")),
+        el("div", "drw-next", [el("a", "t-btn sm primary", [ic("queue", true), tx("شوفه في الدور", "See him in the queue")], { href: "reception-queue.html?appt=" + aid, id: "drw-to-queue" }),
+          el("a", "t-btn sm", [ic("cash", true), tx("حصّل " + money(due), "Collect " + money(due))], { href: "cashier-checkout.html?appt=" + aid })])])]) };
       NET.enqueue({ kind: "queue", ar: "تسجيل حضور " + D.ticket(a), en: "Check-in " + D.ticket(a), screen: "appointments-calendar", ref: a.id });
       openDrawer(a.id); T.toast(tx("اتسجل الحضور · تذكرة " + D.ticket(a), "Checked in · ticket " + D.ticket(a)), tx("تراجع", "Undo"));
-    } else if (kind === "confirm") { S.patch(a, { status: "confirmed" }); openDrawer(a.id); NET.toast("اتأكد الموعد", "Confirmed"); }
-    else if (kind === "noshow") { undo = { a: a, s: a.status }; S.patch(a, { status: "noshow" }); openDrawer(a.id); T.toast(tx("اتعلم مجاش", "Marked no-show"), tx("تراجع", "Undo")); }
+    } else if (kind === "confirm") { TS.patch(a.id, { status: "confirmed" }); openDrawer(a.id); NET.toast("اتأكد الموعد", "Confirmed"); }
+    else if (kind === "noshow") { undo = { a: a, s: a.status }; TS.patch(a.id, { status: "noshow" }); openDrawer(a.id); T.toast(tx("اتعلم مجاش", "Marked no-show"), tx("تراجع", "Undo")); }
     else if (kind === "cancel") {
-      undo = { a: a, s: a.status }; S.patch(a, { status: "cancelled" }); a._why = ["طلب المريض", "patient request"];
+      undo = { a: a, s: a.status }; TS.cancel(a.id, { reason: { ar: "طلب المريض", en: "patient request" } }); a = apptById(a.id); a._why = ["طلب المريض", "patient request"];
       NET.enqueue({ kind: "booking", ar: "إلغاء حجز " + pById(a.patient).ar, en: "Cancelled booking " + pById(a.patient).en, screen: "appointments-calendar", ref: a.id });
       var sg = suggestFor(a); drawerExtra = sg ? { id: a.id, node: sg } : null;
       openDrawer(a.id); T.toast(tx("اتلغى الموعد", "Appointment cancelled"), tx("تراجع", "Undo"));
@@ -672,24 +711,30 @@
   /* ---------- moving: drag and drop + confirm ---------- */
   var dragId = null;
   function checkMove(a, doctor, branch, date, h) {
-    var sh = D.shiftsOn(doctor, date, [branch]).filter(function (s) { return h >= s.from && h < s.to; })[0];
+    var sh = (TS.windowsFor(doctor, branch, date) || []).filter(function (s) { return h + 0.5 > s.from && h < s.to; })[0];
     if (!sh) return { ok: false, why: tx(docShort(doctor) + " مش شغال الساعة دي.", docShort(doctor) + " is not working at that time.") };
     if (D.leaveAt(doctor, date, h)) return { ok: false, why: tx(docShort(doctor) + " في إجازة الساعة دي.", docShort(doctor) + " is on leave then.") };
     if (date === D.today && h + 0.5 <= D.now) return { ok: false, why: tx("الميعاد ده فات.", "That time has passed.") };
-    var per = D.slotPer(doctor), n0 = D.appointments.filter(function (x) { return x !== a && x.doctor === doctor && x.date === date && x.status !== "cancelled" && x.from >= h && x.from < h + 0.5; }).length;
-    if (!D.hasDay(C.org, date) && date > D.today) n0 = Math.max(n0, D.slotLoad(doctor, date, h));
-    if (n0 >= per) return { ok: false, why: tx("الميعاد ده كامل (" + n(n0) + " من " + n(per) + ").", "That slot is full (" + n0 + " of " + per + ").") };
-    return { ok: true, sh: sh };
+    var exact = Math.abs(h - Math.floor(h * 2) / 2) > 1e-6;
+    var free = TS.slotsFor({ doctor: doctor, branch: branch, date: date, visitType: a.visitType, ignore: a.id }).filter(function (x) { return x.free && (exact ? Math.abs(x.h - h) < 1e-6 : x.h >= h - 1e-6 && x.h < h + 0.5 - 1e-6); })[0];
+    if (!free) return { ok: false, why: tx("مفيش ميعاد فاضي في النص ساعة دي (المحجوز مينفعش يتاخد).", "No free time in that half hour (booked times cannot be taken).") };
+    return { ok: true, sh: sh, h: free.h };
   }
   function confirmMove(a, doctor, branch, date, h) {
     var chk = checkMove(a, doctor, branch, date, h), p = pById(a.patient);
     if (!chk.ok) { T.toast(tx("مينفعش يتنقل هنا: ", "Cannot move here: ") + chk.why); return; }
+    h = chk.h;
     var tell = el("input", null, null, { type: "checkbox", id: "mv-tell", checked: true });
     var ok = el("button", "t-btn primary", tx("انقل", "Move"), { type: "button" });
     ok.addEventListener("click", function () {
       var old = { from: a.from, doctor: a.doctor, date: a.date, room: a.room, branch: a.branch };
       var r = D.roomOf(doctor, branch);
-      S.patch(a, { from: h, doctor: doctor, branch: branch, date: date, room: r ? r.id : a.room, session: chk.sh.session, confirmSent: false });
+      if (doctor === a.doctor) {
+        var rs = TS.reschedule(a.id, { date: date, from: h, branch: branch, mode: "slot" });
+        if (!rs.ok) { closeModal(); render(); T.toast(rs.code === "taken" ? tx("الميعاد ده لسه اتحجز من شاشة تانية.", "That time was just booked on another screen.") : tx("مينفعش يتنقل هنا.", "Cannot move here.")); return; }
+        TS.patch(a.id, { confirmSent: false });
+      } else TS.patch(a.id, { from: h, doctor: doctor, branch: branch, date: date, room: r ? r.id : a.room, session: chk.sh.session, confirmSent: false, moved: true });
+      a = apptById(a.id);
       undo = { a: a, move: old };
       NET.enqueue({ kind: "booking", ar: "نقل ميعاد " + p.ar + " لـ" + F.hour(h, "ar"), en: "Moved " + p.en + " to " + F.hour(h, "en"), screen: "appointments-calendar", ref: a.id });
       if (tell.checked) {
@@ -735,13 +780,14 @@
   window.TamargiCalendar = { move: function (id, doctor, branch, date, h) { var a = apptById(id); if (a) confirmMove(a, doctor, branch, date, h); }, check: function (id, doctor, branch, date, h) { return checkMove(apptById(id), doctor, branch, date, h); } };
 
   /* ---------- events ---------- */
-  T.onCtx(function (ctx, reason) { if (reason !== "lang" && reason !== "init") closeDrawer(); render(); });
+  T.onCtx(function (ctx, reason) { if (reason !== "lang" && reason !== "init" && reason !== "data") closeDrawer(); if (reason === "data" && modalOpen) return; render(); });
   NET.onChange(function () { render(); });
 
   document.addEventListener("click", function (e) {
     if (e.target.closest(".t-toast-action") && undo) {
       var u = undo; undo = null;
-      if (u.move) S.patch(u.a, u.move); else { S.patch(u.a, { status: u.s }); if (u.checkin) { S.patch(u.a, { queueNo: u.q || null }); u.a._inv = u.inv; } }
+      if (u.move) TS.patch(u.a.id, u.move); else { TS.patch(u.a.id, u.checkin ? { status: u.s, queueNo: u.q || null, t: {}, late: 0 } : { status: u.s, reason: null }); if (u.checkin) u.a._inv = u.inv; }
+      u.a = apptById(u.a.id) || u.a;
       delete u.a._why; drawerExtra = null;
       e.target.closest(".t-toast").remove();
       if (!$("appt-drawer").hidden && $("appt-drawer").dataset.id === u.a.id) openDrawer(u.a.id); else render();
@@ -753,8 +799,9 @@
     if ((b = e.target.closest("[data-wl-book]"))) {
       var parts = b.getAttribute("data-wl-book").split("|"), w = D.waitlist.filter(function (x) { return x.id === parts[0]; })[0], old = apptById(parts[1]);
       if (!w || !old) return;
-      var na = { id: "x-b-" + Date.now().toString(36), org: old.org, branch: old.branch, room: old.room, doctor: old.doctor, patient: w.patient, date: old.date, from: old.from, dur: old.dur, service: old.service, status: "booked", source: "phone", visitType: old.visitType, session: old.session, priority: "normal", note: w.note || null };
-      S.addAppt(na); S.removeWait(w.id);
+      var rb = TS.book({ org: old.org, branch: old.branch, doctor: old.doctor, patient: w.patient, date: old.date, from: old.from, visitType: old.visitType, mode: "slot", source: "phone", note: w.note || null });
+      if (!rb.ok) { T.toast(rb.code === "patient-open" ? tx("المريض ده عنده حجز مفتوح بالفعل.", "This patient already has an open booking.") : tx("الميعاد ده مبقاش فاضي.", "That time is no longer free.")); return; }
+      var na = rb.appt; S.removeWait(w.id);
       NET.enqueue({ kind: "booking", ar: "حجز من قايمة الانتظار — " + pById(w.patient).ar, en: "Booked from the waitlist — " + pById(w.patient).en, screen: "appointments-calendar", ref: na.id });
       drawerExtra = null; closeDrawer(); render(); NET.toast("اتحجز الميعاد لـ" + pById(w.patient).ar + " وشلناه من قايمة الانتظار", "Booked for " + pById(w.patient).en + " and removed from the waitlist"); return;
     }
@@ -782,8 +829,17 @@
 
   var h0 = (location.hash.match(/state=([\w-]+)/) || [])[1];
   if (h0 === "week" || h0 === "waitlist") view = h0;
+  var jump = qs.appt ? apptById(TS.resolve(qs.appt, "appt", null)) : null;
+  if (jump && jump.org === C.org) { day = jump.date; flashId = jump.id; if (C.branches.indexOf(jump.branch) < 0 && !C.all) T.scopeNotice({ org: jump.org, what: { ar: "الحجز ده في فرع تاني", en: "This booking is in another branch" }, key: "cal-appt" }); }
   render(); renderWlForm();
   if (h0 === "week" || h0 === "waitlist") setView(h0, true);
+  if (jump && jump.org === C.org) {
+    if (view !== "day") setView("day", true);
+    openDrawer(jump.id);
+    var jb = document.querySelector('.appt[data-appt="' + jump.id + '"]'); if (jb) jb.scrollIntoView({ block: "center" });
+    if (qs.checkin && (jump.status === "booked" || jump.status === "confirmed") && jump.date === D.today) act("checkin");
+    setTimeout(function () { flashId = null; }, 3500);
+  }
 })();
 </script>
 </body>

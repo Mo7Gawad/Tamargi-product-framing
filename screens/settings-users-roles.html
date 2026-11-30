@@ -29,6 +29,11 @@
     .ur-matrix tr.is-money { background: var(--accent-soft); }
     .ur-yes { color: var(--success-fg); display: inline-flex; align-items: center; justify-content: center; }
     .ur-no { color: var(--text-3); }
+    .ur-part { font-size: var(--fs-xs); color: var(--warning-fg); }
+    .ur-see th { vertical-align: bottom; }
+    .ur-see th .ur-try { display: block; font-size: var(--fs-xs); font-weight: var(--fw-r); margin-block-start: 2px; }
+    .ur-see td:first-child { font-weight: var(--fw-m); }
+    #ur-see .t-table-wrap { position: relative; }   /* keeps the hidden screen-reader labels inside the scroll box */
     .ur-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--s-3); }
     .ur-preset { border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s-4); background: var(--surface); display: flex; flex-direction: column; gap: var(--s-2); }
     .ur-preset.hl { border-color: var(--primary-line); background: var(--primary-soft); }
@@ -72,6 +77,7 @@
       <div class="t-tabs" role="tablist" aria-label="Sections" data-en-aria-label="Sections">
         <button class="t-tab" role="tab" aria-selected="true" data-tab="people"><span data-en="People">الأشخاص</span> <span class="t-badge muted" id="ur-n-people">0</span></button>
         <button class="t-tab" role="tab" aria-selected="false" data-tab="perms" data-en="Permissions">الصلاحيات</button>
+        <button class="t-tab" role="tab" aria-selected="false" data-tab="see" data-en="Who sees what">مين يشوف إيه</button>
         <button class="t-tab" role="tab" aria-selected="false" data-tab="commission" data-en="Doctors' percentages">نسب الدكاترة</button>
         <button class="t-tab" role="tab" aria-selected="false" data-tab="signin" data-en="Sign-in & devices">الدخول والأجهزة</button>
       </div>
@@ -106,6 +112,15 @@
         <div class="ur-presets" id="ur-presets"
              data-note="The doctor's assistant preset: she drafts the visit note, prescription and letters for her own doctor; she cannot sign or print a prescription and never sees money. The doctor reviews and signs. Assign her to a doctor right here."
              data-note-ar="دور سكرتارية الدكتور: بتكتب مسودة الكشف والروشتة والخطابات لدكتورها؛ مش بتوقّع ولا بتطبع روشتة ولا بتشوف فلوس. الدكتور بيراجع ويوقّع. اربطها بدكتورها من هنا."></div>
+      </section>
+
+      <!-- Who sees what in the patient's file -->
+      <section data-panel="see" hidden
+               data-note="One patient file, seen differently by each role: the cashier sees money but no medical data, the nurse sees allergies and vitals but no money or mobile, the doctor sees everything clinical and only 'has a balance', and a patient on the website sees only his family's first names after his date of birth is checked. Every screen applies the same rules."
+               data-note-ar="ملف مريض واحد، وكل دور بيشوف منه حاجة: الخزنة بتشوف الفلوس من غير أي بيانات طبية، والتمريض بيشوف الحساسية والقياسات من غير فلوس ولا موبايل، والدكتور بيشوف كل الطبي و«عليه حساب» بس، والمريض على الموقع بيشوف أسامي عيلته الأولى بس بعد ما تاريخ ميلاده يتأكد. كل الشاشات ماشية بنفس القواعد.">
+        <p class="t-sub mb-4" data-en="The same patient file on every screen; each role sees only what it needs. 'Try as this role' opens that role's home screen as that person would see it.">نفس ملف المريض في كل الشاشات، وكل دور بيشوف اللي محتاجه بس. «جرّب بالدور ده» بيفتح الشاشة الرئيسية للدور زي ما صاحبه هيشوفها.</p>
+        <div id="ur-see"></div>
+        <p class="t-hint mt-2 mb-0" data-en="✓ sees it · — hidden · a short note = only that part.">✓ بيشوفها · — مستخبية · جملة قصيرة = الجزء ده بس.</p>
       </section>
 
       <!-- Doctors' percentages -->
@@ -229,6 +244,7 @@
 </div>
 
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/owner-metrics.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
@@ -258,6 +274,27 @@
   var ROLE_ORDER = ["owner", "manager", "doctor", "secretary", "reception", "cashier", "nurse"];
   function roleName(r) { return D.roles[r] ? t(D.roles[r]) : r; }
   function members() { return D.staff.filter(function (m) { return m.org === C.org; }); }
+  /* invites sent in this browser (TamargiStore.kv "tamargi.invites", every tab): they stay in the list as "invited" after a reload */
+  var INV_KEY = "tamargi.invites", INV_ROLES = ["reception", "cashier", "nurse", "doctor", "secretary", "manager"];
+  function kvStore() { return window.TamargiStore && TamargiStore.kv ? TamargiStore.kv : D.kv; }
+  function loadInvites() {
+    var a = null; try { a = kvStore().get(INV_KEY); } catch (e) { a = null; }
+    if (!(a instanceof Array)) return;
+    a.slice(0, 50).forEach(function (m) {
+      if (!m || !/^m-new-\d{1,16}$/.test(m.id) || D.member(m.id) || !D.org(m.org) || typeof m.ar !== "string" || m.ar.length > 80 || /[<>&"'`]/.test(m.ar) || !/^01[0125]\d{8}$/.test(String(m.mobile || ""))) return;
+      if (!(m.grants instanceof Array) || !m.grants[0] || INV_ROLES.indexOf(m.grants[0].role) < 0) return;
+      var br = m.grants[0].branches === "all" ? "all" : (m.grants[0].branches || []).filter(function (b) { return !!D.branch(b); });
+      D.staff.push({ id: m.id, org: m.org, ar: m.ar, en: m.ar, ini: m.ar.split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join(" "), phone: m.mobile.replace(/^(\d{4})(\d{3})(\d{4})$/, "$1 $2 $3"),
+        grants: [{ role: m.grants[0].role, branches: br }], discountCap: m.grants[0].role === "reception" || m.grants[0].role === "cashier" ? 10 : 0, status: "invited", pin: false, mobileLogin: false, deviceLock: null });
+    });
+  }
+  function saveInvite(m) {
+    var a = null; try { a = kvStore().get(INV_KEY); } catch (e) { a = null; }
+    a = a instanceof Array ? a.filter(function (x) { return x && x.id !== m.id; }) : [];
+    a.push({ id: m.id, org: m.org, ar: m.ar, mobile: m.phone.replace(/\s/g, ""), grants: m.grants });
+    try { kvStore().set(INV_KEY, a.slice(-50)); } catch (e) { /* private mode: this page only */ }
+  }
+  loadInvites();
   function rolesOf(m) { var r = []; m.grants.forEach(function (g) { if (r.indexOf(g.role) === -1) r.push(g.role); }); return r; }
   function nameOf(m) { return D.memberName(m, C.lang); }
   function iniOf(m) { return m.ini || (m.doctor && D.doctor(m.doctor) ? D.doctor(m.doctor).ini : nameOf(m).charAt(0)); }
@@ -410,6 +447,53 @@
       }
       host.appendChild(el("div", "ur-preset" + (r === "secretary" ? " hl" : ""), kids));
     });
+  }
+
+  /* ---------- who sees what in the patient's file (the same rules TamargiStore.project and the patient banner apply) ---------- */
+  var SEE_ROLES = [
+    ["reception", "الاستقبال", "Reception", "reception-queue.html"],
+    ["cashier", "الخزنة", "Cashier", "cashier-checkout.html"],
+    ["nurse", "التمريض", "Nurse", "nurse-vitals.html"],
+    ["doctor", "الدكتور", "Doctor", "doctor-home.html"],
+    ["secretary", "سكرتارية الدكتور", "Doctor's assistant", "doctor-home.html"],
+    ["owner", "المالك والمدير", "Owner & manager", "owner-dashboard.html"],
+    ["web", "المريض على الموقع", "Patient on the website", "clinic-web-page.html"]
+  ];
+  /* y = sees it, p = part of it (note says which part), n = hidden */
+  var SEE_ROWS = [
+    ["الاسم ورقم الملف والسن", "Name, file no., age", ["y", "y", "y", "y", "y", "y", ["p", "أسامي عيلته الأولى بس، من غير رقم ملف", "first names of his family only, no file no."]]],
+    ["تاريخ الميلاد كامل", "Full date of birth", ["y", ["p", "السن بس", "age only"], "y", "y", "y", "y", ["p", "بيكتبه للتأكيد بس", "typed only to verify"]]],
+    ["الموبايل", "Mobile", ["y", "y", "n", "y", "y", "y", ["p", "مستخبي: 010•••••678", "masked: 010•••••678"]]],
+    ["أفراد العيلة على نفس الرقم", "Family on the same number", ["y", "n", ["p", "ولي أمر الطفل بس", "a child's guardian only"], "y", "y", "y", ["p", "الأسامي الأولى", "first names"]]],
+    ["الرقم القومي", "National ID", [["p", "آخر ٤ أرقام (كامل وهو بيعدّل)", "last 4 digits (full while editing)"], "n", "n", "y", "n", "y", "n"]],
+    ["جهة الدفع والكارت", "Payer and card", ["y", "y", "n", "y", "n", "y", "n"]],
+    ["الحساب والمديونية", "Balance and debt", ["y", "y", "n", ["p", "«عليه حساب» بس", "just 'has a balance'"], "n", "y", "n"]],
+    ["الحساسية", "Allergies", [["p", "علامة حمرا للأمان", "a red safety tag"], "n", "y", "y", "y", "n", "n"]],
+    ["الأمراض المزمنة والأدوية المنتظمة", "Chronic conditions, regular medicines", ["n", "n", "y", "y", "y", "n", "n"]],
+    ["العلامات الحيوية", "Vitals", ["n", "n", ["p", "بتسجّلها", "records them"], "y", ["p", "قراية بس", "read only"], "n", "n"]],
+    ["التشخيص وملاحظات الكشف", "Diagnoses and visit notes", ["n", "n", ["p", "سبب الزيارة بس", "reason for visit only"], "y", ["p", "قراية بس", "read only"], "n", "n"]],
+    ["الروشتة", "Prescriptions", [["p", "تطبع الروشتة الموقّعة بس", "prints the signed Rx only"], "n", ["p", "الحقن والأوامر جوه العيادة", "in-clinic orders (injections)"], ["p", "بيكتب ويوقّع", "writes and signs"], ["p", "مسودة من غير توقيع", "draft, no signature"], "n", "n"]],
+    ["التحاليل والأشعة", "Lab and imaging", [["p", "الحالة من غير نتايج", "status, no results"], "n", ["p", "حالة العينة", "sample status"], "y", ["p", "قراية بس", "read only"], "n", "n"]],
+    ["الفواتير والمدفوعات", "Invoices and payments", ["y", "y", "n", ["p", "مرضاه هو بس", "his own patients only"], "n", "y", ["p", "رسوم حجزه والعربون", "his booking fee and deposit"]]],
+    ["الإيراد", "Revenue", ["n", ["p", "الخزنة بتاعته بس", "his drawer only"], "n", ["p", "إيراده هو", "his own"], "n", "y", "n"]],
+    ["الحجوزات", "Bookings", [["p", "كلها", "all"], ["p", "النهارده", "today"], ["p", "النهارده لدكاترتها", "today, her doctors"], ["p", "حجوزاته هو", "his own"], ["p", "حجوزات دكتورها", "her doctor's"], "y", ["p", "حجوزات عيلته (بالرقم المرجعي والموبايل)", "his family's (reference + mobile)"]]]
+  ];
+  function renderSee() {
+    var host = $("#ur-see"); if (!host) return;
+    host.textContent = "";
+    var head = el("tr", null, [el("th", null, tx("في ملف المريض", "In the patient's file"))].concat(SEE_ROLES.map(function (r) {
+      var href = r[3] + "?org=" + encodeURIComponent(C.org) + (r[0] === "web" ? "#bot=manage" : "&role=" + r[0]);
+      return el("th", null, [el("span", null, tx(r[1], r[2])), el("a", "ur-try", tx("جرّب بالدور ده", "Try as this role"), { href: href })]);
+    })));
+    var body = el("tbody");
+    SEE_ROWS.forEach(function (row) {
+      body.appendChild(el("tr", null, [el("td", null, tx(row[0], row[1]))].concat(row[2].map(function (c) {
+        if (c === "y") return el("td", null, el("span", "ur-yes", [ico("check"), el("span", "t-sr", tx("بيشوفها", "sees it"))]));
+        if (c === "n") return el("td", null, el("span", "ur-no", "—", { "aria-label": tx("مستخبية", "hidden") }));
+        return el("td", null, el("span", "ur-part", tx(c[1], c[2])));
+      }))));
+    });
+    host.appendChild(el("div", "t-table-wrap", el("table", "t-table ur-matrix ur-see", [el("thead", null, head), body])));
   }
 
   /* ---------- doctors' percentages (commission rules) ---------- */
@@ -583,8 +667,10 @@
     if (nm.split(/\s+/).length < 2) { err.hidden = false; err.textContent = tx("اكتب الاسم الأول واسم العيلة على الأقل.", "Write at least the first and family name."); $("#ur-inv-name").classList.add("is-invalid"); $("#ur-inv-name").focus(); return; }
     if (!/^01[0125]\d{8}$/.test(mob)) { err.hidden = false; err.textContent = tx("الموبايل ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.", "Mobile: 11 digits starting with 010, 011, 012 or 015."); $("#ur-inv-mob").classList.add("is-invalid"); $("#ur-inv-mob").focus(); return; }
     var br = C.all ? "all" : [C.branch];
-    D.staff.push({ id: "m-new-" + Date.now(), org: C.org, ar: nm, en: nm, ini: nm.split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join(" "), phone: mob.replace(/^(\d{4})(\d{3})(\d{4})$/, "$1 $2 $3"),
-      grants: [{ role: invRole, branches: br }], discountCap: invRole === "reception" || invRole === "cashier" ? 10 : 0, status: "invited", pin: false, mobileLogin: false, deviceLock: null });
+    if (/[<>&"'`]/.test(nm)) { err.hidden = false; err.textContent = tx("الاسم بالحروف بس.", "Letters only in the name."); $("#ur-inv-name").classList.add("is-invalid"); $("#ur-inv-name").focus(); return; }
+    var rec = { id: "m-new-" + Date.now(), org: C.org, ar: nm, en: nm, ini: nm.split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join(" "), phone: mob.replace(/^(\d{4})(\d{3})(\d{4})$/, "$1 $2 $3"),
+      grants: [{ role: invRole, branches: br }], discountCap: invRole === "reception" || invRole === "cashier" ? 10 : 0, status: "invited", pin: false, mobileLogin: false, deviceLock: null };
+    D.staff.push(rec); saveInvite(rec);
     $("#ur-invite").hidden = true;
     toast("اتبعتت الدعوة لـ" + nm + " في رسالة", "Invite sent to " + nm + " by SMS");
     renderAll();
@@ -693,7 +779,7 @@
     if (e.key === "Escape") { $$(".t-scrim").forEach(function (s) { s.hidden = true; }); }
   });
 
-  function renderAll() { renderSeats(); renderUsers(); renderMatrix(); renderPresets(); renderCommission(); renderSignin(); renderPins(); }
+  function renderAll() { renderSeats(); renderUsers(); renderMatrix(); renderSee(); renderPresets(); renderCommission(); renderSignin(); renderPins(); }
   var lastOrg = C.org;
   Tamargi.onCtx(function () { if (C.org !== lastOrg) { lastOrg = C.org; cmDoc = null; cmDraft = null; pinOpen = null; } renderAll(); });
   renderAll();

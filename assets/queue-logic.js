@@ -15,8 +15,8 @@
      nid(text, todayIso)                   Egyptian 14-digit national ID check -> birth date, sex, governorate
      mobile / norm / dupByName / byMobile  phone and Arabic-name helpers for duplicate checks
      waLink(phone, text)                   wa.me link with prefilled text
-     store                                 validated sessionStorage overlay (new patients, bookings,
-                                          queue changes) shared by the reception screens
+     store                                 adapter over TamargiStore (new patients, bookings, queue changes),
+                                          shared by every screen and tab
    ===================================================================== */
 (function (root) {
   "use strict";
@@ -24,8 +24,6 @@
   var LIVE = { waiting: 1, arrived: 1, called: 1 };
   var PRIORITY = { elderly: 1, pregnant: 1, child: 1 };
   var PRIORITY_IDS = ["normal", "urgent", "elderly", "pregnant", "child"];
-  var STATUSES = ["booked", "confirmed", "arrived", "waiting", "called", "inroom", "done", "left", "noshow", "cancelled"];
-  var VISIT_TYPES = ["new", "followup", "urgent", "home", "procedure"];
   var OVERBOOK_ROLES = { all: 1, owner: 1, manager: 1, doctor: 1 };
   var EPS = 1e-6;
 
@@ -248,124 +246,51 @@
     return "https://wa.me/" + (m ? "2" + m : "") + (text ? "?text=" + encodeURIComponent(text) : "");
   }
 
-  /* ---------- session overlay (sessionStorage "tamargi.reception") ----------
-     New patients, family links, bookings, waitlist changes and queue changes made on the reception screens,
-     so the queue, calendar, booking and search show the same day. Validated on read; never trusted beyond
-     this shape. */
-  var KEY = "tamargi.reception";
-  var ID = /^[\w-]{1,40}$/, DATE = /^\d{4}-\d{2}-\d{2}$/;
-  function str(x, max) { return typeof x === "string" && x.length <= (max || 120); }
-  function q2(x) { return x && str(x.ar, 240) && str(x.en, 240); }
-  var PATCH = {
-    status: function (v) { return STATUSES.indexOf(v) > -1; }, priority: function (v) { return PRIORITY_IDS.indexOf(v) > -1; },
-    visitType: function (v) { return VISIT_TYPES.indexOf(v) > -1; }, session: function (v) { return v === "am" || v === "pm"; },
-    doctor: function (v) { return ID.test(v); }, room: function (v) { return v === null || ID.test(v); }, branch: function (v) { return ID.test(v); },
-    transferredFrom: function (v) { return v === null || ID.test(v); }, date: function (v) { return DATE.test(v); },
-    from: num, dur: num, queueNo: function (v) { return v === null || num(v); }, qk: function (v) { return v === null || num(v); },
-    late: num, skipped: num, feeDiff: num, sessionNo: function (v) { return v === null || num(v); },
-    requeued: function (v) { return typeof v === "boolean"; }, unpaid: function (v) { return typeof v === "boolean"; }, confirmSent: function (v) { return typeof v === "boolean"; },
-    note: function (v) { return v === null || q2(v); }, reason: function (v) { return v === null || q2(v); },
-    deposit: function (v) { return v === null || (v && num(v.amount) && (v.method === "cash" || v.method === "instapay") && (v.ref == null || str(v.ref, 40))); },
-    over: function (v) { return typeof v === "boolean"; }, provisional: function (v) { return typeof v === "boolean"; },
-    t: function (v) { return v === null || (v && typeof v === "object" && ["arrived", "called", "inroom", "done"].every(function (k) { return v[k] == null || num(v[k]); })); }
+  /* ---------- the reception screens' store: a thin adapter over TamargiStore (assets/patient-store.js) ----------
+     Same calls as before (load, state, patch, addAppt, addPatient, link, addWait, removeWait, clear), but every
+     record now lives in the one shared store (localStorage "tamargi.demo"), so a patient or booking made here is
+     in every screen and every tab. parse / apply / cleanPatch keep reading the older sessionStorage overlay (v1)
+     that TamargiStore imports once. Without TamargiStore (a page or test that does not load it) the calls still
+     work on this page's dataset in memory. */
+  function TS() { return root.TamargiStore || null; }
+  var memD = null, memState = { v: 1, patients: [], links: [], appts: [], patch: {}, waitAdd: [], waitDel: [] };
+  function memHas(coll, id) { return !!memD && (memD[coll] || []).some(function (r) { return r.id === id; }); }
+  function memIdx() { if (memD && memD.reindex) memD.reindex(); }
+  var store = {
+    KEY: "tamargi.demo",
+    load: function (data) { var S = TS(); memD = data; if (S) { S.attach(data); return S.state(); } return memState; },
+    state: function () { var S = TS(); return S ? S.state() : memState; },
+    /* assign fields to an appointment (validated) and remember them */
+    patch: function (a, fields) {
+      var S = TS(), c = S ? S.cleanPatch(fields) : (fields || {});
+      for (var k in c) a[k] = c[k];
+      if (S && a && a.id) S.patch(a.id, c);
+      return a;
+    },
+    addAppt: function (a) {
+      var S = TS();
+      if (S) return S.addAppt(a, a) ? a : null;
+      if (!a || typeof a.id !== "string" || a.id.indexOf("x-") !== 0 || memHas("appointments", a.id)) return null;
+      if (memD) { memD.appointments.push(a); memIdx(); } memState.appts.push(a); return a;
+    },
+    addPatient: function (p) {
+      var S = TS();
+      if (S) return S.addPatient(p, p) ? p : null;
+      if (!p || typeof p.id !== "string" || p.id.indexOf("x-") !== 0 || memHas("patients", p.id)) return null;
+      p.allergies = p.allergies || []; p.chronic = p.chronic || []; p.family = p.family || []; p.activeMeds = p.activeMeds || [];
+      if (memD) { memD.patients.push(p); memIdx(); } memState.patients.push(p); return p;
+    },
+    link: function (a, b, relAB, relBA) { var S = TS(); if (S) return S.link(a, b, relAB, relBA); memState.links.push({ a: a, b: b, relAB: relAB, relBA: relBA }); return true; },
+    addWait: function (w) { var S = TS(); if (S) return S.addWait(w); if (memD && memD.waitlist && w) memD.waitlist.push(w); return w || null; },
+    removeWait: function (id) {
+      var S = TS(); if (S) return S.removeWait(id);
+      if (memD && memD.waitlist) for (var i = memD.waitlist.length - 1; i >= 0; i--) if (memD.waitlist[i].id === id) memD.waitlist.splice(i, 1);
+    },
+    clear: function () { var S = TS(); if (S) return S.clear(); memState = { v: 1, patients: [], links: [], appts: [], patch: {}, waitAdd: [], waitDel: [] }; }
   };
-  function cleanPatch(p) {
-    var o = {}; if (!p || typeof p !== "object") return o;
-    Object.keys(p).forEach(function (k) { if (PATCH[k] && PATCH[k](p[k])) o[k] = p[k]; });
-    return o;
-  }
-  function validAppt(a) {
-    return a && ID.test(a.id) && /^x-/.test(a.id) && ID.test(a.org) && ID.test(a.branch) && ID.test(a.doctor) && ID.test(a.patient) &&
-      DATE.test(a.date) && num(a.from) && STATUSES.indexOf(a.status) > -1 && (a.service == null || ID.test(a.service));
-  }
-  function validPatient(p) {
-    return p && ID.test(p.id) && /^x-/.test(p.id) && ID.test(p.org) && str(p.ar, 120) && str(p.en, 120) && (p.sex === "M" || p.sex === "F") &&
-      (p.phone === "" || str(p.phone, 20)) && str(p.fileNo, 10) && ID.test(p.regBranch) && (p.dob == null || DATE.test(p.dob)) &&
-      (p.nationalId == null || /^\d{14}$/.test(p.nationalId)) && (p.contactVia == null || ID.test(p.contactVia));
-  }
-  function validLink(l) { return l && ID.test(l.a) && ID.test(l.b) && ID.test(l.relAB) && ID.test(l.relBA); }
-  function validWait(w) { return w && ID.test(w.id) && ID.test(w.org) && ID.test(w.branch) && ID.test(w.doctor) && ID.test(w.patient) && DATE.test(w.date) && (w.session === "am" || w.session === "pm"); }
-  function empty() { return { v: 1, patients: [], links: [], appts: [], patch: {}, waitAdd: [], waitDel: [] }; }
-  /* parse + validate a stored overlay */
-  function parse(text) {
-    var o; try { o = JSON.parse(text || "null"); } catch (e) { return empty(); }
-    var s = empty(); if (!o || typeof o !== "object" || o.v !== 1) return s;
-    var P = [], seen = {};
-    (Array.isArray(o.patients) ? o.patients : []).slice(0, 50).forEach(function (p) {
-      if (!validPatient(p) || seen[p.id]) return; seen[p.id] = 1;
-      P.push({ id: p.id, org: p.org, fileNo: p.fileNo, ar: p.ar, en: p.en, sex: p.sex, dob: p.dob || null, age: num(p.age) ? p.age : 0, phone: p.phone, regBranch: p.regBranch,
-        allergies: [], chronic: [], debt: 0, deposit: 0, child: !!p.child, noMobile: !!p.noMobile, contactVia: p.contactVia || null, nationalId: p.nationalId || null,
-        payer: p.payer && ID.test(p.payer.id) && str(p.payer.memberNo || "", 30) ? { id: p.payer.id, memberNo: p.payer.memberNo || "", validTo: DATE.test(p.payer.validTo) ? p.payer.validTo : null, relation: ID.test(p.payer.relation || "") ? p.payer.relation : "self" } : null,
-        activeMeds: [], family: [], area: q2(p.area) ? { ar: p.area.ar, en: p.area.en } : null, x: true });
-    });
-    s.patients = P;
-    s.links = (Array.isArray(o.links) ? o.links : []).filter(validLink).slice(0, 50).map(function (l) { return { a: l.a, b: l.b, relAB: l.relAB, relBA: l.relBA }; });
-    var A = [], seenA = {};
-    (Array.isArray(o.appts) ? o.appts : []).slice(0, 80).forEach(function (a) {
-      if (!validAppt(a) || seenA[a.id]) return; seenA[a.id] = 1;
-      var r = { id: a.id, org: a.org, branch: a.branch, doctor: a.doctor, patient: a.patient, date: a.date, from: a.from, status: a.status, service: a.service || null,
-        room: ID.test(a.room || "") ? a.room : null, dur: num(a.dur) ? a.dur : 15, source: ["phone", "whatsapp", "walkin", "online"].indexOf(a.source) > -1 ? a.source : "phone", x: true };
-      var pt = cleanPatch(a); for (var k in pt) r[k] = pt[k];
-      A.push(r);
-    });
-    s.appts = A;
-    if (o.patch && typeof o.patch === "object") Object.keys(o.patch).slice(0, 200).forEach(function (id) { if (ID.test(id)) { var c = cleanPatch(o.patch[id]); if (Object.keys(c).length) s.patch[id] = c; } });
-    s.waitAdd = (Array.isArray(o.waitAdd) ? o.waitAdd : []).filter(validWait).slice(0, 30).map(function (w) { return { id: w.id, org: w.org, branch: w.branch, doctor: w.doctor, patient: w.patient, date: w.date, session: w.session, note: q2(w.note) ? w.note : null, added: DATE.test(w.added) ? w.added : w.date }; });
-    s.waitDel = (Array.isArray(o.waitDel) ? o.waitDel : []).filter(function (x) { return ID.test(x); }).slice(0, 30);
-    return s;
-  }
-  /* apply an overlay to the dataset (call before anything looks records up by id) */
-  function apply(D, s) {
-    if (!D || !s) return D;
-    function has(coll, id) { return (D[coll] || []).some(function (r) { return r.id === id; }); }
-    s.patients.forEach(function (p) { if (D.org && D.org(p.org) && !has("patients", p.id)) D.patients.push(p); });
-    s.links.forEach(function (l) {
-      var a = D.patients.filter(function (p) { return p.id === l.a; })[0], b = D.patients.filter(function (p) { return p.id === l.b; })[0];
-      if (!a || !b || a.org !== b.org) return;
-      a.family = a.family || []; b.family = b.family || [];
-      if (!a.family.some(function (f) { return f.patient === b.id; })) a.family.push({ patient: b.id, rel: l.relAB });
-      if (!b.family.some(function (f) { return f.patient === a.id; })) b.family.push({ patient: a.id, rel: l.relBA });
-    });
-    s.appts.forEach(function (a) {
-      if (has("appointments", a.id) || !has("patients", a.patient) || !has("doctors", a.doctor)) return;
-      a.priority = a.priority || "normal"; a.visitType = a.visitType || "new"; a.note = a.note || null; a.deposit = a.deposit || null;
-      a.late = a.late || 0; a.skipped = a.skipped || 0; a.transferredFrom = a.transferredFrom || null;
-      D.appointments.push(a);
-    });
-    Object.keys(s.patch).forEach(function (id) {
-      var a = D.appointments.filter(function (x) { return x.id === id; })[0]; if (!a) return;
-      var p = s.patch[id]; for (var k in p) a[k] = p[k];
-    });
-    if (D.waitlist) {
-      s.waitAdd.forEach(function (w) { if (!D.waitlist.some(function (x) { return x.id === w.id; })) D.waitlist.push(w); });
-      s.waitDel.forEach(function (id) { for (var i = D.waitlist.length - 1; i >= 0; i--) if (D.waitlist[i].id === id) D.waitlist.splice(i, 1); });
-    }
-    return D;
-  }
-  var store = (function () {
-    var cur = empty(), D = null;
-    function ss() { try { return root.sessionStorage || null; } catch (e) { return null; } }
-    function read() { var s = ss(); if (!s) return cur; try { return parse(s.getItem(KEY)); } catch (e) { return cur; } }
-    function write() { var s = ss(); if (!s) return; try { s.setItem(KEY, JSON.stringify(cur)); } catch (e) { /* private mode: this page only */ } }
-    return {
-      KEY: KEY,
-      load: function (data) { D = data; cur = read(); apply(D, cur); return cur; },
-      state: function () { return cur; },
-      /* assign fields to an appointment and remember them */
-      patch: function (a, fields) {
-        var c = cleanPatch(fields); for (var k in c) a[k] = c[k];
-        if (/^x-/.test(a.id)) { var n = cur.appts.filter(function (x) { return x.id === a.id; })[0]; if (n) for (var k2 in c) n[k2] = c[k2]; }
-        else { var p = cur.patch[a.id] || {}; for (var k3 in c) p[k3] = c[k3]; cur.patch[a.id] = p; }
-        write(); return a;
-      },
-      addAppt: function (a) { if (!validAppt(a)) return null; if (D) D.appointments.push(a); cur.appts.push(a); write(); return a; },
-      addPatient: function (p) { if (!validPatient(p)) return null; if (D) D.patients.push(p); cur.patients.push(p); write(); return p; },
-      link: function (a, b, relAB, relBA) { var l = { a: a, b: b, relAB: relAB, relBA: relBA }; if (!validLink(l)) return false; cur.links.push(l); if (D) apply(D, { patients: [], links: [l], appts: [], patch: {}, waitAdd: [], waitDel: [] }); write(); return true; },
-      addWait: function (w) { if (!validWait(w)) return null; if (D && D.waitlist) D.waitlist.push(w); cur.waitAdd.push(w); write(); return w; },
-      removeWait: function (id) { if (!ID.test(id)) return; cur.waitDel.push(id); cur.waitAdd = cur.waitAdd.filter(function (w) { return w.id !== id; }); if (D && D.waitlist) for (var i = D.waitlist.length - 1; i >= 0; i--) if (D.waitlist[i].id === id) D.waitlist.splice(i, 1); write(); },
-      clear: function () { cur = empty(); var s = ss(); if (s) try { s.removeItem(KEY); } catch (e) { /* ignore */ } }
-    };
-  })();
+  function parse(text) { var S = TS(); return S ? S.parseV1(text) : { v: 1, patients: [], links: [], appts: [], patch: {}, waitAdd: [], waitDel: [] }; }
+  function apply(D, s) { var S = TS(); return S ? S.applyV1(D, s) : D; }
+  function cleanPatch(p) { var S = TS(); return S ? S.cleanPatch(p) : {}; }
 
   var API = {
     LIVE: LIVE, PRIORITY: PRIORITY, PRIORITY_IDS: PRIORITY_IDS, GOV: GOV, OVERBOOK_ROLES: OVERBOOK_ROLES,
@@ -376,7 +301,7 @@
     parse: parse, apply: apply, cleanPatch: cleanPatch, store: store
   };
   root.TamargiQueue = API;
-  /* in the browser, apply this tab's reception changes right after demo-data.js (before the shell indexes ids) */
-  if (root.TamargiData && root.document) store.load(root.TamargiData);
+  /* in the browser TamargiStore has already applied this browser's records (patient-store.js loads right after demo-data.js) */
+  if (root.TamargiData && root.document && !root.TamargiStore) store.load(root.TamargiData);
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);

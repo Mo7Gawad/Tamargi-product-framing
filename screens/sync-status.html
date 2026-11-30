@@ -140,6 +140,7 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -171,7 +172,20 @@
 
   function staffName(id) { var m = id && D.member(id); return m ? D.memberName(m, C.lang) : tx("الجهاز ده", "This device"); }
   function renderOutbox() {
-    var items = NET.list(), box = $("ssOutbox"); clear(box);
+    var items = NET.list().concat([]), box = $("ssOutbox"); clear(box);
+    /* bookings saved in the one store (any tab) since the connection dropped also wait here, even when
+       the screen that made them did not add an outbox line */
+    var since = null, refs = {};
+    items.forEach(function (x) { if (x.ref) refs[x.ref] = 1; if (x.status === "pending") { var t0 = Date.parse(x.at); if (isFinite(t0) && (since == null || t0 < since)) since = t0; } });
+    if (NET.mode() !== "online" && since == null) since = Date.now() - 36e5;
+    if (since != null && window.TamargiStore && TamargiStore.state) {
+      ((TamargiStore.state() || {}).appts || []).forEach(function (a) {
+        if (!a || refs[a.id] || a.org !== C.org || !(a.createdAt >= since) || a.status === "cancelled") return;
+        var p = D.patient(a.patient), when = D.fmt.dayMonth(a.date, C.lang) + " " + clock(a.from);
+        items.unshift({ id: "st-" + a.id, kind: "booking", h: D.now, status: "pending", screen: "appointments-calendar", ref: a.id, by: a.by || null,
+          ar: "حجز " + (p ? p.ar : "") + " — " + D.fmt.dayMonth(a.date, "ar") + " " + D.fmt.clock(a.from, "ar"), en: "Booking " + (p ? p.en : "") + " — " + when });
+      });
+    }
     var pend = items.filter(function (x) { return x.status === "pending"; }).length;
     $("ssCount").textContent = num(pend);
     $("ssClear").disabled = !items.some(function (x) { return x.status === "sent"; });
@@ -186,7 +200,9 @@
       var t = h("div", "t-trunc", tx(x.ar, x.en)); t.title = tx(x.ar, x.en); what.appendChild(t);
       var meta = h("div", "ss-meta"); meta.appendChild(document.createTextNode(tx(k.ar, k.en) + " · " + staffName(x.by)));
       var sc = T.screens.filter(function (s) { return s.f === x.screen; })[0];
-      if (sc) { meta.appendChild(document.createTextNode(" · ")); var a = h("a", null, tx(sc.ar, sc.en)); a.href = sc.f + ".html" + (x.ref && /^[a-z0-9-]+$/.test(x.ref) ? "?appt=" + x.ref : ""); meta.appendChild(a); }
+      var ap = x.ref && /^[a-z0-9-]+$/.test(x.ref) ? D.by("appointments", x.ref) : null;
+      if (x.kind === "booking" && ap) { meta.appendChild(document.createTextNode(" · ")); var al = h("a", null, tx("افتحه في الجدول", "Open in the calendar")); al.href = "appointments-calendar.html?date=" + ap.date + "&appt=" + encodeURIComponent(ap.id) + "#state=day"; meta.appendChild(al); }
+      else if (sc) { meta.appendChild(document.createTextNode(" · ")); var a = h("a", null, tx(sc.ar, sc.en)); a.href = sc.f + ".html" + (x.ref && /^[a-z0-9-]+$/.test(x.ref) ? "?appt=" + x.ref : ""); meta.appendChild(a); }
       what.appendChild(meta); li.appendChild(what);
       li.appendChild(h("span", "t-chip " + (x.status === "pending" ? "pending-sync" : "synced"), x.status === "pending" ? tx("مستني", "Waiting") : tx("اتبعت", "Sent")));
       box.appendChild(li);
@@ -200,7 +216,7 @@
     var devs = [{ ar: "الجهاز ده", en: "This device", who: C.user, h: NET.mode() === "online" && !NET.pending() ? null : lastH, me: true }];
     var people = D.staff.filter(function (m) { return m.org === C.org && !m.doctor && m.status !== "inactive" && m.status !== "invited" && m.grants.some(function (g) { return g.branches === "all" || g.branches.indexOf(br) > -1; }); });
     people.slice(0, 3).forEach(function (m, i) {
-      var label = m.deviceLock ? m.deviceLock.label : m.grants.some(function (g) { return g.role === "nurse"; }) ? { ar: "تابلت التمريض", en: "Nurse tablet" } : { ar: "موبايل " + m.ar.split(" ")[0], en: m.en.split(" ")[0] + "'s phone" };
+      var label = m.deviceLock ? m.deviceLock.label : m.grants.some(function (g) { return g.role === "nurse"; }) ? { ar: "تابلت التمريض", en: "Nurse tablet" } : { ar: "موبايل " + TamargiData.firstName(m.ar), en: TamargiData.firstName(m.en) + "'s phone" };
       devs.push({ ar: label.ar, en: label.en, who: m.id, h: D.now - 0.08 * (i + 1) - (i === 2 ? 0.6 : 0) });
     });
     devs.forEach(function (d) {
@@ -223,14 +239,15 @@
       d.appendChild(h("div", "t-small t-muted", staffName(who) + " · " + clock(at)));
       d.appendChild(h("div", "mt-2", what)); return d;
     }
-    host.appendChild(card("log", tx("جهاز الاستقبال (في السجل)", "Reception PC (kept in history)"), rec && rec.id, D.now - 0.3, tx("غيّر رقم موبايل " + p.ar.split(" ")[0] + " لـ ٠١٠٠ ٠٠٠ ٠٩٩٩", "Changed " + p.en.split(" ")[0] + "'s mobile to 0100 000 0999")));
+    host.appendChild(card("log", tx("جهاز الاستقبال (في السجل)", "Reception PC (kept in history)"), rec && rec.id, D.now - 0.3, tx("غيّر رقم موبايل " + TamargiData.firstName(p.ar) + " لـ ٠١٠٠ ٠٠٠ ٠٩٩٩", "Changed " + TamargiData.firstName(p.en) + "'s mobile to 0100 000 0999")));
     host.appendChild(card("win", tx("تابلت التمريض (آخر تعديل — اتحفظ)", "Nurse tablet (latest — saved)"), nur && nur.id, D.now - 0.2, tx("سجّلت إن عندها حساسية من البنسلين وغيّرت الموبايل لـ ٠١٠٠ ٠٠٠ ٠٢١٩", "Added a penicillin allergy and set the mobile to 0100 000 0219")));
   }
 
   function renderStatus() {
     var s = NET.state();
     var last = NET.lastSync();
-    $("ssLast").textContent = last ? tx("آخر مزامنة ", "Last sync ") + clock((function (d) { return d.getHours() + d.getMinutes() / 60; })(new Date(last))) : "";
+    /* the demo runs on its own clock (5:30 pm): a sync done in this session reads as "now" on that clock */
+    $("ssLast").textContent = last ? tx("آخر مزامنة ", "Last sync ") + clock(Date.now() - last < 12 * 3600e3 ? D.now : D.now - 1) : "";
     $("ssWaiting").textContent = s.pending ? tx(num(s.pending) + " حاجات مستنية تتبعت", s.pending + " items waiting to be sent") : tx("مفيش حاجة مستنية", "Nothing waiting");
     var pr = NET.progress();
     $("ssProg").max = pr ? pr.total : 1; $("ssProg").value = pr ? pr.done : 0;
@@ -261,6 +278,12 @@
   var start = (location.hash.match(/state=([\w-]+)/) || [])[1];
   if (start === "offline" || start === "syncing") { if (NET.mode() !== "offline") NET.set("offline"); NET.seedDemo(); }
   if (start) applyMode(start);
+  /* a step link to #state=syncing / #state=online on this same page drives the demo connection too */
+  window.addEventListener("hashchange", function () {
+    var m = (location.hash.match(/state=([\w-]+)/) || [])[1]; if (!m || m === NET.mode()) return;
+    if (m === "syncing" && NET.mode() === "offline" && !NET.pending()) NET.seedDemo();
+    applyMode(m);
+  });
 
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-set-state]");

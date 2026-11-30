@@ -10,6 +10,8 @@
     .qr-ok { color: var(--success-fg); }
     .qr-derived { display: flex; flex-wrap: wrap; gap: 4px var(--s-3); font-size: var(--fs-xs); color: var(--success-fg); }
     .qr-age { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: var(--s-2); }
+    .qr-dob { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--s-2); align-items: start; }
+    .qr-dob .t-small { grid-column: 1 / -1; margin: 0; }
     .qr-sum { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-2) var(--s-3); align-items: center; font-size: var(--fs-sm); }
     .qr-sum dt { color: var(--text-3); }
     .qr-sum dd { margin: 0; min-width: 0; }
@@ -26,19 +28,18 @@
     .qr-person .t-grow { min-width: 0; }
     .qr-person small { display: block; color: var(--text-3); font-size: var(--fs-xs); }
     .qr-person .t-actions { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
-    .qr-person[aria-current="true"] { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+    .qr-person.is-picked { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); background: var(--primary-soft); }
     .qr-find { position: relative; }
     .qr-find .t-menu { position: absolute; inset-inline: 0; top: calc(100% + 4px); z-index: 20; max-height: 280px; overflow: auto; }
-    .qr-links { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-    .qr-link { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border-radius: var(--r-pill); background: var(--primary-soft); color: var(--primary); font-size: var(--fs-sm); max-width: 100%; }
-    [dir="ltr"] .qr-link { padding: 4px 10px 4px 4px; }
-    .qr-link .t-btn { height: 28px; min-width: 28px; padding: 0; }
     .qr-done { display: grid; gap: var(--s-3); }
+    .qr-next { display: grid; gap: var(--s-2); }
+    .qr-next .t-btn { justify-content: flex-start; }
     .qr-payer-grid { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); margin-block-start: var(--s-3); }
     @media (max-width: 560px) {
       .qr-person { grid-template-columns: auto minmax(0, 1fr); }
       .qr-person .t-actions { grid-column: 1 / -1; justify-content: flex-start; }
       .qr-age { grid-template-columns: minmax(0, 1fr) 96px; }
+      .qr-dob { grid-template-columns: minmax(0, 1fr); }
     }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -51,7 +52,7 @@
     <header class="t-screen-head">
       <div>
         <h1 data-en="Quick register">تسجيل سريع</h1>
-        <p class="t-sub mb-0" data-en="A few fields and one save: the patient gets a file number and joins the queue. No mobile, a shared family number or a company card all work.">كام خانة وحفظ واحد: المريض ياخد رقم ملف ويدخل الدور. من غير موبايل، أو بموبايل العيلة، أو بكارنيه شركة، كله ماشي.</p>
+        <p class="t-sub mb-0" data-en="Mobile first: the system finds the family on that number. Pick the same person, add a new family member, or open a new family file.">الموبايل الأول: السيستم بيلاقي العيلة اللي على الرقم. اختار نفس الشخص، أو ضيف فرد جديد من العيلة، أو افتح ملف عيلة جديد.</p>
       </div>
       <div class="t-actions">
         <a class="t-btn ghost" href="patient-search.html"><svg class="t-icon sm"><use href="#i-search"/></svg><span data-en="Back to search">رجوع للبحث</span></a>
@@ -62,79 +63,44 @@
     <form class="t-split aside-end" id="qr-form" novalidate>
       <section class="t-card flush qr-main">
         <div class="t-card-head"
-             data-note="Required: name, mobile (or 'no mobile'), sex and age or date of birth. Everything else is optional and can be added later in the file."
-             data-note-ar="المطلوب: الاسم، الموبايل (أو «مفيش موبايل»)، النوع، والسن أو تاريخ الميلاد. الباقي اختياري ويتضاف بعدين من الملف.">
-          <h2 data-en="New patient">مريض جديد</h2>
+             data-note="Required: the mobile (or 'no mobile'), name, sex and date of birth (an approximate age is fine). Everything else is optional and can be added later in the file."
+             data-note-ar="المطلوب: الموبايل (أو «مفيش موبايل»)، الاسم، النوع، وتاريخ الميلاد (أو السن تقريبًا). الباقي اختياري ويتضاف بعدين من الملف.">
+          <h2 id="qr-title" data-en="New patient">مريض جديد</h2>
           <span class="t-small t-faint" id="qr-fileno"></span>
         </div>
         <div class="t-card-body">
           <div class="t-form-grid">
 
-            <div class="t-field span-2">
-              <label class="t-label" for="qr-name"><span data-en="Full name (as on the ID card)">الاسم بالكامل (زي البطاقة)</span><span class="req">*</span></label>
-              <input class="t-input" id="qr-name" autocomplete="off" maxlength="80" required>
-              <span class="t-hint" data-en="Arabic, 3–4 parts. English name is optional and can be added later in the file.">بالعربي ٣–٤ أسماء. الاسم بالإنجليزي اختياري ويتضاف بعدين من الملف.</span>
-            </div>
-
-            <div class="t-field"
-                 data-note="Live duplicate check on the mobile: a match lists every name already on that number, then 'same patient' opens the file and 'another family member' links them. Shared family phones are normal, so it warns but never blocks."
-                 data-note-ar="فحص التكرار على الموبايل وإنت بتكتب: لو الرقم متسجل بيظهر كل الأسماء اللي عليه، و«هو نفس المريض» يفتح ملفه، و«فرد تاني من العيلة» يربطهم. موبايل العيلة المشترك طبيعي، فبننبّه ومش بنمنع.">
-              <label class="t-label" for="qr-mob"><span data-en="Mobile">الموبايل</span><span class="req" id="qr-mob-req">*</span></label>
+            <div class="t-field span-2"
+                 data-note="One mobile = one family file. Typing a number shows the family on it at once: the account holder first, then every member with relation, age and file no. The same number never opens a second family."
+                 data-note-ar="موبايل واحد = ملف عيلة واحد. أول ما تكتب الرقم بتظهر العيلة اللي عليه: صاحب الرقم الأول وبعده كل فرد بصلته وسنه ورقم ملفه. نفس الرقم عمره ما يفتح عيلة تانية.">
+              <label class="t-label" for="qr-mob"><span data-en="Mobile (the patient's or the family's)">الموبايل (بتاع المريض أو العيلة)</span><span class="req" id="qr-mob-req">*</span></label>
               <input class="t-input ltr" id="qr-mob" inputmode="tel" maxlength="16" autocomplete="off" placeholder="01xxxxxxxxx" aria-describedby="qr-mob-msg">
               <span class="t-hint" id="qr-mob-msg"></span>
               <label class="t-switch mt-2"
-                     data-note="No mobile (a child, an elderly patient): reach them on a relative's number (a patient on file or any number) or register with no number at all; then the check runs on name + birth year."
-                     data-note-ar="مفيش موبايل (طفل أو كبير سن): نوصله على رقم قريب (مريض عندنا أو أي رقم) أو من غير رقم خالص؛ ساعتها فحص التكرار بيبقى بالاسم وسنة الميلاد."><input type="checkbox" id="qr-nomob"><span data-en="No mobile">مفيش موبايل</span></label>
+                     data-note="No mobile (an elderly patient, a child): link the file to a relative who is on file, so reminders go to that family's number; or register with no number at all."
+                     data-note-ar="مفيش موبايل (كبير سن أو طفل): اربط الملف بقريب ليه ملف عندنا فالتذكير يروح على رقم عيلته، أو سجّل من غير رقم خالص."><input type="checkbox" id="qr-nomob"><span data-en="No mobile">مفيش موبايل</span></label>
             </div>
 
-            <div class="t-field"
-                 data-note="National ID is optional. When typed it is checked (14 digits, century, a real birth date, governorate code) and fills date of birth, age and sex."
-                 data-note-ar="الرقم القومي اختياري. لو اتكتب بيتراجع (١٤ رقم، القرن، تاريخ ميلاد حقيقي، كود المحافظة) وبيملأ تاريخ الميلاد والسن والنوع.">
-              <label class="t-label" for="qr-nid"><span data-en="National ID">الرقم القومي</span><span class="opt" data-en="optional">اختياري</span></label>
-              <input class="t-input ltr" id="qr-nid" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="١٤ رقم" data-en-placeholder="14 digits" aria-describedby="qr-nid-msg">
-              <span class="t-hint" id="qr-nid-msg"></span>
-            </div>
+            <!-- the family on the typed number (Tamargi.householdPicker) -->
+            <div class="span-2" id="qr-hh" aria-live="polite"></div>
 
-            <div class="t-field">
-              <span class="t-label"><span data-en="Sex">النوع</span><span class="req">*</span></span>
-              <div class="t-seg" role="group" id="qr-sex">
-                <button type="button" aria-pressed="false" data-sex="F"><span data-en="Female">أنثى</span></button>
-                <button type="button" aria-pressed="true" data-sex="M"><span data-en="Male">ذكر</span></button>
-              </div>
-              <span class="t-error" id="qr-sex-msg" hidden></span>
-            </div>
-
-            <div class="t-field">
-              <span class="t-label"><span data-en="Age or date of birth">السن أو تاريخ الميلاد</span><span class="req">*</span></span>
-              <div class="qr-age">
-                <input class="t-input ltr" id="qr-age" inputmode="numeric" maxlength="3" aria-label="العمر" data-en-aria-label="Age">
-                <select class="t-select" id="qr-unit" aria-label="الوحدة" data-en-aria-label="Unit"><option value="y" data-en="years">سنة</option><option value="m" data-en="months">شهر</option><option value="d" data-en="days">يوم</option></select>
-              </div>
-              <span class="t-hint" id="qr-dob"></span>
-            </div>
-
-            <!-- state hints / panels -->
+            <!-- state hints -->
             <div class="span-2" data-state="new">
               <p class="t-hint qr-ok mb-0" id="qr-new-msg"></p>
+              <button class="t-btn sm ghost mt-2" type="button" id="qr-example" data-en="Fill an example patient">املا بيانات مريض مثال</button>
             </div>
-
             <div class="span-2" data-state="duplicate">
-              <div class="qr-box" role="status">
-                <h3><svg class="t-icon sm"><use href="#i-alert"/></svg><span id="qr-dup-h"></span></h3>
-                <div class="qr-people" id="qr-dup-list"></div>
-                <div class="t-row tight">
-                  <button class="t-btn sm" type="button" id="qr-dup-family"><svg class="t-icon sm"><use href="#i-users"/></svg><span data-en="Another member of the same family">فرد تاني من نفس العيلة</span></button>
-                  <button class="t-btn sm ghost" type="button" id="qr-dup-other"><span data-en="Not related, just the same number">شخص تاني مش قريب</span></button>
-                </div>
-              </div>
+              <p class="t-hint mb-0" id="qr-dup-msg"></p>
             </div>
-
+            <div class="span-2" data-state="family">
+              <p class="t-hint mb-0" id="qr-fam-hint"></p>
+            </div>
             <div class="span-2" data-state="no-mobile">
               <div class="qr-box">
                 <h3><svg class="t-icon sm"><use href="#i-phone"/></svg><span data-en="How do we reach this patient?">نوصل للمريض ده إزاي؟</span></h3>
                 <div class="t-seg" role="group" id="qr-via-mode" style="flex-wrap:wrap">
-                  <button type="button" aria-pressed="true" data-via="patient"><span data-en="A relative on file">قريب ليه ملف عندنا</span></button>
-                  <button type="button" aria-pressed="false" data-via="phone"><span data-en="A relative's number">رقم قريب</span></button>
+                  <button type="button" aria-pressed="true" data-via="patient"><span data-en="Through a relative on file">عن طريق قريب ليه ملف عندنا</span></button>
                   <button type="button" aria-pressed="false" data-via="none"><span data-en="No number at all">مفيش رقم خالص</span></button>
                 </div>
                 <div id="qr-via-patient" class="mt-2">
@@ -144,43 +110,60 @@
                   </div>
                   <div class="qr-people" id="qr-via-picked"></div>
                 </div>
-                <div id="qr-via-phone" class="t-form-grid mt-2" hidden>
-                  <div class="t-field"><label class="t-label" for="qr-via-num"><span data-en="Relative's mobile">موبايل القريب</span><span class="req">*</span></label><input class="t-input ltr" id="qr-via-num" inputmode="tel" maxlength="16" placeholder="01xxxxxxxxx"></div>
-                  <div class="t-field"><label class="t-label" for="qr-via-who" data-en="Whose number">رقم مين</label><input class="t-input" id="qr-via-who" maxlength="40" placeholder="مثلاً: ابنه محمود" data-en-placeholder="e.g. his son Mahmoud"></div>
-                </div>
                 <p class="t-hint mt-2 mb-0" id="qr-via-hint"></p>
                 <div id="qr-name-dup" class="mt-2"></div>
               </div>
             </div>
 
-            <div class="span-2" data-state="family">
-              <p class="t-hint mb-0" id="qr-fam-hint"></p>
+            <!-- "same patient" picked from the family -->
+            <div class="span-2" id="qr-picked" hidden></div>
+
+            <!-- relation, only when adding someone to a family -->
+            <div class="t-field" id="qr-rel-f" data-person hidden>
+              <label class="t-label" for="qr-rel"><span id="qr-rel-l"></span><span class="req">*</span></label>
+              <select class="t-select" id="qr-rel"></select>
             </div>
 
-            <!-- Family links (always available) -->
-            <details class="t-more span-2" id="qr-fam"
-                     data-note="Link family members: mother, father, sibling, child, spouse. Linked patients show each other on the patient banner and in search, and can share one mobile."
-                     data-note-ar="ربط أفراد العيلة: أم، أب، أخ/أخت، ابن/بنت، زوج/زوجة. المرتبطين بيظهروا لبعض على شريط المريض وفي البحث، وممكن يشتركوا في موبايل واحد.">
-              <summary><span data-en="Family members">أفراد العيلة</span> <span class="t-badge muted" id="qr-fam-n">0</span></summary>
-              <div class="t-stack mt-2">
-                <div class="qr-links" id="qr-fam-links"></div>
-                <div class="t-form-grid">
-                  <div class="t-field qr-find">
-                    <label class="t-label" for="qr-fam-q" data-en="Find the relative (on file)">دوّر على القريب (له ملف)</label>
-                    <input class="t-input" id="qr-fam-q" autocomplete="off" maxlength="60" placeholder="الاسم أو الموبايل" data-en-placeholder="Name or mobile">
-                    <ul class="t-menu" id="qr-fam-sugg" hidden></ul>
-                  </div>
-                  <div class="t-field">
-                    <label class="t-label" for="qr-fam-rel" data-en="The relative is the patient's">القريب يبقى للمريض</label>
-                    <select class="t-select" id="qr-fam-rel"></select>
-                  </div>
-                </div>
-                <label class="t-check"><input type="checkbox" id="qr-fam-share"> <span data-en="Use the family's mobile for this patient">استخدم موبايل العيلة للمريض ده</span></label>
+            <div class="t-field span-2" data-person>
+              <label class="t-label" for="qr-name"><span data-en="Full name (as on the ID card)">الاسم بالكامل (زي البطاقة)</span><span class="req">*</span></label>
+              <input class="t-input" id="qr-name" autocomplete="off" maxlength="80" required>
+              <span class="t-hint" data-en="Arabic, 3–4 parts. English name is optional and can be added later in the file.">بالعربي ٣–٤ أسماء. الاسم بالإنجليزي اختياري ويتضاف بعدين من الملف.</span>
+            </div>
+
+            <div class="t-field" data-person
+                 data-note="National ID is optional. When typed it is checked (14 digits, century, a real birth date, governorate code) and must agree with the date of birth and sex."
+                 data-note-ar="الرقم القومي اختياري. لو اتكتب بيتراجع (١٤ رقم، القرن، تاريخ ميلاد حقيقي، كود المحافظة) ولازم يطابق تاريخ الميلاد والنوع.">
+              <label class="t-label" for="qr-nid"><span data-en="National ID">الرقم القومي</span><span class="opt" data-en="optional">اختياري</span></label>
+              <input class="t-input ltr" id="qr-nid" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="١٤ رقم" data-en-placeholder="14 digits" aria-describedby="qr-nid-msg">
+              <span class="t-hint" id="qr-nid-msg"></span>
+            </div>
+
+            <div class="t-field" data-person>
+              <span class="t-label"><span data-en="Sex">النوع</span><span class="req">*</span></span>
+              <div class="t-seg" role="group" id="qr-sex">
+                <button type="button" aria-pressed="false" data-sex="F"><span data-en="Female">أنثى</span></button>
+                <button type="button" aria-pressed="true" data-sex="M"><span data-en="Male">ذكر</span></button>
               </div>
-            </details>
+              <span class="t-error" id="qr-sex-msg" hidden></span>
+            </div>
+
+            <div class="t-field span-2" data-person
+                 data-note="Date of birth is required: it is how the patient is recognised later (on the phone and on the website). If only the age is known, type it; the file is marked 'approximate'."
+                 data-note-ar="تاريخ الميلاد مطلوب: بيه بنتعرّف على المريض بعد كده (في التليفون وعلى الموقع). لو السن بس اللي معروف اكتبه، والملف بيتعلّم «تقريبي».">
+              <span class="t-label"><span data-en="Date of birth">تاريخ الميلاد</span><span class="req">*</span></span>
+              <div class="qr-dob">
+                <input class="t-input ltr" id="qr-dob-in" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="يوم/شهر/سنة" data-en-placeholder="dd/mm/yyyy" aria-label="تاريخ الميلاد" data-en-aria-label="Date of birth">
+                <div class="qr-age">
+                  <input class="t-input ltr" id="qr-age" inputmode="numeric" maxlength="3" placeholder="أو السن" data-en-placeholder="or age" aria-label="السن تقريبًا" data-en-aria-label="Approximate age">
+                  <select class="t-select" id="qr-unit" aria-label="الوحدة" data-en-aria-label="Unit"><option value="y" data-en="years">سنة</option><option value="m" data-en="months">شهر</option><option value="d" data-en="days">يوم</option></select>
+                </div>
+                <p class="t-small" id="qr-dob"></p>
+              </div>
+              <label class="t-check mt-2" id="qr-verified-l"><input type="checkbox" id="qr-verified"> <span data-en="I checked the date of birth (ID card or birth certificate)">اتأكدت من تاريخ الميلاد (البطاقة أو شهادة الميلاد)</span></label>
+            </div>
 
             <!-- Payer -->
-            <div class="t-field span-2"
+            <div class="t-field span-2" data-person
                  data-note="How the patient pays, in the same save: cash, cash with a named discount, or a company, syndicate or insurance contract with the card number, expiry and relation. The cashier then splits the bill into the payer's share and the patient's share."
                  data-note-ar="طريقة المحاسبة في نفس الحفظ: كاش، كاش بخصم باسمه، أو تعاقد شركة أو نقابة أو تأمين برقم الكارنيه والصلاحية وصلة القرابة. والخزنة بتقسم الفاتورة لنصيب الجهة ونصيب المريض.">
               <span class="t-label" data-en="Pays as">طريقة المحاسبة</span>
@@ -223,8 +206,8 @@
             </div>
 
             <!-- More details, collapsed -->
-            <details class="t-more span-2" id="qr-more">
-              <summary><span data-en="More details (optional) — address, referral, guardian, alerts">تفاصيل أكتر (اختياري) — العنوان، عرفتنا منين، ولي الأمر، تنبيهات</span></summary>
+            <details class="t-more span-2" id="qr-more" data-person>
+              <summary><span data-en="More details (optional) — address, referral, alerts">تفاصيل أكتر (اختياري) — العنوان، عرفتنا منين، تنبيهات</span></summary>
               <div class="t-form-grid mt-4">
                 <div class="t-field">
                   <label class="t-label" for="qr-area" data-en="Area">المنطقة</label>
@@ -245,8 +228,8 @@
                   </select>
                 </div>
                 <div class="t-field">
-                  <label class="t-label" for="qr-alert" data-en="Alerts note (shown to the doctor and cashier)">ملاحظة تنبيه (بتظهر للدكتور والخزنة)</label>
-                  <input class="t-input" id="qr-alert" maxlength="120" placeholder="مثلاً: حساسية بنسلين، سكر، حامل" data-en-placeholder="e.g. penicillin allergy, diabetic, pregnant">
+                  <label class="t-label" for="qr-alert" data-en="Alerts note (shown to the doctor)">ملاحظة تنبيه (بتظهر للدكتور)</label>
+                  <input class="t-input" id="qr-alert" maxlength="120" placeholder="مثلاً: حساسية بنسلين، حامل" data-en-placeholder="e.g. penicillin allergy, pregnant">
                 </div>
               </div>
             </details>
@@ -254,15 +237,15 @@
         </div>
         <div class="t-card-foot qr-foot t-actionbar">
           <span class="t-hint" id="qr-err" role="alert"></span>
-          <button class="t-btn" type="button" id="qr-save-only"><span data-en="Save only">حفظ بس</span></button>
-          <button class="t-btn primary" type="submit" id="qr-save"><svg class="t-icon sm"><use href="#i-check"/></svg><span data-en="Save &amp; add to queue">حفظ وإضافة للدور</span><span class="t-kbd">Ctrl Enter</span></button>
+          <button class="t-btn" type="button" id="qr-save-only"><span id="qr-save-only-l" data-en="Save only">حفظ بس</span></button>
+          <button class="t-btn primary" type="submit" id="qr-save"><svg class="t-icon sm"><use href="#i-check"/></svg><span id="qr-save-l" data-en="Save &amp; add to queue">حفظ وإضافة للدور</span><span class="t-kbd">Ctrl Enter</span></button>
         </div>
       </section>
 
       <aside class="t-stack">
         <section class="t-card" id="qr-after"
-                 data-note="One save does three things: opens the file (one file for every branch of the organization), puts the patient in the chosen doctor's queue with a ticket, and prices the visit. Without internet it still saves on this device and is sent later."
-                 data-note-ar="حفظ واحد بيعمل ٣ حاجات: يفتح الملف (ملف واحد لكل فروع المنشأة)، يدخّل المريض دور الدكتور برقم، ويسعّر الزيارة. من غير نت بيتحفظ على الجهاز ويتبعت بعدين.">
+                 data-note="One save does three things: opens the file (one file for every branch of the organization) inside the family, puts the patient in the chosen doctor's queue with a ticket, and prices the visit. Without internet it still saves on this device and is sent later."
+                 data-note-ar="حفظ واحد بيعمل ٣ حاجات: يفتح الملف جوه العيلة (ملف واحد لكل فروع المنشأة)، يدخّل المريض دور الدكتور برقم، ويسعّر الزيارة. من غير نت بيتحفظ على الجهاز ويتبعت بعدين.">
           <div class="t-card-head"><h2 data-en="On save">بعد الحفظ</h2></div>
           <div class="t-stack">
             <div class="t-field">
@@ -270,7 +253,7 @@
               <div class="t-seg" role="group" id="qr-doc" style="flex-wrap:wrap"></div>
             </div>
             <dl class="qr-sum">
-              <dt data-en="Visit">الزيارة</dt><dd><span class="t-chip info" data-en="New visit (first visit)">كشف جديد (أول زيارة)</span></dd>
+              <dt data-en="Visit">الزيارة</dt><dd id="qr-visit"></dd>
               <dt data-en="Fee">السعر</dt><dd id="qr-fee"></dd>
               <dt data-en="Pays">بيدفع</dt><dd id="qr-pay-sum"></dd>
               <dt data-en="Room">الأوضة</dt><dd id="qr-room"></dd>
@@ -281,7 +264,7 @@
         </section>
         <section class="t-card" id="qr-done" hidden aria-live="polite"></section>
         <section class="t-card sunk">
-          <p class="t-small t-muted mb-0" data-en="Booking for later instead? Use Book appointment; the patient can stay on a mobile and name until they arrive.">عايز تحجز ميعاد بدل الدور؟ استخدم «حجز موعد»؛ المريض ممكن يتحجز بالموبايل والاسم بس لحد ما يوصل.</p>
+          <p class="t-small t-muted mb-0" data-en="Booking for later instead? Use Book appointment; it uses the same family card.">عايز تحجز ميعاد بدل الدور؟ استخدم «حجز موعد»؛ فيها نفس كارت العيلة.</p>
           <a class="t-btn sm mt-2" href="appointment-book.html" id="qr-book"><svg class="t-icon sm"><use href="#i-calendar"/></svg><span data-en="Book appointment">حجز موعد</span></a>
         </section>
       </aside>
@@ -289,13 +272,14 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/queue-logic.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
   "use strict";
-  /* Duplicate checks, doctors, fees and file numbers come from assets/demo-data.js for the selected org + branch. */
-  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, Q = window.TamargiQueue, S = Q.store, NET = T.net;
+  /* Families, doctors, fees and file numbers come from the one shared store (assets/patient-store.js over demo-data.js) for the selected org + branch. */
+  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, Q = window.TamargiQueue, TS = window.TamargiStore, NET = T.net;
   function en() { return C.lang === "en"; }
   function tx(ar, e) { return en() ? e : ar; }
   function t(r) { return F.t(r, C.lang); }
@@ -316,13 +300,18 @@
   function press(groupId, attr, val) { Array.prototype.forEach.call(document.querySelectorAll("#" + groupId + " [" + attr + "]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute(attr) === val)); }); }
   function docShort(id) { var d = D.doctor(id); return d ? tx(d.shortAr, d.shortEn) : ""; }
   function patients() { return D.scoped("patients", C); }
-  function pById(id) { return D.patients.filter(function (p) { return p.id === id; })[0] || null; }
-  function ageText(p) { var a = D.ageOf(p); return a ? t(a.label) : (en() ? p.age + " yrs" : n(p.age) + (p.age > 2 && p.age < 11 ? " سنين" : " سنة")); }
-  function nextFile() { var m = 0; patients().forEach(function (p) { if (+p.fileNo > m) m = +p.fileNo; }); var s = String(m + 1); while (s.length < 4) s = "0" + s; return s; }
+  function pById(id) { return D.patient(id); }
+  /* reception sees the reception fields of the role matrix (presenter mode included) */
+  function role() { return C.role === "all" ? "reception" : C.role; }
+  function view(p) { return TS.project(p, role()) || p; }
+  function ageText(p) { var a = D.ageOf(p); return a ? t(a.label) : (en() ? p.age + " yrs" : n(p.age) + " سنة"); }
+  function relText(p) { return p && p.rel ? t(D.relName(p.rel, p.sex)) : ""; }
+  function nextFile() { return TS.nextFileNo(C.org); }
   var TODAY = D.today, DAY = D.dayIndex(D.today);
-  var REL = ["mother", "father", "sibling", "child", "spouse"];
-  var BACK = { mother: "child", father: "child", sibling: "sibling", child: "parent", spouse: "spouse" };
-  var state = { lane: null, payer: "cash", sex: "M", nidSex: null, childPicked: false, via: "patient", viaP: null, links: [], dupAck: false, saved: null };
+  var RELS = ["spouse", "son", "daughter", "father", "mother", "sibling", "other"];
+  var FAM = { selim: "01000000101", nile: "01000000218", mona: "01000000312" };
+  /* mode: new (new number) | found (family on the number, nothing chosen) | member (new family member) | picked (same patient) | nomob */
+  var state = { mode: "new", hh: null, picked: null, lane: null, payer: "cash", sex: "M", nidSex: null, childPicked: false, via: "patient", viaP: null, saved: null };
 
   /* ---------- doctors still working today in the selected branch ---------- */
   function lanes() {
@@ -334,22 +323,34 @@
         return { id: s.id, doctor: s.doctor, room: r ? r.id : s.room, sp: s.sp, ahead: ahead };
       });
   }
-  function nextNo(doctor) { var m = 0; D.appointmentsOn(C).forEach(function (a) { if (a.doctor === doctor && a.queueNo > m) m = a.queueNo; }); return m + 1; }
+  function nextNo(doctor, skip) { var m = 0; D.appointmentsOn(C).forEach(function (a) { if (a.doctor === doctor && a.id !== skip && a.queueNo > m) m = a.queueNo; }); return m + 1; }
 
-  /* ---------- the typed patient ---------- */
+  /* ---------- date of birth: typed, from the NID, or an approximate age ---------- */
+  function iso(dt) { return dt.getUTCFullYear() + "-" + ("0" + (dt.getUTCMonth() + 1)).slice(-2) + "-" + ("0" + dt.getUTCDate()).slice(-2); }
   function birth() {
+    var typed = $("qr-dob-in").value.trim();
+    if (typed) { var d = TS.parseDob(typed, TODAY); return d && d <= TODAY ? { dob: d, approx: false } : { bad: true }; }
     var nn = Q.nid($("qr-nid").value, TODAY);
-    if (nn.ok && !nn.empty) return { dob: nn.dob, year: +nn.dob.slice(0, 4) };
-    var a = +Q.digits($("qr-age").value), u = $("qr-unit").value; if (!$("qr-age").value) return { dob: null, year: null };
-    var ty = +TODAY.slice(0, 4);
-    return { dob: null, year: u === "y" ? ty - a : u === "m" ? ty - Math.floor(a / 12) : ty, age: u === "y" ? a : 0 };
+    if (nn.ok && !nn.empty) return { dob: nn.dob, approx: false };
+    if (!$("qr-age").value) return { dob: null };
+    var a = +Q.digits($("qr-age").value), u = $("qr-unit").value, y = +TODAY.slice(0, 4), m = +TODAY.slice(5, 7), dd = +TODAY.slice(8, 10);
+    if (u === "y") { var guess = (y - a) + "-07-01"; return { dob: guess <= TODAY ? guess : (y - a - 1) + "-07-01", approx: true, age: a }; }
+    if (u === "m") return { dob: iso(new Date(Date.UTC(y, m - 1 - a, Math.min(dd, 28)))), approx: true, age: 0 };
+    return { dob: D.addDays(TODAY, -a), approx: true, age: 0 };
   }
-  function ageYears() { var b = birth(); if (b.dob) return D.ageOf({ dob: b.dob }).years; return b.age || 0; }
-  function isChild() { var a = $("qr-age").value; return !!a && ($("qr-unit").value !== "y" || +Q.digits(a) < 16); }
+  function ageYears() { var b = birth(); return b.dob ? D.ageOf({ dob: b.dob }).years : 0; }
+  function isChild() { var b = birth(); return !!b.dob && D.ageOf({ dob: b.dob }).years < 16; }
+  function showDob() {
+    var b = birth(), h = $("qr-dob");
+    if (b.bad) { h.className = "t-small t-error"; h.textContent = tx("التاريخ مش مفهوم. اكتبه كده: ١٢/٣/١٩٧٤", "Not a date. Type it like 12/3/1974"); return; }
+    if (!b.dob) { h.className = "t-small t-muted"; h.textContent = tx("اكتب تاريخ الميلاد، أو السن لو مش معروف.", "Type the date of birth, or the age if it is not known."); return; }
+    h.className = "t-small qr-ok";
+    h.textContent = (b.approx ? tx("تقريبي: مواليد ", "Approximate: born ") + F.dateLong(b.dob, C.lang, { noDay: true, year: true }) : "✓ " + F.dateLong(b.dob, C.lang, { year: true })) + " · " + ageText({ dob: b.dob });
+  }
 
   function checkMobile() {
     if ($("qr-nomob").checked) { setMsg("qr-mob-msg", "t-hint", tx("هنوصل له على الطريقة اللي تحت.", "We will reach them the way chosen below.")); $("qr-mob").closest(".t-field").classList.remove("is-invalid"); return true; }
-    var raw = Q.digits($("qr-mob").value), ok = !!Q.mobile($("qr-mob").value), bad = raw.length >= 11 && !ok;
+    var raw = Q.digits($("qr-mob").value), ok = !!TS.mobile($("qr-mob").value), bad = raw.length >= 11 && !ok;
     $("qr-mob").closest(".t-field").classList.toggle("is-invalid", bad);
     if (bad) setMsg("qr-mob-msg", "t-error", tx("الرقم لازم يبقى ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.", "Must be 11 digits starting 010, 011, 012 or 015."));
     else if (ok) setMsg("qr-mob-msg", "t-hint qr-ok", tx("✓ رقم صحيح", "✓ Valid number"));
@@ -358,25 +359,26 @@
   }
   var NID_ERR = { century: ["أول رقم لازم يبقى ٢ أو ٣ (القرن).", "The first digit must be 2 or 3 (century)."], date: ["تاريخ الميلاد اللي جوه الرقم مش صحيح.", "The birth date inside the number is not valid."],
     future: ["تاريخ الميلاد اللي جوه الرقم لسه مجاش.", "The birth date inside the number is in the future."], gov: ["كود المحافظة (الرقمين ٨ و٩) مش معروف.", "The governorate code (digits 8–9) is unknown."], long: ["الرقم أكتر من ١٤ رقم.", "More than 14 digits."] };
+  /* -> true when empty or valid AND it agrees with the typed date of birth */
   function checkNid(fill) {
     var r = Q.nid($("qr-nid").value, TODAY), f = $("qr-nid").closest(".t-field");
     f.classList.toggle("is-invalid", !r.ok && !r.partial);
     state.nidSex = null;
-    if (r.empty) { setMsg("qr-nid-msg", "t-hint", tx("لو اتكتب، تاريخ الميلاد والنوع بيتملوا لوحدهم.", "If entered, birth date and sex fill in by themselves.")); $("qr-dob").textContent = ""; return true; }
+    if (r.empty) { setMsg("qr-nid-msg", "t-hint", tx("لو اتكتب، تاريخ الميلاد والنوع بيتملوا لوحدهم.", "If entered, birth date and sex fill in by themselves.")); return true; }
     if (r.partial) { setMsg("qr-nid-msg", "t-hint", tx("باقي " + n(r.left) + " أرقام", r.left + " digits to go")); return false; }
     if (!r.ok) { setMsg("qr-nid-msg", "t-error", tx("الرقم القومي مش مظبوط: ", "This NID is not valid: ") + tx(NID_ERR[r.code][0], NID_ERR[r.code][1])); return false; }
     state.nidSex = r.sex;
+    if (fill !== false) {
+      $("qr-dob-in").value = +r.dob.slice(8, 10) + "/" + +r.dob.slice(5, 7) + "/" + r.dob.slice(0, 4); $("qr-age").value = "";
+      state.sex = r.sex; press("qr-sex", "data-sex", state.sex);
+    }
+    var typed = TS.parseDob($("qr-dob-in").value.trim(), TODAY);
+    if (typed && typed !== r.dob) { f.classList.add("is-invalid"); setMsg("qr-nid-msg", "t-error", tx("الرقم القومي بيقول مواليد ", "The NID says born ") + F.dateLong(r.dob, C.lang, { year: true }) + tx("، مش زي تاريخ الميلاد المكتوب.", ", not the date of birth typed.")); return false; }
     var m = $("qr-nid-msg"); m.className = "qr-derived"; clear(m);
     m.appendChild(el("span", null, "✓ " + tx("مواليد ", "Born ") + F.dateLong(r.dob, C.lang, { noDay: true, year: true })));
     m.appendChild(el("span", null, r.sex === "M" ? tx("ذكر", "Male") : tx("أنثى", "Female")));
     m.appendChild(el("span", null, t({ ar: r.govName[0], en: r.govName[1] })));
-    if (fill !== false) {
-      var a = D.ageOf({ dob: r.dob });
-      if (a.years > 0) { $("qr-age").value = String(a.years); $("qr-unit").value = "y"; } else { $("qr-age").value = String(Math.max(1, a.totalMonths || a.months || 1)); $("qr-unit").value = "m"; }
-      state.sex = r.sex; press("qr-sex", "data-sex", state.sex);
-    }
-    $("qr-dob").textContent = tx("مواليد ", "Born ") + F.dateLong(r.dob, C.lang, { noDay: true, year: true }) + tx(" (من الرقم القومي)", " (from the NID)");
-    childCheck();
+    showDob(); childCheck();
     return true;
   }
   function checkSex() {
@@ -389,83 +391,94 @@
     if (isChild() && peds && state.lane !== peds.id && !state.childPicked) { state.lane = peds.id; state.childPicked = true; paintSum(); }
   }
 
-  /* ---------- duplicates ---------- */
-  function onNumber(mob) {
-    var direct = Q.byMobile(patients(), mob), ids = direct.map(function (p) { return p.id; });
-    var via = patients().filter(function (p) { return p.noMobile && p.contactVia && ids.indexOf(p.contactVia) > -1; });
-    return direct.concat(via);
-  }
-  function personRow(p, actions, note) {
-    return el("div", "qr-person", [el("span", "t-avatar sm", D.initials(p, C.lang)),
-      el("div", "t-grow", [el("b", "t-trunc", t(p), { title: t(p) }), el("small", null, ageText(p) + " · " + tx(p.sex === "F" ? "أنثى" : "ذكر", p.sex === "F" ? "F" : "M") + " · " + tx("ملف ", "File ") + p.fileNo + (note ? " · " + note : ""))]),
+  /* ---------- the family on the number ---------- */
+  function personRow(p, actions, note, cls) {
+    var v = view(p);
+    return el("div", "qr-person" + (cls ? " " + cls : ""), [el("span", "t-avatar sm", D.initials(p, C.lang)),
+      el("div", "t-grow", [el("b", "t-trunc", t(v), { title: t(v) }), el("small", null, [ageText(p) + " · " + tx(p.sex === "F" ? "أنثى" : "ذكر", p.sex === "F" ? "F" : "M") + " · " + tx("ملف ", "File ") + p.fileNo + (relText(p) ? " · " + relText(p) : "") + (note ? " · " + note : "")]),
+        v.allergies && v.allergies.length ? el("span", "t-allergy mt-2", [ic("alert", true), tx("حساسية: ", "Allergy: ") + v.allergies.map(t).join(tx("، ", ", "))]) : null]),
       el("div", "t-actions", actions)]);
   }
-  function dupCheck() {
-    if ($("qr-nomob").checked) return nameDup();
-    var m = Q.mobile($("qr-mob").value), list = m ? onNumber(m) : [];
-    if (list.length && !state.dupAck) {
-      put("qr-dup-h", tx("الرقم ده مسجل عليه: ", "This number is already used by: ") + list.map(function (p) { return t(p).split(" ")[0] + " (" + ageText(p) + ")"; }).join(tx("، ", ", ")));
-      put("qr-dup-list", list.map(function (p) {
-        return personRow(p, [el("a", "t-btn sm", [ic("file", true), tx("هو نفس المريض", "Same patient")], { href: "patient-file.html?p=" + encodeURIComponent(p.id) }),
-          el("button", "t-btn sm ghost", tx("ده قريبه", "A relative"), { type: "button", "data-relto": p.id })], p.noMobile ? tx("على رقم قريب", "via a relative") : null);
-      }));
-      T.setState("duplicate");
-    } else if (curState() === "duplicate") T.setState("new");
-    newMsg();
+  function paintFamily() {
+    var host = $("qr-hh");
+    if ($("qr-nomob").checked) { clear(host); state.hh = null; return; }
+    var m = TS.mobile($("qr-mob").value);
+    if (!m) { clear(host); state.hh = null; if (state.mode !== "new") setMode("new"); return; }
+    state.hh = T.householdPicker(host, { org: C.org, mobile: m, role: role(), allowNewHousehold: true,
+      onPick: function (p) { pickSame(p); },
+      onAddMember: function (hh) { if (hh) addMemberMode(); else { setMode("new"); $("qr-name").focus(); } } });
+    if (!state.hh) { if (state.mode !== "new") setMode("new"); }
+    else if (state.mode === "new") setMode("found");
+    else if (state.mode === "picked" && (!state.picked || state.picked.household !== state.hh.id)) setMode("found");
+  }
+  function pickSame(p) {
+    state.picked = p; setMode("picked");
+    var hh = D.householdOf(p.id), pr = hh ? pById(hh.primary) : null;
+    put("qr-picked", el("div", "qr-box", [el("h3", null, [ic("check", true), tx("نفس المريض — ملفه موجود", "Same patient — the file exists")]),
+      personRow(p, [el("a", "t-btn sm ghost", [ic("file", true), tx("الملف", "File")], { href: "patient-file.html?p=" + encodeURIComponent(p.id) }), el("button", "t-btn sm ghost", tx("غيّر", "Change"), { type: "button", "data-unpick": "" })], pr && pr.id !== p.id ? tx("على رقم ", "on ") + TamargiData.firstName(t(view(pr))) : null, "is-picked"),
+      el("p", "t-hint mb-0", tx("مش محتاج تكتب حاجة تاني: «أضف للدور» يدخّله دور الدكتور اللي على الجنب برسومه.", "Nothing else to type: 'Add to queue' puts him in the doctor's queue on the side with the fee."))]));
+    $("qr-save").focus();
+  }
+  function addMemberMode() {
+    state.picked = null; setMode("member");
+    if (!$("qr-rel").value) $("qr-rel").value = "son";
+    $("qr-name").focus();
+  }
+  function setMode(m) {
+    state.mode = m;
+    var form = $("qr-form"), picked = m === "picked", choose = m === "found";
+    Array.prototype.forEach.call(form.querySelectorAll("[data-person]"), function (x) { if (x.id !== "qr-rel-f") x.hidden = picked || choose; });
+    $("qr-picked").hidden = !picked; if (!picked) clear($("qr-picked"));
+    $("qr-rel-f").hidden = !(m === "member" || (m === "nomob" && state.via === "patient"));
+    var primary = m === "member" && state.hh ? pById(state.hh.primary) : m === "nomob" && state.viaP ? hhPrimaryOf(state.viaP) : null;
+    $("qr-rel-l").textContent = primary ? tx("صلته بـ" + TamargiData.firstName(t(view(primary))) + " (صاحب الرقم)", "Relation to " + TamargiData.firstName(t(view(primary))) + " (account holder)") : tx("صلته بصاحب الرقم", "Relation to the account holder");
+    $("qr-title").textContent = picked ? tx("مريض عندنا", "Patient on file") : m === "member" ? tx("فرد جديد من العيلة", "New family member") : choose ? tx("مين من العيلة؟", "Who in the family?") : tx("مريض جديد", "New patient");
+    $("qr-save-l").textContent = picked ? tx("أضف للدور", "Add to queue") : tx("حفظ وإضافة للدور", "Save & add to queue");
+    $("qr-save-only-l").textContent = picked ? tx("احجز له موعد", "Book an appointment") : tx("حفظ بس", "Save only");
+    $("qr-verified-l").hidden = picked || choose;
+    var st = m === "member" ? "family" : choose || picked ? "duplicate" : m === "nomob" ? "no-mobile" : "new";
+    if (curState() !== st) T.setState(st);
+    hints(); paintSum();
+  }
+  function hhPrimaryOf(pid) { var hh = D.householdOf(pid); return hh ? pById(hh.primary) : null; }
+  function hints() {
+    var nm = $("qr-new-msg"); clear(nm); nm.appendChild(ic("check", true));
+    nm.appendChild(document.createTextNode(" " + (TS.mobile($("qr-mob").value) ? tx("رقم جديد: هيتفتح ملف عيلة جديد والمريض ده صاحب الرقم.", "New number: a new family file opens with this patient as the account holder.") : tx("اكتب الموبايل الأول: لو عليه عيلة هتظهر هنا.", "Type the mobile first: a family on it shows here."))));
+    $("qr-dup-msg").textContent = state.mode === "picked" ? tx("اخترت نفس المريض من العيلة.", "You picked the same patient from the family.") : tx("الرقم ده عليه عيلة. «اختار» لو هو نفس المريض، أو «فرد جديد من العيلة» لو حد تاني من البيت. نفس الرقم مينفعش يفتح عيلة تانية.", "This number has a family. 'Pick' if it is the same patient, or 'New family member' for someone else in the house. The same number cannot open a second family.");
+    var pr = state.hh ? pById(state.hh.primary) : null;
+    $("qr-fam-hint").textContent = pr ? tx("فرد جديد في عيلة " + TamargiData.firstName(t(view(pr))) + " على رقم " + TS.formatMobile(state.hh.mobile) + ": اختار صلته واكتب اسمه ونوعه وتاريخ ميلاده.", "New member of " + TamargiData.firstName(t(view(pr))) + "'s family on " + TS.formatMobile(state.hh.mobile) + ": pick the relation and type the name, sex and date of birth.") : "";
+  }
+
+  /* ---------- no mobile: reach through a relative's family ---------- */
+  function paintVia() {
+    press("qr-via-mode", "data-via", state.via);
+    $("qr-via-patient").hidden = state.via !== "patient";
+    var vp = state.viaP ? pById(state.viaP) : null, pr = vp ? hhPrimaryOf(vp.id) : null;
+    put("qr-via-picked", vp ? personRow(vp, [el("span", "t-ltr t-small", vp.phone), el("button", "t-btn sm ghost", tx("غيّر", "Change"), { type: "button", "data-via-clear": "" })]) : []);
+    $("qr-via-hint").textContent = state.via === "none" ? tx("هيتسجل من غير رقم ومن غير عيلة. دوّر عليه بعد كده بالاسم أو رقم الملف أو الرقم القومي.", "Saved without a number or a family. Find them later by name, file no. or national ID.")
+      : vp ? tx("هيتضاف لعيلة " + TamargiData.firstName(t(view(pr || vp))) + "، والتذكير والتأكيد هيروحوا على " + (vp.phone || "") + ".", "Joins " + TamargiData.firstName(t(view(pr || vp))) + "'s family; reminders go to " + (vp.phone || "") + ".") : tx("دوّر على القريب واختاره من الملفات.", "Find the relative and pick them from the files.");
+    if (state.mode === "nomob") setMode("nomob");
+    nameDup();
   }
   function nameDup() {
     var nm = $("qr-name").value.trim(), b = birth(), host = clear($("qr-name-dup"));
-    if (nm.split(/\s+/).length < 2 || !b.year) return;
-    var hits = Q.dupByName(patients(), nm, b.year, TODAY);
+    if (!$("qr-nomob").checked || nm.split(/\s+/).length < 2 || !b.dob) return;
+    var hits = Q.dupByName(patients(), nm, +b.dob.slice(0, 4), TODAY);
     if (!hits.length) { host.appendChild(el("p", "t-hint qr-ok mb-0", tx("✓ مفيش مريض بنفس الاسم وسنة الميلاد.", "✓ No patient with the same name and birth year."))); return; }
     host.appendChild(el("p", "t-small mb-0", tx("فيه مريض بنفس الاسم وسنة الميلاد تقريبًا:", "A patient with the same name and about the same birth year:")));
     host.appendChild(el("div", "qr-people", hits.map(function (p) {
-      return personRow(p, [el("a", "t-btn sm", tx("هو نفس المريض", "Same patient"), { href: "patient-file.html?p=" + encodeURIComponent(p.id) }), el("button", "t-btn sm ghost", tx("شخص تاني", "Someone else"), { type: "button", "data-namedup-ok": "" })]);
+      return personRow(p, [el("button", "t-btn sm", tx("هو نفس المريض", "Same patient"), { type: "button", "data-same": p.id }), el("button", "t-btn sm ghost", tx("شخص تاني", "Someone else"), { type: "button", "data-namedup-ok": "" })]);
     })));
-  }
-  function newMsg() {
-    var m = $("qr-new-msg"); clear(m); m.appendChild(ic("check", true));
-    m.appendChild(document.createTextNode(" " + (state.dupAck ? tx("هيتعمل ملف جديد على نفس الرقم.", "A new file will be opened on the same number.") : tx("مفيش مريض متسجل بالموبايل ده.", "No patient on file with this mobile."))));
-  }
-
-  /* ---------- no mobile: reach via ---------- */
-  function paintVia() {
-    press("qr-via-mode", "data-via", state.via);
-    $("qr-via-patient").hidden = state.via !== "patient"; $("qr-via-phone").hidden = state.via !== "phone";
-    var vp = state.viaP ? pById(state.viaP) : null;
-    put("qr-via-picked", vp ? personRow(vp, [el("span", "t-ltr t-small", vp.phone), el("button", "t-btn sm ghost", tx("غيّر", "Change"), { type: "button", "data-via-clear": "" })]) : []);
-    $("qr-via-hint").textContent = state.via === "none" ? tx("هيتسجل من غير رقم. دوّر عليه بعد كده بالاسم أو رقم الملف أو الرقم القومي.", "Saved without a number. Find them later by name, file no. or national ID.")
-      : state.via === "patient" ? (vp ? tx("التذكير والتأكيد هيروحوا على رقم " + t(vp).split(" ")[0] + "، وهيترابطوا كعيلة.", "Reminders go to " + t(vp).split(" ")[0] + "'s number, and they are linked as family.") : tx("اختار القريب من الملفات.", "Pick the relative from the files."))
-      : tx("التذكير والتأكيد هيروحوا على الرقم ده.", "Reminders go to this number.");
-    nameDup();
   }
   function suggest(input, list, onPick) {
     var q = Q.norm(input.value).replace(/\s/g, "");
     clear(list);
     if (q.length < 2) { list.hidden = true; return; }
     var hits = patients().filter(function (p) { return Q.norm(p.ar).replace(/\s/g, "").indexOf(q) > -1 || Q.norm(p.en).replace(/\s/g, "").indexOf(q) > -1 || (q.length > 3 && Q.digits(p.phone).indexOf(q) > -1); }).slice(0, 6);
-    hits.forEach(function (p) { list.appendChild(el("li", null, [el("span", "t-avatar sm", D.initials(p, C.lang)), el("span", "t-grow", [el("span", "t-trunc", t(p)), el("small", "t-faint", ageText(p) + " · " + (p.noMobile ? tx("من غير موبايل", "no mobile") : p.phone))])], { "data-pid": p.id, role: "option" })); });
+    hits.forEach(function (p) { list.appendChild(el("li", null, [el("span", "t-avatar sm", D.initials(p, C.lang)), el("span", "t-grow", [el("span", "t-trunc", t(view(p))), el("small", "t-faint", ageText(p) + " · " + (p.phone || tx("من غير موبايل", "no mobile")))])], { "data-pid": p.id, role: "option" })); });
     if (!hits.length) list.appendChild(el("li", "t-faint", tx("مفيش نتايج", "No matches")));
     list.hidden = false;
     list.onmousedown = function (e) { var li = e.target.closest("[data-pid]"); if (!li) return; e.preventDefault(); list.hidden = true; input.value = ""; onPick(li.getAttribute("data-pid")); };
-  }
-
-  /* ---------- family links ---------- */
-  function paintFamily() {
-    $("qr-fam-n").textContent = n(state.links.length);
-    if (state.links.length && $("qr-fam-rel").options.length) $("qr-fam-rel").value = state.links[state.links.length - 1].rel;
-    put("qr-fam-links", state.links.length ? state.links.map(function (l, i) {
-      var p = pById(l.patient);
-      return el("span", "qr-link", [el("span", "t-trunc", t(D.familyRels[l.rel]) + ": " + t(p)), el("button", "t-btn icon ghost sm", ic("close", true), { type: "button", "data-unlink": String(i), "aria-label": tx("شيل", "Remove"), title: tx("شيل", "Remove") })]);
-    }) : el("span", "t-small t-faint", tx("مفيش أقارب مربوطين لسه.", "No relatives linked yet.")));
-    var sh = $("qr-fam-share"), first = state.links[0] && pById(state.links[0].patient);
-    sh.disabled = !first || !!first.noMobile;
-    sh.closest("label").lastElementChild.textContent = first && !first.noMobile ? tx("استخدم موبايل العيلة (" + first.phone + ") للمريض ده", "Use the family's mobile (" + first.phone + ") for this patient") : tx("استخدم موبايل العيلة للمريض ده", "Use the family's mobile for this patient");
-  }
-  function addLink(pid, rel) {
-    if (state.links.some(function (l) { return l.patient === pid; })) return;
-    state.links.push({ patient: pid, rel: rel || $("qr-fam-rel").value });
-    $("qr-fam").open = true; paintFamily();
   }
 
   /* ---------- payer ---------- */
@@ -496,25 +509,34 @@
   }
 
   /* ---------- the "on save" summary ---------- */
-  function feeNow(l) {
-    var svc = D.mainService(C.org, l.sp); if (!svc) return { fee: 0, svc: null };
-    var fee = D.price(svc.id, l.doctor, C.branch), pr = state.payer === "contract" ? D.payer($("qr-pay-id").value) : null;
-    if (pr) { var listFee = D.price(svc.id, l.doctor, C.branch, pr.priceList); var sp = D.splitPayer(listFee, pr.id); return { fee: listFee, svc: svc, payer: sp.payer, patient: sp.patient, pr: pr }; }
-    if (state.payer === "disc") { var tier = D.discountTiers.filter(function (d) { return d.id === $("qr-tier").value; })[0]; var off = tier ? Math.round(fee * tier.pct / 100) : 0; return { fee: fee, svc: svc, patient: fee - off, off: off }; }
-    return { fee: fee, svc: svc, patient: fee };
+  function visitOf(l) {
+    var p = state.mode === "picked" ? state.picked : null;
+    var ff = p ? D.followupFee(p.id, l.doctor, TODAY, C.branch) : null;
+    var fu = D.services.filter(function (s) { return s.org === C.org && s.sp === l.sp && s.kind === "followup"; })[0];
+    return ff && ff.kind !== "full" && fu ? { vt: "followup", svc: fu, ff: ff } : { vt: "new", svc: D.mainService(C.org, l.sp), ff: null };
   }
+  function feeNow(l) {
+    var v = visitOf(l), svc = v.svc; if (!svc) return { fee: 0, svc: null, vt: v.vt };
+    if (v.ff) return { fee: v.ff.fee, svc: svc, patient: v.ff.fee, vt: v.vt, ff: v.ff };
+    var fee = D.price(svc.id, l.doctor, C.branch), pr = state.mode !== "picked" && state.payer === "contract" ? D.payer($("qr-pay-id").value) : state.mode === "picked" && state.picked.payer && state.picked.payer.id ? D.payer(state.picked.payer.id) : null;
+    if (pr) { var listFee = D.price(svc.id, l.doctor, C.branch, pr.priceList); var sp = D.splitPayer(listFee, pr.id); return { fee: listFee, svc: svc, payer: sp.payer, patient: sp.patient, pr: pr, vt: v.vt }; }
+    if (state.mode !== "picked" && state.payer === "disc") { var tier = D.discountTiers.filter(function (d) { return d.id === $("qr-tier").value; })[0]; var off = tier ? Math.round(fee * tier.pct / 100) : 0; return { fee: fee, svc: svc, patient: fee - off, off: off, vt: v.vt }; }
+    return { fee: fee, svc: svc, patient: fee, vt: v.vt };
+  }
+  function curLane() { var ls = lanes(); return ls.filter(function (x) { return x.id === state.lane; })[0] || ls[0] || null; }
   function paintSum() {
-    var ls = lanes(), l = ls.filter(function (x) { return x.id === state.lane; })[0] || ls[0];
-    $("qr-fileno").textContent = tx("رقم الملف الجاي " + nextFile(), "Next file no. " + nextFile()) + (D.branchesOf(C.org).length > 1 ? tx(" · ملف واحد في كل فروع " + C.orgRec.ar, " · one file across all " + C.orgRec.en + " branches") : "");
+    var ls = lanes(), l = curLane();
+    $("qr-fileno").textContent = state.mode === "picked" && state.picked ? tx("ملف " + state.picked.fileNo, "File " + state.picked.fileNo) : tx("رقم الملف الجاي " + nextFile(), "Next file no. " + nextFile()) + (D.branchesOf(C.org).length > 1 ? tx(" · ملف واحد في كل فروع " + C.orgRec.ar, " · one file across all " + C.orgRec.en + " branches") : "");
     $("qr-doc-l").textContent = C.all ? tx("يدخل دور", "Add to queue of") : tx("يدخل دور — " + C.branchRec.ar, "Add to queue of — " + C.branchRec.en);
     if (!l) {
       put("qr-doc", el("span", "t-small t-muted", C.all ? tx("اختار فرع واحد من فوق", "Pick one branch at the top") : tx("مفيش دكتور شغال دلوقتي في الفرع ده", "No doctor working now in this branch"), { style: "padding:6px" }));
-      ["qr-fee", "qr-pay-sum", "qr-room", "qr-ticket"].forEach(function (id) { $(id).textContent = "—"; }); $("qr-ahead").textContent = "";
+      ["qr-fee", "qr-pay-sum", "qr-room", "qr-ticket", "qr-visit"].forEach(function (id) { $(id).textContent = "—"; }); $("qr-ahead").textContent = "";
       $("qr-save").disabled = true; return;
     }
     $("qr-save").disabled = false; state.lane = l.id;
     put("qr-doc", ls.map(function (x) { return el("button", null, docShort(x.doctor) + " · " + t(D.specialties[x.sp]), { type: "button", "aria-pressed": String(x === l), "data-lane": x.id }); }));
     var f = feeNow(l);
+    put("qr-visit", f.vt === "followup" ? el("span", "t-chip free", f.fee ? tx("متابعة", "Follow-up") : tx("متابعة مجانية", "Free follow-up")) : el("span", "t-chip info", state.mode === "picked" ? tx("كشف", "Visit") : tx("كشف جديد (أول زيارة)", "New visit (first visit)")));
     put("qr-fee", [el("span", "t-money lg", [F.money(f.fee), el("span", "cur", t(D.currency))]), " ", el("span", "t-small t-faint", f.svc ? tx("من «" + f.svc.ar + "»", "from '" + f.svc.en + "'") : "")]);
     put("qr-pay-sum", f.pr ? [el("span", "t-chip info", tx("الجهة " + money(f.payer), "Payer " + money(f.payer))), " ", el("span", "t-chip paid plain", tx("المريض " + money(f.patient), "Patient " + money(f.patient)))]
       : f.off ? el("span", "t-chip paid plain", tx(money(f.patient) + " بعد خصم " + money(f.off), money(f.patient) + " after " + money(f.off) + " off")) : el("span", "t-faint", tx("كاش · " + money(f.patient), "Cash · " + money(f.patient))));
@@ -526,64 +548,46 @@
   /* ---------- state helpers + demo fills ---------- */
   function curState() { var v = document.querySelector("[data-state]:not([hidden])"); return v ? v.getAttribute("data-state") : "new"; }
   function reset() {
-    ["qr-name", "qr-mob", "qr-nid", "qr-age", "qr-via-q", "qr-via-num", "qr-via-who", "qr-fam-q", "qr-pay-no", "qr-disc-note", "qr-alert", "qr-street"].forEach(function (id) { $(id).value = ""; });
-    $("qr-nomob").checked = false; $("qr-fam-share").checked = false; $("qr-unit").value = "y";
-    state.links = []; state.viaP = null; state.via = "patient"; state.dupAck = false; state.childPicked = false; state.nidSex = null; state.payer = "cash";
-    $("qr-fam").open = false; $("qr-done").hidden = true; $("qr-after").hidden = false; $("qr-err").textContent = "";
+    ["qr-name", "qr-mob", "qr-nid", "qr-age", "qr-dob-in", "qr-via-q", "qr-pay-no", "qr-disc-note", "qr-alert", "qr-street"].forEach(function (id) { $(id).value = ""; });
+    $("qr-nomob").checked = false; $("qr-unit").value = "y"; $("qr-verified").checked = false; $("qr-rel").value = "son";
+    state.viaP = null; state.via = "patient"; state.childPicked = false; state.nidSex = null; state.payer = "cash"; state.picked = null; state.hh = null; state.mode = "new";
+    $("qr-done").hidden = true; $("qr-after").hidden = false; $("qr-err").textContent = ""; $("qr-mob").disabled = false;
+    clear($("qr-hh")); clear($("qr-name-dup"));
   }
   function setSex(s) { state.sex = s; press("qr-sex", "data-sex", s); }
   var NEW = { name: "حسن إبراهيم السيد عوض", mob: "01000000299", nid: "28911051200011" };
-  function adultOf(sex) { return patients().filter(function (p) { return !p.child && p.sex === sex && p.age >= 25 && p.age <= 45 && !p.noMobile && !/^x-/.test(p.id); })[0] || patients()[0]; }
-  function fillNew() { reset(); $("qr-name").value = NEW.name; $("qr-mob").value = NEW.mob; $("qr-nid").value = NEW.nid; checkNid(); }
-  function fillDup() {
-    reset();
-    var p = C.org === "mona" ? pById("m-p12") : C.org === "selim" ? pById("s-p3") : adultOf("F");
-    $("qr-name").value = C.org === "mona" ? "سليم هاني رزق" : "يوسف " + p.ar.split(" ").slice(1).join(" ");
-    $("qr-mob").value = Q.digits(p.phone); $("qr-age").value = "4"; setSex("M");
-  }
+  var KID = { selim: "يوسف محمد عبد الله العشري", nile: "يوسف عادل منير الشامي", mona: "سليم هاني رزق" };
+  function adultOf(sex) { return patients().filter(function (p) { return !p.child && p.sex === sex && D.ageOf(p).years >= 30 && D.ageOf(p).years <= 50 && p.household && !/^x-/.test(p.id); })[0] || patients()[0]; }
+  /* a new patient starts on an empty form (the tester types his own); "fill an example" puts a ready one in */
+  function fillNew() { reset(); }
+  function fillExample() { reset(); $("qr-name").value = NEW.name; $("qr-mob").value = NEW.mob; $("qr-dob-in").value = "05/11/1989"; setSex("M"); refresh(); $("qr-name").focus(); }
+  $("qr-example").addEventListener("click", fillExample);
+  function fillDup() { reset(); $("qr-mob").value = FAM[C.org] || FAM.nile; state.mode = "found"; }
+  function fillFamily() { reset(); $("qr-mob").value = FAM[C.org] || FAM.nile; $("qr-name").value = KID[C.org] || KID.nile; $("qr-age").value = C.org === "mona" ? "3" : "6"; setSex("M"); $("qr-rel").value = "son"; state.mode = "member"; }
   function fillNoMobile() {
     reset();
     var rel = adultOf("M");
-    $("qr-nomob").checked = true; $("qr-name").value = "سعاد محمود علي " + rel.ar.split(" ").slice(-1)[0]; $("qr-age").value = "71"; setSex("F");
-    state.via = "patient"; state.viaP = rel.id;
+    $("qr-nomob").checked = true; $("qr-mob").disabled = true; $("qr-name").value = "سعاد محمود علي " + rel.ar.split(" ").slice(-1)[0]; $("qr-age").value = "71"; setSex("F");
+    state.via = "patient"; state.viaP = rel.id; state.mode = "nomob"; $("qr-rel").value = "mother";
   }
-  function fillFamily() {
-    reset();
-    var mom = C.org === "mona" ? pById("m-p12") : adultOf("F");
-    if (C.org === "mona") { $("qr-name").value = "سليم هاني رزق"; $("qr-age").value = "3"; setSex("M"); addLink("m-p12", "sibling"); addLink("m-p13", "sibling"); $("qr-mob").value = Q.digits(mom.phone); state.dupAck = true; }
-    else { $("qr-name").value = "يوسف " + mom.ar.split(" ").slice(1).join(" "); $("qr-age").value = "4"; setSex("M"); addLink(mom.id, "mother"); $("qr-mob").value = Q.digits(mom.phone); state.dupAck = true; $("qr-fam-share").checked = true; }
-    $("qr-fam").open = true;
-  }
-  function famHint() {
-    $("qr-fam-hint").textContent = state.links.length ? tx("هيترابط بـ ", "Will be linked to ") + state.links.map(function (l) { return t(pById(l.patient)).split(" ")[0] + " (" + t(D.familyRels[l.rel]) + ")"; }).join(tx("، ", ", ")) + tx(" — وهيظهروا لبعض في الملف والبحث.", " — they will show each other in the file and search.") : tx("ضيف القريب من «أفراد العيلة» تحت.", "Add the relative under 'Family members' below.");
-  }
+  function fillFor(v) { (v === "duplicate" ? fillDup : v === "no-mobile" ? fillNoMobile : v === "family" ? fillFamily : fillNew)(); }
 
   /* ---------- events ---------- */
-  $("qr-mob").addEventListener("input", function () { state.dupAck = false; checkMobile(); dupCheck(); });
+  $("qr-mob").addEventListener("input", function () { if (state.mode === "picked" || state.mode === "member") state.mode = "found"; checkMobile(); paintFamily(); hints(); });
   $("qr-nid").addEventListener("input", function () { checkNid(); checkSex(); nameDup(); });
-  $("qr-name").addEventListener("input", function () { if ($("qr-nomob").checked) nameDup(); });
-  $("qr-age").addEventListener("input", function () { childCheck(); nameDup(); });
-  $("qr-unit").addEventListener("change", function () { childCheck(); nameDup(); });
+  $("qr-dob-in").addEventListener("input", function () { if ($("qr-dob-in").value) $("qr-age").value = ""; showDob(); checkNid(false); childCheck(); nameDup(); });
+  $("qr-name").addEventListener("input", function () { nameDup(); });
+  $("qr-age").addEventListener("input", function () { if ($("qr-age").value) $("qr-dob-in").value = ""; showDob(); childCheck(); nameDup(); });
+  $("qr-unit").addEventListener("change", function () { showDob(); childCheck(); nameDup(); });
   $("qr-tier").addEventListener("change", paintPayer);
   $("qr-pay-id").addEventListener("change", paintPayer);
   $("qr-nomob").addEventListener("change", function () {
     var on = $("qr-nomob").checked; $("qr-mob").disabled = on; $("qr-mob-req").hidden = on;
-    if (on) { T.setState("no-mobile"); paintVia(); } else T.setState("new");
-    checkMobile(); if (!on) dupCheck();
+    if (on) { clear($("qr-hh")); state.hh = null; state.picked = null; setMode("nomob"); paintVia(); } else { setMode("new"); paintFamily(); }
+    checkMobile();
   });
   $("qr-via-q").addEventListener("input", function () { suggest($("qr-via-q"), $("qr-via-sugg"), function (id) { state.viaP = id; paintVia(); }); });
   $("qr-via-q").addEventListener("blur", function () { setTimeout(function () { $("qr-via-sugg").hidden = true; }, 150); });
-  $("qr-fam-q").addEventListener("input", function () { suggest($("qr-fam-q"), $("qr-fam-sugg"), function (id) { addLink(id); famHint(); }); });
-  $("qr-fam-q").addEventListener("blur", function () { setTimeout(function () { $("qr-fam-sugg").hidden = true; }, 150); });
-  $("qr-fam-share").addEventListener("change", function () {
-    var first = state.links[0] && pById(state.links[0].patient);
-    if ($("qr-fam-share").checked && first) { $("qr-nomob").checked = false; $("qr-mob").disabled = false; $("qr-mob").value = Q.digits(first.phone); state.dupAck = true; checkMobile(); if (curState() !== "family") T.setState("new"); newMsg(); }
-  });
-  $("qr-dup-family").addEventListener("click", function () {
-    var list = onNumber($("qr-mob").value); list.forEach(function (p) { addLink(p.id, p.child && !isChild() ? "child" : "sibling"); });
-    state.dupAck = true; T.setState("family"); famHint(); $("qr-fam-rel").focus();
-  });
-  $("qr-dup-other").addEventListener("click", function () { state.dupAck = true; T.setState("new"); newMsg(); T.toast(tx("تمام — ملف جديد على نفس الرقم", "OK — a new file on the same number")); });
   document.addEventListener("click", function (e) {
     var b;
     if ((b = e.target.closest("#qr-sex [data-sex]"))) { setSex(b.getAttribute("data-sex")); checkSex(); }
@@ -591,92 +595,157 @@
     if ((b = e.target.closest("#qr-payer [data-payer]"))) { state.payer = b.getAttribute("data-payer"); paintPayer(); }
     if ((b = e.target.closest("#qr-via-mode [data-via]"))) { state.via = b.getAttribute("data-via"); paintVia(); }
     if (e.target.closest("[data-via-clear]")) { state.viaP = null; paintVia(); $("qr-via-q").focus(); }
-    if ((b = e.target.closest("[data-relto]"))) { addLink(b.getAttribute("data-relto")); state.dupAck = true; T.setState("family"); famHint(); }
-    if ((b = e.target.closest("[data-unlink]"))) { state.links.splice(+b.getAttribute("data-unlink"), 1); paintFamily(); famHint(); }
+    if (e.target.closest("[data-unpick]")) { state.picked = null; setMode("found"); }
+    if ((b = e.target.closest("[data-same]"))) { var sp = pById(b.getAttribute("data-same")); if (sp) { $("qr-nomob").checked = false; $("qr-mob").disabled = false; pickSame(sp); } }
     if (e.target.closest("[data-namedup-ok]")) { clear($("qr-name-dup")).appendChild(el("p", "t-hint mb-0", tx("تمام — شخص تاني، هيتعمل له ملف جديد.", "OK — someone else; a new file will be opened."))); }
     if ((b = e.target.closest("[data-set-state]"))) {
       var v = b.getAttribute("data-set-state");
-      setTimeout(function () { (v === "duplicate" ? fillDup : v === "no-mobile" ? fillNoMobile : v === "family" ? fillFamily : fillNew)(); refresh(v); }, 0);
+      setTimeout(function () { fillFor(v); refresh(); }, 0);
     }
   });
-  $("qr-fam-rel").addEventListener("change", function () { if (state.links.length) { state.links[state.links.length - 1].rel = $("qr-fam-rel").value; paintFamily(); famHint(); } });
 
   /* ---------- save ---------- */
+  function err(list) { var e = $("qr-err"); e.className = "t-error"; e.textContent = tx("ناقص: ", "Missing: ") + list.join(tx("، ", ", ")); }
+  function walkIn(p, l) {
+    var f = feeNow(l), w = (TS.windowsFor(l.doctor, C.branch, TODAY) || []).filter(function (x) { return x.to > D.now; })[0], yrs = D.ageOf(p).years;
+    var pri = yrs < 6 ? "child" : yrs >= 65 ? "elderly" : "normal";
+    var r = TS.book({ org: C.org, branch: C.branch, doctor: l.doctor, patient: p.id, date: TODAY, mode: "period", session: w ? w.session : undefined, visitType: f.vt, source: "walkin", over: true, priority: pri });
+    var id = r.ok ? r.appt.id : (r.appt && r.appt.date === TODAY && r.appt.doctor === l.doctor && (r.appt.status === "booked" || r.appt.status === "confirmed") ? r.appt.id : null);
+    if (!id) {
+      /* the shift is about to end or the patient has open bookings: still queue him at the desk */
+      var a0 = Q.store.addAppt({ id: "x-q-" + Date.now().toString(36), org: C.org, branch: C.branch, room: l.room, doctor: l.doctor, patient: p.id, date: TODAY, from: D.now, dur: f.svc ? f.svc.minutes : 15, service: f.svc ? f.svc.id : null,
+        status: "waiting", source: "walkin", visitType: f.vt, priority: pri, session: w ? w.session : (D.now < 15 ? "am" : "pm") });
+      if (!a0) return null; id = a0.id;
+    }
+    var a = TS.patch(id, { status: "waiting", queueNo: nextNo(l.doctor, id), from: D.now, room: l.room || null, t: { arrived: D.now }, qk: D.now + 0.4, unpaid: f.patient > 0 });
+    TS.setLast("appt", id);
+    return a;
+  }
   function save(addToQueue) {
     if (C.all) { T.scopeNotice({ needBranch: true, key: "reg" }); return; }
-    var errs = [], noMob = $("qr-nomob").checked, name = $("qr-name").value.trim().replace(/\s+/g, " ");
+    var e0 = $("qr-err"); e0.className = "t-hint"; e0.textContent = "";
+    if (state.mode === "found") { e0.className = "t-error"; e0.textContent = tx("اختار المريض من العيلة («اختار»)، أو «فرد جديد من العيلة».", "Pick the patient from the family ('Pick'), or 'New family member'."); $("qr-hh").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    if (state.mode === "picked") {
+      var pp = state.picked;
+      if (!addToQueue) { location.href = "appointment-book.html?p=" + encodeURIComponent(pp.id); return; }
+      var live = D.appointmentsOn(C).filter(function (a) { return a.patient === pp.id && D.isLive(a); })[0];
+      if (live) { NET.toast(pp.ar + " في الدور بالفعل — " + D.ticket(live), pp.en + " is already in the queue — " + D.ticket(live)); showDone(pp, live, false); return; }
+      var la = walkIn(pp, curLane());
+      if (!la) { e0.className = "t-error"; e0.textContent = tx("مقدرناش نضيفه للدور.", "Could not add to the queue."); return; }
+      TS.setLast("patient", pp.id);
+      NET.enqueue({ kind: "queue", ar: "اتضاف للدور — " + D.ticket(la) + " · " + pp.ar, en: "Added to queue — " + D.ticket(la) + " · " + pp.en, screen: "patient-quick-register", ref: la.id });
+      NET.toast("اتضاف للدور — " + D.ticket(la), "Added to the queue — " + D.ticket(la));
+      showDone(pp, la, false); afterQueue(la); return;
+    }
+    var errs = [], noMob = $("qr-nomob").checked, name = TS.cleanName($("qr-name").value) || "", b = birth();
     if (name.split(" ").length < 3) errs.push(tx("الاسم ثلاثي على الأقل", "full name (at least 3 parts)"));
     if (!noMob && !checkMobile()) errs.push(tx("موبايل صحيح أو «مفيش موبايل»", "a valid mobile or 'no mobile'"));
-    if (noMob && state.via === "patient" && !state.viaP) errs.push(tx("القريب اللي هنكلمه", "the relative to contact"));
-    if (noMob && state.via === "phone" && !Q.mobile($("qr-via-num").value)) errs.push(tx("موبايل القريب", "the relative's mobile"));
-    if (!checkNid(false)) errs.push(tx("رقم قومي صحيح أو سيبه فاضي", "a valid NID or leave it empty"));
+    if (noMob && state.via === "patient" && !state.viaP) errs.push(tx("القريب اللي ليه ملف", "the relative on file"));
+    if (b.bad || !b.dob) errs.push(tx("تاريخ الميلاد (أو السن)", "date of birth (or age)"));
+    if (!checkNid(false)) errs.push(tx("رقم قومي صحيح ومطابق لتاريخ الميلاد، أو سيبه فاضي", "a valid NID that matches the date of birth, or leave it empty"));
     if (!checkSex()) errs.push(tx("النوع زي الرقم القومي", "sex matching the NID"));
-    if (!$("qr-age").value) errs.push(tx("السن أو تاريخ الميلاد", "age or date of birth"));
     var pr = state.payer === "contract" ? D.payer($("qr-pay-id").value) : null;
     if (pr && pr.cardRequired && !$("qr-pay-no").value.trim()) errs.push(tx("رقم الكارنيه", "the card number"));
     var tier = state.payer === "disc" ? D.discountTiers.filter(function (d) { return d.id === $("qr-tier").value; })[0] : null;
     if (tier && tier.reason && !$("qr-disc-note").value.trim()) errs.push(tx("سبب الخصم", "the discount reason"));
     if (tier && !T.can(tier.perm)) errs.push(tx("الخصم ده محتاج صلاحية مدير", "this discount needs a manager"));
-    var err = $("qr-err");
-    if (errs.length) { err.className = "t-error"; err.textContent = tx("ناقص: ", "Missing: ") + errs.join(tx("، ", ", ")); return; }
-    err.className = "t-hint"; err.textContent = "";
-    var b = birth(), years = ageYears(), mob = noMob ? "" : Q.mobile($("qr-mob").value), viaPhone = noMob && state.via === "phone" ? Q.mobile($("qr-via-num").value) : null;
+    if (errs.length) { err(errs); return; }
     var nn = Q.nid($("qr-nid").value, TODAY);
-    var p = { id: "x-p-" + Date.now().toString(36), org: C.org, fileNo: nextFile(), ar: name, en: name, sex: state.sex, dob: b.dob || null, age: years, regBranch: C.branch,
-      phone: mob ? mob.slice(0, 4) + " " + mob.slice(4, 7) + " " + mob.slice(7) : viaPhone ? viaPhone.slice(0, 4) + " " + viaPhone.slice(4, 7) + " " + viaPhone.slice(7) : "",
-      child: years < 16, noMobile: noMob, contactVia: noMob && state.via === "patient" ? state.viaP : null, nationalId: nn.ok && !nn.empty ? Q.digits($("qr-nid").value) : null,
+    var fields = { ar: name, en: name, sex: state.sex, dob: b.dob, dobApprox: !!b.approx, nationalId: nn.ok && !nn.empty ? Q.digits($("qr-nid").value) : null, area: $("qr-area").value,
       payer: pr ? { id: pr.id, memberNo: $("qr-pay-no").value.trim().slice(0, 24), validTo: $("qr-pay-to").value || null, relation: $("qr-pay-rel").value } : null };
-    if (!S.addPatient(p)) { err.className = "t-error"; err.textContent = tx("في حاجة مش مظبوطة في البيانات.", "Something in the form is not valid."); return; }
-    if (pr) { p.payer.ar = pr.ar; p.payer.en = pr.en; p.payer.cover = pr.coverPct; p.payer.pct = pr.discountPct; }
-    var links = state.links.slice();
-    if (noMob && state.via === "patient" && state.viaP && !links.some(function (l) { return l.patient === state.viaP; })) links.push({ patient: state.viaP, rel: years < 16 ? "father" : "child" });
-    links.forEach(function (l) { S.link(p.id, l.patient, l.rel, BACK[l.rel] === "parent" ? (p.sex === "F" ? "mother" : "father") : BACK[l.rel]); });
+    var meta = { source: "reception", branch: C.branch }, p = null, why = null;
+    if (noMob) {
+      var vp = state.via === "patient" && state.viaP ? pById(state.viaP) : null, vh = vp ? D.householdOf(vp.id) : null;
+      if (vh) { fields.rel = $("qr-rel").value; p = TS.addMember(vh.id, fields, meta); }
+      else {
+        var legacy = { id: "x-p-" + Date.now().toString(36), org: C.org, fileNo: nextFile(), ar: name, en: name, sex: state.sex, dob: b.dob, age: ageYears(), regBranch: C.branch, phone: vp ? vp.phone : "",
+          child: ageYears() < 16, noMobile: true, contactVia: vp ? vp.id : null, nationalId: fields.nationalId, payer: fields.payer };
+        p = Q.store.addPatient(legacy) ? pById(legacy.id) : null;
+      }
+    } else if (state.mode === "member" && state.hh) {
+      fields.rel = $("qr-rel").value; p = TS.addMember(state.hh.id, fields, meta);
+      if (!p) why = tx("مقدرناش نضيفه للعيلة — راجع الاسم وتاريخ الميلاد.", "Could not add to the family — check the name and date of birth.");
+    } else {
+      var r = TS.createHousehold(C.org, $("qr-mob").value, fields, meta);
+      if (r.ok) p = r.patient;
+      else if (r.code === "exists") { paintFamily(); setMode("found"); e0.className = "t-error"; e0.textContent = tx("الرقم ده عليه عيلة بالفعل: اختار المريض أو «فرد جديد من العيلة».", "This number already has a family: pick the patient or 'New family member'."); return; }
+      else why = tx("في حاجة مش مظبوطة في البيانات (" + r.field + ").", "Something in the form is not valid (" + r.field + ").");
+    }
+    if (!p) { e0.className = "t-error"; e0.textContent = why || tx("في حاجة مش مظبوطة في البيانات.", "Something in the form is not valid."); return; }
+    TS.setLast("patient", p.id);
+    if ($("qr-verified").checked) { var vmap = TS.kv.get("tamargi.dobVerified") || {}; vmap[p.id] = { at: Date.now(), by: role() }; TS.kv.set("tamargi.dobVerified", vmap); }
+    if (pr) { p.payer = p.payer || {}; p.payer.ar = pr.ar; p.payer.en = pr.en; p.payer.cover = pr.coverPct; p.payer.pct = pr.discountPct; }
     NET.enqueue({ kind: "register", ar: "ملف جديد " + p.fileNo + " — " + p.ar, en: "New file " + p.fileNo + " — " + p.en, screen: "patient-quick-register", ref: p.id });
-    var br = tx(C.branchRec.shortAr, C.branchRec.shortEn);
-    if (!addToQueue) { NET.toast("اتحفظ — ملف " + p.fileNo + " · " + C.branchRec.shortAr, "Saved — file " + p.fileNo + " · " + C.branchRec.shortEn); showDone(p, null); return; }
-    var l = lanes().filter(function (x) { return x.id === state.lane; })[0] || lanes()[0], f = feeNow(l);
-    var a = { id: "x-q-" + Date.now().toString(36), org: C.org, branch: C.branch, room: l.room, doctor: l.doctor, patient: p.id, date: D.today, from: D.now, dur: f.svc ? f.svc.minutes : 15, service: f.svc ? f.svc.id : null,
-      status: "waiting", source: "walkin", queueNo: nextNo(l.doctor), visitType: "new", priority: years < 6 ? "child" : years >= 65 ? "elderly" : "normal", session: D.now < 15 ? "am" : "pm", t: { arrived: D.now }, qk: D.now + 0.4 };
-    S.addAppt(a);
+    if (!addToQueue) { NET.toast("اتحفظ — ملف " + p.fileNo + " · " + C.branchRec.shortAr, "Saved — file " + p.fileNo + " · " + C.branchRec.shortEn); showDone(p, null, true); return; }
+    var a = walkIn(p, curLane());
+    if (!a) { NET.toast("اتحفظ ملف " + p.fileNo + " — الدور ماتضافش", "Saved as file " + p.fileNo + " — not queued"); showDone(p, null, true); return; }
     NET.enqueue({ kind: "queue", ar: "اتضاف للدور — " + D.ticket(a), en: "Added to queue — " + D.ticket(a), screen: "patient-quick-register", ref: a.id });
     NET.toast("اتحفظ ملف " + p.fileNo + " واتضاف للدور — " + D.ticket(a), "Saved as file " + p.fileNo + " and added to the queue — " + D.ticket(a));
-    showDone(p, a);
-    setTimeout(function () { location.href = $("qr-collect").checked ? "cashier-checkout.html?appt=" + encodeURIComponent(a.id) : "reception-queue.html"; }, 1400);
-    void br;
+    showDone(p, a, true); afterQueue(a);
   }
-  function showDone(p, a) {
-    var box = put("qr-done", [el("div", "t-alert success", [ic("check"), el("span", null, tx("اتفتح ملف " + p.fileNo + " لـ" + p.ar, "File " + p.fileNo + " opened for " + p.en) + (a ? tx(" · دوره " + D.ticket(a), " · ticket " + D.ticket(a)) : ""))]),
-      p.family && p.family.length ? el("p", "t-small mb-0", tx("مربوط بـ: ", "Linked to: ") + p.family.map(function (f) { var x = pById(f.patient); return x ? t(x).split(" ")[0] + " (" + t(D.familyRels[f.rel] || D.familyRels.sibling) + ")" : ""; }).join(tx("، ", ", "))) : null,
-      el("div", "t-row tight", [el("a", "t-btn sm", tx("افتح الملف", "Open file"), { href: "patient-file.html?p=" + encodeURIComponent(p.id) }), el("a", "t-btn sm", tx("احجز له موعد", "Book an appointment"), { href: "appointment-book.html?p=" + encodeURIComponent(p.id) }),
-        a ? null : el("a", "t-btn sm primary", tx("دخّله الدور", "Add to queue"), { href: "reception-queue.html" }), el("button", "t-btn sm ghost", tx("سجّل مريض تاني", "Register another"), { type: "button", id: "qr-again" })])]);
+  function afterQueue(a) { if ($("qr-collect").checked) setTimeout(function () { location.href = "cashier-checkout.html?appt=" + encodeURIComponent(a.id); }, 900); }
+  function showDone(p, a, isNew) {
+    var hh = D.householdOf(p.id), pr = hh ? pById(hh.primary) : null, v = view(p);
+    var famLine = hh ? (pr && pr.id !== p.id ? tx("في عيلة " + TamargiData.firstName(t(view(pr))) + " · " + relText(p) + " · رقم ", "In " + TamargiData.firstName(t(view(pr))) + "'s family · " + relText(p) + " · number ") : tx("صاحب رقم ", "Account holder of ")) + TS.formatMobile(hh.mobile) : tx("من غير رقم", "No number");
+    var verified = (TS.kv.get("tamargi.dobVerified") || {})[p.id];
+    var id = encodeURIComponent(p.id), aid = a ? encodeURIComponent(a.id) : null;
+    var next = a ? [el("a", "t-btn primary", [ic("cash", true), tx("حصّل " + money(feeNow(curLane() || { doctor: a.doctor, sp: D.doctor(a.doctor).sp[0] }).patient), "Collect " + money(feeNow(curLane() || { doctor: a.doctor, sp: D.doctor(a.doctor).sp[0] }).patient))], { href: "cashier-checkout.html?appt=" + aid, id: "qr-next-pay" }),
+        el("a", "t-btn", [ic("queue", true), tx("شوفه في الدور", "See him in the queue")], { href: "reception-queue.html?appt=" + aid, id: "qr-next-queue" }),
+        el("a", "t-btn", [ic("heart", true), tx("التمريض: القياسات", "Nurse: vitals")], { href: "nurse-vitals.html?appt=" + aid + "&role=nurse", id: "qr-next-nurse" }),
+        el("a", "t-btn", [ic("calendar", true), tx("احجز له موعد جاي", "Book his next appointment")], { href: "appointment-book.html?p=" + id, id: "qr-next-book" })]
+      : [el("a", "t-btn primary", [ic("queue", true), tx("أضف للدور", "Add to queue")], { href: "reception-queue.html?p=" + id, id: "qr-next-queue" }),
+        el("a", "t-btn", [ic("calendar", true), tx("احجز", "Book")], { href: "appointment-book.html?p=" + id, id: "qr-next-book" })];
+    var box = put("qr-done", [el("div", "t-alert success", [ic("check"), el("span", null, (isNew ? tx("اتفتح ملف " + p.fileNo + " لـ" + t(v), "File " + p.fileNo + " opened for " + t(v)) : t(v) + tx(" · ملف ", " · file ") + p.fileNo) + (a ? tx(" · دوره " + D.ticket(a) + " مع " + docShort(a.doctor), " · ticket " + D.ticket(a) + " with " + docShort(a.doctor)) : ""))]),
+      el("p", "t-small mb-0", [ic("users", true), " ", famLine]),
+      verified ? el("p", "t-small qr-ok mb-0", tx("✓ تاريخ الميلاد اتأكد من البطاقة / شهادة الميلاد", "✓ Date of birth checked on the ID / birth certificate")) : null,
+      el("h3", "t-small mb-0", tx("الخطوة الجاية", "Next step")),
+      el("div", "qr-next", next),
+      el("div", "t-row tight", [el("a", "t-btn sm ghost", tx("افتح الملف", "Open file"), { href: "patient-file.html?p=" + id }), el("button", "t-btn sm ghost", tx("سجّل مريض تاني", "Register another"), { type: "button", id: "qr-again" })])]);
     box.className = "t-card qr-done"; box.hidden = false; $("qr-after").hidden = true;
-    $("qr-again").addEventListener("click", function () { reset(); refresh("new"); T.setState("new"); $("qr-name").focus(); });
+    state.saved = p.id;
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    $("qr-again").addEventListener("click", function () { reset(); refresh(); setMode("new"); $("qr-mob").focus(); });
   }
-  $("qr-form").addEventListener("submit", function (e) { e.preventDefault(); save(true); });
-  $("qr-save-only").addEventListener("click", function () { save(false); });
-  window.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); save(true); } });
+  var busy = false;
+  function guarded(q) { busy = true; try { save(q); } finally { busy = false; } }
+  $("qr-form").addEventListener("submit", function (e) { e.preventDefault(); guarded(true); });
+  $("qr-save-only").addEventListener("click", function () { guarded(false); });
+  window.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); guarded(true); } });
 
-  function refresh(st) {
-    var sel = $("qr-fam-rel"), cur = sel.value; clear(sel);
-    REL.forEach(function (r) { sel.appendChild(el("option", null, t(D.familyRels[r]), { value: r })); }); sel.value = cur || "sibling";
+  function fillRels() {
+    var sel = $("qr-rel"), cur = sel.value || "son"; clear(sel);
+    RELS.forEach(function (r) { sel.appendChild(el("option", null, t(D.relLabels[r]), { value: r })); }); sel.value = cur;
+  }
+  function refresh() {
+    fillRels();
     var noMob = $("qr-nomob").checked; $("qr-mob").disabled = noMob; $("qr-mob-req").hidden = noMob;
-    checkMobile(); checkNid(false); checkSex(); paintFamily(); paintVia(); paintPayer(); famHint(); newMsg();
-    if (st === "family" || st === "no-mobile") T.setState(st); else dupCheck();
+    checkMobile(); checkNid(false); checkSex(); showDob(); childCheck(); paintPayer();
+    var keep = state.mode, keepPick = state.picked;
+    if (noMob) { setMode("nomob"); paintVia(); return; }
+    paintFamily();
+    if (keep === "member" && state.hh) addMemberMode();
+    else if (keep === "picked" && keepPick && state.hh && keepPick.household === state.hh.id) pickSame(keepPick);
+    else setMode(state.hh ? "found" : "new");
   }
-  function render() { T.scopeNotice({ needBranch: true, key: "reg" }); refresh(curState()); }
+  function render() { T.scopeNotice({ needBranch: true, key: "reg" }); refresh(); }
 
-  /* Prefill from search (?q=name or mobile) or the state in the link */
-  var q = (location.search.match(/[?&]q=([^&]*)/) || [])[1], h = (location.hash.match(/state=([\w-]+)/) || [])[1] || "new";
-  if (q) {
-    q = decodeURIComponent(q).slice(0, 80); var d = Q.digits(q);
+  /* Prefill from search (?q=name or mobile), ?p=<patient> (same patient), or the state in the link */
+  var qs = {}; location.search.replace(/[?&]([^=&]+)=([^&#]*)/g, function (_, k, v) { try { qs[k] = decodeURIComponent(v.replace(/\+/g, " ")); } catch (er) { /* bad link */ } });
+  var h = (location.hash.match(/state=([\w-]+)/) || [])[1] || "new";
+  var askP = qs.p ? pById(TS.resolve(qs.p, "patient", null)) : null;
+  if (askP && askP.org === C.org && askP.household) { reset(); $("qr-mob").value = D.household(askP.household).mobile; state.mode = "picked"; state.picked = askP; }
+  else if (qs.q) {
+    var q = qs.q.slice(0, 80), d = Q.digits(q);
     reset();
-    if (d.length >= 6 && d.length === q.replace(/[\s+]/g, "").length) { $("qr-mob").value = d; $("qr-name").focus(); } else { $("qr-name").value = q; $("qr-mob").focus(); }
-  } else (h === "duplicate" ? fillDup : h === "no-mobile" ? fillNoMobile : h === "family" ? fillFamily : fillNew)();
+    if (d.length >= 6 && d.length === q.replace(/[\s+]/g, "").length) { $("qr-mob").value = d; } else { $("qr-name").value = q; }
+  } else fillFor(h);
   T.onCtx(function (c, reason) {
-    if (reason === "org" || reason === "branch") { state.lane = null; if (!q) { var s = curState(); (s === "duplicate" ? fillDup : s === "no-mobile" ? fillNoMobile : s === "family" ? fillFamily : fillNew)(); } }
+    if (reason === "data") { if (!busy && $("qr-done").hidden) refresh(); return; }
+    if (reason === "org" || reason === "branch") { state.lane = null; if (!qs.q && !askP) fillFor(curState()); }
     render();
   });
   render();
+  if (!$("qr-mob").value && !$("qr-nomob").checked) $("qr-mob").focus();
 })();
 </script>
 </body>

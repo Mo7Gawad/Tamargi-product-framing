@@ -331,6 +331,8 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
+<script src="../assets/clinical-sync.js"></script>
 <script src="../assets/demo-clinical.js"></script>
 <script src="../assets/drug-directory.js"></script>
 <script src="../assets/qr.js"></script>
@@ -386,7 +388,8 @@
     var src = p.noMobile && p.contactVia ? D.patient(p.contactVia) : p, d = String(src && src.phone || "").replace(/\D/g, "");
     return d ? (d.charAt(0) === "0" ? "20" + d.slice(1) : d) : "";
   }
-  function rawDraft(apptId) { try { var d = JSON.parse(window.sessionStorage.getItem(K.draftKey(apptId)) || "null"); return d && typeof d === "object" ? d : null; } catch (e) { return null; } }
+  /* the visit draft shared by every tab (TamargiStore.kv through TamargiClinicalSync) */
+  function rawDraft(apptId) { return window.TamargiClinicalSync ? TamargiClinicalSync.rawDraft(apptId) : null; }
   /* ordered tests for this visit: the visit note's draft orders first, else the saved lab order */
   function ordersFor(apptId) {
     var raw = rawDraft(apptId), o = raw && raw.orders, list = [];
@@ -438,7 +441,7 @@
   }
   function renderCommon() {
     var v = V, a = v.appt, p = v.patient, sp = D.specialties[v.sp], multi = D.branchesOf(v.org.id).length > 1, q = "?appt=" + encodeURIComponent(a.id);
-    Tamargi.patientBanner($("#vBanner"), p.id, { appt: a.id });
+    (function (bn) { if (window.TamargiClinicalSync) TamargiClinicalSync.bannerChip(bn, D, p.id, C.lang); })(Tamargi.patientBanner($("#vBanner"), p.id, { appt: a.id }));
     var meta = clear($("#rxMeta"));
     meta.appendChild(document.createTextNode(L(v.doctor.shortAr, v.doctor.shortEn) + " ")); meta.appendChild(mk("span", "t-spec-tag " + sp.cls, F.t(sp, C.lang)));
     meta.appendChild(document.createTextNode(" · " + (multi ? L(v.branch.shortAr, v.branch.shortEn) + " · " : "") + F.t(v.room, C.lang) + " · " + L("رقم الروشتة ", "Rx no. ") + RXNO));
@@ -446,7 +449,7 @@
     $("#lnFile").href = "patient-file.html?p=" + encodeURIComponent(p.id);
     $("#lnLab").href = "lab-request-print.html" + q; $("#lnSick").href = "sick-leave-print.html" + q; $("#lnSick2").href = "sick-leave-print.html" + q; $("#lnRef").href = "referral-letter.html" + q;
     $("#printerTxt").textContent = L("الطابعة: طابعة " + v.branch.shortAr + " الافتراضية · آخر استخدام A5", "Printer: " + v.branch.shortEn + " default printer · last used A5");
-    $("#printInfo").textContent = L("اتطبعت ٠ مرة. الاستقبال في أي فرع يقدر يعيد الطباعة من غير تعديل. كل طباعة بتتسجل.", "Printed 0 times. Reception at any branch can reprint, not edit. Prints are logged.");
+    printInfo(v);
     $$(".t-sheet .t-letterhead").forEach(function (h) { h.parentNode.replaceChild(lhNode(v), h); });
     $$("[data-branch-foot]").forEach(function (f) { clear(f); f.appendChild(document.createTextNode(v.branch.addressAr)); f.appendChild(mk("br")); f.appendChild(mk("span", "t-ltr", v.branch.phone)); });
     var age = D.ageOf(p), ageAr = age ? age.label.ar : F.num(p.age, "ar") + " سنة";
@@ -455,6 +458,9 @@
       var rows = [["الاسم: ", p.ar, null], ["السن: ", ageAr, null]];
       if (x[1]) rows.push(["التاريخ: ", arDate(a.date), null]);
       rows.push(["ملف: ", p.fileNo, "t-ltr"]);
+      /* a child or a patient without a mobile: the family's contact, as on the file */
+      var cl = window.TamargiClinicalSync ? TamargiClinicalSync.contactLine(D, p.id, "ar") : null;
+      if (cl) rows.push([cl.label + ": ", cl.text, null]);
       rows.forEach(function (r) { var s = mk("span", null, r[0]); s.appendChild(mk("b", r[2], r[1])); box.appendChild(s); });
     });
   }
@@ -478,7 +484,7 @@
       items.appendChild(li);
     });
     var nd = clear($("#rx-nd")); ND.forEach(function (x) { nd.appendChild(mk("li", null, x.ar)); });
-    $("#rx-note").textContent = DRAFT && DRAFT.notes != null ? DRAFT.notes : t ? t.p.ar : "";
+    $("#rx-note").textContent = DRAFT && DRAFT.notes != null ? DRAFT.notes : DRAFT ? K.adviceFor(V.pack, DRAFT.dx, "ar") : t ? t.p.ar : "";
     var fuDays = DRAFT && DRAFT.fu != null ? DRAFT.fu : FU_DEF, n = fuDays ? K.nextShift(V.doctor.id, V.branch.id, fuDays) : null, fu = clear($("#rx-fu"));
     if (n) { fu.appendChild(mk("b", null, "الاستشارة: " + K.dateText(n.iso, "ar"))); fu.appendChild(mk("br")); }
     fu.appendChild(document.createTextNode("مواعيد " + V.doctor.shortAr + " هنا: " + K.hoursText(V.doctor.id, V.branch.id, "ar")));
@@ -631,11 +637,25 @@
     if (V) {
       var now = F.clock(D.now, C.lang);
       Tamargi.net.enqueue({ kind: "print", ar: "طباعة روشتة " + V.patient.ar + " (" + RXNO + ")", en: "Rx print for " + V.patient.en + " (" + RXNO + ")", screen: "prescription-print", ref: V.appt.id });
+      rxPrints(V.appt.id, true); printInfo(V);
       Tamargi.net.toast("اتسجلت الطباعة · " + V.doctor.shortAr + " · " + V.branch.shortAr + " · " + now, "Print logged · " + V.doctor.shortEn + " · " + V.branch.shortEn + " · " + now);
     }
     setTimeout(function () { window.print(); }, 60);
   });
 
+  /* how many times this visit's Rx was printed (TamargiStore.kv "tamargi.rxPrints", every tab: builder and print page agree) */
+  function rxPrints(apptId, add) {
+    var kv = window.TamargiStore && TamargiStore.kv ? TamargiStore.kv : (D.kv || null), m = null;
+    try { m = kv ? kv.get("tamargi.rxPrints") : null; } catch (e) { m = null; }
+    if (!m || typeof m !== "object" || m instanceof Array) m = {};
+    var n0 = typeof m[apptId] === "number" && m[apptId] >= 0 ? m[apptId] : 0;
+    if (add) { m[apptId] = n0 + 1; try { if (kv) kv.set("tamargi.rxPrints", m); } catch (e) { /* this page only */ } return n0 + 1; }
+    return n0;
+  }
+  function printInfo(v) {
+    var c = rxPrints(v.appt.id), ca = c === 0 ? "لسه متطبعتش" : c === 1 ? "اتطبعت مرة واحدة" : c === 2 ? "اتطبعت مرتين" : "اتطبعت " + F.num(c, "ar") + " مرات";
+    $("#printInfo").textContent = L(ca + ". الاستقبال في أي فرع يقدر يعيد الطباعة من غير تعديل. كل طباعة بتتسجل.", (c === 0 ? "Not printed yet" : "Printed " + c + (c === 1 ? " time" : " times")) + ". Reception at any branch can reprint, not edit. Prints are logged.");
+  }
   /* ---------- context: org / branch / role / language ---------- */
   function show(on, tAr, tEn, pAr, pEn) {
     $("#vBody").hidden = !on; $("#vBanner").hidden = !on; $("#vEmpty").hidden = on;
@@ -649,8 +669,9 @@
     if (!pick.appt) { V = null; show(false, "مفيش زيارة مفتوحة", "No open visit", "افتح الطباعة من الكشف أو من ملف المريض.", "Open printing from the visit or the patient file."); return; }
     show(true);
     if (pick.appt.id !== curId) { curId = pick.appt.id; loadVisit(K.visit(pick.appt)); } else V = K.visit(pick.appt);
-    /* reception may reprint but not edit the Rx (role preset) */
+    /* reception may reprint but not edit the Rx (role preset); the doctor's assistant cannot print an unsigned Rx */
     $("#lnRx").hidden = C.role === "reception";
+    $("#print-btn").hidden = C.role === "secretary";
     renderCommon(); renderRx(); renderCert(); renderCertHistory(); renderReport(); renderAuth(); renderVerify(); renderSendHint();
   }
   Tamargi.onCtx(onCtx); onCtx(C, "init");

@@ -146,6 +146,7 @@
       L.push("InstaPay: " + m0(s.instapay) + (s.wallet ? " · Wallet: " + m0(s.wallet) : ""));
       L.push("Expenses: " + m0(s.expenses) + " · Advances: " + m0(s.advances) + " · Paid to doctors: " + m0(s.handovers));
       L.push("Cash expected " + m0(s.expected) + " · counted " + m0(s.counted) + " · " + (s.diff === 0 ? "balanced" : s.diff < 0 ? "short " + m0(-s.diff) : "over " + m0(s.diff)));
+      if (s.note && s.diff !== 0) L.push("Note on the difference: " + s.note);
       if (s.doctors && s.doctors.length) { L.push("Doctors:"); s.doctors.forEach(function (d) { L.push("- " + d.name + ": share " + m0(d.share) + ", paid " + m0(d.paid) + ", due " + m0(d.due)); }); }
     } else {
       L.push("تقفيل الخزنة — " + s.org + (s.branch ? " (" + s.branch + ")" : "") + " — " + s.date);
@@ -155,6 +156,7 @@
       L.push("إنستاباي: " + m0(s.instapay) + (s.wallet ? " · محفظة: " + m0(s.wallet) : ""));
       L.push("مصروفات: " + m0(s.expenses) + " · سلف: " + m0(s.advances) + " · اتسلّم للدكاترة: " + m0(s.handovers));
       L.push("الكاش المتوقع " + m0(s.expected) + " · الفعلي " + m0(s.counted) + " · " + (s.diff === 0 ? "مظبوط" : s.diff < 0 ? "عجز " + m0(-s.diff) : "زيادة " + m0(s.diff)));
+      if (s.note && s.diff !== 0) L.push("ملاحظة الفرق: " + s.note);
       if (s.doctors && s.doctors.length) { L.push("الدكاترة:"); s.doctors.forEach(function (d) { L.push("- " + d.name + ": نصيبه " + m0(d.share) + "، استلم " + m0(d.paid) + "، باقي له " + m0(d.due)); }); }
     }
     return L.join("\n");

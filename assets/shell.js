@@ -182,9 +182,19 @@
     { id: "reception", ar: "الاستقبال",   en: "Receptionist" },
     { id: "doctor",    ar: "الطبيب",      en: "Doctor" },
     { id: "nurse",     ar: "التمريض",     en: "Nurse" },
-    { id: "owner",     ar: "المالك",      en: "Owner / manager" },
+    { id: "cashier",   ar: "الخزنة",      en: "Cashier" },
+    { id: "owner",     ar: "المالك",      en: "Owner" },
+    { id: "manager",   ar: "مدير الفرع",  en: "Branch manager" },
     { id: "secretary", ar: "سكرتارية الدكتور", en: "Doctor's assistant" }
   ];
+  /* screens a role works on (the others stay in the nav, dimmed). Cashier: billing + the queue and search;
+     manager: the owner's screens for his branch. */
+  function roleUses(s, role) {
+    if (role === "all") return true;
+    if (role === "cashier") return s.g === "billing" || s.f === "reception-queue" || s.f === "patient-search" || s.f === "sync-status";
+    if (role === "manager") return s.roles.indexOf("owner") > -1 || s.roles.indexOf("reception") > -1 && s.g !== "reception";
+    return s.roles.indexOf(role) > -1;
+  }
   /* ---------- Tenancy model: Organization (tenant) → Branch → Room ----------
      Built from the shared FAKE dataset (assets/demo-data.js). The demo person (Dr. Ahmed)
      belongs to 2 orgs: his own solo clinic and a polyclinic where he works in 2 branches. */
@@ -200,7 +210,7 @@
            branches: [ { id: "main", ar: "الفرع الرئيسي", en: "Main branch", rooms: 1, doctors: 1 } ] } ];
   if (!DATA && window.console) console.warn("Tamargi: load assets/demo-data.js before shell.js");
   /* Branches each role may see in the demo (reception/nurse are assigned to one branch). */
-  var ROLE_BRANCHES = { reception: ["main", "tor", "msh"], nurse: ["main", "tor", "msh"], secretary: ["main", "tor", "msh"] };   /* orgs not listed fall back to their first branch */
+  var ROLE_BRANCHES = { reception: ["main", "tor", "msh"], cashier: ["main", "tor", "msh"], manager: ["main", "tor", "msh"], nurse: ["main", "tor", "msh"], secretary: ["main", "tor", "msh"] };   /* orgs not listed fall back to their first branch */
 
   /* ---------- Icon sprite ---------- */
   var I = {
@@ -277,7 +287,9 @@
 
   /* ---------- Storage (never required) ---------- */
   function load(k, d) { try { var v = localStorage.getItem("tamargi." + k); return v === null ? d : v; } catch (e) { return d; } }
-  function save(k, v) { try { localStorage.setItem("tamargi." + k, v); } catch (e) { /* ignore */ } }
+  function save(k, v) { try { localStorage.setItem("tamargi." + k, v); } catch (e) { /* ignore */ } if (k === "role") { try { sessionStorage.setItem("tamargi.role", v); } catch (e2) { /* ignore */ } } }
+  /* the role is kept per tab (a nurse tab and a doctor tab side by side); a new tab starts from the last role picked */
+  function tabRole() { try { return sessionStorage.getItem("tamargi.role"); } catch (e) { return null; } }
 
   var html = document.documentElement;
   var body = document.body;
@@ -287,7 +299,7 @@
   var state = {
     lang: load("lang", "ar"),
     theme: load("theme", "auto"),
-    role: load("role", "all"),
+    role: tabRole() || load("role", "all"),
     notes: load("notes", "off") === "on",
     org: load("org", null),
     branch: null,
@@ -298,6 +310,11 @@
   if (!state.org) state.org = body.getAttribute("data-org-default") || ORGS[0].id;   /* viewer never picked one */
   if (pageOrg) state.org = pageOrg;          /* static screen pins its sample org at load (not saved) */
   if (!ORGS.some(function (o) { return o.id === state.org; })) state.org = ORGS[0].id;
+  /* deep link: ?role=<id> opens the screen as that role (saved like the role switch; journeys use it) */
+  (function () {
+    var m = /[?&]role=([a-z]+)/.exec(String(location.search || ""));
+    if (m && ROLES.some(function (r) { return r.id === m[1]; }) && m[1] !== state.role) { state.role = m[1]; save("role", m[1]); save("user." + state.org, ""); }
+  })();
   if (!ROLES.some(function (r) { return r.id === state.role; })) state.role = "all";
   state.user = load("user." + state.org, null);
   /* deep link: ?org=<id>[&branch=<id>] (validated; unknown ids are ignored) */
@@ -317,7 +334,11 @@
   function canSeeAll() { return state.role === "all" || state.role === "owner"; }
   function allowedBranches() {
     var o = curOrg(), lim = ROLE_BRANCHES[state.role];
-    var list = lim ? o.branches.filter(function (b) { return lim.indexOf(b.id) > -1; }) : o.branches.slice();
+    /* a desk role works in the branches where the clinic has someone in that role (the person changes with the branch) */
+    var staffed = lim && DATA ? o.branches.filter(function (b) {
+      return DATA.staff.some(function (m) { return m.org === o.id && m.status !== "inactive" && m.status !== "invited" && m.grants.some(function (g) { return g.role === state.role && (g.branches === "all" || g.branches.indexOf(b.id) > -1); }); });
+    }) : [];
+    var list = staffed.length ? staffed : lim ? o.branches.filter(function (b) { return lim.indexOf(b.id) > -1; }) : o.branches.slice();
     return list.length ? list : o.branches.slice(0, 1);
   }
   function resolveBranch() {
@@ -418,6 +439,7 @@
         renderNetPill() +
         '<label class="t-sr" for="t-role">' + (state.lang === "en" ? "View as role" : "عرض كـ") + "</label>" +
         '<select id="t-role" class="t-select" style="height:34px;width:auto;font-size:13px" title="' + (state.lang === "en" ? "View as role (prototype)" : "عرض كدور (للنموذج)") + '">' + roleOpts + "</select>" +
+        (state.role === "all" ? '<span class="t-role-chip t-hide-sm" title="' + (en() ? "Presenter mode: every screen and every field. Pick a role to see only what that person sees." : "وضع العرض: كل الشاشات وكل البيانات. اختار دور علشان تشوف اللي الشخص ده بس بيشوفه.") + '">' + (en() ? "All permissions" : "عرض كل الصلاحيات") + "</span>" : "") +
         '<button class="t-btn sm" type="button" data-shell-lang title="' + (state.lang === "en" ? "التبديل للعربية" : "Switch to English") + '">' + icon("globe", "sm") + "<span>" + (state.lang === "en" ? "عربي" : "English") + "</span></button>" +
         '<button class="t-btn icon ghost" type="button" data-shell-theme aria-label="Theme" title="' + (state.lang === "en" ? "Light / dark" : "فاتح / داكن") + '">' + icon(isDark ? "sun" : "moon") + "</button>" +
         renderFabButtons() +
@@ -607,7 +629,7 @@
     GROUPS.forEach(function (g) {
       out += '<div class="t-nav-group"><h6>' + t(g) + "</h6>";
       SCREENS.filter(function (s) { return s.g === g.id; }).forEach(function (s) {
-        var dim = state.role !== "all" && s.roles.indexOf(state.role) === -1;
+        var dim = !roleUses(s, state.role);
         var isHome = state.role !== "all" && s.home === state.role;
         out += '<a class="t-nav-link' + (dim ? " is-dim" : "") + '" href="' + screensBase + s.f + '.html"' + (s.f === current ? ' aria-current="page"' : "") + ">" +
           icon(s.icon, "sm") + "<span>" + t(s) + "</span>" + (isHome ? '<span class="t-nav-home">' + (state.lang === "en" ? "home" : "الرئيسية") + "</span>" : "") +
@@ -738,6 +760,9 @@
     var n = el("div", { "class": "t-toast", role: "status" }, icon("check"));
     var sp = document.createElement("span"); sp.appendChild(safeFrag(msg)); n.appendChild(sp);
     if (actionLabel) { var ab = document.createElement("button"); ab.className = "t-toast-action"; ab.type = "button"; ab.appendChild(safeFrag(actionLabel)); n.appendChild(ab); }
+    /* never a pile: the same message is not repeated, and at most two toasts show at once (the newest win) */
+    Array.prototype.forEach.call(toastHost.querySelectorAll(".t-toast"), function (o) { if (o.textContent === n.textContent) o.remove(); });
+    var all = toastHost.querySelectorAll(".t-toast"); for (var k = 0; k < all.length - 1; k++) all[k].remove();
     toastHost.appendChild(n);
     setTimeout(function () { n.remove(); }, 4000);
   }
@@ -910,12 +935,21 @@
         '<button type="button" role="menuitem" class="t-more-sm" data-shell-lang>' + icon("globe", "sm") + "<span>" + (en() ? "عربي" : "English") + "</span></button>" +
         '<button type="button" role="menuitem" class="t-more-sm" data-shell-theme>' + icon(isDarkNow() ? "sun" : "moon", "sm") + "<span>" + (en() ? "Light / dark" : "فاتح / داكن") + "</span></button>" +
         (bare || pub ? "" : '<button type="button" role="menuitem" class="t-more-sm" data-user-switch>' + icon("user", "sm") + "<span>" + (en() ? "Switch user" : "بدّل المستخدم") + "</span></button>") +
+        (window.TamargiStore && !pub ? '<button type="button" role="menuitem" data-demo-reset>' + icon("sync", "sm") + "<span>" + (en() ? "Reset demo" : "ابدأ الديمو من الأول") + "</span></button>" : "") +
       "</div></div>";
   }
 
   /* ---------- Users, roles, permissions, switch user with PIN ---------- */
-  var ROLE_OF_GRANT = { owner: "owner", manager: "owner", doctor: "doctor", nurse: "nurse", reception: "reception", cashier: "reception", secretary: "secretary" };
-  var ROLE_WANT = { all: ["owner"], owner: ["owner", "manager"], reception: ["reception", "cashier"], doctor: ["doctor"], nurse: ["nurse"], secretary: ["secretary"] };
+  var ROLE_OF_GRANT = { owner: "owner", manager: "manager", doctor: "doctor", nurse: "nurse", reception: "reception", cashier: "cashier", secretary: "secretary" };
+  var ROLE_WANT = { all: ["owner"], owner: ["owner", "manager"], manager: ["manager", "owner"], reception: ["reception", "cashier"], cashier: ["cashier", "reception"], doctor: ["doctor"], nurse: ["nurse"], secretary: ["secretary"] };
+  /* presenter mode ("all"): work done on a reception or billing screen is signed by the branch receptionist, not the owner-doctor */
+  function wantFor(role) {
+    if (role !== "all") return ROLE_WANT[role] || ["owner"];
+    var meta = SCREENS.filter(function (s) { return s.f === current; })[0];
+    if (meta && meta.g === "billing") return ROLE_WANT.cashier;
+    if (meta && (meta.g === "reception" || meta.f === "appointment-book")) return ROLE_WANT.reception;
+    return ROLE_WANT.all;
+  }
   function staffOf(orgId) { return DATA ? DATA.staff.filter(function (m) { return m.org === orgId && m.status !== "inactive" && m.status !== "invited"; }) : []; }
   function inBranch(m, roles) {
     var br = state.branch === "all" ? null : state.branch;
@@ -925,8 +959,10 @@
     if (!DATA) return null;
     var list = staffOf(state.org), u = state.user && list.filter(function (m) { return m.id === state.user; })[0];
     if (u) return u;
-    var want = ROLE_WANT[state.role] || ["owner"];
+    var want = wantFor(state.role);
     if (state.role === "doctor") { var me = list.filter(function (m) { return m.person === DATA.me && inBranch(m, want); })[0]; if (me) return me; }
+    /* the person whose own role comes first (a cashier screen signs as the branch cashier, not the receptionist) */
+    for (var wi = 0; wi < want.length; wi++) { var hitW = list.filter(function (m) { return inBranch(m, [want[wi]]); })[0]; if (hitW) return hitW; }
     return list.filter(function (m) { return inBranch(m, want); })[0] || list.filter(function (m) { return m.grants.some(function (g) { return want.indexOf(g.role) > -1; }); })[0] || list[0] || null;
   }
   function userName(m) { return m && DATA ? DATA.memberName(m, state.lang) : ""; }
@@ -1067,18 +1103,24 @@
   function patientBanner(host, patientId, o) {
     o = o || {};
     if (!DATA) return null;
-    var p = typeof patientId === "string" ? DATA.patient(patientId) : patientId; if (!p) return null;
+    var full = typeof patientId === "string" ? DATA.patient(patientId) : patientId; if (!full) return null;
+    /* each role sees its part of the file (TamargiStore.project): cashier no allergies or clinical data, nurse no
+       balance or mobile, doctor a discreet "has a balance" */
+    var role = o.role || state.role, S = window.TamargiStore;
+    var p = S && S.project ? S.project(full, role) : full;
+    if (p.hasBalance) p.debt = 1;
+    if (role === "doctor" && !o.debt) o.debt = "discreet";
     var F = DATA.fmt, L = state.lang, T = function (r) { return r ? (L === "en" ? r.en : r.ar) : ""; };
     var appt = o.appt ? (typeof o.appt === "string" ? DATA.by("appointments", o.appt) : o.appt) : null;
     var docId = o.doctor || (appt && appt.doctor) || null;
-    var debtMode = o.debt || (state.role === "nurse" || state.role === "secretary" ? "hidden" : state.role === "doctor" ? "discreet" : "full");
+    var debtMode = o.debt || (role === "nurse" || role === "secretary" ? "hidden" : role === "doctor" ? "discreet" : "full");
     var sec = mk("section", "t-banner t-pbanner" + (o.compact ? " compact" : "") + (o.sticky ? " sticky" : ""));
     sec.setAttribute("aria-label", tx2("بيانات المريض", "Patient")); sec.setAttribute("data-patient", p.id);
     var idBox = mk("div", "t-banner-id"), name = T(p);
     idBox.appendChild(mk("span", "t-avatar", DATA.initials ? DATA.initials(p, L) : name.charAt(0)));
     var col = mk("div"), nm = mk("div", "t-banner-name t-trunc", name); nm.title = name; col.appendChild(nm);
     var facts = mk("div", "t-banner-facts");
-    var age = DATA.ageOf(p);
+    var age = DATA.ageOf(full);   /* age from the full file: a cashier sees the age, not the birth date */
     var f1 = mk("span"); f1.appendChild(mk("b", null, age ? (L === "en" ? age.label.en : age.label.ar) : "")); f1.appendChild(document.createTextNode(" · " + (p.sex === "F" ? tx2("أنثى", "F") : tx2("ذكر", "M")))); facts.appendChild(f1);
     var f2 = mk("span"); f2.appendChild(document.createTextNode(tx2("ملف ", "File "))); var fb = mk("b", "t-ltr", p.fileNo); f2.appendChild(fb); facts.appendChild(f2);
     if (p.noMobile && p.contactVia) {
@@ -1092,9 +1134,10 @@
     }
     if (p.bloodGroup) { var f5 = mk("span"); f5.appendChild(document.createTextNode(tx2("فصيلة ", "Blood "))); f5.appendChild(mk("b", "t-ltr", p.bloodGroup)); facts.appendChild(f5); }
     col.appendChild(facts); idBox.appendChild(col); sec.appendChild(idBox);
+    if (p.projected && p.projected !== "all") { var rc = mk("span", "t-role-chip", tx2("عرض ", "View: ") + T(ROLES.filter(function (r) { return r.id === role; })[0] || ROLES[0])); rc.title = tx2("البيانات الظاهرة حسب الدور", "Fields shown follow the role"); facts.appendChild(rc); }
     var al = mk("div", "t-banner-alerts");
     if (p.allergies && p.allergies.length) p.allergies.forEach(function (a) { al.appendChild(mk("span", "t-allergy", "⚠ " + tx2("حساسية: ", "Allergy: ") + T(a))); });
-    else al.appendChild(mk("span", "t-allergy none", tx2("مفيش حساسية مسجلة", "No allergies recorded")));
+    else if (p.allergies) al.appendChild(mk("span", "t-allergy none", tx2("مفيش حساسية مسجلة", "No allergies recorded")));
     (p.chronic || []).forEach(function (c) { al.appendChild(mk("span", "t-cond", T(c))); });
     var meds = (p.activeMeds || []).filter(function (m) { return !m.until || m.until >= DATA.today; }).length;
     if (meds) { var mc = mk("span", "t-meds-count"); mc.appendChild(iconNode("pill", "sm")); mc.appendChild(document.createTextNode(medsLabel(meds))); mc.title = (p.activeMeds || []).map(function (m) { return m.brand + " " + m.strength; }).join("، "); al.appendChild(mc); }
@@ -1103,17 +1146,108 @@
       if (ga >= 0 && ga <= 42) al.appendChild(mk("span", "t-flag", tx2("حامل — الأسبوع " + n2(ga), "Pregnant — week " + ga) + (p.pregnancy.rh === "-" ? tx2(" · Rh سالب", " · Rh negative") : "")));
     }
     if (p.payer) { var py = mk("span", "t-payer-chip", T(p.payer) + (p.payer.cover ? tx2(" · بتغطي " + n2(p.payer.cover) + "٪", " · covers " + p.payer.cover + "%") : p.payer.pct ? tx2(" · خصم " + n2(p.payer.pct) + "٪", " · " + p.payer.pct + "% off") : "")); py.title = T(p.payer) + (p.payer.memberNo ? " · " + p.payer.memberNo : ""); al.appendChild(py); }
-    if (docId && DATA.followupFee) {
+    if (docId && DATA.followupFee && role !== "nurse") {
       var fu = DATA.followupFee(p.id, docId, appt ? appt.date : DATA.today, appt ? appt.branch : null);
       if (fu && fu.kind === "free") al.appendChild(mk("span", "t-balance followup", tx2("متابعة مجانية لحد ", "Free follow-up until ") + F.dayMonth(fu.until, L)));
       else if (fu && fu.kind === "reduced") al.appendChild(mk("span", "t-balance followup", tx2("متابعة بنص السعر لحد ", "Half-price follow-up until ") + F.dayMonth(fu.until, L)));
     } else if (p.followupUntil && p.followupUntil >= DATA.today) al.appendChild(mk("span", "t-balance followup", tx2("متابعة مجانية لحد ", "Free follow-up until ") + F.dayMonth(p.followupUntil, L)));
-    if (p.debt > 0 && debtMode === "full") al.appendChild(mk("span", "t-balance debt", tx2("عليه ", "Owes ") + F.money(p.debt) + " " + tx2("ج.م", "EGP")));
+    if (p.debt > 0 && debtMode === "full" && !p.hasBalance) al.appendChild(mk("span", "t-balance debt", tx2("عليه ", "Owes ") + F.money(p.debt) + " " + tx2("ج.م", "EGP")));
     else if (p.debt > 0 && debtMode === "discreet") { var dd = mk("span", "t-debt-dot", tx2("عليه حساب", "Has a balance")); dd.title = tx2("التفاصيل عند الاستقبال", "Details at reception"); al.appendChild(dd); }
     if (p.deposit > 0 && debtMode === "full") al.appendChild(mk("span", "t-balance deposit", tx2("رصيد ", "Credit ") + F.money(p.deposit) + " " + tx2("ج.م", "EGP")));
     sec.appendChild(al);
     if (host) { while (host.firstChild) host.removeChild(host.firstChild); host.appendChild(sec); }
     return sec;
+  }
+
+  /* ---------- Household card: Tamargi.householdPicker(host, { org, mobile, role, onPick, onAddMember, allowNewHousehold }) ----------
+     The same family card on every reception screen: the account holder first, then each member with relation, age
+     and file no. "اختار" picks a member (onPick(patient)); "تحقّق بتاريخ الميلاد" checks a caller's date of birth
+     (TamargiStore.verifyDob, 3 tries); "فرد جديد من العيلة" calls onAddMember(household). A number with no family
+     offers to open one (onAddMember(null, mobile)) when allowNewHousehold. DOM only, text through textContent.
+     -> the household, or null. */
+  function peopleAr(n) { return n === 1 ? "فرد واحد" : n === 2 ? "فردين" : n <= 10 ? n2(n) + " أفراد" : n2(n) + " فرد"; }
+  function householdPicker(host, o) {
+    o = o || {};
+    var S = window.TamargiStore; if (!host || !DATA) return null;
+    while (host.firstChild) host.removeChild(host.firstChild);
+    var L = state.lang, T = function (r) { return r ? (L === "en" ? r.en : r.ar) : ""; }, F = DATA.fmt, role = o.role || state.role;
+    var org = o.org || state.org, f = S && S.findHousehold ? S.findHousehold(org, o.mobile) : null;
+    var card = mk("section", "t-hh"); card.setAttribute("aria-label", tx2("عيلة الرقم", "Family on this number"));
+    var head = mk("div", "t-hh-head"), num = (S && S.formatMobile(o.mobile)) || String(o.mobile || "");
+    head.appendChild(iconNode("users", "sm"));
+    var ht = mk("div", "t-hh-title");
+    if (!f) {
+      ht.appendChild(mk("b", null, tx2("رقم جديد", "New number")));
+      var nn = mk("span", "t-ltr t-muted", num); ht.appendChild(document.createTextNode(" ")); ht.appendChild(nn);
+      head.appendChild(ht); card.appendChild(head);
+      card.appendChild(mk("p", "t-hint", tx2("مفيش ملف على الرقم ده. هيتعمل ملف عيلة جديد وصاحب الرقم هو أول فرد فيه.", "No file on this number yet. A new family file starts with the person who owns the number.")));
+      if (o.allowNewHousehold !== false && o.onAddMember) {
+        var nb = mk("button", "t-btn primary sm", tx2("سجّل صاحب الرقم", "Register the number's owner")); nb.type = "button";
+        nb.addEventListener("click", function () { o.onAddMember(null, S ? S.mobile(o.mobile) : o.mobile); });
+        var na = mk("div", "t-hh-actions"); na.appendChild(nb); card.appendChild(na);
+      }
+      host.appendChild(card); return null;
+    }
+    ht.appendChild(mk("b", null, tx2("عيلة ", "Family of ") + T(f.primary)));
+    ht.appendChild(document.createTextNode(" · "));
+    ht.appendChild(mk("span", "t-ltr", S.formatMobile(f.household.mobile)));
+    ht.appendChild(document.createTextNode(" · " + (L === "en" ? f.members.length + (f.members.length === 1 ? " person" : " people") : peopleAr(f.members.length))));
+    head.appendChild(ht); card.appendChild(head);
+    if (f.via === "member") card.appendChild(mk("p", "t-hint", tx2("الرقم ده رقم " + T(f.person) + " الخاص، وهو من عيلة " + T(f.primary) + ".", "This is " + T(f.person) + "'s own number, in " + T(f.primary) + "'s family.")));
+    var list = mk("ul", "t-hh-list");
+    f.members.forEach(function (m) {
+      var p = S.project(m.patient, role) || m.patient, li = mk("li", "t-hh-row" + (m.rel === "self" ? " is-primary" : ""));
+      var who = mk("div", "t-hh-who");
+      who.appendChild(mk("span", "t-avatar sm", DATA.initials ? DATA.initials(m.patient, L) : T(p).charAt(0)));
+      var col = mk("div", "t-hh-col"), nm = mk("div", "t-hh-name t-trunc", T(p)); nm.title = T(p); col.appendChild(nm);
+      var meta = mk("div", "t-hh-meta");
+      meta.appendChild(mk("span", "t-hh-rel", T(DATA.relName ? DATA.relName(m.rel, m.patient.sex) : { ar: m.rel, en: m.rel })));
+      var age = DATA.ageOf(m.patient); if (age) meta.appendChild(mk("span", null, L === "en" ? age.label.en : age.label.ar));
+      if (p.fileNo) { var fn = mk("span"); fn.appendChild(document.createTextNode(tx2("ملف ", "File "))); fn.appendChild(mk("b", "t-ltr", p.fileNo)); meta.appendChild(fn); }
+      if (m.patient.provisional) meta.appendChild(mk("span", "t-chip plain late", tx2("من الموقع — يتأكد", "From the website — confirm")));
+      if (p.debt > 0) meta.appendChild(mk("span", "t-balance debt", tx2("عليه ", "Owes ") + F.money(p.debt) + " " + tx2("ج.م", "EGP")));
+      col.appendChild(meta); who.appendChild(col); li.appendChild(who);
+      var act = mk("div", "t-hh-actions");
+      if (o.onPick) {
+        var pk = mk("button", "t-btn sm" + (m.rel === "self" ? " primary" : ""), tx2("اختار", "Pick")); pk.type = "button";
+        pk.setAttribute("aria-label", tx2("اختار ", "Pick ") + T(p));
+        pk.addEventListener("click", function () { o.onPick(m.patient, f.household); });
+        act.appendChild(pk);
+      }
+      var vb = mk("button", "t-btn sm ghost", tx2("تحقّق بتاريخ الميلاد", "Verify date of birth")); vb.type = "button";
+      vb.addEventListener("click", function () { verifyRow(li, f.household, m.patient); });
+      act.appendChild(vb);
+      li.appendChild(act); list.appendChild(li);
+    });
+    card.appendChild(list);
+    if (o.onAddMember) {
+      var add = mk("button", "t-btn sm", "+ " + tx2("فرد جديد من العيلة", "New family member")); add.type = "button";
+      add.addEventListener("click", function () { o.onAddMember(f.household, f.household.mobile); });
+      var aa = mk("div", "t-hh-actions t-hh-foot"); aa.appendChild(add); card.appendChild(aa);
+    }
+    host.appendChild(card);
+    return f.household;
+  }
+  /* inline "ask the caller for the date of birth" row */
+  function verifyRow(li, hh, patient) {
+    var S = window.TamargiStore, old = li.querySelector(".t-hh-verify"); if (old) { old.remove(); return; }
+    var box = mk("div", "t-hh-verify"), id = "t-hh-dob-" + patient.id;
+    var lab = mk("label", "t-label", tx2("تاريخ ميلاد ", "Date of birth of ") + (state.lang === "en" ? patient.en : patient.ar)); lab.htmlFor = id;
+    var inp = mk("input", "t-input"); inp.id = id; inp.type = "text"; inp.inputMode = "numeric"; inp.autocomplete = "off"; inp.placeholder = tx2("يوم/شهر/سنة", "dd/mm/yyyy"); inp.dir = "ltr";
+    var go = mk("button", "t-btn sm primary", tx2("تحقّق", "Check")); go.type = "button";
+    var out = mk("p", "t-hint"); out.setAttribute("role", "status");
+    function check() {
+      var r = S.verifyDob(hh.id, inp.value, Date.now(), patient.id);
+      if (r.ok) { out.className = "t-hint t-hh-ok"; out.textContent = "✓ " + tx2("مطابق — اتأكدنا من الشخص", "Match — identity confirmed"); li.classList.add("is-verified"); return; }
+      out.className = "t-error";
+      if (r.code === "format") out.textContent = tx2("اكتب التاريخ كده: ١٢/٣/١٩٧٤", "Type it like 12/3/1974");
+      else if (r.locked) out.textContent = tx2("٣ محاولات غلط — الرقم اتقفل ١٥ دقيقة. اتأكد ببطاقة الرقم القومي.", "3 wrong tries — locked for 15 minutes. Check the national ID card.");
+      else out.textContent = tx2("مش مطابق — فاضل " + n2(r.left) + " محاولة", "No match — " + r.left + " tries left");
+    }
+    go.addEventListener("click", check);
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); check(); } });
+    var row = mk("div", "t-hh-verify-row"); row.appendChild(inp); row.appendChild(go);
+    box.appendChild(lab); box.appendChild(row); box.appendChild(out); li.appendChild(box); inp.focus();
   }
 
   /* ---------- Tamargi.debugOverlap(): fixed / sticky boxes that cover a visible control ----------
@@ -1163,6 +1297,8 @@
   applyTheme();
   syncCtx();
   renderAll();
+  /* the shared store changed (this page or another tab): screens re-render through onCtx with reason "data" */
+  if (window.TamargiStore && window.TamargiStore.on) window.TamargiStore.on(function () { emitCtx("data"); });
 
   /* ---------- Events ---------- */
   document.addEventListener("click", function (e) {
@@ -1177,6 +1313,12 @@
     if ((b = e.target.closest("[data-fab-notes]"))) { state.notes = !state.notes; save("notes", state.notes ? "on" : "off"); if (state.menu) setMenu(null); renderNotes(); renderTopbar(); return; }
     if ((b = e.target.closest("[data-fab-feedback]"))) { if (state.menu) setMenu(null); if (feedback) feedback.open(); return; }
     if ((b = e.target.closest("[data-user-switch]"))) { if (state.menu) setMenu(null); switchUser(); return; }
+    if ((b = e.target.closest("[data-demo-reset]"))) {
+      if (state.menu) setMenu(null);
+      var ask = en() ? "Start the demo again? Patients, bookings, chats and payments made in this browser are removed." : "تبدأ الديمو من الأول؟ المرضى والحجوزات والمحادثات والمدفوعات اللي اتعملت على المتصفح ده هتتمسح.";
+      if (window.confirm(ask)) { try { window.TamargiStore.reset(); } catch (err) { /* storage blocked */ } location.reload(); }
+      return;
+    }
     if (state.menu && !e.target.closest(".t-scope-item, .t-net-wrap, .t-topbar-fabs")) setMenu(null);
     if ((b = e.target.closest("[data-shell-lang]"))) { state.menu = null; state.lang = state.lang === "en" ? "ar" : "en"; save("lang", state.lang); renderAll(); return; }
     if ((b = e.target.closest("[data-shell-theme]"))) {
@@ -1483,7 +1625,8 @@
     onCtx: function (fn) { subs.push(fn); return function () { var i = subs.indexOf(fn); if (i > -1) subs.splice(i, 1); }; },
     setCtx: function (o) { o = o || {}; if (o.org && o.org !== state.org) pickOrg(o.org, o.branch); else if (o.branch && o.branch !== state.branch) pickBranch(o.branch); },
     scopeNotice: scopeNotice, clearNotice: clearNotice, branchName: branchName,
-    net: net, can: can, user: currentUser, switchUser: switchUser, timeSelect: timeSelect, patientBanner: patientBanner,
+    net: net, can: can, user: currentUser, switchUser: switchUser, timeSelect: timeSelect, patientBanner: patientBanner, householdPicker: householdPicker,
+    roleUses: function (screen, role) { var m = SCREENS.filter(function (x) { return x.f === screen; })[0]; return m ? roleUses(m, role || state.role) : true; }, roles: ROLES,
     debugOverlap: debugOverlap, icon: iconNode, refresh: function () { renderAll(); } };
   net._ready();
 })();

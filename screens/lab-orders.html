@@ -64,7 +64,7 @@
           <button type="button" data-set-state="open" data-en="Waiting">المستني</button>
           <button type="button" data-set-state="results" data-en="Enter results">إدخال النتايج</button>
         </div>
-        <a class="t-btn primary" href="visit-note.html"><svg class="t-icon sm"><use href="#i-flask"/></svg><span data-en="Order from the visit">اطلب من الكشف</span></a>
+        <a class="t-btn primary" href="doctor-home.html" id="loOrderBtn" hidden><svg class="t-icon sm"><use href="#i-flask"/></svg><span data-en="Order from the visit">اطلب من الكشف</span></a>
       </div>
     </header>
 
@@ -95,6 +95,8 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
+<script src="../assets/clinical-sync.js"></script>
 <script src="../assets/demo-clinical.js"></script>
 <script src="../assets/visit-tools.js"></script>
 <script src="../assets/shell.js"></script>
@@ -102,7 +104,15 @@
 (function () {
   "use strict";
   var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, VT = window.TamargiVisitTools;
-  var store = VT.labStore(window.sessionStorage);
+  /* ordering happens inside the doctor's visit: the doctor goes to the patient in his room (or his queue); other roles track only */
+  function orderHref() {
+    if (C.role !== "doctor" && C.role !== "all") return null;
+    var me = D.doctors.filter(function (d) { return d.org === C.org && d.person === D.me; })[0];
+    var live = D.appointments.filter(function (a) { return a.org === C.org && a.date === D.today && a.status === "inroom" && (!me || a.doctor === me.id); })[0];
+    return live ? "visit-note.html?org=" + encodeURIComponent(live.org) + "&branch=" + encodeURIComponent(live.branch) + "&appt=" + encodeURIComponent(live.id) : "doctor-home.html";
+  }
+  (function () { var b = document.getElementById("loOrderBtn"), h = orderHref(); if (b && h) { b.href = h; b.hidden = false; } })();
+  var store = VT.labStore(window.TamargiClinicalSync ? TamargiClinicalSync.sharedStorage() : window.sessionStorage);
   var $ = function (id) { return document.getElementById(id); };
   function tx(a, e) { return C.lang === "en" ? e : a; }
   function t(r) { return F.t(r, C.lang); }
@@ -127,7 +137,7 @@
   function openOrders() { return all().filter(function (o) { return inScope(o) && o.tests.some(function (x) { return x.status !== "reviewed"; }); }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.session ? 1 : 0) - (a.session ? 1 : 0); }); }
   function labName(o) { return o.lab.kind === "in-house" ? tx("معمل المجمع", "Centre lab") + (o.lab.name ? " · " + t(o.lab.name) : "") : (o.lab.name ? t(o.lab.name) : tx("معمل خارجي", "Outside lab")); }
   function stText(tc, st) { return tc && tc.kind === "imaging" && st === "sample" ? tx("اتعملت · مستني التقرير", "Done · report pending") : t(D.labStatus[st]); }
-  function greet(p) { var first = (C.lang === "en" ? p.en : p.ar).split(" ")[0]; return tx((p.sex === "F" ? "أهلًا يا أستاذة " : "أهلًا يا أستاذ ") + first, "Hello " + first); }
+  function greet(p) { var first = TamargiData.firstName((C.lang === "en" ? p.en : p.ar)); return tx((p.sex === "F" ? "أهلًا يا أستاذة " : "أهلًا يا أستاذ ") + first, "Hello " + first); }
 
   /* ---------- open orders ---------- */
   function counts(list) {
@@ -210,7 +220,7 @@
       em.appendChild(el("h3", null, list.length ? tx("مفيش طلبات بالفلتر ده", "No requests match these filters") : tx("مفيش تحاليل أو أشعة مستنية", "No tests or scans are waiting")));
       em.appendChild(el("p", null, list.length ? tx("غيّر الفلتر أو شيله عشان تشوف كل الطلبات.", "Change or clear the filters to see every request.") : tx("أي تحليل الدكتور يطلبه من الكشف بيظهر هنا لحد ما نتيجته تتراجع.", "Every test the doctor orders in the visit shows here until its result is reviewed.")));
       if (list.length) { var cb = btn("primary", tx("شيل الفلاتر", "Clear filters")); cb.setAttribute("data-clear", "1"); em.appendChild(cb); }
-      else em.appendChild(link("primary", "visit-note.html", tx("افتح الكشف", "Open the visit")));
+      else if (orderHref()) em.appendChild(link("primary", orderHref(), tx("افتح الكشف", "Open the visit")));
       host.appendChild(em); return;
     }
     shown.forEach(function (o) { host.appendChild(orderCard(o)); });
@@ -247,6 +257,11 @@
     if (x.reviewedAt) hd.appendChild(el("span", "t-small t-muted", tx("راجعها ", "Reviewed by ") + (x.by ? D.byName(x.by, C.lang) : docShort(o.doctor))));
     card.appendChild(hd);
     var keys = keysOf(x), grid = el("div", "lo-rgrid");
+    /* reception (role matrix): the status and the photo of the paper; the values are entered by the nurse or the doctor */
+    if (C.role === "reception") {
+      grid.appendChild(el("p", "t-small t-muted mb-0", tx("الاستقبال بيرفع صورة ورقة النتيجة ويحدّث الحالة. القيم والمعدلات بيدخلها التمريض أو الدكتور.", "Reception uploads the photo of the paper result and updates the status. Values and ranges are entered by the nurse or the doctor.")));
+      keys = [];
+    } else
     if (keys.length) keys.forEach(function (k) {
       var r = VT.rangeOf(k, p.sex), f = el("div", "t-field"), id = "v-" + o.id + "-" + k, lab = el("label", "t-label", VT.labelOf(k, C.lang)); lab.htmlFor = id; f.appendChild(lab);
       var aff = el("div", "t-input-affix"), inp = el("input", "t-input ltr"); inp.id = id; inp.inputMode = "decimal"; inp.value = vals[k] != null ? String(vals[k]) : ""; inp.setAttribute("data-val", o.id + ":" + x.test + ":" + k);
@@ -289,7 +304,7 @@
     }
     bar.hidden = false;
     var p = D.patient(o.patient);
-    Tamargi.patientBanner($("loBanner"), p.id, { doctor: o.doctor });
+    (function (bn) { if (window.TamargiClinicalSync) TamargiClinicalSync.bannerChip(bn, D, p.id, C.lang); })(Tamargi.patientBanner($("loBanner"), p.id, { doctor: o.doctor }));
     var info = el("div", "t-alert info"); info.appendChild(Tamargi.icon("info"));
     info.appendChild(el("span", null, docShort(o.doctor) + " · " + F.dateLong(o.date, C.lang, { noDay: true }) + " · " + labName(o) + (o.letterNo ? " · " + o.letterNo : "") + (o.note ? " · " + t(o.note) : "")));
     host.appendChild(info);
@@ -353,7 +368,7 @@
       renderResults(); window.scrollTo(0, 0); return;
     }
     if ((b = e.target.closest("[data-wa]"))) {
-      if (!Tamargi.net.online()) { e.preventDefault(); var pw = D.patient(b.getAttribute("data-wa")); Tamargi.net.enqueue({ kind: "message", ar: "واتساب لـ " + pw.ar.split(" ")[0], en: "WhatsApp to " + pw.en.split(" ")[0], screen: "lab-orders", ref: pw.id }); say("محتاج نت — الرسالة مستنية وهتتبعت أول ما النت يرجع", "Needs internet — the message waits and goes when the internet is back"); }
+      if (!Tamargi.net.online()) { e.preventDefault(); var pw = D.patient(b.getAttribute("data-wa")); Tamargi.net.enqueue({ kind: "message", ar: "واتساب لـ " + TamargiData.firstName(pw.ar), en: "WhatsApp to " + TamargiData.firstName(pw.en), screen: "lab-orders", ref: pw.id }); say("محتاج نت — الرسالة مستنية وهتتبعت أول ما النت يرجع", "Needs internet — the message waits and goes when the internet is back"); }
       return;
     }
     if ((b = e.target.closest("[data-read]"))) {

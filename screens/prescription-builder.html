@@ -395,6 +395,8 @@
 
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
+<script src="../assets/clinical-sync.js"></script>
 <script src="../assets/demo-clinical.js"></script>
 <script src="../assets/drug-directory.js"></script>
 <script src="../assets/rx-safety.js"></script>
@@ -456,7 +458,8 @@
   }
 
   /* ---------- the shared visit draft (raw read/merge so the visit note's fields such as orders stay) ---------- */
-  function rawDraft(apptId) { try { var d = JSON.parse(window.sessionStorage.getItem(K.draftKey(apptId)) || "null"); return d && typeof d === "object" ? d : null; } catch (e) { return null; } }
+  /* the visit draft shared by every tab (TamargiStore.kv through TamargiClinicalSync) */
+  function rawDraft(apptId) { return window.TamargiClinicalSync ? TamargiClinicalSync.rawDraft(apptId) : null; }
   var rendered = false;
   function saveDraft() {
     if (!V || !rendered) return;
@@ -470,7 +473,7 @@
     cur.notes = $("#rx-notes").value;
     cur.rxMeta = { order: lines.map(function (l) { return l.drug; }), nonDrug: ND.map(function (x) { return { id: x.id, ar: x.ar, en: x.en }; }), chronicUntil: chronicUntil,
       overrides: Object.keys(OVR).map(function (k) { return { key: k, reason: OVR[k].reason, at: OVR[k].at, ar: OVR[k].ar }; }), monthly: MONTHLY };
-    try { window.sessionStorage.setItem(K.draftKey(V.appt.id), JSON.stringify(cur)); } catch (e) { /* private mode */ }
+    if (window.TamargiClinicalSync) TamargiClinicalSync.putDraft(V.appt.id, cur);
   }
 
   function latest(arr) { return arr && arr.length ? arr[0] : null; }
@@ -495,7 +498,7 @@
     if (meta.overrides instanceof Array) meta.overrides.forEach(function (o) { if (o && o.key && o.reason) OVR[o.key] = { reason: String(o.reason).slice(0, 200), at: o.at, ar: o.ar }; });
     if (meta.monthly) MONTHLY = meta.monthly;
     var t0 = (K.templates[v.pack] || [])[0];
-    $("#rx-notes").value = dr && dr.notes != null ? dr.notes : t0 ? L(t0.p.ar, t0.p.en) : "";
+    $("#rx-notes").value = dr && dr.notes != null ? dr.notes : dr ? K.adviceFor(v.pack, dr.dx, C.lang) : t0 ? L(t0.p.ar, t0.p.en) : "";
     DRAFT_DX = dr && dr.dx ? dr.dx : null;
     fuSel = fuIndex(dr && dr.fu != null ? dr.fu : 7);
     /* children: weight for the dose card */
@@ -553,7 +556,7 @@
   }
   function renderHead() {
     var v = V, a = v.appt, sp = D.specialties[v.sp], multi = D.branchesOf(v.org.id).length > 1;
-    Tamargi.patientBanner($("#vBanner"), PATIENT.id, { appt: a.id, sticky: true });
+    (function (bn) { if (window.TamargiClinicalSync) TamargiClinicalSync.bannerChip(bn, D, PATIENT.id, C.lang); })(Tamargi.patientBanner($("#vBanner"), PATIENT.id, { appt: a.id, sticky: true }));
     var meta = clear($("#rxMeta"));
     meta.appendChild(document.createTextNode(L(v.doctor.shortAr, v.doctor.shortEn) + " "));
     meta.appendChild(mk("span", "t-spec-tag " + sp.cls, F.t(sp, C.lang)));
@@ -563,7 +566,7 @@
     var p = PATIENT, sheet = $("#rx-sheet");
     sheet.replaceChild(lhNode(v), $("#sheet-lh"));
     var sp2 = clear($("#sheet-patient"));
-    [["الاسم: ", p.ar, ""], ["السن: ", (D.ageOf(p) || { label: { ar: F.num(p.age, "ar") + " سنة" } }).label.ar, ""], ["التاريخ: ", K.slash(a.date), "t-ltr"], ["ملف: ", p.fileNo, "t-ltr"]].forEach(function (x) {
+    [["الاسم: ", p.ar, ""], ["السن: ", (D.ageOf(p) || { label: { ar: F.num(p.age, "ar") + " سنة" } }).label.ar, ""], ["التاريخ: ", K.slash(a.date), "t-ltr"], ["ملف: ", p.fileNo, "t-ltr"]].concat((function () { var cl = window.TamargiClinicalSync ? TamargiClinicalSync.contactLine(D, p.id, "ar") : null; return cl ? [[cl.label + ": ", cl.text, ""]] : []; })()).forEach(function (x) {
       var s = mk("span", null, x[0]); s.appendChild(mk("b", x[2], x[1])); sp2.appendChild(s);
     });
     var bf = clear($("#sheet-branch"));
@@ -1041,6 +1044,12 @@
   /* ---------- print ---------- */
   function doPrint() {
     if (!V) return;
+    if (C.role === "secretary") {
+      saveDraft();
+      Tamargi.net.enqueue({ kind: "visit", ar: "مسودة روشتة " + V.patient.ar.split(" ").slice(0, 2).join(" ") + " لـ " + V.doctor.shortAr, en: "Draft prescription " + V.patient.en.split(" ").slice(0, 2).join(" ") + " for " + V.doctor.shortEn, screen: "prescription-builder", ref: V.appt.id });
+      Tamargi.net.toast("المسودة اتبعتت لـ" + V.doctor.shortAr + " يراجعها ويوقّعها ويطبعها", "Draft sent to " + V.doctor.shortEn + " to review, sign and print");
+      return;
+    }
     var open = unresolved();
     if (open.length) {
       var el = document.querySelector('[data-alert="' + open[0].key + '"]');
@@ -1052,10 +1061,20 @@
     var name = PATIENT.ar;
     Tamargi.net.enqueue({ kind: "rx", ar: "روشتة " + name + " (" + F.num(lines.length, "ar") + " أدوية)", en: "Rx for " + PATIENT.en + " (" + lines.length + " drugs)", screen: "prescription-builder", ref: V.appt.id });
     Tamargi.net.enqueue({ kind: "print", ar: "طباعة روشتة " + name, en: "Rx print for " + PATIENT.en, screen: "prescription-print", ref: V.appt.id });
-    Tamargi.net.toast("اتحفظت الروشتة واتسجلت الطباعة", "Rx saved and print logged");
+    var pc = rxPrints(V.appt.id, true);
+    Tamargi.net.toast("اتحفظت الروشتة واتسجلت الطباعة (مرة رقم " + F.num(pc, "ar") + ")", "Rx saved and print logged (print " + pc + ")");
     setTimeout(function () { window.print(); }, 60);
   }
 
+  /* how many times this visit's Rx was printed (TamargiStore.kv "tamargi.rxPrints", every tab: builder and print page agree) */
+  function rxPrints(apptId, add) {
+    var kv = window.TamargiStore && TamargiStore.kv ? TamargiStore.kv : (D.kv || null), m = null;
+    try { m = kv ? kv.get("tamargi.rxPrints") : null; } catch (e) { m = null; }
+    if (!m || typeof m !== "object" || m instanceof Array) m = {};
+    var n0 = typeof m[apptId] === "number" && m[apptId] >= 0 ? m[apptId] : 0;
+    if (add) { m[apptId] = n0 + 1; try { if (kv) kv.set("tamargi.rxPrints", m); } catch (e) { /* this page only */ } return n0 + 1; }
+    return n0;
+  }
   /* ---------- events ---------- */
   document.addEventListener("click", function (e) {
     var b;
@@ -1233,9 +1252,18 @@
     if (reason === "org" || reason === "branch") want = null;
     var pick = K.pickVisit(C, want);
     Tamargi.scopeNotice(pick.requested ? { org: pick.requested.org, branch: pick.requested.branch, what: { ar: "روشتة الزيارة دي", en: "This visit's prescription" } } : { needBranch: true, what: { ar: "الروشتة", en: "The prescription" } });
+    if (C.role === "nurse" || C.role === "cashier" || C.role === "owner" || C.role === "manager") { V = null; show(false, "كتابة الروشتة للطبيب بس", "Only the doctor writes prescriptions", "الروشتة بيكتبها الطبيب ومساعده يجهّز مسودتها.", "The doctor writes the prescription; the assistant may prepare a draft."); return; }
     if (C.role === "reception") { V = null; show(false, "كتابة الروشتة للطبيب بس", "Only the doctor writes prescriptions", "الاستقبال يقدر يعيد طباعة روشتة من ملف المريض، من غير تعديل.", "Reception can reprint a prescription from the patient file, without editing it."); return; }
     if (!pick.appt) { V = null; show(false, "مفيش مريض في الكشف دلوقتي", "No patient in the room right now", "افتح الروشتة من شاشة الكشف أو من الدور.", "Open the prescription from the visit or the queue."); return; }
     show(true);
+    /* the doctor's assistant: a draft only (no print, no signature) */
+    var secr = C.role === "secretary";
+    [["#print-btn", "اطبع الروشتة", "Print Rx", "ابعت المسودة للدكتور", "Send draft to the doctor"], ["#ab-print", "اطبع الروشتة", "Print Rx", "ابعت المسودة للدكتور", "Send draft to the doctor"]].forEach(function (x) {
+      var sp = $(x[0]) && $(x[0]).querySelector("span"); if (!sp) return;
+      sp.setAttribute("data-ar", secr ? x[3] : x[1]); sp.setAttribute("data-en", secr ? x[4] : x[2]); sp.textContent = L(secr ? x[3] : x[1], secr ? x[4] : x[2]);
+      var kb = $(x[0]).querySelector(".t-kbd"); if (kb) kb.hidden = secr;
+    });
+    $("#ab-full").hidden = secr;
     if (pick.appt.id !== curId) { curId = pick.appt.id; loadVisit(K.visit(pick.appt)); } else { V = K.visit(pick.appt); }
     renderHead(); renderFavs(); renderSets(); renderHistory(); renderMonthly(); renderPicks(); renderND(); renderFU();
     rendered = true; render();

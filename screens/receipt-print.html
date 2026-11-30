@@ -67,6 +67,7 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/money.js"></script>
 <script src="../assets/qr.js"></script>
 <script src="../assets/shell.js"></script>
@@ -92,10 +93,23 @@
   function curState() { var r = document.querySelector('main > [data-state="reprint"]'); return r && !r.hidden ? "reprint" : "original"; }
   var METH = { cash: ["كاش", "Cash"], card: ["فيزا", "Card"], instapay: ["إنستاباي", "InstaPay"], wallet: ["محفظة", "Wallet"], deposit: ["من الرصيد المقدم", "From deposit"] };
   var asked = (location.search.match(/[?&]inv=([\w-]+)/) || [])[1];
+  /* ?appt=<id> or ?appt=last: the receipt of that visit (the one collected at the cashier, in any tab) */
+  var STORE = window.TamargiStore || null;
+  var askedAppt = (function () {
+    var v = (location.search.match(/[?&]appt=([\w-]+)/) || [])[1] || null;
+    if (v === "last") return STORE && STORE.resolve ? STORE.resolve("last", "appt", null) : null;
+    return v;
+  })();
+  function invOfAppt(id) {
+    if (!id) return null;
+    var ses = D.sessionInvoices().filter(function (i) { return i.appointment === id && i.status !== "void"; }).pop();
+    if (ses) return D.by("invoices", ses.id) || ses;
+    return D.invoices.filter(function (i) { return i.appointment === id && i.status !== "void" && (i.paid > 0 || i.followup); })[0] || null;
+  }
   var PAPER = "80";
 
   function pick() {
-    var a = asked && D.by("invoices", asked);
+    var a = asked && D.by("invoices", asked) || invOfAppt(askedAppt);
     if (a) { var n = Tamargi.scopeNotice({ org: a.org, branch: a.branch, what: { ar: "الإيصال " + a.no, en: "Receipt " + a.no } }); if (n.ok || n.reason === "all") return a; }
     else Tamargi.clearNotice("scope");
     return D.scoped("invoices", C, function (i) { return i.date === D.today && i.paid > 0; }).sort(function (x, y) { return y.time - x.time; })[0] || D.scoped("invoices", C)[0] || null;
@@ -222,7 +236,9 @@
         h("button", { "class": "t-btn block", type: "button", onclick: function () {
           if (!Tamargi.net.online()) { Tamargi.net.enqueue({ kind: "message", ar: "إيصال واتساب لـ " + m.p.ar, en: "WhatsApp receipt to " + m.p.en, screen: "receipt-print", ref: m.inv.no }); Tamargi.toast(tx("واتساب محتاج نت: الرسالة مستنية وهتتبعت أول ما يرجع", "WhatsApp needs the internet: the message waits and goes out when it is back")); return; }
           window.open(M.waLink(m.p.phone, tx("إيصال رقم " + m.daily + " — " + m2(m.inv.paid) + " ج.م\n", "Receipt " + m.daily + " — " + m2(m.inv.paid) + " EGP\n") + verifyUrl(m.inv)), "_blank", "noopener"); } },
-          ico("whatsapp-line"), h("span", { text: okEl ? tx("ابعته للمريض واتساب", "Send to the patient on WhatsApp") : tx("واتساب (هيتبعت لما النت يرجع)", "WhatsApp (sent when online)") })),
+          ico("whatsapp-line"), h("span", { text: !okEl ? tx("واتساب (هيتبعت لما النت يرجع)", "WhatsApp (sent when online)")
+            : m.p.noMobile ? tx("ابعته واتساب لرقم العيلة", "Send on WhatsApp to the family's number") : tx("ابعته للمريض واتساب", "Send to the patient on WhatsApp") })),
+        m.p.noMobile && m.p.phone ? h("p", { "class": "t-small t-muted mb-0" }, tx("المريض مالوش رقم؛ الإيصال بيروح لرقم صاحب الحساب ", "The patient has no own number; the receipt goes to the account holder's number "), h("span", { "class": "t-ltr", text: m.p.phone })) : null,
         rep ? h("button", { "class": "t-btn ghost block", type: "button", "data-set-state": "original" }, h("span", { text: tx("رجوع للأصل", "Back to the original") }))
           : h("button", { "class": "t-btn ghost block", type: "button", "data-set-state": "reprint" }, ico("copy"), h("span", { text: tx("اعرضه كإعادة طباعة (نسخة)", "Show as reprint (copy)") })))));
     var st = D.invoiceStatus[m.inv.status] || D.invoiceStatus.paid;
@@ -240,7 +256,17 @@
     st.appendChild(PAPER === "a5" ? a5(m) : thermal(m));
     $("#rc-page").textContent = PAPER === "a5" ? "@page { size: A5 portrait; margin: 0; }" : "@page { size: 80mm auto; margin: 0; }";
   }
+  function notCollected(id) {
+    var a = D.by("appointments", id), p = a ? D.patient(a.patient) : null, s = clear($("#rc-side")), st = clear($("#rc-stage"));
+    clear($("#rc-sub")).textContent = tx("الإيصال بيطلع بعد التحصيل.", "The receipt comes after the payment is collected.");
+    st.appendChild(h("div", { "class": "t-empty" }, h("div", { "class": "t-empty-art" }, ico("receipt", "")),
+      h("h3", { text: tx("الزيارة دي لسه متحصّلتش", "This visit is not collected yet") }),
+      h("p", { text: p ? tx("حصّل زيارة " + p.ar + " الأول، والإيصال يطلع هنا على طول.", "Collect " + p.en + "'s visit first; the receipt shows here straight after.") : tx("حصّل الزيارة الأول.", "Collect the visit first.") }),
+      h("a", { "class": "t-btn primary", href: "cashier-checkout.html?appt=" + encodeURIComponent(id) }, ico("cash"), h("span", { text: tx("افتح الخزنة", "Open the cashier") }))));
+    void s;
+  }
   function render() {
+    if (askedAppt && !asked && !invOfAppt(askedAppt) && D.by("appointments", askedAppt)) { notCollected(askedAppt); return; }
     var inv = pick();
     if (!inv) { clear($("#rc-stage")).appendChild(h("p", { "class": "t-muted", text: tx("مفيش إيصالات النهارده.", "No receipts today.") })); return; }
     var m = CUR = model(inv);

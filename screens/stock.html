@@ -241,6 +241,7 @@
 </main>
 
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/demo-clinical.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
@@ -405,7 +406,7 @@
         r.appendChild(td(null, rd.at.slice(0, 10) === D.today ? tx("النهارده", "Today") : dShort(rd.at.slice(0, 10)))); r.appendChild(td(null, clockOf(rd.at)));
         r.appendChild(td(ok ? null : "st-diff-neg", (L() ? String(rd.temp) : F.num(String(rd.temp).replace(".", "٫"), "ar")) + "°"));
         var c = el("td"); c.appendChild(el("span", "t-chip " + (ok ? "paid" : "urgent"), ok ? tx("في المعدل", "In range") : tx("برا ٢–٨°", "Out of 2–8°"))); r.appendChild(c);
-        var m = rd.by && D.member ? D.member(rd.by) : null; r.appendChild(td(null, m ? D.memberName(m, C.lang).split(" ")[0] : "—"));
+        var m = rd.by && D.member ? D.member(rd.by) : null; r.appendChild(td(null, m ? TamargiData.firstName(D.memberName(m, C.lang)) : "—"));
         bd.appendChild(r);
       });
       tb.appendChild(bd); tw.appendChild(tb); card.appendChild(tw);

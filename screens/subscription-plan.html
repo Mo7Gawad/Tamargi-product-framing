@@ -196,6 +196,7 @@
 </div>
 
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/signup.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
@@ -289,7 +290,10 @@
       histRow("TMG-2026-11-0384", tx("١٤ نوفمبر – ١٣ ديسمبر", "14 Nov – 13 Dec"), q.centers ? t(P.centers) : t(P), "Visa •••• 4242", S.priceFor(q.docs, "monthly")),
       histRow("TMG-2026-10-0297", tx("١٤ أكتوبر – ١٣ نوفمبر", "14 Oct – 13 Nov"), q.centers ? t(P.centers) : t(P), q.centers ? tx("إنستاباي", "InstaPay") : tx("فودافون كاش", "Vodafone Cash"), S.priceFor(q.docs, "monthly"))
     ]);
-    $("#sb-head-pay-l").textContent = tx("اشترك — " + egp(q.total), "Subscribe — " + egp(q.total));
+    /* subscribed (paid here or shown as subscribed): the header offers to manage the plan, not to subscribe again */
+    var paidNow = /state=subscribed/.test(location.hash) || (function () { try { return S.load().payment.status === "paid"; } catch (e) { return false; } })();
+    $("#sb-head-pay-l").textContent = paidNow ? tx("الاشتراك مفعّل · غيّر الباقة", "Plan active · change plan") : tx("اشترك — " + egp(q.total), "Subscribe — " + egp(q.total));
+    $("#sb-head-pay").classList.toggle("primary", !paidNow);
   }
   function histRow(no, per, plan, how, amt) {
     return h("tr", null, [h("td", null, h("bdi", { "class": "t-ltr", text: no })), h("td", { text: per }), h("td", { text: plan }), h("td", { "class": "sb-hide-sm", text: how }),
@@ -373,6 +377,7 @@
     var q = order();
     S.save({ plan: { doctors: q.docs, period: period, total: q.total }, payment: { method: method, status: "started", ref: S.ORDER } });
     S.payFrom("account");
+    try { sessionStorage.setItem("tamargi.payorg", C.org); } catch (e) { /* private mode */ }
     location.href = method === "instapay" ? "checkout-instapay.html" : "checkout-paymob.html#state=" + method;
   });
   $("#sb-pay").addEventListener("click", function (e) { if (e.target === this) this.hidden = true; });
@@ -381,6 +386,7 @@
     if (e.key === "Enter" && !$("#sb-pay").hidden && !/^(INPUT|BUTTON|A)$/.test(e.target.tagName)) $("#sb-confirm").click();
   });
   Tamargi.onCtx(render);
+  window.addEventListener("hashchange", function () { render(); });
   render();
 })();
 </script>

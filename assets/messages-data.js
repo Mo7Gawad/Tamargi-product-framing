@@ -57,6 +57,8 @@
       msgs: [["in", "بكام كشف ال{sp} عند {doc}؟ وهل شركة الدلتا بتغطيه؟", "How much is an {sp} consult with {doc}? Does the Delta company cover it?", 16.6]] },
     { id: "n4", org: "nile", branch: "tor", channel: "web", patient: "n-p1", doctor: "n-karim", st: "booked", appt: "n-a15", t: 12.4, assignedTo: "m-n-doaa",
       msgs: [["in", "عايزة أحجز مع دكتور {sp} النهارده بالليل", "I'd like an {sp} appointment tonight", 12.3]] },
+    { id: "n12", org: "nile", branch: "tor", channel: "web", patient: "n-p25", doctor: "n-karim", st: "new", unread: 1, t: 17.4, assignedTo: null,
+      msgs: [["in", "مساء الخير، عايز أحجز مع دكتور {sp} النهارده بالليل لو فيه ميعاد. ودني واجعاني من امبارح.", "Good evening, I'd like an {sp} appointment tonight if there is a slot. My ear has hurt since yesterday.", 17.4]] },
     { id: "n5", org: "nile", branch: "tor", channel: "whatsapp", patient: "n-p27", doctor: "n-hossam", st: "new", unread: 1, t: 16.8, assignedTo: "m-n-nesma",
       msgs: [["in", "أنا محجوز حقن ركبة يوم ٢١، ينفع أأجله أسبوع؟ عندي سفر", "I'm booked for a knee injection on the 21st, can I push it a week? I'm travelling", 16.8]] },
     { id: "n6", org: "nile", branch: "gam", channel: "whatsapp", patient: "n-p8", doctor: "n-heba", st: "new", unread: 1, t: 17.35, assignedTo: "m-n-esraa",
@@ -99,17 +101,14 @@
   M.doctorReply = { ar: "شفت الرسالة. احجزوله أقرب ميعاد معايا، ولو الأعراض زادت يروح الطوارئ.", en: "Seen. Book the nearest time with me; if the symptoms get worse, go to the emergency room." };
 
   /* ---------- online booking protection (clinic web page) ----------
-     Numbers reception blocked, no-shows per mobile, and bookings already open on the page. */
+     Numbers reception blocked and no-shows per mobile (a deposit is asked). Open-booking limits are per patient
+     (TamargiStore.canBook), never per mobile: a family books on one number. */
   M.blocked = [
     { org: "nile", mobile: "01000000666", ar: "حجز ٤ مرات من الصفحة ومجاش", en: "Booked 4 times from the page and never came", by: "m-n-doaa", on: "2026-10-30" },
     { org: "selim", mobile: "01000000666", ar: "أرقام وهمية في الحجز", en: "Fake details in bookings", by: "m-s-sara", on: "2026-09-12" },
     { org: "mona", mobile: "01000000668", ar: "حجوزات كتير ملغية", en: "Many cancelled bookings", by: "m-m-rania", on: "2026-11-02" }
   ];
   M.noShows = { "01000000777": 2, "01000000778": 3 };
-  M.openBookings = [
-    { org: "nile", mobile: "01000000555", status: "pending", doctor: "n-tarek", date: "2026-11-15" },
-    { org: "nile", mobile: "01000000555", status: "confirmed", doctor: "n-marwa", date: "2026-11-16" }
-  ];
   /* the code shown on screen in the prototype */
   M.demoCode = "246813";
 

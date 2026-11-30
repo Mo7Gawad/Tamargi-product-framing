@@ -18,9 +18,8 @@
     .t-table tr.is-off td { background: var(--surface-sunk); color: var(--text-3); }
     .t-table td { padding-block: 6px; }
     .pv-slots { display: flex; flex-wrap: wrap; gap: 6px; }
-    .pv-slot { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding-inline: 8px; border-radius: var(--r-xs); border: 1px solid var(--line); background: var(--surface-sunk); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
-    .pv-slot i { font-style: normal; color: var(--text-3); }
-    .pv-slot.night { border-style: dashed; }
+    .pv-slots .t-slot { min-width: 64px; min-height: 30px; padding: 2px 8px; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; cursor: default; }
+    .pv-sum { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-block-start: var(--s-3); }
     .pv-h { font-size: var(--fs-xs); color: var(--text-2); font-weight: var(--fw-m); margin: var(--s-3) 0 var(--s-2); }
     .sticky-aside { position: sticky; top: calc(var(--topbar-h) + var(--s-4)); }
     .ds-types { list-style: none; margin: 0; padding: 0; }
@@ -80,25 +79,19 @@
               </div>
             </div>
             <div class="ds-settings"
-                 data-note="Slot length and patients per slot are what booking uses. Overbooking above the limit stays possible but is marked and logged."
-                 data-note-ar="مدة الميعاد وعدد المرضى في الميعاد هما اللي الحجز بيستخدمهم. الحجز الزيادة ممكن بس بيتعلم ويتسجل.">
+                 data-note="Slot length is what booking uses everywhere: the website chat, reception booking, the inbox and the calendar. One patient per slot; a visit longer than one slot takes the slots it needs. Saved for this doctor and shared with the clinic settings."
+                 data-note-ar="مدة الميعاد هي اللي الحجز بيستخدمها في كل حتة: شات صفحة العيادة والحجز في الاستقبال والرسائل والجدول. مريض واحد في كل ميعاد، والكشف الأطول من ميعاد بياخد المواعيد اللي محتاجها. بتتحفظ للدكتور ده ومشتركة مع إعدادات العيادة.">
               <div class="t-field">
                 <label class="t-label" for="slot-len" data-en="Slot length">مدة الميعاد</label>
-                <select id="slot-len" class="t-select">
-                  <option value="10" data-en="10 min">١٠ دقايق</option>
-                  <option value="15" data-en="15 min">١٥ دقيقة</option>
-                  <option value="20" data-en="20 min">٢٠ دقيقة</option>
-                  <option value="30" selected data-en="30 min">٣٠ دقيقة</option>
-                </select>
+                <select id="slot-len" class="t-select"></select>
               </div>
               <div class="t-field">
-                <label class="t-label" for="per-slot" data-en="Patients per slot">عدد المرضى في الميعاد</label>
-                <div class="t-input-affix"><input id="per-slot" class="t-input ltr" type="number" min="1" max="6" value="2" aria-describedby="per-hint"><span class="t-affix" data-en="patients">مريض</span></div>
+                <span class="t-label" data-en="One patient per slot">مريض واحد في كل ميعاد</span>
                 <span class="t-hint" id="per-hint"></span>
               </div>
               <div class="t-field">
-                <span class="t-label" data-en="Above the limit">فوق العدد</span>
-                <label class="t-switch"><input type="checkbox" checked> <span data-en="Allow overbooking with a warning">اسمح بالحجز الزيادة بتحذير</span></label>
+                <span class="t-label" data-en="Clinic booking rules">قواعد الحجز للعيادة</span>
+                <a class="t-small" id="ds-rules" href="settings-clinic.html#sc-booking" data-en="Booking window, evening queue, deposit">الحجز لقدّام، دور الليل، العربون</a>
               </div>
             </div>
             <div class="t-table-wrap" style="border:0;border-radius:0"
@@ -146,14 +139,14 @@
             <ul class="ds-types" id="ds-types"></ul>
           </div>
           <div class="t-card sticky-aside"
-               data-note="Live preview of the slots reception will see for the chosen day, recalculated as you change the hours, with errors (overlapping periods) shown before saving."
-               data-note-ar="معاينة مباشرة للمواعيد اللي الاستقبال هيشوفها لليوم المختار، بتتحسب وإنت بتغيّر، والأخطاء (فترات متداخلة) بتبان قبل الحفظ.">
+               data-note="The slots booking shows for the chosen date, with the ones already booked dimmed and their patient count. While you edit the hours it previews the unsaved week; errors (overlapping periods) show before saving."
+               data-note-ar="المواعيد اللي الحجز بيعرضها للتاريخ المختار، واللي اتحجز منها باهت ومعاه عدد المرضى. وإنت بتعدّل المواعيد بتشوف الأسبوع قبل الحفظ، والأخطاء (فترات متداخلة) بتبان قبل الحفظ.">
             <div class="t-card-head"><h3 data-en="Slots preview">معاينة المواعيد</h3></div>
-            <label class="t-sr" for="pv-day" data-en="Day">اليوم</label>
+            <label class="t-sr" for="pv-day" data-en="Date">التاريخ</label>
             <select id="pv-day" class="t-select mb-4"></select>
             <div id="pv"></div>
             <hr>
-            <a class="t-btn block" href="appointment-book.html"><svg class="t-icon sm"><use href="#i-eye"/></svg><span data-en="See it as reception does">شوفها زي الاستقبال</span></a>
+            <a class="t-btn block" id="pv-book" href="appointment-book.html"><svg class="t-icon sm"><use href="#i-eye"/></svg><span data-en="See it as reception does">شوفها زي الاستقبال</span></a>
           </div>
         </aside>
       </div>
@@ -259,6 +252,8 @@
 </main>
 
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
+<script src="../assets/schedule-rules.js"></script>
 <script src="../assets/visit-tools.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
@@ -286,17 +281,66 @@
   function tsel(value, label, attrs) { var s = Tamargi.timeSelect({ value: value, from: 0, to: 24, step: 15, lang: C.lang, label: label }); for (var k in attrs || {}) s.setAttribute(k, attrs[k]); return s; }
   var DAYN = [["السبت", "Saturday"], ["الأحد", "Sunday"], ["الاتنين", "Monday"], ["التلات", "Tuesday"], ["الأربع", "Wednesday"], ["الخميس", "Thursday"], ["الجمعة", "Friday"]];
 
-  var doc = null, M = null, undo = null, lvEdit = null, EXC = [];
-  function loadExc() { try { var a = JSON.parse(window.sessionStorage.getItem("tamargi.schedExc") || "[]"); return a instanceof Array ? a : []; } catch (e) { return []; } }
-  function saveExc() { try { window.sessionStorage.setItem("tamargi.schedExc", JSON.stringify(EXC)); } catch (e) { /* private mode */ } }
+  /* Hours + slot length live in TamargiStore (setHours / setSlotMin). Leaves, Ramadan hours and holidays live in
+     "tamargi.schedExc" (TamargiStore.kv: localStorage, every tab), which TamargiStore.slotsFor reads, so the chat,
+     reception booking, the inbox and the calendar all close the same slots. Bookings inside a leave are moved or
+     cancelled through TamargiStore.reschedule / cancel, so the calendar, the queue and the patient's "my booking" follow. */
+  var TS = window.TamargiStore, SR = window.TamargiSchedule;
+  var doc = null, M = null, undo = null, lvEdit = null, EXC = [], LVROWS = [], DIRTY = false;
+  function loadExc() {
+    var a = TS ? TS.kv.get("tamargi.schedExc") : null;
+    if (!(a instanceof Array)) { try { a = JSON.parse(window.sessionStorage.getItem("tamargi.schedExc") || "[]"); } catch (e) { a = []; } }
+    return a instanceof Array ? a.filter(function (x) { return x && typeof x === "object" && typeof x.doctor === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.from || ""); }) : [];
+  }
+  function saveExc() { if (TS) TS.kv.set("tamargi.schedExc", EXC); else { try { window.sessionStorage.setItem("tamargi.schedExc", JSON.stringify(EXC)); } catch (e) { /* private mode */ } } }
+  /* saved leaves (and edits of the sample leaves) back into D.leaves, so this page lists them after a reload */
+  function syncLeaves() {
+    var by = {};
+    EXC.forEach(function (x) {
+      if (x.kind !== "leave" || !x.leave) return;
+      var g = by[x.leave] = by[x.leave] || { doctor: x.doctor, org: x.org, from: x.from, to: x.to || x.from, hours: x.hours || null, name: x.name, done: x.done, emergency: !!x.emergency };
+      if (x.from < g.from) g.from = x.from; if ((x.to || x.from) > g.to) g.to = x.to || x.from;
+    });
+    for (var i = D.leaves.length - 1; i >= 0; i--) if (D.leaves[i]._persist && !by[D.leaves[i].id]) D.leaves.splice(i, 1);
+    Object.keys(by).forEach(function (id) {
+      var g = by[id], l = D.leaves.filter(function (x) { return x.id === id; })[0];
+      if (!D.doctor(g.doctor)) return;
+      if (!l) { l = { id: id, org: g.org || D.doctor(g.doctor).org, doctor: g.doctor, _persist: true }; D.leaves.push(l); }
+      l.from = g.from; l.to = g.to; l.hours = g.hours;
+      if (g.name && typeof g.name.ar === "string") { l.ar = g.name.ar; l.en = g.name.en || g.name.ar; }
+      if (g.done instanceof Array) l._done = g.done;
+      if (g.emergency) l.emergency = true;
+    });
+  }
+  function hoursList(from, to) { var out = [], d = from; for (var i = 0; i < 400 && d <= to; i++) { out.push(d); d = D.addDays(d, 1); } return out; }
+  /* write a leave as schedule exceptions: a full day closes the day; part of a day keeps what is left of that day */
+  function writeLeave(l, done, restore) {
+    EXC = EXC.filter(function (x) { return !(x.kind === "leave" && x.leave === l.id); });
+    saveExc();
+    var base = { kind: "leave", leave: l.id, doctor: l.doctor, org: l.org, name: { ar: l.ar, en: l.en }, hours: l.hours || null, done: done || l._done || null, emergency: !!l.emergency };
+    if (restore) base.restore = restore;
+    function put(o) { var r = {}; for (var k in base) r[k] = base[k]; for (var k2 in o) r[k2] = o[k2]; EXC.push(r); }
+    if (!l.hours) put({ id: "ex-" + l.id, from: l.from, to: l.to, closed: true, periods: [] });
+    else hoursList(l.from, l.to).forEach(function (d) {
+      var left = SR.minusHours(TS.windowsFor(l.doctor, null, d), l.hours).map(function (w) { return { from: SR.hhmm(w.from), to: w.to >= 24 ? "24:00" : SR.hhmm(w.to), branch: w.branch }; });
+      put({ id: "ex-" + l.id + "-" + d, from: d, to: d, closed: !left.length, periods: left });
+    });
+    saveExc(); syncLeaves();
+  }
+  /* the doctor's windows on a date in the branches in view (saved hours, leaves and exceptions applied) */
+  function winsOn(date) { return TS.windowsFor(doc, null, date).filter(function (w) { return C.all || C.branches.indexOf(w.branch) > -1; }); }
+  /* who may change hours: the owner, a manager, or the doctor himself */
+  function canEdit() { return Tamargi.can("settings") || C.role === "manager" || (C.role === "doctor" && (!C.doctor || C.doctor === doc)); }
   EXC = loadExc();
+  syncLeaves();
 
-  /* ---------- model: the doctor's week from D.shifts ---------- */
+  /* ---------- model: the doctor's week from TamargiStore.hoursOf (saved hours, else his shifts) ---------- */
   function build(docId) {
-    var d = D.doctor(docId), week = [null, null, null, null, null, null, null];
-    D.shiftsOf(docId).forEach(function (s) { s.days.forEach(function (di) { week[di] = week[di] || []; week[di].push({ from: F.hhmm(s.from), to: F.hhmm(s.to), room: s.room, branch: s.branch, sp: s.sp }); }); });
-    week = week.map(function (w) { return w ? w.sort(function (a, b) { return toH(a.from) - toH(b.from); }).slice(0, 2).concat([null]).slice(0, 2) : null; });
-    return { slot: D.slotLen, per: D.slotPer(docId), week: week, sp: d.sp[0] };
+    var d = D.doctor(docId), week = TS.hoursOf(docId).week.map(function (day) {
+      if (!day.length) return null;
+      return day.slice(0, 2).map(function (w) { var r = D.roomOf(docId, w.branch); return { from: F.hhmm(w.from), to: w.to >= 24 ? "00:00" : F.hhmm(w.to), room: r ? r.id : null, branch: w.branch, sp: d.sp[0] }; }).concat([null]).slice(0, 2);
+    });
+    return { slot: TS.slotMin(docId), week: week, sp: d.sp[0] };
   }
   function closedAll(di) { return D.branchesOf(C.org).every(function (b) { return b.closedDays.indexOf(di) > -1; }); }
   function span(p) { if (!p || !p.from || !p.to) return null; var a = toH(p.from), b = toH(p.to); if (b <= a) b += 24; return [a, b]; }
@@ -341,34 +385,77 @@
       if (w[1]) c2.appendChild(periodCell(i, 1)); else { var a2 = btn("sm ghost", tx("فترة تانية", "Second period"), "plus"); a2.setAttribute("data-add2", i); c2.appendChild(a2); }
       if (inf.err) c2.appendChild(el("span", "row-err", tx(inf.err[0], inf.err[1])));
       tr.appendChild(c2);
-      var cn = el("td", "num", n(count(i)) + " × " + n(M.per)); cn.setAttribute("data-count", i); tr.appendChild(cn);
+      var cn = el("td", "num", n(count(i))); cn.setAttribute("data-count", i); cn.title = tx(n(count(i)) + " ميعاد × " + n(M.slot) + " دقيقة", count(i) + " slots × " + M.slot + " min"); tr.appendChild(cn);
       body.appendChild(tr);
     }
   }
 
-  /* ---------- preview ---------- */
+  /* ---------- preview: the real booking slots of a date (TamargiStore.slotsFor), taken ones dimmed ---------- */
   function renderPreviewDays() {
-    var sel = $("pv-day"), cur = sel.value || String(D.dayIndex(D.today)); clear(sel);
-    DAYN.forEach(function (d, i) { var o = el("option", null, d[L() ? 1 : 0]); o.value = String(i); sel.appendChild(o); });
-    sel.value = cur;
+    var sel = $("pv-day"), cur = sel.value; clear(sel);
+    for (var k = 0; k < 14; k++) { var iso = D.addDays(D.today, k), o = el("option", null, dl(iso) + (k === 0 ? tx(" (النهارده)", " (today)") : "")); o.value = iso; sel.appendChild(o); }
+    var q = new URLSearchParams(location.search).get("date");
+    sel.value = cur && cur >= D.today ? cur : q && q >= D.today ? q : D.addDays(D.today, 1);
+    if (!sel.value) sel.value = D.addDays(D.today, 1);
   }
+  function shortestType() { return D.visitTypesFor(doc).filter(function (v) { return ["new", "followup", "urgent"].indexOf(v.id) > -1; }).sort(function (a, b) { return a.min - b.min; })[0].id; }
   function renderPreview() {
-    var i = +$("pv-day").value, inf = dayInfo(i), host = clear($("pv")), multi = C.orgRec.kind !== "solo";
-    if (inf.off) { host.appendChild(el("p", "t-muted t-small", tx("مفيش مواعيد في اليوم ده.", "No slots on this day."))); return; }
-    if (inf.err) { var al = el("div", "t-alert danger mb-4"); al.appendChild(Tamargi.icon("alert")); al.appendChild(el("span", null, tx(inf.err[0] + " صلّحها قبل الحفظ.", inf.err[1] + " Fix it before saving."))); host.appendChild(al); }
-    var total = 0;
-    inf.slots.forEach(function (s) {
-      host.appendChild(el("div", "pv-h", (s.k ? tx("الفترة التانية ", "Period 2 ") : tx("الفترة الأولى ", "Period 1 ")) + rng(s.a % 24, s.b % 24) + (multi ? " · " + brShort(s.p.branch) + " · " + roomName(s.p.branch) : "")));
-      var g = el("div", "pv-slots");
-      s.list.forEach(function (m) { total++; var x = el("span", "pv-slot" + (m >= 24 ? " night" : "")); x.appendChild(el("span", null, clk(m % 24))); x.appendChild(el("i", null, "×" + n(M.per))); g.appendChild(x); });
-      host.appendChild(g);
-    });
-    var tot = el("p", "t-small mt-4 mb-0"); tot.appendChild(el("b", null, tx(n(total) + " ميعاد × " + n(M.per) + " = " + n(total * M.per) + " مريض", total + " slots × " + M.per + " = " + total * M.per + " patients"))); host.appendChild(tot);
-    for (var k = 0; k < 7; k++) {
-      var date = D.addDays(D.today, k); if (D.dayIndex(date) !== i) continue;
-      var lv = D.leaveAt(doc, date, null);
-      if (lv) host.appendChild(el("p", "t-small t-muted mb-0", dl(date, { noDay: true }) + ": " + (lv.hours ? tx("إجازة ", "leave ") + rng(lv.hours.from, lv.hours.to) : tx("إجازة يوم كامل", "full-day leave")) + " (" + t(lv) + ")"));
+    var iso = $("pv-day").value || D.addDays(D.today, 1), i = D.dayIndex(iso), host = clear($("pv")), multi = C.orgRec.kind !== "solo", sm = DIRTY ? M.slot : TS.slotMin(doc);
+    $("pv-book").href = "appointment-book.html?org=" + encodeURIComponent(C.org) + "&d=" + encodeURIComponent(doc) + "&date=" + iso;
+    var appts = TS.bookings({ doctor: doc, date: iso }).filter(function (a) { return a.status !== "cancelled" && a.status !== "noshow"; });
+    var inQueue = appts.filter(function (a) { return a.mode === "period"; }).length;
+    function taken(h) { return appts.filter(function (a) { return a.mode !== "period" && a.from < h + sm / 60 - 1e-6 && a.from + (a.dur || sm) / 60 > h + 1e-6; }).length; }
+    var groups = [];
+    if (DIRTY) {
+      var inf = dayInfo(i);
+      var nb = el("div", "t-alert info mb-4"); nb.appendChild(Tamargi.icon("info")); nb.appendChild(el("span", null, tx("معاينة قبل الحفظ: الحجز لسه شايف المواعيد القديمة لحد ما تحفظ.", "Preview before saving: booking still uses the old hours until you save."))); host.appendChild(nb);
+      if (inf.err) { var al = el("div", "t-alert danger mb-4"); al.appendChild(Tamargi.icon("alert")); al.appendChild(el("span", null, tx(inf.err[0] + " صلّحها قبل الحفظ.", inf.err[1] + " Fix it before saving."))); host.appendChild(al); }
+      if (inf.off) { host.appendChild(el("p", "t-muted t-small", tx("مفيش مواعيد في اليوم ده.", "No slots on this day."))); return; }
+      inf.slots.forEach(function (s) {
+        groups.push({ head: (s.k ? tx("الفترة التانية ", "Period 2 ") : tx("الفترة الأولى ", "Period 1 ")) + rng(s.a % 24, s.b % 24) + (multi ? " · " + brShort(s.p.branch) + " · " + roomName(s.p.branch) : ""),
+          list: s.list.filter(function (m) { return iso > D.today || m >= D.now; }).map(function (m) { var c = taken(m % 24); return { h: m % 24, reason: c ? "booked" : null, n: c }; }) });
+      });
+    } else {
+      var list = TS.slotsFor({ doctor: doc, branch: null, date: iso, visitType: shortestType() });
+      var wins = TS.windowsFor(doc, null, iso);
+      if (!wins.length) {
+        var lv0 = D.leaveAt(doc, iso, null);
+        host.appendChild(el("p", "t-muted t-small", lv0 && !lv0.hours ? tx("الدكتور في إجازة اليوم ده (" + t(lv0) + "). المواعيد مقفولة في الحجز.", "The doctor is on leave that day (" + t(lv0) + "). Booking is closed.") : tx("مفيش مواعيد في اليوم ده.", "No slots on this day.")));
+        if (inQueue || appts.length) host.appendChild(el("p", "t-small mb-0", tx(n(appts.length) + " حجوزات موجودة في اليوم ده", appts.length + " bookings exist that day")));
+        return;
+      }
+      wins.forEach(function (w, k) {
+        groups.push({ head: (k ? tx("الفترة التانية ", "Period 2 ") : tx("الفترة الأولى ", "Period 1 ")) + rng(w.from, w.to % 24) + (multi ? " · " + brShort(w.branch) + " · " + roomName(w.branch) : ""),
+          list: list.filter(function (s) { return s.branch === w.branch && s.h >= w.from - 1e-6 && s.h < w.to - 1e-6; }).map(function (s) { var c = taken(s.h); return { h: s.h, reason: s.reason, n: c }; }) });
+      });
     }
+    var total = 0, busy = 0;
+    groups.forEach(function (g) {
+      host.appendChild(el("div", "pv-h", g.head));
+      var box = el("div", "pv-slots t-slots");
+      g.list.forEach(function (s) {
+        total++;
+        var x = el("span", "t-slot"); x.appendChild(el("span", null, clk(s.h)));
+        if (s.reason) {
+          if (s.reason === "booked") busy++;
+          x.setAttribute("aria-disabled", "true");
+          var tag = s.reason === "booked" ? tx("محجوز", "Booked") + (s.n > 1 ? " ×" + n(s.n) : "") : s.reason === "leave" ? tx("إجازة", "Leave") : s.reason === "limit" ? tx("اكتمل", "Full") : tx("فات", "Past");
+          x.appendChild(el("span", "t-slot-tag", tag));
+          x.title = s.reason === "booked" ? tx(n(s.n || 1) + " مريض محجوز", (s.n || 1) + " patient(s) booked") : tag;
+        } else x.title = tx("فاضي", "Free");
+        box.appendChild(x);
+      });
+      if (!g.list.length) box.appendChild(el("span", "t-small t-muted", tx("المواعيد اللي فاتت اتشالت", "Past slots are hidden")));
+      host.appendChild(box);
+    });
+    var sum = el("div", "pv-sum");
+    sum.appendChild(el("span", "t-chip plain", tx(n(total) + " ميعاد × " + n(sm) + " دقيقة", total + " slots × " + sm + " min")));
+    sum.appendChild(el("span", "t-chip booked", tx(n(busy) + " محجوز", busy + " booked")));
+    sum.appendChild(el("span", "t-chip paid", tx(n(total - busy) + " فاضي", (total - busy) + " free")));
+    if (inQueue) sum.appendChild(el("span", "t-chip plain", tx(n(inQueue) + " بأرقام في دور الليل", inQueue + " by evening queue number")));
+    host.appendChild(sum);
+    var lv = D.leaveAt(doc, iso, null);
+    if (lv && lv.hours) host.appendChild(el("p", "t-small t-muted mb-0", tx("إجازة ", "Leave ") + rng(lv.hours.from, lv.hours.to) + " (" + t(lv) + ")"));
   }
   function renderTypes() {
     var ul = clear($("ds-types"));
@@ -381,7 +468,7 @@
 
   /* ---------- exceptions ---------- */
   function renderExc() {
-    var host = clear($("exc-list")), list = EXC.filter(function (x) { return x.doctor === doc; });
+    var host = clear($("exc-list")), list = EXC.filter(function (x) { return x.doctor === doc && x.kind !== "leave"; });
     if (!list.length) {
       var em = el("div", "t-empty-inline", tx("مفيش فترات استثنائية. جهّز مواعيد رمضان أو اقفل أيام الأعياد من القوالب.", "No exception periods. Set Ramadan hours or close the holidays from the templates."));
       var b = btn("sm soft", tx("رمضان والأعياد", "Ramadan & holidays")); b.setAttribute("data-set-state", "presets"); em.appendChild(b);
@@ -395,7 +482,7 @@
     list.forEach(function (x) {
       var tr = el("tr"), c1 = el("td"); c1.appendChild(el("span", "t-name", t(x.name))); tr.appendChild(c1);
       tr.appendChild(el("td", null, x.from === x.to ? dl(x.from, { year: true }) : dl(x.from, { noDay: true }) + " – " + dl(x.to, { noDay: true, year: true })));
-      tr.appendChild(el("td", null, x.closed ? tx("مقفول", "Closed") : x.periods.map(function (p) { return rng(toH(p.from), toH(p.to)); }).join(tx(" و ", " & "))));
+      tr.appendChild(el("td", null, x.closed ? tx("مقفول", "Closed") : x.periods.map(function (p) { return rng(toH(p.from) % 24, toH(p.to) % 24); }).join(tx(" و ", " & "))));
       var c4 = el("td"); c4.appendChild(el("span", "t-chip " + (x.from <= D.today && x.to >= D.today ? "confirmed" : "booked"), x.from <= D.today && x.to >= D.today ? tx("سارية", "Active") : tx("جاية", "Upcoming"))); tr.appendChild(c4);
       var c5 = el("td", "actions"), rm = btn("sm ghost", tx("شيل", "Remove")); rm.setAttribute("data-exc-rm", x.id); c5.appendChild(rm); tr.appendChild(c5);
       body.appendChild(tr);
@@ -423,12 +510,16 @@
     if (!list.length) { var tr0 = el("tr"), td0 = el("td", "t-faint", tx("مفيش إجازات متسجلة.", "No leaves recorded.")); td0.colSpan = 4; tr0.appendChild(td0); body.appendChild(tr0); }
     $("lv-badge").textContent = n(pending); $("lv-badge").hidden = !pending;
   }
-  function moveTo(a, after) {
-    for (var k = 1; k < 21; k++) {
-      var date = D.addDays(after, k), sh = D.shiftsOn(a.doctor, date, [a.branch]);
-      if (!sh.length || (D.leaveAt(a.doctor, date, null) && !D.leaveAt(a.doctor, date, null).hours)) continue;
-      var s = sh.filter(function (x) { return a.from >= x.from && a.from < x.to; })[0];
-      return { date: date, h: s ? a.from : sh[0].from };
+  /* the nearest free slot after the leave, from the real booking slots (TamargiStore.slotsFor) */
+  function moveTo(a, after, used) {
+    used = used || {};
+    for (var k = 1; k < 22; k++) {
+      var date = D.addDays(after, k);
+      var sl = TS.slotsFor({ doctor: a.doctor, branch: a.branch, date: date, visitType: a.visitType || "new", ignore: a.id }).filter(function (s) { return s.free && !used[date + "|" + s.h]; });
+      if (!sl.length) continue;
+      sl.sort(function (x, y) { return Math.abs(x.h - a.from) - Math.abs(y.h - a.from) || x.h - y.h; });
+      used[date + "|" + sl[0].h] = 1;
+      return { date: date, h: sl[0].h, branch: sl[0].branch };
     }
     return null;
   }
@@ -438,7 +529,8 @@
     return { doctor: doc, from: from, to: to < from ? from : to, hours: lvFull() ? null : { from: toH(t1.value) || 0, to: toH(t2.value) || 24 } };
   }
   function renderLeaveModal() {
-    var l = formLeave(), rows = l.from ? D.inLeave(l).filter(function (a) { return a.status !== "done" && a.status !== "noshow"; }) : [];
+    var l = formLeave(), used = {}, rows = l.from ? D.inLeave(l).filter(function (a) { return a.status !== "done" && a.status !== "noshow" && a.status !== "left" && (!lvEdit || !lvEdit._done || a.date >= D.today); }) : [];
+    LVROWS = [];
     $("lv-title").textContent = tx("إجازة — ", "Leave — ") + docShort(doc);
     var al = clear($("lv-alert")), box = el("div", "t-alert " + (rows.length ? "warning" : "success")); box.appendChild(Tamargi.icon(rows.length ? "alert" : "check"));
     box.appendChild(el("span", null, rows.length ? tx("الإجازة دي فيها " + n(rows.length) + " حجوزات. مش هتتلغي لوحدها: اختار هيحصل إيه لكل مريض.", "This leave has " + rows.length + " bookings inside it. They are not cancelled on their own: choose what happens to each patient.") : tx("مفيش حجوزات جوه الإجازة دي. تقدر تحفظ على طول.", "No bookings fall inside this leave. You can save straight away.")));
@@ -446,13 +538,13 @@
     $("lv-table").hidden = !rows.length;
     var body = clear($("lv-rows"));
     rows.forEach(function (a, idx) {
-      var p = D.patient(a.patient), mv = moveTo(a, l.to), tr = el("tr"), c1 = el("td"); c1.appendChild(el("span", "t-name", t(p))); c1.appendChild(el("span", "t-meta t-ltr", p.phone)); tr.appendChild(c1);
+      var p = D.patient(a.patient), mv = moveTo(a, l.to, used), tr = el("tr"), c1 = el("td"); LVROWS.push({ a: a, mv: mv }); c1.appendChild(el("span", "t-name", t(p))); c1.appendChild(el("span", "t-meta t-ltr", p.phone)); tr.appendChild(c1);
       tr.appendChild(el("td", null, dl(a.date, { noDay: true }) + " · " + clk(a.from) + " · " + t(D.service(a.service)) + (C.orgRec.kind !== "solo" ? " · " + brShort(a.branch) : "")));
       var c3 = el("td"), s = el("select", "t-select lv-act"); s.setAttribute("aria-label", tx("هنعمل إيه", "What to do"));
       if (mv) { var o1 = el("option", null, tx("نقل لـ", "Move to ") + dl(mv.date) + tx("، ", ", ") + clk(mv.h)); o1.value = "move"; s.appendChild(o1); }
       var o2 = el("option", null, tx("إلغاء وإبلاغ المريض", "Cancel and tell the patient")); o2.value = "cancel"; s.appendChild(o2);
       var o3 = el("option", null, tx("سيبه (الدكتور هيشوفه)", "Keep (doctor will see)")); o3.value = "keep"; s.appendChild(o3);
-      if (!mv || idx === 2) s.value = "cancel";
+      if (!mv) s.value = "cancel"; void idx;
       c3.appendChild(s); tr.appendChild(c3); body.appendChild(tr);
     });
     $("lv-save-label").textContent = rows.length ? tx("احفظ الإجازة ونفّذ " + n(rows.length) + " قرارات", "Save leave and apply " + rows.length + " decisions") : tx("احفظ الإجازة", "Save leave");
@@ -478,49 +570,69 @@
   function saveLeave() {
     var f = formLeave();
     if (!f.from) { $("lv-from").classList.add("is-invalid"); $("lv-from").focus(); return; }
+    if (f.hours && !(f.hours.to > f.hours.from)) { var t2 = document.querySelector("#lv-t2 select"); if (t2) { t2.classList.add("is-invalid"); t2.focus(); } say("وقت النهاية لازم يبقى بعد البداية", "The end time must be after the start"); return; }
     $("lv-from").classList.remove("is-invalid");
     var acts = Array.prototype.map.call(document.querySelectorAll(".lv-act"), function (s) { return s.value; });
-    var mv = acts.filter(function (a) { return a === "move"; }).length, cx = acts.filter(function (a) { return a === "cancel"; }).length;
+    var note = ($("lv-note").value || "").trim().slice(0, 80);
     $("leave-modal").hidden = true;
     var l = lvEdit;
-    if (!l) {
-      l = { id: "lv-new-" + Date.now(), org: C.org, doctor: doc, from: f.from, to: f.to, hours: f.hours, ar: $("lv-note").value || "إجازة", en: $("lv-note").value || "Leave" };
-      D.leaves.push(l); undo = function () { D.leaves.splice(D.leaves.indexOf(l), 1); renderAllHours(); };
-    } else { var prev = l._done; l.from = f.from; l.to = f.to; l.hours = f.hours; undo = function () { l._done = prev; renderAllHours(); }; }
-    if (acts.length) l._done = [mv, cx];
+    if (!l) { l = { id: "lv-" + Date.now().toString(36), org: C.org, doctor: doc, ar: note || "إجازة", en: note || "Leave", _persist: true }; D.leaves.push(l); }
+    else if (note) { l.ar = note; l.en = note; }
+    l.from = f.from; l.to = f.to; l.hours = f.hours;
+    var rows = LVROWS.slice(), mv = 0, cx = 0, kept = 0, used = {};
+    writeLeave(l, null);                                      /* the slots close first, for every screen */
+    rows.forEach(function (r, i) {
+      var act = acts[i] || "keep";
+      if (act === "move") {
+        var slot = r.mv, res = slot ? TS.reschedule(r.a.id, { date: slot.date, from: slot.h, branch: slot.branch }) : { ok: false };
+        for (var tries = 0; !res.ok && tries < 4; tries++) {      /* the proposed time was just taken: next free one */
+          if (slot) used[slot.date + "|" + slot.h] = 1;
+          slot = moveTo(r.a, l.to, used); if (!slot) break;
+          res = TS.reschedule(r.a.id, { date: slot.date, from: slot.h, branch: slot.branch });
+        }
+        if (res.ok) { mv++; return; }
+        act = "cancel";
+      }
+      if (act === "cancel") { TS.cancel(r.a.id, { reason: { ar: "الدكتور في إجازة", en: "Doctor on leave" }, by: C.user || null }); cx++; return; }
+      kept++;
+    });
+    if (rows.length) { l._done = [mv, cx]; writeLeave(l, [mv, cx]); }
     renderAllHours();
     if (mv + cx) Tamargi.net.enqueue({ kind: "message", ar: "رسائل الإجازة لـ " + F.num(mv + cx, "ar") + " مرضى", en: "Leave messages to " + (mv + cx) + " patients", screen: "doctor-schedule", ref: l.id });
-    say(acts.length ? "اتحفظت الإجازة · " + F.num(mv, "ar") + " اتنقلوا و" + F.num(cx, "ar") + " اتلغوا، والمرضى اتبعتلهم" : "اتحفظت الإجازة", acts.length ? "Leave saved · " + mv + " moved, " + cx + " cancelled, patients messaged" : "Leave saved", tx("تراجع", "Undo"));
+    say(rows.length ? "اتحفظت الإجازة والمواعيد اتقفلت · " + F.num(mv, "ar") + " اتنقلوا و" + F.num(cx, "ar") + " اتلغوا" + (kept ? " و" + F.num(kept, "ar") + " فضلوا" : "") + "، والمرضى اتبعتلهم · الجدول والدور اتحدّثوا"
+      : "اتحفظت الإجازة · المواعيد دي اتقفلت في الحجز",
+      rows.length ? "Leave saved and slots closed · " + mv + " moved, " + cx + " cancelled" + (kept ? ", " + kept + " kept" : "") + ", patients messaged · calendar and queue updated" : "Leave saved · those slots are closed to booking");
   }
 
   /* ---------- emergency leave: close a day, tell everyone, offer rebooking ---------- */
   var EL = { date: null, done: null, reason: "" };
   function workDays() {
     var out = [];
-    for (var k = 0; k < 14 && out.length < 7; k++) { var date = D.addDays(D.today, k); if (D.shiftsOn(doc, date, C.all ? null : C.branches).length) out.push(date); }
+    for (var k = 0; k < 14 && out.length < 7; k++) { var date = D.addDays(D.today, k); if (winsOn(date).length) out.push(date); }
     return out;
   }
   function bookedOn(date) {
     return D.appointments.filter(function (a) { return a.doctor === doc && a.date === date && (C.all || C.branches.indexOf(a.branch) > -1) && ["booked", "confirmed", "arrived", "waiting", "called"].indexOf(a.status) > -1; })
       .sort(function (a, b) { return a.from - b.from; });
   }
-  function freeSlots(date, count) {
-    var out = [], used = {};
+  /* free slots for one cancelled patient, from the real booking slots, starting the day after */
+  function freeFor(a, date, count, skip) {
+    var out = [], seen = 0;
     for (var k = 1; k <= 21 && out.length < count; k++) {
-      var d2 = D.addDays(date, k);
-      if (D.leaveAt(doc, d2, null) && !D.leaveAt(doc, d2, null).hours) continue;
-      D.sessionsOf(doc, C.all ? null : C.branch, d2).forEach(function (s) {
-        if (!s.free || out.length >= count) return;
-        var mins = D.visitTypesFor(doc)[0].min / 60, key = d2 + s.shift;
-        for (var j = 0; j < Math.min(s.free, 3) && out.length < count; j++) { used[key] = (used[key] || 0); var h = s.from + (s.booked + used[key]) * mins; used[key]++; if (h < s.to) out.push({ date: d2, h: Math.round(h * 4) / 4, branch: s.branch }); }
+      var d2 = D.addDays(date, k), per = 0;
+      TS.slotsFor({ doctor: doc, branch: a.branch, date: d2, visitType: a.visitType || "new" }).forEach(function (s) {
+        if (!s.free || per >= 3 || out.length >= count) return;
+        if (seen++ < (skip || 0)) return;
+        out.push({ date: d2, h: s.h, branch: s.branch }); per++;
       });
     }
     return out;
   }
+  function refreshElSlots() { if (!EL.done) return; var i = 0; EL.done.rows.forEach(function (x) { if (!x.booked) { x.slots = freeFor(x.a, EL.done.leave.from, 3, i); i++; } }); }
   function elMsg(a, slot) {
     var p = D.patient(a.patient), d = D.doctor(doc), she = p.sex === "F";
-    return tx("أهلًا يا " + (she ? "أستاذة " : "أستاذ ") + p.ar.split(" ")[0] + "، " + d.shortAr + " اعتذر عن عيادة " + F.dateLong(a.date, "ar") + " لظرف طارئ، وميعادك اتلغى ومش هتدفع حاجة." + (slot ? " أقرب ميعاد فاضي " + F.dateLong(slot.date, "ar") + " الساعة " + F.clock(slot.h, "ar") + "، تحب نحجزهولك؟" : " هنكلمك نحجزلك ميعاد تاني."),
-      "Hello " + p.en.split(" ")[0] + ", " + d.shortEn + " cannot hold the clinic on " + F.dateLong(a.date, "en") + " due to an emergency. Your appointment is cancelled at no cost." + (slot ? " The nearest free time is " + F.dateLong(slot.date, "en") + " at " + F.clock(slot.h, "en") + ". Shall we book it?" : " We will call you to rebook."));
+    return tx("أهلًا يا " + (she ? "أستاذة " : "أستاذ ") + TamargiData.firstName(p.ar) + "، " + d.shortAr + " اعتذر عن عيادة " + F.dateLong(a.date, "ar") + " لظرف طارئ، وميعادك اتلغى ومش هتدفع حاجة." + (slot ? " أقرب ميعاد فاضي " + F.dateLong(slot.date, "ar") + " الساعة " + F.clock(slot.h, "ar") + "، تحب نحجزهولك؟" : " هنكلمك نحجزلك ميعاد تاني."),
+      "Hello " + TamargiData.firstName(p.en) + ", " + d.shortEn + " cannot hold the clinic on " + F.dateLong(a.date, "en") + " due to an emergency. Your appointment is cancelled at no cost." + (slot ? " The nearest free time is " + F.dateLong(slot.date, "en") + " at " + F.clock(slot.h, "en") + ". Shall we book it?" : " We will call you to rebook."));
   }
   function renderEL() {
     var days = workDays(); if (!EL.date || (days.indexOf(EL.date) === -1 && !EL.done)) EL.date = days[0] || D.today;
@@ -532,9 +644,9 @@
     s.value = EL.date; f1.appendChild(s); pick.appendChild(f1);
     var f2 = el("div", "t-field"), l2 = el("label", "t-label", tx("السبب (بيتكتب في الرسالة كـ«ظرف طارئ»)", "Reason (the message says 'an emergency')")); l2.htmlFor = "el-reason"; f2.appendChild(l2);
     var r = el("input", "t-input"); r.id = "el-reason"; r.value = EL.reason; r.placeholder = tx("مثلًا: ظرف عائلي", "e.g. family matter"); r.disabled = !!EL.done; f2.appendChild(r); pick.appendChild(f2);
-    var sh = D.shiftsOn(doc, EL.date, C.all ? null : C.branches);
+    var sh = winsOn(EL.date);
     var f3 = el("div", "t-field"); f3.appendChild(el("span", "t-label", tx("مواعيد اليوم ده", "Hours that day")));
-    f3.appendChild(el("span", null, sh.length ? sh.map(function (x) { return rng(x.from, x.to) + " · " + brShort(x.branch); }).join(tx(" و ", " & ")) : tx("مفيش وردية", "No shift"))); pick.appendChild(f3);
+    f3.appendChild(el("span", null, EL.done ? tx("اليوم اتقفل للحجز", "Closed to booking") : sh.length ? sh.map(function (x) { return rng(x.from, x.to % 24) + " · " + brShort(x.branch); }).join(tx(" و ", " & ")) : tx("مفيش وردية", "No shift"))); pick.appendChild(f3);
     var list = EL.done ? EL.done.rows : bookedOn(EL.date).map(function (a) { return { a: a, msg: "none", slots: null, booked: null }; });
     var chip = $("el-chip"); chip.hidden = !EL.done; if (EL.done) { chip.className = "t-chip unpaid"; chip.textContent = tx("اليوم اتقفل", "Day closed"); }
     var al = clear($("el-alert"));
@@ -580,22 +692,24 @@
   function sendAll(rows) {
     var online = Tamargi.net.online(), i = 0;
     rows.forEach(function (x) { if (x.msg !== "sent") x.msg = online ? "sending" : "pending"; });
-    rows.forEach(function (x) { if (x.msg === "pending") Tamargi.net.enqueue({ kind: "message", ar: "اعتذار إجازة لـ " + D.patient(x.a.patient).ar.split(" ")[0], en: "Leave notice to " + D.patient(x.a.patient).en.split(" ")[0], screen: "doctor-schedule", ref: x.a.id }); });
+    rows.forEach(function (x) { if (x.msg === "pending") Tamargi.net.enqueue({ kind: "message", ar: "اعتذار إجازة لـ " + TamargiData.firstName(D.patient(x.a.patient).ar), en: "Leave notice to " + TamargiData.firstName(D.patient(x.a.patient).en), screen: "doctor-schedule", ref: x.a.id }); });
     renderEL();
     if (!online) return;
     (function step() {
       var x = rows.filter(function (r) { return r.msg === "sending"; })[0]; if (!x) { renderEL(); return; }
-      setTimeout(function () { x.msg = "sent"; Tamargi.net.enqueue({ kind: "message", ar: "اعتذار إجازة لـ " + D.patient(x.a.patient).ar.split(" ")[0], en: "Leave notice to " + D.patient(x.a.patient).en.split(" ")[0], screen: "doctor-schedule", ref: x.a.id }); i++; renderEL(); step(); }, 350);
+      setTimeout(function () { x.msg = "sent"; Tamargi.net.enqueue({ kind: "message", ar: "اعتذار إجازة لـ " + TamargiData.firstName(D.patient(x.a.patient).ar), en: "Leave notice to " + TamargiData.firstName(D.patient(x.a.patient).en), screen: "doctor-schedule", ref: x.a.id }); i++; renderEL(); step(); }, 350);
     })();
   }
   function closeDay() {
-    var rows = bookedOn(EL.date), date = EL.date, reason = ($("el-reason").value || "").trim();
-    var slots = freeSlots(date, Math.max(3, rows.length + 2));
-    var lv = { id: "lv-em-" + Date.now(), org: C.org, doctor: doc, from: date, to: date, hours: null, ar: reason || "إجازة طارئة", en: reason || "Emergency leave", emergency: true };
+    var rows = bookedOn(EL.date), date = EL.date, reason = ($("el-reason").value || "").trim().slice(0, 80);
+    var lv = { id: "lv-em-" + Date.now().toString(36), org: C.org, doctor: doc, from: date, to: date, hours: null, ar: reason || "إجازة طارئة", en: reason || "Emergency leave", emergency: true, _persist: true };
     D.leaves.push(lv);
-    EL.done = { leave: lv, rows: rows.map(function (a, i) { return { a: a, msg: "none", slots: slots.slice(i, i + 3), booked: null }; }) };
+    writeLeave(lv, [0, rows.length], rows.map(function (a) { return { id: a.id, status: a.status }; }));   /* the day's slots close for every screen */
+    rows.forEach(function (a) { TS.cancel(a.id, { reason: { ar: "اعتذار طارئ من الدكتور", en: "Doctor's emergency leave" }, by: C.user || null }); });
+    EL.done = { leave: lv, rows: rows.map(function (a) { return { a: a, msg: "none", slots: null, booked: null }; }) };
     lv._done = [0, rows.length];
     EL.reason = reason;
+    refreshElSlots();
     renderAllHours();
     sendAll(EL.done.rows);
     Tamargi.net.toast("اليوم اتقفل · بنبلّغ " + F.num(rows.length, "ar") + " مرضى", "Day closed · telling " + rows.length + " patients");
@@ -619,7 +733,8 @@
   ];
   var holPick = {};
   function dates(from, to) { var out = [], d = from; for (var i = 0; i < 400 && d <= to; i++) { out.push(d); d = D.addDays(d, 1); } return out; }
-  function normalHours(date) { var sh = D.shiftsOn(doc, date, null); return sh.length ? sh.map(function (s) { return rng(s.from, s.to); }).join(tx(" و ", " & ")) : tx("إجازة أسبوعية", "Day off"); }
+  function weekWins(date) { return TS.hoursOf(doc).week[D.dayIndex(date)] || []; }
+  function normalHours(date) { var sh = weekWins(date); return sh.length ? sh.map(function (s) { return rng(s.from, s.to % 24); }).join(tx(" و ", " & ")) : tx("إجازة أسبوعية", "Day off"); }
   function rmPeriods() {
     var p = [{ from: $("rm-h1").value, to: $("rm-h2").value }];
     if ($("rm-2").checked) p.unshift({ from: $("rm-h3").value, to: $("rm-h4").value });
@@ -638,9 +753,9 @@
     var from = $("rm-from").value, to = $("rm-to").value, body = clear($("rm-prev")), more = $("rm-more");
     if (!from || !to || to < from) { var tr0 = el("tr"), td0 = el("td", "t-faint", tx("اختار تاريخ بداية ونهاية صح.", "Pick a valid start and end date.")); td0.colSpan = 3; tr0.appendChild(td0); body.appendChild(tr0); more.textContent = ""; $("rm-apply").disabled = true; return; }
     $("rm-apply").disabled = false;
-    var ds = dates(from, to), work = ds.filter(function (d) { return D.shiftsOn(doc, d, null).length; }), per = rmPeriods();
+    var ds = dates(from, to), work = ds.filter(function (d) { return weekWins(d).length; }), per = rmPeriods();
     ds.slice(0, 8).forEach(function (d) {
-      var tr = el("tr"), on = D.shiftsOn(doc, d, null).length;
+      var tr = el("tr"), on = weekWins(d).length;
       tr.appendChild(el("td", null, dl(d))); tr.appendChild(el("td", on ? null : "t-faint", normalHours(d)));
       tr.appendChild(el("td", on ? "ps-new" : "t-faint", on ? per.map(function (p) { return rng(toH(p.from), toH(p.to)); }).join(tx(" و ", " & ")) : tx("إجازة أسبوعية", "Day off")));
       body.appendChild(tr);
@@ -677,10 +792,16 @@
       host.appendChild(s);
     }
   }
-  function setDoc(id) { doc = id; M = build(id); $("slot-len").value = M.slot; $("per-slot").value = M.per; perHint(); EL = { date: null, done: null, reason: "" }; }
+  function setDoc(id) { doc = id; M = build(id); DIRTY = false; slotOptions(); perHint(); EL = { date: null, done: null, reason: "" }; }
+  function slotOptions() {
+    var s = clear($("slot-len"));
+    SR.SLOT_CHOICES.forEach(function (m) { var o = el("option", null, tx(n(m) + " دقيقة", m + " min")); o.value = String(m); s.appendChild(o); });
+    s.value = String(M.slot);
+    $("ds-rules").href = "settings-clinic.html?org=" + encodeURIComponent(C.org) + "#sc-booking";
+  }
   function perHint() {
-    var main = D.mainService(C.org, M.sp);
-    $("per-hint").textContent = main ? tx(t(main) + " بياخد " + n(main.minutes) + " دقيقة، يعني " + (D.slotPer(doc) === 1 ? "مريض واحد" : D.slotPer(doc) === 2 ? "مريضين" : n(D.slotPer(doc)) + " مرضى") + " في كل ميعاد.", t(main) + " takes " + main.minutes + " min, so " + (D.slotPer(doc) === 1 ? "one patient" : D.slotPer(doc) + " patients") + " per slot.") : "";
+    var parts = D.visitTypesFor(doc).filter(function (v) { return v.id !== "home"; }).map(function (v) { var k = Math.ceil(v.min / M.slot); return t(v) + " " + n(v.min) + tx(" د = ", " min = ") + (k === 1 ? tx("ميعاد", "1 slot") : tx(n(k) + " مواعيد", k + " slots")); });
+    $("per-hint").textContent = parts.join(" · ");
   }
   function pickDefault() {
     var docs = D.doctorsIn(C).map(function (d) { return d.id; });
@@ -691,28 +812,30 @@
   }
   function refreshAll() { renderWeek(); renderPreview(); }
   function renderAllHours() { renderLeaves(); renderExc(); renderPreview(); renderTypes(); }
-  function render() { pickDefault(); perHint(); renderPicker(); renderPreviewDays(); refreshAll(); renderAllHours(); renderEL(); renderPresets(); if (!$("leave-modal").hidden) renderLeaveModal(); }
-  Tamargi.onCtx(function (ctx, reason) { if (reason === "org") doc = null; render(); });
+  function render() { pickDefault(); slotOptions(); perHint(); renderPicker(); renderPreviewDays(); refreshAll(); renderAllHours(); renderEL(); renderPresets(); if (!$("leave-modal").hidden) renderLeaveModal(); }
+  Tamargi.onCtx(function (ctx, reason) {
+    if (reason === "org") doc = null;
+    if (reason === "data") { EXC = loadExc(); syncLeaves(); if (doc && !DIRTY) M = build(doc); }
+    render();
+  });
   Tamargi.net.onChange(function () { if (EL.done) { if (Tamargi.net.online()) EL.done.rows.forEach(function (x) { if (x.msg === "pending") x.msg = "sent"; }); renderEL(); } });
   render();
 
   document.addEventListener("input", function (e) {
     var tg = e.target;
-    if (tg.id === "per-slot" && +tg.value >= 1) { M.per = +tg.value; refreshAll(); return; }
     if (tg.id === "el-reason") { EL.reason = tg.value; return; }
     if (tg.closest && tg.closest("#leave-modal") && /^lv-(from|to)$/.test(tg.id)) renderLeaveModal();
   });
   document.addEventListener("change", function (e) {
     var tg = e.target;
-    if (tg.hasAttribute("data-i")) { var i = +tg.getAttribute("data-i"), k = +tg.getAttribute("data-k"), f = +tg.getAttribute("data-f"); M.week[i][k][f ? "to" : "from"] = tg.value; renderWeek(); renderPreview(); return; }
+    if (tg.hasAttribute("data-i")) { var i = +tg.getAttribute("data-i"), k = +tg.getAttribute("data-k"), f = +tg.getAttribute("data-f"); M.week[i][k][f ? "to" : "from"] = tg.value; DIRTY = true; renderWeek(); renderPreview(); return; }
     if (tg.hasAttribute("data-on")) {
       var di = +tg.getAttribute("data-on"), r = D.shiftsOf(doc).filter(function (s) { return C.branches.indexOf(s.branch) > -1; })[0] || D.shiftsOf(doc)[0];
-      M.week[di] = tg.checked ? [{ from: "17:00", to: "21:00", room: r ? r.room : null, branch: r ? r.branch : C.branches[0], sp: r ? r.sp : M.sp }, null] : null; refreshAll(); return;
+      M.week[di] = tg.checked ? [{ from: "17:00", to: "21:00", room: r ? r.room : null, branch: r ? r.branch : C.branches[0], sp: r ? r.sp : M.sp }, null] : null; DIRTY = true; refreshAll(); return;
     }
-    if (tg.hasAttribute("data-room-i")) { var p = M.week[+tg.getAttribute("data-room-i")][+tg.getAttribute("data-k")], rr = D.roomOf(doc, tg.value); p.branch = tg.value; p.room = rr ? rr.id : null; refreshAll(); return; }
+    if (tg.hasAttribute("data-room-i")) { var p = M.week[+tg.getAttribute("data-room-i")][+tg.getAttribute("data-k")], rr = D.roomOf(doc, tg.value); p.branch = tg.value; p.room = rr ? rr.id : null; DIRTY = true; refreshAll(); return; }
     if (tg.id === "ds-doc") { setDoc(tg.value); render(); return; }
-    if (tg.id === "slot-len") { M.slot = +tg.value; refreshAll(); return; }
-    if (tg.id === "per-slot") { M.per = Math.max(1, +tg.value || 1); refreshAll(); return; }
+    if (tg.id === "slot-len") { M.slot = +tg.value; DIRTY = true; perHint(); refreshAll(); return; }
     if (tg.id === "pv-day") { renderPreview(); return; }
     if (tg.id === "lv-t1s" || tg.id === "lv-t2s" || /^lv-(from|to)$/.test(tg.id)) { renderLeaveModal(); return; }
     if (tg.id === "el-day") { EL.date = tg.value; renderEL(); return; }
@@ -722,33 +845,43 @@
   });
   document.addEventListener("click", function (e) {
     var b;
-    if ((b = e.target.closest("[data-add2]"))) { var i = +b.getAttribute("data-add2"), p0 = M.week[i][0]; M.week[i][1] = { from: "17:00", to: "21:00", room: p0.room, branch: p0.branch, sp: p0.sp }; refreshAll(); return; }
-    if ((b = e.target.closest("[data-rm]"))) { M.week[+b.getAttribute("data-rm")][1] = null; refreshAll(); return; }
+    if ((b = e.target.closest("[data-add2]"))) { var i = +b.getAttribute("data-add2"), p0 = M.week[i][0]; M.week[i][1] = { from: "17:00", to: "21:00", room: p0.room, branch: p0.branch, sp: p0.sp }; DIRTY = true; refreshAll(); return; }
+    if ((b = e.target.closest("[data-rm]"))) { M.week[+b.getAttribute("data-rm")][1] = null; DIRTY = true; refreshAll(); return; }
     if ((b = e.target.closest(".t-toast-action")) && undo) { undo(); undo = null; b.closest(".t-toast").remove(); say("اتلغى التغيير", "Undone"); return; }
     if (e.target.closest("#copy-sat")) {
       if (!M.week[0]) { say("السبت إجازة، مفيش حاجة تتنسخ", "Saturday is off, nothing to copy"); return; }
       var snap = JSON.parse(JSON.stringify(M.week)); undo = function () { M.week = snap; refreshAll(); };
       for (var d = 1; d < 6; d++) if (M.week[d]) M.week[d] = JSON.parse(JSON.stringify(M.week[0]));
+      DIRTY = true;
       refreshAll(); say("اتنسخ السبت لكل أيام الشغل", "Saturday copied to working days", tx("تراجع", "Undo")); return;
     }
     if ((b = e.target.closest("[data-doc]"))) { setDoc(b.getAttribute("data-doc")); render(); return; }
     if ((b = e.target.closest("[data-lv-open]"))) { openLeave(b.getAttribute("data-lv-open")); return; }
-    if (e.target.closest("#lv-add")) { openLeave(null); return; }
+    if (e.target.closest("#lv-add")) { if (!canEdit()) { say("للعرض بس: المالك أو المدير أو الدكتور نفسه بيضيف الإجازة", "View only: the owner, a manager or the doctor adds leave"); return; } openLeave(null); return; }
     if ((b = e.target.closest("[data-lv]"))) { setLvType(b.getAttribute("data-lv") === "full"); renderLeaveModal(); return; }
     if (e.target.closest("#lv-save")) { saveLeave(); return; }
     if (e.target.closest("#save")) { save(); return; }
-    if (e.target.closest("#el-go")) { closeDay(); return; }
+    if (e.target.closest("#el-go")) { if (!canEdit()) { say("للعرض بس: المالك أو المدير أو الدكتور نفسه بيقفل اليوم", "View only: the owner, a manager or the doctor closes the day"); return; } closeDay(); return; }
     if (e.target.closest("#el-resend")) { sendAll(EL.done.rows); return; }
     if (e.target.closest("#el-undo")) {
-      var lv = EL.done.leave; D.leaves.splice(D.leaves.indexOf(lv), 1);
+      var lv = EL.done.leave, rec = EXC.filter(function (x) { return x.leave === lv.id && x.restore; })[0], back = 0;
+      EXC = EXC.filter(function (x) { return x.leave !== lv.id; }); saveExc();
+      var li = D.leaves.indexOf(lv); if (li > -1) D.leaves.splice(li, 1);
+      ((rec && rec.restore) || []).forEach(function (r) {
+        var row = EL.done.rows.filter(function (x) { return x.a.id === r.id; })[0];
+        if (row && row.booked) return;                      /* already moved to a new time: keep it */
+        if (TS.patch(r.id, { status: r.status, reason: null })) back++;
+      });
       Tamargi.net.enqueue({ kind: "message", ar: "إلغاء الإجازة الطارئة", en: "Emergency leave cancelled", screen: "doctor-schedule", ref: lv.id });
-      EL.done = null; renderAllHours(); renderEL(); say("اليوم اتفتح تاني، والمواعيد رجعت للحجز", "The day is open again and its slots are back on booking"); return;
+      EL.done = null; syncLeaves(); renderAllHours(); renderEL(); say("اليوم اتفتح تاني ورجع للحجز · " + F.num(back, "ar") + " حجوزات رجعت زي ما كانت", "The day is open again · " + back + " bookings restored"); return;
     }
     if ((b = e.target.closest("[data-el-book]"))) {
       var x = EL.done.rows[+b.getAttribute("data-el-book")], sel = document.querySelector('[data-el-slot="' + b.getAttribute("data-el-book") + '"]'), sl = x.slots[+(sel ? sel.value : 0)];
-      x.booked = sl;
-      Tamargi.net.enqueue({ kind: "booking", ar: "حجز بديل " + D.patient(x.a.patient).ar.split(" ")[0] + " " + F.dateLong(sl.date, "ar"), en: "Rebooked " + D.patient(x.a.patient).en.split(" ")[0] + " " + F.dateLong(sl.date, "en"), screen: "doctor-schedule", ref: x.a.id });
-      Tamargi.net.toast("اتحجز " + D.patient(x.a.patient).ar.split(" ")[0] + " " + F.dateLong(sl.date, "ar") + " " + F.clock(sl.h, "ar"), "Booked " + D.patient(x.a.patient).en.split(" ")[0] + " " + F.dateLong(sl.date, "en") + " " + F.clock(sl.h, "en"));
+      var res = TS.reschedule(x.a.id, { date: sl.date, from: sl.h, branch: sl.branch });
+      if (!res.ok) { refreshElSlots(); renderEL(); say("الميعاد ده اتحجز لحد تاني دلوقتي، اختار ميعاد تاني", "That time was just taken, pick another one"); return; }
+      x.booked = sl; refreshElSlots();
+      Tamargi.net.enqueue({ kind: "booking", ar: "حجز بديل " + TamargiData.firstName(D.patient(x.a.patient).ar) + " " + F.dateLong(sl.date, "ar"), en: "Rebooked " + TamargiData.firstName(D.patient(x.a.patient).en) + " " + F.dateLong(sl.date, "en"), screen: "doctor-schedule", ref: x.a.id });
+      Tamargi.net.toast("اتحجز " + TamargiData.firstName(D.patient(x.a.patient).ar) + " " + F.dateLong(sl.date, "ar") + " " + F.clock(sl.h, "ar") + " · ظهر في الجدول والدور", "Booked " + TamargiData.firstName(D.patient(x.a.patient).en) + " " + F.dateLong(sl.date, "en") + " " + F.clock(sl.h, "en") + " · now on the calendar");
       renderEL(); return;
     }
     if ((b = e.target.closest("[data-el-wa]"))) {
@@ -757,15 +890,17 @@
       return;
     }
     if (e.target.closest("#rm-apply")) {
+      if (!canEdit()) { say("للعرض بس: المالك أو المدير أو الدكتور نفسه بيغيّر المواعيد", "View only: the owner, a manager or the doctor changes hours"); return; }
       var from = $("rm-from").value, to = $("rm-to").value; if (!from || !to || to < from) return;
-      var per = rmPeriods();
+      var per = rmPeriods().map(function (p) { var f = toH(p.from), t2 = toH(p.to); return { from: p.from, to: t2 <= f ? "24:00" : p.to }; });
       EXC = EXC.filter(function (x) { return !(x.doctor === doc && x.kind === "ramadan"); });
       EXC.push({ id: "ex-rm-" + doc, doctor: doc, kind: "ramadan", name: { ar: "مواعيد رمضان", en: "Ramadan hours" }, from: from, to: to, periods: per, closed: false });
       saveExc(); renderExc();
-      $("rm-state").textContent = tx("اتطبّق: " + dl(from, { noDay: true }) + " – " + dl(to, { noDay: true }) + " · " + per.map(function (p) { return rng(toH(p.from), toH(p.to)); }).join(" و "), "Applied: " + dl(from, { noDay: true }) + " – " + dl(to, { noDay: true }) + " · " + per.map(function (p) { return rng(toH(p.from), toH(p.to)); }).join(" & "));
+      $("rm-state").textContent = tx("اتطبّق: " + dl(from, { noDay: true }) + " – " + dl(to, { noDay: true }) + " · " + per.map(function (p) { return rng(toH(p.from), toH(p.to) % 24); }).join(" و "), "Applied: " + dl(from, { noDay: true }) + " – " + dl(to, { noDay: true }) + " · " + per.map(function (p) { return rng(toH(p.from), toH(p.to) % 24); }).join(" & "));
       say("مواعيد رمضان اتطبقت، والحجز هيعرضها في الفترة دي", "Ramadan hours applied; booking shows them in that period"); return;
     }
     if (e.target.closest("#hol-apply")) {
+      if (!canEdit()) { say("للعرض بس: المالك أو المدير أو الدكتور نفسه بيغيّر المواعيد", "View only: the owner, a manager or the doctor changes hours"); return; }
       var n0 = 0;
       HOL.forEach(function (h) { if (!holPick[h.id] || EXC.some(function (x) { return x.doctor === doc && x.hol === h.id; })) return; EXC.push({ id: "ex-" + h.id + "-" + doc, doctor: doc, kind: "holiday", hol: h.id, name: { ar: h.ar, en: h.en }, from: h.from, to: h.to, periods: [], closed: true }); n0++; });
       holPick = {}; saveExc(); renderExc(); renderHol();
@@ -773,11 +908,26 @@
     }
     if ((b = e.target.closest("[data-exc-rm]"))) { var id = b.getAttribute("data-exc-rm"); EXC = EXC.filter(function (x) { return x.id !== id; }); saveExc(); renderExc(); renderHol(); say("الفترة اتشالت، والأسبوع العادي رجع", "Period removed; the normal week applies"); return; }
   }, true);
+  /* save for real: TamargiStore.setHours + setSlotMin -> the chat, reception booking, the inbox and the calendar use them at once */
   function save() {
+    if (!canEdit()) { say("للعرض بس: المالك أو المدير أو الدكتور نفسه بيغيّر المواعيد", "View only: the owner, a manager or the doctor changes hours"); return; }
     var bad = []; for (var i = 0; i < 7; i++) if (dayInfo(i).err) bad.push(i);
-    if (bad.length) { $("pv-day").value = bad[0]; renderPreview(); say("صلّح الفترات المتداخلة الأول", "Fix the overlapping periods first"); return; }
-    Tamargi.net.enqueue({ kind: "booking", ar: "مواعيد عمل " + D.doctor(doc).shortAr, en: "Working hours " + D.doctor(doc).shortEn, screen: "doctor-schedule", ref: doc });
-    Tamargi.net.toast("اتحفظت المواعيد · الحجز بيستخدمها من دلوقتي", "Hours saved · booking uses them now");
+    if (bad.length) { say("صلّح الفترات المتداخلة الأول", "Fix the overlapping periods first"); return; }
+    var rows = M.week.map(function (w) { return w ? w.filter(Boolean).map(function (p) { return { from: p.from, to: p.to, branch: p.branch }; }) : null; });
+    var res = SR.weekFromRows(rows);
+    if (res.bad.length) { say("صلّح مواعيد يوم " + DAYN[res.bad[0]][0], "Fix the hours on " + DAYN[res.bad[0]][1]); return; }
+    var d = D.doctor(doc), okS = TS.setSlotMin(d.org, doc, M.slot), okH = TS.setHours(doc, res.week);
+    if (!okS || !okH) { say("المتصفح مش بيحفظ: جرّب تاني", "The browser did not save: try again"); return; }
+    DIRTY = false; M = build(doc);
+    Tamargi.net.enqueue({ kind: "booking", ar: "مواعيد عمل " + d.shortAr, en: "Working hours " + d.shortEn, screen: "doctor-schedule", ref: doc });
+    /* bookings already made stay where they are; say how many now sit outside the new hours */
+    var end = D.addDays(D.today, 60), outside = TS.bookings({ doctor: doc }).filter(function (a) {
+      if (a.date < D.today || a.date > end || (a.status !== "booked" && a.status !== "confirmed")) return false;
+      return !TS.windowsFor(doc, a.branch, a.date).some(function (w) { return a.from >= w.from - 1e-6 && a.from < w.to - 1e-6; });
+    }).length;
+    render();
+    Tamargi.net.toast("اتحفظت المواعيد ومدة الميعاد (" + F.num(M.slot, "ar") + " دقيقة) · الشات والحجز والجدول بيستخدموها دلوقتي" + (res.clamped.length ? " · الفترة اللي بتعدي نص الليل اتحفظت لحد ١٢ بالليل" : "") + (outside ? " · " + F.num(outside, "ar") + " حجوزات قديمة برا المواعيد الجديدة فضلت زي ما هي" : ""),
+      "Hours and slot length (" + M.slot + " min) saved · the chat, booking and calendar use them now" + (res.clamped.length ? " · a period past midnight was saved up to midnight" : "") + (outside ? " · " + outside + " existing bookings outside the new hours were kept" : ""));
   }
   document.addEventListener("keydown", function (e) {
     if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) { e.preventDefault(); save(); }

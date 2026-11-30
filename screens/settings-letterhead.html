@@ -49,7 +49,7 @@
       </div>
       <div class="t-actions">
         <button class="t-btn" type="button" id="lh-print"><svg class="t-icon sm"><use href="#i-print"/></svg><span data-en="Print test page">اطبع صفحة تجربة</span><span class="t-kbd">Ctrl P</span></button>
-        <button class="t-btn primary" type="button" data-toast="اتحفظت الترويسة — الروشتات الجديدة هتطلع بيها" data-toast-en="Letterhead saved — new prescriptions use it"><span data-en="Save letterhead">احفظ الترويسة</span><span class="t-kbd">Ctrl S</span></button>
+        <button class="t-btn primary" type="button" id="lh-save"><span data-en="Save letterhead">احفظ الترويسة</span><span class="t-kbd">Ctrl S</span></button>
       </div>
     </header>
 
@@ -193,6 +193,7 @@
   </div>
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -240,8 +241,10 @@
     return run ? F.day(days[0], "ar") + "–" + F.day(days[days.length - 1], "ar") : days.map(function (d) { return F.day(d, "ar"); }).join(" و");
   }
   function hoursAr(docId, bId) {
-    var g = {};
-    D.shifts.filter(function (s) { return s.doctor === docId && s.branch === bId; }).forEach(function (s) { var k = s.from + "-" + s.to; (g[k] = g[k] || { s: s, days: [] }).days = g[k].days.concat(s.days); });
+    var g = {}, TSx = window.TamargiStore;
+    /* the doctor's saved weekly hours (Doctor hours screen), else his shifts */
+    if (TSx && TSx.hoursOf) TSx.hoursOf(docId).week.forEach(function (day, di) { day.forEach(function (w) { if (w.branch !== bId) return; var k = w.from + "-" + w.to; (g[k] = g[k] || { s: { from: w.from, to: w.to % 24 }, days: [] }).days.push(di); }); });
+    else D.shifts.filter(function (s) { return s.doctor === docId && s.branch === bId; }).forEach(function (s) { var k = s.from + "-" + s.to; (g[k] = g[k] || { s: s, days: [] }).days = g[k].days.concat(s.days); });
     return Object.keys(g).map(function (k) { return daysText(g[k].days) + " " + F.range(g[k].s.from, g[k].s.to, "ar"); }).join(" · ");
   }
   function addrAr(b) { return b.addressAr.indexOf(b.city.ar) > -1 ? b.addressAr : b.addressAr + "، " + b.city.ar; }
@@ -271,7 +274,38 @@
     var v = { name: d.ar, nameEn: d.shortEn, title: t[0], titleEn: t[1], synd: d.licence || "", spec: t[2],
       addr: addrAr(b), phones: b.phone, hours: hoursAr(d.id, b.id),
       foot: "الاستشارة مجانًا خلال " + F.num(fuDays(d), "ar") + " يوم من الكشف · برجاء إحضار الروشتة" };
+    var saved = savedFor(d.id);
+    ["name", "nameEn", "title", "titleEn", "synd", "spec", "foot"].forEach(function (k) { if (typeof saved[k] === "string") v[k] = saved[k]; });
     $$("[data-bind]").forEach(function (inp) { var k = inp.getAttribute("data-bind"); if (k in v) inp.value = v[k]; });
+    applyLook(saved);
+  }
+  /* saved letterhead per doctor: localStorage "tamargi.letterhead" through TamargiStore.kv (every tab, every print screen) */
+  var LH_KEY = "tamargi.letterhead", LH_FIELDS = ["name", "nameEn", "title", "titleEn", "synd", "spec", "foot"];
+  function lhAll() { var k = window.TamargiStore && window.TamargiStore.kv, v = null; try { v = k ? k.get(LH_KEY) : null; } catch (e) { v = null; } return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
+  function savedFor(docId) { var x = lhAll()[docId]; return x && typeof x === "object" ? x : {}; }
+  function pressed(id) { var b = document.querySelector(id + ' [aria-pressed="true"]'); return b ? b.getAttribute("data-v") : null; }
+  function press(id, v) { if (!v) return; var hit = document.querySelector(id + ' [data-v="' + v + '"]'); if (!hit) return; $$("button", $(id)).forEach(function (x) { x.setAttribute("aria-pressed", String(x === hit)); }); }
+  function applyLook(x) {
+    if (!x || !x.look) return;
+    var L2 = x.look;
+    press("#lh-size", L2.size); press("#lh-rsize", L2.rsize); press("#lh-ink", L2.ink);
+    if (L2.size) { rx.classList.toggle("a5", L2.size === "a5"); rx.classList.toggle("a4", L2.size === "a4"); }
+    if (L2.rsize) { rc.classList.toggle("receipt", L2.rsize === "80"); rc.classList.toggle("a5", L2.rsize === "a5"); }
+    if (L2.ink) [rx, rc].forEach(function (s0) { s0.style.setProperty("--lh-accent", L2.ink); });
+    if (typeof L2.pre === "boolean") { $("#lh-pre").checked = L2.pre; rx.classList.toggle("is-preprinted", L2.pre); }
+    if (L2.mt >= 0) $("#lh-mt").value = L2.mt; if (L2.mb >= 0) $("#lh-mb").value = L2.mb; margins();
+    if (typeof L2.en === "boolean") { $("#lh-en").checked = L2.en; $("#lh-en-block").style.visibility = L2.en ? "visible" : "hidden"; }
+  }
+  function saveLetterhead() {
+    var d = D.doctor(st.doc); if (!d) return;
+    var rec = {};
+    $$("[data-bind]").forEach(function (inp) { var k = inp.getAttribute("data-bind"); if (LH_FIELDS.indexOf(k) > -1) rec[k] = String(inp.value || "").slice(0, 200); });
+    rec.look = { size: pressed("#lh-size"), rsize: pressed("#lh-rsize"), ink: pressed("#lh-ink"), pre: $("#lh-pre").checked, mt: Math.max(0, Math.min(80, +$("#lh-mt").value || 0)), mb: Math.max(0, Math.min(60, +$("#lh-mb").value || 0)), en: $("#lh-en").checked };
+    rec.savedAt = Date.now();
+    var all = lhAll(); all[d.id] = rec;
+    var k = window.TamargiStore && window.TamargiStore.kv, ok = false; try { ok = k ? k.set(LH_KEY, all) : false; } catch (e) { ok = false; }
+    T.toast(esc(ok ? (L() ? "Letterhead saved for " + d.shortEn + " · it stays after a reload" : "اتحفظت ترويسة " + d.shortAr + " · بتفضل محفوظة لو قفلت الصفحة")
+      : (L() ? "This browser does not save: the change lasts for this visit only" : "المتصفح مش بيحفظ: التغيير للزيارة دي بس")));
   }
 
   /* everything that is generated text (follows the UI language) */
@@ -335,6 +369,7 @@
     if (brs.indexOf(st.br) === -1) st.br = C.branch !== "all" && brs.indexOf(C.branch) > -1 ? C.branch : brs[0] || null;
   }
   function render(c, reason) {
+    if (reason === "data") return;          /* another tab changed bookings: keep what is being typed here */
     resolve();
     if (reason !== "lang") fill();
     paint();
@@ -389,9 +424,10 @@
   /* print */
   function doPrint() { $("#lh-zoom").style.zoom = 1; window.print(); setTimeout(fit, 300); }
   $("#lh-print").addEventListener("click", doPrint);
+  $("#lh-save").addEventListener("click", saveLetterhead);
   document.addEventListener("keydown", function (e) {
     if ((e.ctrlKey || e.metaKey) && (e.key === "p" || e.key === "P")) { e.preventDefault(); doPrint(); }
-    if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) { e.preventDefault(); T.toast(L() ? "Letterhead saved — new prescriptions use it" : "اتحفظت الترويسة — الروشتات الجديدة هتطلع بيها"); }
+    if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) { e.preventDefault(); saveLetterhead(); }
   });
 
   T.onCtx(render);

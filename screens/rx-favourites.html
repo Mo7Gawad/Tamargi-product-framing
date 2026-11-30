@@ -280,6 +280,7 @@
 
 </main>
 <script src="../assets/demo-data.js"></script>
+<script src="../assets/patient-store.js"></script>
 <script src="../assets/demo-clinical.js"></script>
 <script src="../assets/drug-directory.js"></script>
 <script src="../assets/rx-safety.js"></script>
@@ -426,7 +427,7 @@
       td.appendChild(e); tr0.appendChild(td); body.appendChild(tr0);
     }
     $("#fav-count").textContent = FAVS.length;
-    var pn = pat ? F.t(pat, C.lang).split(" ")[0] : "";
+    var pn = pat ? TamargiData.firstName(F.t(pat, C.lang)) : "";
     $("#chkSum").textContent = !pat ? L("اختار مريض عشان تشوف التعارضات قبل ما تكتب.", "Pick a patient to see conflicts before you prescribe.") :
       nStop || nWarn ? L(F.num(nStop, "ar") + " وقف · " + F.num(nWarn, "ar") + " تنبيه مع " + pn, nStop + " stop · " + nWarn + " warning(s) for " + pn) : L("مفيش تعارض مع " + pn, "No conflict for " + pn);
   }
@@ -472,6 +473,11 @@
     if (j === null || j < 0 || j >= FAVS.length) return;
     e.preventDefault(); move(i, j);
     var b = document.querySelector('#fav-rows tr[data-i="' + j + '"] [data-handle]'); if (b) b.focus();
+  });
+  /* a tap on the handle (phones, no drag): say how to reorder instead of doing nothing */
+  tbody.addEventListener("click", function (e) {
+    var h = e.target.closest("[data-handle]"); if (!h) return;
+    toast("اسحب السطر لمكانه، أو دوس ↑ ↓ وإنت واقف على الرقم", "Drag the row into place, or press ↑ ↓ on the number");
   });
   $("#sort-usage").addEventListener("click", function () {
     var before = FAVS.slice();
