@@ -208,11 +208,12 @@
 <script src="../assets/queue-logic.js"></script>
 <script src="../assets/messages-data.js"></script>
 <script src="../assets/signup.js"></script>
+<script src="../assets/webchat.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
   "use strict";
-  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, M = window.TamargiMessages, S = window.TamargiSignup;
+  var T = window.Tamargi, D = T.data, C = T.ctx, F = D.fmt, M = window.TamargiMessages, S = window.TamargiSignup, WC = window.TamargiWebChat;
   var $ = function (id) { return document.getElementById(id); };
   function L() { return C.lang === "en"; }
   function tx(o) { return F.t(o, C.lang); }
@@ -329,7 +330,41 @@
       CONVS.unshift(c); return c;
     });
   }
+  /* conversations from the clinic website's chat assistant (localStorage "tamargi.webchat", shared by every tab):
+     self-bookings and requests for a person, newest first, at the top of the list */
+  function botPatient(b) {
+    var a = D.appointments.filter(function (x) { return x.id === "x-bw-" + b.id.slice(4); })[0];
+    return a && D.patient(a.patient) ? a.patient : null;
+  }
+  function syncBots() {
+    if (!WC) return [];
+    var list = WC.load(), fresh = [];
+    if (window.TamargiQueue && window.TamargiQueue.store) { try { WC.syncQueue(D, window.TamargiQueue.store); } catch (e) { /* calendar sync is best effort */ } }
+    list.forEach(function (b) {
+      var c = CONVS.filter(function (x) { return x.id === b.id; })[0], last = b.msgs[b.msgs.length - 1];
+      if (!c) { c = { id: b.id, channel: "web", assignedTo: null, kind: "bot", sent: [], msgs: [] }; CONVS.push(c); fresh.push(c); }
+      c.org = b.org; c.branch = b.branch; c.doctor = b.doctor; c.bot = b; c.unread = b.unread;
+      c.phone = WC.formatMobile(b.mobile); c.name = { ar: b.name, en: b.name }; c.patient = botPatient(b);
+      c.st = b.kind === "booking" ? "booked" : b.st === "new" ? "new" : "answered";
+      c.t = last ? last.at : D.now;
+    });
+    var bots = CONVS.filter(function (x) { return x.kind === "bot"; }).sort(function (a, b) { return (b.bot.updated || 0) - (a.bot.updated || 0); });
+    var rest = CONVS.filter(function (x) { return x.kind !== "bot"; });
+    CONVS.length = 0; bots.concat(rest).forEach(function (x) { CONVS.push(x); });
+    return fresh;
+  }
+  function botMsgs(c, lang) {
+    var en = lang === "en";
+    return c.bot.msgs.map(function (m) {
+      var text = en ? m.en : m.ar;
+      if (m.d === "sys") return ["sys", text, m.at];
+      if (m.d === "in") return ["in", text, m.at];
+      if (m.d === "bot") return ["out", text, m.at, "read", en ? "Assistant (automatic)" : "المساعد الآلي"];
+      return ["out", text, m.at, "sent", m.by || (en ? "Reception" : "الاستقبال")];
+    });
+  }
   function msgsOf(c, lang) {
+    if (c.kind === "bot") return botMsgs(c, lang);
     if (c.kind === "vaccine") return vaccineMsgs(c, lang);
     if (c.kind === "webbooking") return webBookingMsgs(c, lang);
     if (c.kind === "weblive") {
@@ -352,6 +387,12 @@
     return true;
   }
   function statusChip(c) {
+    if (c.kind === "bot" && !c.escalated) {
+      var bk = c.bot.booking;
+      if (c.bot.kind === "booking") return bk.status === "cancelled" ? el("span", "t-chip cancelled", tt("العميل لغى الحجز", "Cancelled by customer"))
+        : el("span", "t-chip paid", (bk.moved ? tt("المساعد غيّر الميعاد · ", "Moved by assistant · ") : tt("حجز بالمساعد · ", "Booked by assistant · ")) + relDay(bk.date) + " " + clock(bk.from));
+      return c.st === "new" ? el("span", "t-chip urgent", tt("محتاج موظف", "Needs a person")) : el("span", "t-chip done", tt("اتردّ عليها", "Answered"));
+    }
     if (c.escalated && !(c.escalated.reply && c.escalated.sentToPatient)) return el("span", "t-chip " + (c.escalated.reply ? "ready" : "urgent"), c.escalated.reply ? tt("الدكتور رد", "Doctor replied") : tt("مستني رد الدكتور", "Waiting for the doctor"));
     if (c.st === "booked") {
       var a = c.booking ? { date: c.booking.date, from: c.booking.from } : c.bookedAppt || D.by("appointments", c.appt);
@@ -394,7 +435,7 @@
         el("span", "ci-who" + (p || c.name ? "" : " t-ltr"), convName(c), { title: convName(c) }),
         el("span", "ci-time", c.t == null ? tt("امبارح", "Yesterday") : clock(c.t)),
         el("span", "ci-last", lastLine(c)),
-        el("span", "ci-st", [statusChip(c), unread ? el("span", "t-badge", n(c.unread), { "aria-label": tt(n(c.unread) + " مش مقروءة", c.unread + " unread") }) : null,
+        el("span", "ci-st", [statusChip(c), c.kind === "bot" && unread ? el("span", "t-chip info", tt("طلب جديد", "New request")) : null, unread ? el("span", "t-badge", n(c.unread), { "aria-label": tt(n(c.unread) + " مش مقروءة", c.unread + " unread") }) : null,
           c.assignedTo ? el("span", "t-chip plain", staffName(c.assignedTo)) : null,
           multi() ? el("span", "t-chip plain", bShort(c.branch)) : null])
       ], { role: "option", tabindex: "0", "aria-selected": String(c.id === st.conv), "data-id": c.id });
@@ -418,7 +459,7 @@
     var p = c.patient ? D.patient(c.patient) : null, wa = c.channel === "whatsapp";
     $("ci-th-ini").textContent = p ? initials(p.ar) : "؟";
     $("ci-th-name").textContent = convName(c); $("ci-th-name").title = convName(c);
-    fill($("ci-th-sub"), [el("span", "t-ltr", phoneOf(c)), " · ", wa ? tt("واتساب العيادة", "Clinic WhatsApp") : tt("شات صفحة العيادة", "Clinic page chat"), multi() ? tt(" · فرع ", " · ") + bShort(c.branch) + tt("", " branch") : ""]);
+    fill($("ci-th-sub"), [el("span", "t-ltr", phoneOf(c)), " · ", wa ? tt("واتساب العيادة", "Clinic WhatsApp") : c.kind === "bot" ? tt("شات صفحة العيادة · المساعد الآلي", "Clinic page chat · assistant") : tt("شات صفحة العيادة", "Clinic page chat"), multi() ? tt(" · فرع ", " · ") + bShort(c.branch) + tt("", " branch") : ""]);
     fill($("ci-th-status"), statusChip(c));
 
     /* tools: assign + escalate + open in WhatsApp */
@@ -438,7 +479,7 @@
     var ms = msgsOf(c, C.lang);
     if (!c.kind) nodes.push(el("span", "ci-sys", p ? tt(wa ? "اتعرف بالموبايل من ملف المريض · " : "الزائر كتب الاسم والموبايل في الصفحة · ", wa ? "Matched by mobile to the patient file · " : "Visitor gave name and mobile on the page · ") + clock((ms[0] ? ms[0][2] : 12) - 0.05)
       : tt("رقم مش متسجل · مفيش ملف مطابق · ", "Unknown number · no file matched · ") + clock((ms[0] ? ms[0][2] : 12) - 0.02)));
-    ms.forEach(function (m) { nodes.push(m[0] === "sys" ? el("span", "ci-sys", m[1] + " · " + clock(m[2])) : bubble(m[0], m[1], m[2], m[3])); });
+    ms.forEach(function (m) { nodes.push(m[0] === "sys" ? el("span", "ci-sys", m[1] + " · " + clock(m[2])) : bubble(m[0], m[1], m[2], m[3], m[4])); });
     if (c.st === "booked" && c.appt && !c.kind) {
       var a = D.by("appointments", c.appt);
       if (a) nodes.push(bubble("out", confirmText(c, D.doctor(a.doctor), a.date, a.from, a.service, C.lang), c.t || 12, "read"));
@@ -577,6 +618,14 @@
     var online = !(T.net && !T.net.online()), h = nowTxt();
     var m = { ar: ar, en: en, h: h, status: online ? "sent" : "pending" };
     if (extra) Object.keys(extra).forEach(function (k) { m[k] = extra[k]; });
+    if (c.kind === "bot" && WC) {
+      /* goes back to the visitor's chat on the website (same browser: the storage event delivers it) */
+      var by = extra && extra.fromDoc ? extra.fromDoc : me() ? staffName(me()) : "";
+      WC.addMessage(null, c.id, { d: "out", ar: ar, en: en, at: h, by: by });
+      if (T.net) T.net.enqueue({ kind: "message", ar: tt("رسالة لـ ", "Message to ") + convName(c), en: "Message to " + convName(c), screen: "chat-inbox", ref: c.id });
+      syncBots();
+      return m;
+    }
     c.sent.push(m);
     if (T.net) T.net.enqueue({ kind: "message", ar: tt("رسالة لـ ", "Message to ") + convName(c), en: "Message to " + convName(c), screen: "chat-inbox", ref: c.id });
     if (c.st === "new") c.st = "answered";
@@ -701,7 +750,7 @@
     }
     if ((b = e.target.closest("[data-set-state]"))) { st.userFilter = false; st.filter = b.getAttribute("data-set-state") === "escalated" ? "escalated" : "all"; if (st.filter === "all") st.channel = "whatsapp"; setTimeout(render, 0); return; }
     if ((b = e.target.closest(".ci-conv[data-id]"))) {
-      if (b.getAttribute("data-id") !== st.conv) { st.conv = b.getAttribute("data-id"); st.doc = null; st.slot = null; st.day = null; st.vt = "new"; $("ci-text").value = ""; var c = cur(); if (c) c.unread = 0; render(); }
+      if (b.getAttribute("data-id") !== st.conv) { st.conv = b.getAttribute("data-id"); st.doc = null; st.slot = null; st.day = null; st.vt = "new"; $("ci-text").value = ""; var c = cur(); if (c) { c.unread = 0; if (c.kind === "bot" && WC) WC.markRead(null, c.id); } render(); }
     }
   });
   document.addEventListener("change", function (e) {
@@ -729,6 +778,28 @@
     render();
   });
   $("ci-sound").checked = sound;
+  /* website chats waiting for reception open first */
+  (function () {
+    syncBots();
+    var waiting = CONVS.filter(function (c) { return c.kind === "bot" && c.unread && D.inScope(c, C); });
+    if (askedConv && CONVS.some(function (c) { return c.id === askedConv && c.kind === "bot"; })) { st.channel = "all"; }
+    else if (waiting.length) { st.channel = "all"; if (!askedConv) st.conv = waiting[0].id; }
+    var c0 = cur(); if (c0 && c0.kind === "bot" && WC) { WC.markRead(null, c0.id); c0.unread = 0; }
+  })();
+  window.addEventListener("storage", function (e) {
+    if (!WC || e.key !== WC.KEY) return;
+    var before = {}; CONVS.forEach(function (c) { if (c.kind === "bot") before[c.id] = c.bot.msgs.length; });
+    var fresh = syncBots(), moved = CONVS.filter(function (c) { return c.kind === "bot" && before[c.id] != null && c.bot.msgs.length > before[c.id] && c.bot.msgs[c.bot.msgs.length - 1].d !== "out"; });
+    var hit = fresh.concat(moved).filter(function (c) { return D.inScope(c, C); })[0];
+    if (hit) {
+      if (hit.id === st.conv) { WC.markRead(null, hit.id); hit.unread = 0; }
+      st.fresh = hit.id; beep();
+      say(tt("طلب جديد من شات الموقع: ", "New website chat request: ") + convName(hit));
+      if (st.channel === "whatsapp") st.channel = "all";
+      setTimeout(function () { st.fresh = null; }, 1500);
+    }
+    render();
+  });
   T.onCtx(render);
   render();
 })();

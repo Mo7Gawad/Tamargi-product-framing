@@ -334,7 +334,7 @@
     "org-branches": ["solo", "polyclinic"],
     "subscription-plan": ["trial", "subscribed", "expired"], "signup": ["form", "errors"], "signup-verify": ["enter", "wrong", "locked"],
     "signup-plan": ["choose", "summary", "centers"], "checkout-paymob": ["card", "wallet", "kiosk", "instapay-pick"], "checkout-instapay": ["pay", "submitted", "activated"],
-    "payment-3ds": ["otp", "wrong"], "payment-result": ["success", "trial", "pending", "failed", "expired"], "clinic-web-page": ["page", "verify"],
+    "payment-3ds": ["otp", "wrong"], "payment-result": ["success", "trial", "pending", "failed", "expired"],
     "sync-status": ["online", "offline", "syncing"]
   };
   function stateCount(f) { return (STATES[f] || []).length || 1; }
@@ -626,11 +626,21 @@
     { ar: "حجز أونلاين بكود", en: "Online booking with a code",
       dar: "المريض يحجز من صفحة العيادة ويأكد رقمه بكود، التأكيد يوصله واتساب، والحجز يظهر في جدول المواعيد بالعربون.", den: "The patient books on the clinic page and confirms the number with a code, gets a WhatsApp confirmation, and the booking appears in the calendar with its deposit.",
       steps: [
-        ["public", "clinic-web-page", "?org=nile#state=page", "اختار الدكتور والميعاد", "Pick the doctor and time"],
-        ["public", "clinic-web-page", "?org=nile#state=verify", "كود على الموبايل", "Code on the mobile"],
+        ["public", "clinic-web-page", "?org=nile#bot=book", "المساعد: الدكتور واليوم والميعاد", "Assistant: doctor, day and time"],
+        ["public", "clinic-web-page", "?org=nile#bot=book", "الموبايل والكود (جرّب الأرقام النموذجية)", "Mobile and code (try the sample numbers)"],
         ["reception", "chat-inbox", "?org=nile#state=inbox", "تأكيد الحجز على واتساب", "Booking confirmed on WhatsApp"],
         ["reception", "appointments-calendar", "?org=nile#state=day", "الحجز في جدول اليوم", "The booking in today's calendar"],
         ["reception", "appointment-book", "?org=nile&branch=tor&p=n-p15&d=n-tarek#state=deposit", "العربون ضد عدم الحضور", "Deposit against no-shows"]
+      ] },
+    { ar: "موقع الدكتور: المساعد يحجز ويحوّل للاستقبال", en: "Doctor website: the assistant books and hands off",
+      dar: "المريض بيفتح موقع الدكتور، يحجز لوحده من مساعد الشات من غير موظف، أو يطلب حد من الاستقبال. المحادثة بتنزل في صندوق الرسائل كطلب جديد، والاستقبال يرد والرد يظهر في شات الموقع.", den: "The patient opens the doctor's website, books alone in the chat assistant with no staff involved, or asks for a person. The conversation lands in the inbox as a new request; reception replies and the reply shows in the website chat.",
+      steps: [
+        ["public", "clinic-web-page", "?org=selim", "موقع الدكتور: الشهادات والأسعار والمواعيد", "The doctor's website: certificates, fees, hours"],
+        ["public", "clinic-web-page", "?org=selim#bot=book", "احجز لوحدك: يوم وميعاد واسم وموبايل وكود", "Self-book: day, time, name, mobile, code"],
+        ["public", "clinic-web-page", "?org=selim#bot=agent", "كلّم الاستقبال: الاسم والموبايل والرسالة", "Talk to reception: name, mobile, message"],
+        ["reception", "chat-inbox", "?org=selim#state=inbox", "الطلبات الجديدة فوق → ردّ", "New requests on top → reply"],
+        ["public", "clinic-web-page", "?org=selim", "رد الاستقبال في شات الموقع", "Reception's reply in the website chat"],
+        ["reception", "appointments-calendar", "?org=selim#state=day", "حجز المساعد في جدول المواعيد", "The assistant's booking in the calendar"]
       ] }
   ];
   function renderJourneys() {
