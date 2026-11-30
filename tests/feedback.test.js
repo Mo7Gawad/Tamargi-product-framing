@@ -4,7 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   createFeedbackHandler, createExportHandler, createRateLimiter, validateFeedback, cleanText,
-  csvCell, toCsv, keyMatches, screenIdFromPath, withScreenId, MAX_BODY_BYTES
+  csvCell, toCsv, keyMatches, screenIdFromPath, withScreenId, MAX_BODY_BYTES,
+  createStatusHandler, validateStatusBody, parseStatusFilter, statusPath, MAX_STATUS_BATCH
 } from "../api/_lib/feedback-core.js";
 
 const BASE = "https://proto.example.com";
@@ -273,4 +274,154 @@ test("logo comments: logo_id + aspects are validated against the shortlist and s
   const csv = toCsv([Object.assign({}, rec)]);
   assert.ok(csv.split("\r\n")[0].includes("comment,logo_id,aspects"));
   assert.ok(csv.includes('"care-cradle","small_size"'));
+});
+
+/* ---------- Per-comment status ---------- */
+const hid = (n) => n.toString(16).padStart(32, "0");
+const ID1 = hid(1), ID2 = hid(2), ID3 = hid(3), ID4 = hid(4);
+/* One in-memory Blob store shared by the status handler (put) and the export handler (list/get). */
+function mkStore(records) {
+  const store = new Map();
+  records.forEach((r, i) => store.set("feedback/2026-11-23T10-00-0" + i + "-000Z-" + r.id + ".json", JSON.stringify(r)));
+  const puts = [], gets = [];
+  const put = async (pathname, body, o) => {
+    puts.push({ pathname, body, o });
+    if (store.has(pathname) && !o.allowOverwrite) throw new Error("exists");
+    store.set(pathname, body);
+    return { pathname };
+  };
+  const list = async ({ prefix, cursor }) => {
+    const all = [...store.keys()].filter((k) => k.startsWith(prefix)).map((pathname) => ({ pathname }));
+    const start = cursor ? Number(cursor) : 0;
+    return { blobs: all.slice(start, start + 2), hasMore: start + 2 < all.length, cursor: String(start + 2) };
+  };
+  const get = async (pathname, o) => { gets.push({ pathname, o }); const b = store.get(pathname); return b ? { statusCode: 200, stream: new Response(b).body } : null; };
+  const env = { FEEDBACK_ADMIN_KEY: KEY };
+  return {
+    store, puts, gets,
+    status: createStatusHandler({ put, env, limiter: openLimiter, now: () => new Date("2026-11-30T08:00:00.000Z") }),
+    exportH: createExportHandler({ list, get, env, limiter: openLimiter })
+  };
+}
+const statusReq = (body, headers = {}) => new Request(BASE + "/api/feedback-status", {
+  method: "POST",
+  headers: Object.assign({ "content-type": "application/json", host: "proto.example.com", "x-real-ip": "5.5.5.5", "x-admin-key": KEY }, headers),
+  body: typeof body === "string" ? body : JSON.stringify(body)
+});
+const statusRecs = [
+  { id: ID1, receivedAt: "2026-11-23T10:00:01.000Z", type: "screen", role: "doctor", comment: "one" },
+  { id: ID2, receivedAt: "2026-11-23T10:00:02.000Z", type: "screen", role: "doctor", comment: "two" },
+  { id: ID3, receivedAt: "2026-11-23T10:00:03.000Z", type: "general", role: "doctor", comment: "three" },
+  { id: ID4, receivedAt: "2026-11-23T10:00:04.000Z", type: "general", role: "doctor", comment: "four" }
+];
+
+test("status: validation of single and batch bodies", () => {
+  const one = validateStatusBody({ id: ID1, status: "done", note: "  built in v3 " });
+  assert.deepEqual(one, { ok: true, value: [{ id: ID1, status: "done", note: "built in v3" }] });
+  assert.deepEqual(validateStatusBody({ id: ID1, status: "open" }).value, [{ id: ID1, status: "open", note: "" }]);
+  assert.equal(validateStatusBody({ items: [{ id: ID1, status: "parked" }, { id: ID2, status: "in_progress" }] }).value.length, 2);
+  assert.equal(validateStatusBody({ id: ID1, status: "done", note: "a‮b\nc" }).value[0].note, "a b c");
+  const tooMany = Array.from({ length: MAX_STATUS_BATCH + 1 }, (_, i) => ({ id: hid(i + 1), status: "done" }));
+  assert.equal(validateStatusBody({ items: tooMany.slice(0, MAX_STATUS_BATCH) }).ok, true);
+  for (const bad of [
+    null, [], "x", {}, { id: ID1 }, { status: "done" },
+    { id: "a", status: "done" }, { id: hid(0xabc).toUpperCase(), status: "done" }, { id: ID1 + "0", status: "done" }, { id: "../" + ID1, status: "done" }, { id: 5, status: "done" },
+    { id: ID1, status: "closed" }, { id: ID1, status: "DONE" }, { id: ID1, status: ["done"] },
+    { id: ID1, status: "done", note: "x".repeat(281) }, { id: ID1, status: "done", note: 7 },
+    { id: ID1, status: "done", extra: 1 },
+    { items: [] }, { items: "x" }, { items: [{ id: ID1, status: "done" }], id: ID1 },
+    { items: [{ id: ID1, status: "done" }, { id: ID1, status: "open" }] },
+    { items: [{ id: ID1, status: "done" }, null] }, { items: tooMany }
+  ]) assert.equal(validateStatusBody(bad).ok, false, JSON.stringify(bad));
+});
+
+test("status: parseStatusFilter defaults to open + in_progress", () => {
+  assert.deepEqual(parseStatusFilter(null), ["open", "in_progress"]);
+  assert.deepEqual(parseStatusFilter(""), ["open", "in_progress"]);
+  assert.deepEqual(parseStatusFilter("active"), ["open", "in_progress"]);
+  assert.deepEqual(parseStatusFilter("all"), ["open", "in_progress", "done", "parked"]);
+  assert.deepEqual(parseStatusFilter("parked,done"), ["done", "parked"]);
+  for (const bad of ["closed", "done,", "done,x", "ALL", "open,open,open,open,open"]) assert.equal(parseStatusFilter(bad), null, bad);
+});
+
+test("status endpoint: admin key, rate limit, method, cross-site and body guards", async () => {
+  const { status, puts } = mkStore(statusRecs);
+  assert.equal((await status(statusReq({ id: ID1, status: "done" }, { "x-admin-key": "" }))).status, 401);
+  assert.equal((await status(statusReq({ id: ID1, status: "done" }, { "x-admin-key": "wrong" }))).status, 401);
+  assert.equal((await status(new Request(BASE + "/api/feedback-status", { headers: { "x-admin-key": KEY } }))).status, 405);
+  assert.equal((await status(statusReq({ id: ID1, status: "done" }, { "sec-fetch-site": "cross-site" }))).status, 403);
+  assert.equal((await status(statusReq({ id: ID1, status: "done" }, { "content-type": "text/plain" }))).status, 415);
+  assert.equal((await status(statusReq("{bad"))).status, 400);
+  assert.equal((await status(statusReq({ id: "nope", status: "done" }))).status, 400);
+  assert.equal(puts.length, 0);
+  const limiter = createRateLimiter({ limit: 2, windowMs: 60000 });
+  const h = createStatusHandler({ put: async () => ({}), env: { FEEDBACK_ADMIN_KEY: KEY }, limiter });
+  for (let i = 0; i < 2; i++) assert.equal((await h(statusReq({ id: ID1, status: "done" }, { "x-admin-key": "bad" + i }))).status, 401);
+  assert.equal((await h(statusReq({ id: ID1, status: "done" }, { "x-admin-key": "bad" }))).status, 429);
+  const PASS = "test-pass-123";
+  const h2 = createStatusHandler({ put: async () => ({}), env: { FEEDBACK_ADMIN_PASS_HASH: createHash("sha256").update("admin:" + PASS).digest("hex") }, limiter: openLimiter });
+  assert.equal((await h2(statusReq({ id: ID1, status: "done" }, { "x-admin-key": PASS }))).status, 200);
+});
+
+test("status endpoint: stores one private blob per id, overwrite allowed, batch reports count", async () => {
+  const { status, puts, store } = mkStore(statusRecs);
+  const res = await status(statusReq({ items: [{ id: ID1, status: "done", note: "v3" }, { id: ID2, status: "parked" }] }));
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  const out = await res.json();
+  assert.equal(out.updated, 2);
+  assert.equal(puts.length, 2);
+  assert.ok(puts.every((p) => p.o.access === "private" && p.o.allowOverwrite === true && p.o.addRandomSuffix === false));
+  assert.equal(statusPath(ID1), "feedback-status/" + ID1 + ".json");
+  assert.deepEqual(JSON.parse(store.get(statusPath(ID1))), { id: ID1, status: "done", note: "v3", updatedAt: "2026-11-30T08:00:00.000Z" });
+  assert.equal((await status(statusReq({ id: ID1, status: "open" }))).status, 200);   // unlock = overwrite
+  assert.equal(JSON.parse(store.get(statusPath(ID1))).status, "open");
+  const failing = createStatusHandler({ put: async () => { throw new Error("secret-boom"); }, env: { FEEDBACK_ADMIN_KEY: KEY }, limiter: openLimiter });
+  const fr = await failing(statusReq({ id: ID3, status: "done" }));
+  assert.equal(fr.status, 503);
+  const ft = await fr.text();
+  assert.ok(!ft.includes("secret-boom"));
+  assert.deepEqual(JSON.parse(ft).failed, [ID3]);
+});
+
+test("export merges status; default hides done/parked; ?status=all and lists; CSV has status columns", async () => {
+  const { status, exportH, gets } = mkStore(statusRecs);
+  await status(statusReq({ items: [{ id: ID1, status: "done", note: "built" }, { id: ID2, status: "parked", note: "waiting on founder decision" }, { id: ID3, status: "in_progress" }] }));
+  const def = await (await exportH(exp("?format=json", { "x-admin-key": KEY }))).json();
+  assert.deepEqual(def.items.map((i) => i.id), [ID3, ID4]);
+  assert.equal(def.count, 2);
+  assert.equal(def.total, 4);
+  assert.deepEqual(def.statuses, ["open", "in_progress"]);
+  assert.equal(def.items[0].status, "in_progress");
+  assert.equal(def.items[1].status, "open");   // no record = open
+  assert.equal(def.items[1].statusNote, "");
+  const all = await (await exportH(exp("?format=json&status=all", { "x-admin-key": KEY }))).json();
+  assert.deepEqual(all.items.map((i) => [i.id, i.status]), [[ID1, "done"], [ID2, "parked"], [ID3, "in_progress"], [ID4, "open"]]);
+  assert.equal(all.items[1].statusNote, "waiting on founder decision");
+  assert.equal(all.items[0].statusAt, "2026-11-30T08:00:00.000Z");
+  const done = await (await exportH(exp("?status=done", { "x-admin-key": KEY }))).json();
+  assert.deepEqual(done.items.map((i) => i.id), [ID1]);
+  assert.equal((await exportH(exp("?status=closed", { "x-admin-key": KEY }))).status, 400);
+  assert.ok(gets.filter((g) => g.pathname.startsWith("feedback-status/")).every((g) => g.o.useCache === false && g.o.access === "private"));
+  const csv = await (await exportH(exp("?format=csv", { "x-admin-key": KEY }))).text();
+  const rows = csv.split("\r\n");
+  assert.ok(rows[0].includes("receivedAt,status,statusAt,statusNote,type"));
+  assert.equal(rows.filter(Boolean).length, 3);   // header + 2 active
+  assert.ok(!csv.includes('"one"') && csv.includes('"three"'));
+  const csvAll = await (await exportH(exp("?format=csv&status=all", { "x-admin-key": KEY }))).text();
+  assert.ok(csvAll.includes('"done"') && csvAll.includes('"waiting on founder decision"'));
+});
+
+test("export: malformed or mismatched status records count as open; status list failure is 503", async () => {
+  const { exportH, store } = mkStore(statusRecs);
+  store.set(statusPath(ID1), "{not json");
+  store.set(statusPath(ID2), JSON.stringify({ id: ID3, status: "done" }));   // id does not match its file
+  store.set(statusPath(ID4), JSON.stringify({ id: ID4, status: "closed" }));
+  store.set("feedback-status/junk.json", JSON.stringify({ id: "junk", status: "done" }));
+  const d = await (await exportH(exp("?format=json", { "x-admin-key": KEY }))).json();
+  assert.equal(d.count, 4);
+  assert.ok(d.items.every((i) => i.status === "open"));
+  const list = async ({ prefix }) => { if (prefix === "feedback-status/") throw new Error("boom"); return { blobs: [] }; };
+  const h = createExportHandler({ list, get: async () => null, env: { FEEDBACK_ADMIN_KEY: KEY }, limiter: openLimiter });
+  assert.equal((await h(exp("", { "x-admin-key": KEY }))).status, 503);
 });

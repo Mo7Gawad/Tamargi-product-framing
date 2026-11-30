@@ -1,9 +1,14 @@
-/* feedback-admin.html — founder view of all tester feedback via GET /api/feedback-export (x-admin-key).
+/* feedback-admin.html — founder view of all tester feedback via GET /api/feedback-export (x-admin-key);
+   per-comment status (open / in_progress / done / parked) is set with POST /api/feedback-status (same header).
    Key source on load: URL hash #key=... (then stripped from the address bar) or localStorage on this device.
    The key input is shown only when no key is stored or the server answers 401. Data cells use textContent only. */
 (function () {
   "use strict";
   var API = "/api/feedback-export";
+  var STATUS_API = "/api/feedback-status";
+  var STATUSES = ["open", "in_progress", "done", "parked"];
+  var LOCKED = ["done", "parked"];
+  var CHIP = { open: "info", in_progress: "waiting", done: "done", parked: "skipped" };
   var KEY_STORE = "tamargi.adminKey";
   var html = document.documentElement;
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -24,7 +29,8 @@
   if (!key) key = (lsGet(KEY_STORE) || "").trim();
 
   var items = null;
-  var f = { type: "", role: "", screen: "", logo: "", q: "" };
+  var f = { status: "active", type: "", role: "", screen: "", logo: "", q: "" };   // status: active = open + in_progress
+  var unlocked = {};   // id -> true: a done/parked row the admin opened for editing
   var logoNames = {};   // id -> { ar, en } from assets/logos/logos.json (falls back to the id)
   var $ = function (id) { return document.getElementById(id); };
   var keyIn = $("fa-keyin"), statusEl = $("fa-status");
@@ -47,6 +53,11 @@
     allLogos: ["كل الشعارات", "All logos"],
     colour: ["اللون", "Colour"], shape: ["الشكل", "Shape"], arabic_font: ["الخط العربي", "Arabic font"],
     latin_font: ["الخط الإنجليزي", "Latin font"], small_size: ["المقاس الصغير", "Small size"],
+    st_open: ["مفتوحة", "Open"], st_in_progress: ["جاري التنفيذ", "In progress"], st_done: ["اتعملت", "Done"], st_parked: ["مؤجلة", "Parked"],
+    stActive: ["مفتوحة + جاري التنفيذ", "Open + In progress"], stAll: ["الكل", "All"],
+    stOn: ["في", "on"], unlock: ["فك القفل", "Unlock"], lockedHint: ["مقفولة: اضغط «فك القفل» عشان تغيّر الحالة", "Locked: press Unlock to change the status"],
+    stChange: ["تغيير الحالة", "Change status"], stSaved: ["الحالة اتحفظت.", "Status saved."],
+    stFail: ["الحالة متحفظتش. جرّب تاني.", "The status was not saved. Try again."],
     allTypes: ["كل الأنواع", "All types"], allRoles: ["كل الأدوار", "All roles"], allScreens: ["كل الشاشات", "All screens"],
     searchPh: ["ابحث في الملاحظة أو الاسم أو الشاشة", "Search comment, name or screen"],
     general: ["عامة", "General"], screen: ["شاشة", "Screen"],
@@ -83,10 +94,11 @@
   function errMsg(status) { return status === 401 ? tr("e401") : status === 429 ? tr("e429") : status === 503 ? tr("e503") : tr("eNet") + " (" + status + ")"; }
   function showKeyForm(show) { $("fa-keycard").hidden = !show; if (show) { keyIn.value = ""; setTimeout(function () { keyIn.focus(); }, 0); } }
 
-  function call(format) {
+  function call(format, status) {
     if (location.protocol === "file:") { setStatus("warning", tr("eFile")); return Promise.reject(new Error("file")); }
     if (!key) { showKeyForm(true); setStatus("warning", tr("needKey")); return Promise.reject(new Error("nokey")); }
-    return fetch(API + "?format=" + format, { headers: { "x-admin-key": key }, cache: "no-store", credentials: "same-origin" })
+    var q = "?format=" + format + (status ? "&status=" + encodeURIComponent(status) : "");
+    return fetch(API + q, { headers: { "x-admin-key": key }, cache: "no-store", credentials: "same-origin" })
       .then(function (r) {
         if (r.status === 401) {   // stored key is wrong: drop it and ask once
           key = ""; lsSet(KEY_STORE, ""); items = null; $("fa-result").hidden = true; showKeyForm(true);
@@ -99,9 +111,10 @@
   function fillSelect(sel, opts, value) {
     sel.textContent = "";
     opts.forEach(function (o) { var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op); });
-    sel.value = opts.some(function (o) { return o[0] === value; }) ? value : "";
+    sel.value = opts.some(function (o) { return o[0] === value; }) ? value : opts[0][0];
   }
   function renderFilters() {
+    fillSelect($("fa-fstatus"), [["active", tr("stActive")]].concat(STATUSES.map(function (s) { return [s, tr("st_" + s)]; }), [["all", tr("stAll")]]), f.status);
     fillSelect($("fa-ftype"), [["", tr("allTypes")], ["screen", tr("screen")], ["general", tr("general")]], f.type);
     var roles = ROLES.slice();
     items.forEach(function (it) { if (it.role && roles.indexOf(it.role) < 0) roles.push(String(it.role)); });
@@ -118,9 +131,15 @@
   }
 
   function cell(row, text, cls) { var td = document.createElement("td"); if (cls) td.className = cls; td.textContent = text == null ? "" : String(text); row.appendChild(td); return td; }
+  function statusOf(it) { return STATUSES.indexOf(it.status) >= 0 ? it.status : "open"; }
+  function statusWanted(it) {
+    var s = statusOf(it);
+    return f.status === "all" || (f.status === "active" ? LOCKED.indexOf(s) < 0 : s === f.status);
+  }
   function filtered() {
     var q = f.q.toLowerCase();
     return items.filter(function (it) {
+      if (!statusWanted(it)) return false;
       if (f.type && (it.type === "general" ? "general" : "screen") !== f.type) return false;
       if (f.role && it.role !== f.role) return false;
       if (f.screen && screenIdOf(it) !== f.screen) return false;
@@ -133,11 +152,64 @@
       return true;
     });
   }
+  /* Status badge (+ date for done/parked, + note) and a small select. Done/parked rows are dimmed and
+     locked: the select stays disabled until "Unlock" is pressed. */
+  function statusCell(row, it) {
+    var s = statusOf(it), locked = LOCKED.indexOf(s) >= 0 && !unlocked[it.id];
+    var td = document.createElement("td"); td.className = "fa-st";
+    var chip = document.createElement("span"); chip.className = "t-chip " + CHIP[s]; chip.textContent = (locked ? "🔒 " : "") + tr("st_" + s);
+    td.appendChild(chip);
+    if (LOCKED.indexOf(s) >= 0 && it.statusAt) {
+      var dt = document.createElement("span"); dt.className = "fa-sub"; dt.textContent = tr("stOn") + " " + String(it.statusAt).slice(0, 10); td.appendChild(dt);
+    }
+    if (it.statusNote) { var nt = document.createElement("span"); nt.className = "fa-st-note"; nt.textContent = it.statusNote; td.appendChild(nt); }
+    var ctl = document.createElement("div"); ctl.className = "fa-st-ctl";
+    var sel = document.createElement("select"); sel.className = "t-select"; sel.setAttribute("aria-label", tr("stChange"));
+    STATUSES.forEach(function (v) { var op = document.createElement("option"); op.value = v; op.textContent = tr("st_" + v); sel.appendChild(op); });
+    sel.value = s; sel.disabled = locked || !/^[0-9a-f]{32}$/.test(String(it.id || ""));
+    if (locked) sel.title = tr("lockedHint");
+    sel.addEventListener("change", function () { saveStatus(it, sel.value, row); });
+    ctl.appendChild(sel);
+    if (locked) {
+      var ub = document.createElement("button"); ub.type = "button"; ub.className = "t-btn sm ghost"; ub.textContent = tr("unlock");
+      ub.addEventListener("click", function () { unlocked[it.id] = true; renderTable(); });
+      ctl.appendChild(ub);
+    }
+    td.appendChild(ctl);
+    if (locked) row.className = "fa-locked";
+    row.appendChild(td);
+  }
+  /* Plain fetch with the x-admin-key header, same as the export calls. Keeps the note unless the status goes back to open. */
+  function saveStatus(it, status, row) {
+    if (!key || status === statusOf(it)) return;
+    var note = status === "open" ? "" : String(it.statusNote || "");
+    row.classList.add("fa-saving");
+    Array.prototype.forEach.call(row.querySelectorAll("select,button"), function (n) { n.disabled = true; });
+    fetch(STATUS_API, {
+      method: "POST", cache: "no-store", credentials: "same-origin",
+      headers: { "content-type": "application/json", "x-admin-key": key },
+      body: JSON.stringify({ id: it.id, status: status, note: note })
+    }).then(function (r) {
+      if (r.status === 401) { key = ""; lsSet(KEY_STORE, ""); items = null; $("fa-result").hidden = true; showKeyForm(true); }
+      if (!r.ok) { setStatus("danger", r.status === 503 ? tr("stFail") : errMsg(r.status)); throw new Error("http " + r.status); }
+      return r.json();
+    }).then(function (d) {
+      it.status = status; it.statusNote = note; it.statusAt = d.updatedAt || new Date().toISOString();
+      delete unlocked[it.id];
+      setStatus("success", tr("stSaved"));
+      if (items) renderTable();
+    }).catch(function (e) {
+      if (!(e && /^http /.test(e.message))) setStatus("danger", tr("stFail"));
+      if (items) renderTable();
+    });
+  }
+
   function renderTable() {
     var shown = filtered();
     var tb = $("fa-rows"); tb.textContent = "";
     shown.forEach(function (it) {
       var row = document.createElement("tr");
+      statusCell(row, it);
       cell(row, String(it.receivedAt || "").replace("T", " ").slice(0, 16), "fa-nowrap");
       cell(row, tr(it.type === "general" ? "general" : "screen"));
       var sid = screenIdOf(it), td = cell(row, sid ? labelOf(sid) : "—");
@@ -172,7 +244,7 @@
 
   function load() {
     setStatus("info", tr("loading"));
-    return call("json").then(function (r) { return r.json(); }).then(function (d) {
+    return call("json", "all").then(function (r) { return r.json(); }).then(function (d) {
       var list = Array.isArray(d.items) ? d.items : [];
       items = list.filter(function (it) { return it && typeof it === "object"; })
         .sort(function (a, b) { return String(b.receivedAt || "").localeCompare(String(a.receivedAt || "")); });   // newest first
@@ -182,7 +254,7 @@
     }).catch(function () { /* status already shown */ });
   }
   /* CSV is built here from the loaded list so the screen label follows the page language (and old records get one). */
-  var CSV_COLS = ["receivedAt", "type", "role", "name", "comment", "logo_id", "logo_name", "aspects", "screen_id", "screen_label", "page_path", "screenState",
+  var CSV_COLS = ["receivedAt", "status", "statusAt", "statusNote", "type", "role", "name", "comment", "logo_id", "logo_name", "aspects", "screen_id", "screen_label", "page_path", "screenState",
     "org", "branch", "viewAs", "lang", "viewport", "clientTs", "id"];
   function csvCell(v) { var s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }
   function saveFile(name, text, type) {
@@ -193,10 +265,11 @@
   function downloadCsv() {
     if (!items) return;
     var lines = [CSV_COLS.join(",")];
-    items.slice().reverse().forEach(function (it) {
+    items.filter(statusWanted).reverse().forEach(function (it) {
       var sid = screenIdOf(it), r = {};
       for (var k in it) r[k] = it[k];
       r.logo_name = logoOf(it) ? logoLabel(logoOf(it)) : ""; r.aspects = aspectsText(it);
+      r.status = statusOf(it); r.statusAt = it.statusAt || ""; r.statusNote = it.statusNote || "";
       r.screen_id = sid; r.screen_label = sid ? labelOf(sid) : ""; r.page_path = sid ? pathOf(it) : "";
       lines.push(CSV_COLS.map(function (c) { return csvCell(r[c]); }).join(","));
     });
@@ -204,7 +277,7 @@
   }
   function download(format) {
     if (format === "csv" && items) { downloadCsv(); return; }
-    call(format).then(function (r) {
+    call(format, f.status === "active" ? "" : f.status).then(function (r) {
       var cd = r.headers.get("content-disposition") || "", mm = cd.match(/filename="([^"]+)"/);
       var name = mm ? mm[1] : "tamargi-feedback." + format;
       return r.blob().then(function (b) {
@@ -235,6 +308,7 @@
   });
   $("fa-copy").addEventListener("click", copyLink);
   $("fa-reload").addEventListener("click", load);
+  $("fa-fstatus").addEventListener("change", function (e) { f.status = e.target.value; renderTable(); });
   $("fa-ftype").addEventListener("change", function (e) { f.type = e.target.value; renderTable(); });
   $("fa-frole").addEventListener("change", function (e) { f.role = e.target.value; renderTable(); });
   $("fa-fscreen").addEventListener("change", function (e) { f.screen = e.target.value; renderTable(); });

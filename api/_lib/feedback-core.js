@@ -1,4 +1,4 @@
-/* Shared logic for the prototype feedback API (api/feedback.js, api/feedback-export.js).
+/* Shared logic for the prototype feedback API (api/feedback.js, api/feedback-export.js, api/feedback-status.js).
    Files under api/_lib are not deployed as functions. Blob calls are injected so tests can mock them. */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
@@ -178,7 +178,7 @@ export function newPathname(now = new Date()) {
 }
 
 /* ---------- CSV ---------- */
-export const CSV_COLUMNS = ["receivedAt", "type", "role", "name", "comment", "logo_id", "aspects", "screen_id", "screen_label_ar", "screen_label_en", "page_path",
+export const CSV_COLUMNS = ["receivedAt", "status", "statusAt", "statusNote", "type", "role", "name", "comment", "logo_id", "aspects", "screen_id", "screen_label_ar", "screen_label_en", "page_path",
   "screenFile", "screenTitle", "screenState",
   "org", "branch", "viewAs", "lang", "viewport", "clientTs", "id"];
 
@@ -192,6 +192,116 @@ export function toCsv(items) {
   const lines = [CSV_COLUMNS.join(",")];
   for (const it of items) lines.push(CSV_COLUMNS.map((c) => csvCell(Array.isArray(it[c]) ? it[c].join(" | ") : it[c])).join(","));
   return "﻿" + lines.join("\r\n") + "\r\n";
+}
+
+/* ---------- Admin auth (export + status) ----------
+   x-admin-key must match env FEEDBACK_ADMIN_KEY (>= 12 chars) or the built-in passphrase.
+   Returns null when allowed, else the 401/429 Response. Only failures count against the limiter. */
+export function adminDenied(request, env, limiter) {
+  const envKey = env.FEEDBACK_ADMIN_KEY || "";
+  const given = request.headers.get("x-admin-key") || "";
+  if ((envKey.length >= 12 && keyMatches(given, envKey)) || adminPassMatches(given, env)) return null;
+  const rl = limiter(clientIp(request));
+  if (!rl.allowed) return json(429, { ok: false, error: "too many attempts" }, { "Retry-After": String(rl.retryAfter) });
+  return json(401, { ok: false, error: "unauthorized" });
+}
+
+/* ---------- Per-comment status ----------
+   One small private blob per comment: feedback-status/<id>.json = { id, status, note, updatedAt }.
+   Each write touches only its own comment, so two admins updating different comments can never
+   clobber each other (one shared manifest would need read-modify-write and lose concurrent updates).
+   The same comment written twice: last write wins, which is the intended meaning. Reads bypass the
+   CDN cache (useCache: false) so an overwritten status is never served stale. No record = "open". */
+export const STATUS_PREFIX = "feedback-status/";
+export const STATUSES = ["open", "in_progress", "done", "parked"];
+export const ACTIVE_STATUSES = ["open", "in_progress"];
+export const MAX_STATUS_NOTE = 280;
+export const MAX_STATUS_BATCH = 200;
+/* 200 items x (32-char id + 280 Arabic chars ~ 560 bytes + keys) stays well under 160 KB. */
+export const MAX_STATUS_BODY = 160 * 1024;
+export const RECORD_ID = /^[0-9a-f]{32}$/;   // ids from newPathname(): randomBytes(16) as hex
+const STATUS_FILE = /^feedback-status\/([0-9a-f]{32})\.json$/;
+
+export function statusPath(id) { return STATUS_PREFIX + id + ".json"; }
+
+function validateStatusItem(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return { ok: false, error: "item must be a JSON object" };
+  for (const k of Object.keys(input)) if (!["id", "status", "note"].includes(k)) return { ok: false, error: "unknown field: " + k.slice(0, 40) };
+  if (typeof input.id !== "string" || !RECORD_ID.test(input.id)) return { ok: false, error: "invalid id" };
+  if (typeof input.status !== "string" || !STATUSES.includes(input.status)) return { ok: false, error: "invalid status" };
+  let note = "";
+  if (input.note !== undefined && input.note !== null) {
+    note = cleanText(input.note, MAX_STATUS_NOTE, false);
+    if (note === null) return { ok: false, error: "invalid note" };
+  }
+  return { ok: true, value: { id: input.id, status: input.status, note } };
+}
+
+/* Body: { id, status, note? } or { items: [ { id, status, note? }, ... ] } (1..200, ids unique).
+   Returns { ok: true, value: [items] } or { ok: false, error }. */
+export function validateStatusBody(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return { ok: false, error: "body must be a JSON object" };
+  if (!Object.prototype.hasOwnProperty.call(input, "items")) {
+    const v = validateStatusItem(input);
+    return v.ok ? { ok: true, value: [v.value] } : v;
+  }
+  if (Object.keys(input).length !== 1) return { ok: false, error: "items must be the only field" };
+  const list = input.items;
+  if (!Array.isArray(list) || !list.length) return { ok: false, error: "items must be a non-empty array" };
+  if (list.length > MAX_STATUS_BATCH) return { ok: false, error: "too many items (max " + MAX_STATUS_BATCH + ")" };
+  const out = [];
+  const seen = new Set();
+  for (let i = 0; i < list.length; i++) {
+    const v = validateStatusItem(list[i]);
+    if (!v.ok) return { ok: false, error: "items[" + i + "]: " + v.error };
+    if (seen.has(v.value.id)) return { ok: false, error: "items[" + i + "]: duplicate id" };
+    seen.add(v.value.id);
+    out.push(v.value);
+  }
+  return { ok: true, value: out };
+}
+
+/* ?status= on the export: missing/empty/"active" = open + in_progress, "all", or a comma list of statuses.
+   Returns the statuses in canonical order, or null when invalid. */
+export function parseStatusFilter(param) {
+  if (param === null || param === undefined || param === "" || param === "active") return ACTIVE_STATUSES.slice();
+  if (param === "all") return STATUSES.slice();
+  const parts = String(param).split(",").map((s) => s.trim());
+  if (parts.length > STATUSES.length || parts.some((s) => !STATUSES.includes(s))) return null;
+  return STATUSES.filter((s) => parts.includes(s));
+}
+
+export function withStatus(it, rec) {
+  return Object.assign({}, it, {
+    status: rec ? rec.status : "open", statusNote: rec ? rec.note : "", statusAt: rec ? rec.updatedAt : ""
+  });
+}
+
+/* id -> { status, note, updatedAt }. A listing error throws (the caller answers 503); a single
+   unreadable or malformed record is skipped, so that comment counts as open. */
+async function readStatuses(deps, access) {
+  let blobs = [];
+  let cursor;
+  do {
+    const page = await deps.list({ prefix: STATUS_PREFIX, cursor, limit: 1000 });
+    blobs = blobs.concat(page.blobs || []);
+    cursor = page.hasMore ? page.cursor : undefined;
+  } while (cursor);
+  const files = blobs.filter((b) => STATUS_FILE.test(b.pathname));
+  const map = new Map();
+  await mapLimit(files, 8, async (b) => {
+    const id = STATUS_FILE.exec(b.pathname)[1];
+    try {
+      const r = await deps.get(b.pathname, { access, useCache: false });
+      if (!r || r.statusCode !== 200 || !r.stream) return;
+      const o = JSON.parse(await new Response(r.stream).text());
+      if (!o || o.id !== id || !STATUSES.includes(o.status)) return;
+      map.set(id, {
+        status: o.status, note: typeof o.note === "string" ? o.note : "", updatedAt: typeof o.updatedAt === "string" ? o.updatedAt : ""
+      });
+    } catch { /* skip: counts as open */ }
+  });
+  return map;
 }
 
 /* ---------- Handlers ---------- */
@@ -249,15 +359,12 @@ export function createExportHandler(deps) {
   const limiter = deps.limiter || authFailLimiter;
   return async function handle(request) {
     if (request.method !== "GET") return json(405, { ok: false, error: "method not allowed" }, { Allow: "GET" });
-    const envKey = env.FEEDBACK_ADMIN_KEY || "";
-    const given = request.headers.get("x-admin-key") || "";
-    const ip = clientIp(request);
-    if (!((envKey.length >= 12 && keyMatches(given, envKey)) || adminPassMatches(given, env))) {
-      const rl = limiter(ip);
-      if (!rl.allowed) return json(429, { ok: false, error: "too many attempts" }, { "Retry-After": String(rl.retryAfter) });
-      return json(401, { ok: false, error: "unauthorized" });
-    }
-    const format = new URL(request.url).searchParams.get("format") === "csv" ? "csv" : "json";
+    const denied = adminDenied(request, env, limiter);
+    if (denied) return denied;
+    const params = new URL(request.url).searchParams;
+    const format = params.get("format") === "csv" ? "csv" : "json";
+    const wanted = parseStatusFilter(params.get("status"));
+    if (!wanted) return json(400, { ok: false, error: "invalid status" });
     const access = blobAccess(env);
     let blobs = [];
     try {
@@ -286,12 +393,53 @@ export function createExportHandler(deps) {
       .sort((a, b) => String(a.receivedAt).localeCompare(String(b.receivedAt)))
       .filter((it) => { if (!it.clientId) return true; if (seen.has(it.clientId)) return false; seen.add(it.clientId); return true; })
       .map(withScreenId);
+    let statuses;
+    try { statuses = await readStatuses(deps, access); } catch (err) {
+      console.error("feedback-export: status list failed:", err && err.name);
+      return json(503, { ok: false, error: "storage unavailable" });
+    }
+    const all = items.map((it) => withStatus(it, statuses.get(it.id)));
+    const shown = all.filter((it) => wanted.includes(it.status));
     const day = new Date().toISOString().slice(0, 10);
     const headers = Object.assign({}, NO_STORE, { "Content-Disposition": 'attachment; filename="tamargi-feedback-' + day + "." + format + '"' });
     if (format === "csv") {
-      return new Response(toCsv(items), { status: 200, headers: Object.assign({ "Content-Type": "text/csv; charset=utf-8" }, headers) });
+      return new Response(toCsv(shown), { status: 200, headers: Object.assign({ "Content-Type": "text/csv; charset=utf-8" }, headers) });
     }
-    return new Response(JSON.stringify({ count: items.length, exportedAt: new Date().toISOString(), items }, null, 2),
+    return new Response(JSON.stringify({ count: shown.length, total: all.length, statuses: wanted, exportedAt: new Date().toISOString(), items: shown }, null, 2),
       { status: 200, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8" }, headers) });
+  };
+}
+
+/* POST /api/feedback-status — admin sets the status of one comment or a batch.
+   deps: { put, env, limiter, now }. Writes are idempotent, so a failed batch can simply be sent again. */
+export function createStatusHandler(deps) {
+  const env = deps.env || process.env;
+  const limiter = deps.limiter || authFailLimiter;
+  return async function handle(request) {
+    if (request.method !== "POST") return json(405, { ok: false, error: "method not allowed" }, { Allow: "POST" });
+    if (isCrossSite(request)) return json(403, { ok: false, error: "cross-site request" });
+    const denied = adminDenied(request, env, limiter);
+    if (denied) return denied;
+    const body = await readJsonBody(request, MAX_STATUS_BODY);
+    if (!body.ok) return json(body.status, { ok: false, error: body.error });
+    const v = validateStatusBody(body.value);
+    if (!v.ok) return json(400, { ok: false, error: v.error });
+    const updatedAt = (deps.now ? deps.now() : new Date()).toISOString();
+    const access = blobAccess(env);
+    const results = await mapLimit(v.value, 8, async (it) => {
+      try {
+        await deps.put(statusPath(it.id), JSON.stringify({ id: it.id, status: it.status, note: it.note, updatedAt }), {
+          access, contentType: "application/json", addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60
+        });
+        return null;
+      } catch (err) {
+        console.error("feedback-status: storage failed:", err && err.name);
+        return it.id;
+      }
+    });
+    const failed = results.filter(Boolean);
+    const updated = v.value.length - failed.length;
+    if (failed.length) return json(503, { ok: false, error: "storage unavailable", updated, failed });
+    return json(200, { ok: true, updated, updatedAt, items: v.value.map((it) => ({ id: it.id, status: it.status, note: it.note })) });
   };
 }
