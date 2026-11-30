@@ -4,7 +4,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createRateLimiter, clientIp, isCrossSite } from "./_lib/feedback-core.js";
 
-export const LOGIN_HASH = "256f29323a2f075943a6994b0f77ca87e67337b516ebd488ddd50bf8fd3cef82";
+export const LOGIN_HASH = "963e18fdd378202ae5288215dc4a2c93bb89eac2d97f631efb9c6426d34c14ee";
 export const COOKIE_NAME = "tmg_gate";
 export const MAX_AGE = 30 * 24 * 60 * 60;
 const MAX_BODY = 2048;

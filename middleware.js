@@ -5,7 +5,7 @@
 import { next } from "@vercel/functions";
 
 export const COOKIE_NAME = "tmg_gate";
-export const COOKIE_HASH = "677836ea471f57bb3e280a1b941386fab561cbeefe910307322c03578aa60cad";
+export const COOKIE_HASH = "3d8a0fbe528444f6efea0f27cef36487430abf7bb0ee493a9778434cbc99fc1a";
 const HEX64 = /^[0-9a-f]{64}$/;
 
 /* Reachable without the cookie: the gate page, the unlock endpoint and the brand files the gate shows. */
