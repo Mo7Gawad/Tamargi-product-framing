@@ -28,8 +28,11 @@
    "force" only [data-msa="force"] regions. Text nodes, placeholder, title,
    aria-label, alt, button values and <title>; a MutationObserver follows
    re-renders (each node remembers its last output, so our own writes are
-   skipped: no loops). Skipped: script/style/code/pre/textarea, typed input
-   values, [contenteditable], [data-no-msa] / [data-msa="off"] subtrees.
+   skipped: no loops). Skipped: script/style/code/pre, the text (value) of a
+   textarea (its placeholder is translated), typed input values,
+   [contenteditable], .t-avatar / .lh-logo (initials), [data-no-msa] / [data-msa="off"].
+   No inline script anywhere (pages with a strict CSP load this file too):
+   the dictionaries signal "loaded" through assets/i18n/msa-ready.js.
    Dev: TamargiMsa.missing() lists the Arabic strings seen on the page that
    still read as colloquial; TamargiMsa.coverage() counts them.
    ===================================================================== */
@@ -37,8 +40,9 @@
   "use strict";
 
   /* Dictionary groups: one file per group, assets/i18n/msa-<group>.js, each owned by one translator (its screens and
-     shared assets); tools/i18n-extract.mjs reports per file and per group. All groups load together (one dictionary);
-     "patient" loads last, so its formal wording wins when a staff group has the same key. */
+     shared assets); tools/i18n-extract.mjs reports per file and per group. All groups load together (one dictionary):
+     a key two groups share must have one value, and a short key (1–2 words) must not rewrite a longer source string that
+     lacks its own entry (tests/i18n-msa.test.js, node tools/i18n-extract.mjs --keys). */
   var GROUPS = {
     front: ["screens/reception-queue.html", "screens/patient-search.html", "screens/patient-quick-register.html", "screens/chat-inbox.html",
       "screens/sync-status.html", "screens/appointments-calendar.html", "screens/appointment-book.html", "screens/doctor-schedule.html",
@@ -97,7 +101,7 @@
     ["الفلوس", "المبالغ"], ["فلوس", "مبالغ"], ["اتنين", "اثنان"], ["تلاتة", "ثلاثة"], ["تلات", "ثلاث"], ["جوه", "داخل"], ["قدام", "أمام"],
     ["لحد", "حتى"], ["انت", "أنت"], ["بالظبط", "تمامًا"], ["بالضبط", "تمامًا"], ["دايمًا", "دائمًا"], ["دايما", "دائمًا"], ["ببلاش", "مجانًا"],
     ["هات", "أحضِر"], ["هاتي", "أحضِري"], ["بالليل", "مساءً"], ["الصبح", "صباحًا"], ["دوس", "اضغط"], ["القايمة", "القائمة"], ["قايمة", "قائمة"],
-    ["دقايق", "دقائق"], ["نصايح", "نصائح"], ["رقم تاني", "رقم آخر"], ["فرد تاني", "فرد آخر"], ["حد تاني", "شخص آخر"], ["فرع تاني", "فرع آخر"],
+    ["دقايق", "دقائق"], ["سنين", "سنوات"], ["السنين", "السنوات"], ["نصايح", "نصائح"], ["رقم تاني", "رقم آخر"], ["فرد تاني", "فرد آخر"], ["حد تاني", "شخص آخر"], ["فرع تاني", "فرع آخر"],
     ["جرّب تاني", "حاول مرة أخرى"], ["جرب تاني", "حاول مرة أخرى"], ["كلّم الاستقبال", "تواصل مع الاستقبال"], ["كلم الاستقبال", "تواصل مع الاستقبال"],
     ["كلّم العيادة", "اتصل بالعيادة"], ["العيلة", "العائلة"], ["عيلة", "عائلة"], ["عيلات", "عائلات"], ["الموبايل", "المحمول"], ["موبايل", "محمول"],
     ["كاش", "نقدًا"], ["التليفون", "الهاتف"], ["تليفون", "هاتف"], ["الكود", "الرمز"], ["كود", "رمز"], ["الروشتة", "الوصفة الطبية"], ["روشتة", "وصفة طبية"],
@@ -106,7 +110,11 @@
     ["اللوكيشن", "الموقع"], ["الجاي", "القادم"], ["الجاية", "القادمة"], ["الجايين", "القادمين"], ["الكارت", "البطاقة"], ["كارت", "بطاقة"], ["مدام", "السيدة"],
     ["الاتنين", "الاثنين"], ["التلات", "الثلاثاء"], ["الأربع", "الأربعاء"], ["التلاتاء", "الثلاثاء"],
     ["ماشي", "حسنًا"], ["الميعاد", "الموعد"], ["ميعاد", "موعد"], ["ميعادك", "موعدك"], ["ميعادها", "موعدها"], ["ميعاده", "موعده"],
-    ["ابعت", "أرسل"], ["ابعتلنا", "أرسل إلينا"], ["اقفل", "أغلق"]
+    ["ابعت", "أرسل"], ["ابعتلنا", "أرسل إلينا"], ["اقفل", "أغلق"],
+    /* runtime fragments seen in the browser sweep (joined to names and numbers) */
+    ["اتقاس", "قِيس"], ["اتباعت", "بِيعت"], ["مجاش", "لم يحضر"], ["الأوضة", "الغرفة"], ["أوضة", "غرفة"], ["أوض", "غرف"], ["شغالة", "تعمل"],
+    ["سخونية", "حرارة"], ["السخونية", "الحرارة"], ["الزور", "الحلق"], ["المرتب", "الراتب"], ["مستعجل", "عاجل"], ["مستعجلة", "عاجلة"],
+    ["فاضي", "متاح"], ["فاضية", "متاحة"], ["خلص", "انتهى"]
   ];
   /* demonstratives after a definite noun: "الحجز ده" -> "هذا الحجز" */
   var DEM = [[/(^|[^ء-ي])(و?)(ال[ء-يً-ٟ]{2,}) (ده|دي|دول)(?![ء-ي])/g, function (m, pre, wa, noun, d) {
@@ -118,15 +126,17 @@
   var RULE_RE = new RegExp("(^|[^" + L + "])(و?)(" + Object.keys(RULE_MAP).sort(function (a, b) { return b.length - a.length; })
     .map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")(?![" + L + "])", "g");
   function ruleRep(m, pre, wa, w) { return pre + wa + RULE_MAP[w]; }
+  var PLURAL = { "يوم": "أيام", "شهر": "أشهر", "أسبوع": "أسابيع" };
   function applyRules(s) {
     if (!HAS_AR.test(s)) return s;
     /* twice: two adjacent matches share the boundary character between them */
     s = s.replace(RULE_RE, ruleRep).replace(RULE_RE, ruleRep);
     DEM.forEach(function (d) { s = s.replace(d[0], d[1]); });
-    /* counted nouns: 11 and more take the accusative singular ("١٤ يوم" -> "١٤ يومًا") */
+    /* counted nouns by the last two digits: 11–99 take the accusative singular ("١٤ يوم" -> "١٤ يومًا"), 3–10 the plural
+       ("١٠٧ يوم" -> "١٠٧ أيام"); 100, 101, 102 keep the singular */
     s = s.replace(/(^|[^٠-٩\d])([٠-٩\d]{2,}) (يوم|شهر|أسبوع)(?![ء-ي])/g, function (m, pre, num, w) {
-      var v = +num.replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 0x0660; });
-      return v >= 11 ? pre + num + " " + w + "ًا" : m;
+      var r = +num.replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 0x0660; }) % 100;
+      return r >= 11 ? pre + num + " " + w + "ًا" : r >= 3 ? pre + num + " " + PLURAL[w] : m;
     });
     return s;
   }
@@ -136,15 +146,15 @@
     "إنت انت إنتي انتي إحنا احنا عشان علشان برضه برضو أيوه ايوه لأ ماشي النهارده النهاردة بكرة بكره إمبارح امبارح يعني زي لسه لحد جوه قدام " +
     "تاني تانية تانيين بقى إيه ايه اتنين تلاتة خالص أوي فلوس شوية بس كمان مين إمتى امتى هنعمل هتعمل بيعمل معلش يلا خلّي خلي ميعاد الميعاد ميعادك " +
     "اختار ابعت ابعتلنا استنى كمّل اقفل شوف رجّع سيب اتأكد اتحفظ اتبعت اتسجل اتلغى اتحجز اتعمل اتدفع اتقفل اتغير اتضاف اتمسح اتنقل " +
-    "الاتنين التلات مستني مستنية مستنيين لسة عندك؟ أهو اهو كدة دكاترة الدكاترة هتلاقي هتقدر تقدر؟ ينفع مينفعش مقدرش مقدرتش ماتنساش متنساش زيه زيها بتاعك بتاعتك بتاعنا").split(" ");
+    "اتقاس اتباعت مجاش أوضة الأوضة سخونية السخونية الزور فاضي فاضية الاتنين التلات مستني مستنية مستنيين لسة عندك؟ أهو اهو كدة دكاترة الدكاترة هتلاقي هتقدر تقدر؟ ينفع مينفعش مقدرش مقدرتش ماتنساش متنساش زيه زيها بتاعك بتاعتك بتاعنا").split(" ");
   var MARK_SET = {}; MARK_WORDS.forEach(function (w) { MARK_SET[w] = 1; });
   /* verb prefixes: present continuous ب+ي/ت/ن, future ه+ي/ت/ن, passive ات; with a list of formal words that look the same */
   var PREFIX_RE = /^(?:و|ف)?(?:بي|بت|بن|هي|هت|هن|بيت|هيت|هتت|ات)[ء-ي]{3,}$/;
   var PREFIX_OK = ("بيانات بيان بيانات بيانها بيانه بيت بيوت بيئة بين بينما بينهم بينها بيع البيع بيطري بيضاء بيض بنين بناء بنية بنك بنوك بنود بند بنت بنات بنفس بنسبة " +
     "بتاريخ بتوقيت بتكلفة بتحويل بتطبيق بتعديل بتسجيل بتأكيد بتفعيل بتنفيذ بنجاح بنفسك بنفسه بتقرير بتغيير بتحديد بتقديم بتسليم بتحليل بيومين بيوم بتصوير بتحديث " +
-    "بنظام بنوع بنموذج بنقل بنفاد بتنسيق بتطعيم بتسعير بتقسيط بتحصيل بتجربة بتذكير بتجديد بيده بيدها بيانيًا بيولوجي بنزين بنادول بيتادين بيكربونات " +
-    "هيئة هيكل هيا هنا هناك هنالك هندسة هندسي هند هنية هيموجلوبين هيدروكلوروثيازيد هيبارين هيستامين هيدرات هيدروكورتيزون هيدروكسي هيموفيليا هتمام " +
-    "اتصال اتصل اتصلوا اتصالات اتجاه اتجاهات اتفاق اتفاقية اتباع اتخاذ اتحاد اتساع اتزان اتساق اتهام اتمام اتقان اتكال اتصالًا اتقاء").split(" ");
+    "بنظام بنوع بنموذج بنقل بنفاد بتنسيق بتطعيم بتسعير بتقسيط بتحصيل بتجربة بتذكير بتجديد بيده بيدها بيانيًا بيولوجي بنزين بنادول بيتادين بيكربونات بنسلين البنسلين بنزوديازيبين بنزوديازيبينات بيسوبرولول بيريندوبريل بيشوب " +
+    "هيئة هيكل هيا هنا هناك هنالك هندسة هندسي هند هنية هيموجلوبين هيدروكلوروثيازيد هيبارين هيستامين هيدرات هيدروكورتيزون هيدروكسي هيموفيليا هتمام هيالورونيك هيدروكسيزين " +
+    "اتصال اتصل اتصلوا اتصالات اتجاه اتجاهات اتفاق اتفاقية اتباع اتخاذ اتحاد اتساع اتزان اتساق اتهام اتمام اتقان اتكال اتصالًا اتقاء فاتورتين").split(" ");
   /* nouns that only look like verbs: masdar تفعيل (بتسجيل), words ending in ة (بتكلفة), formal افتعل verbs of و-roots (اتصل، اتضح) */
   var FORMAL_LOOK = /^(?:و|ف)?(?:بت[ء-ي]{2}ي[ء-ي]$|ب[تني][ء-ي]+ة$|ب[تني][ء-ي]+ات$|(?:بيان|بيئ|اتصا|اتصل|اتجا|اتجه|اتفا|اتفق|اتحا|اتخا|اتخذ|اتبا|اتبع|اتسا|اتسع|اتسق|اتسم|اتضح|اتهم|اتقى|اتكأ|اتزا|اتما|اتقا))/;
   var PREFIX_OK_SET = {}; PREFIX_OK.forEach(function (w) { PREFIX_OK_SET[w] = 1; });
@@ -249,7 +259,9 @@
   var doc = root.document, mode = "off", observer = null, loaded = false, loading = false, waiters = [];
   var rec = typeof WeakMap === "function" ? new WeakMap() : null, tracked = [], seen = Object.create(null);
   var ATTRS = ["placeholder", "title", "aria-label", "alt"];
-  var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, CODE: 1, PRE: 1, TEXTAREA: 1, TEMPLATE: 1 };
+  var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, CODE: 1, PRE: 1, TEMPLATE: 1 };
+  /* elements whose text is never rewritten (their attributes still are): a textarea's text is its value */
+  var KEEP_TEXT = { TEXTAREA: 1 };
   var base = (function () {
     if (!doc) return "";
     var s = doc.currentScript || [].slice.call(doc.getElementsByTagName("script")).filter(function (x) { return /i18n-msa\.js/.test(x.src); })[0];
@@ -263,6 +275,8 @@
       if (SKIP_TAGS[n.tagName]) return false;
       if (n.isContentEditable) return false;
       if (n.hasAttribute("data-no-msa")) return false;
+      /* avatars show a person's initials ("مش" = Mona El-Sherif), never words */
+      if (n.classList && (n.classList.contains("t-avatar") || n.classList.contains("lh-logo"))) return false;
       var a = n.getAttribute("data-msa");
       if (a === "off") return false;
       if (a === "force") return true;
@@ -286,6 +300,7 @@
     if (!v || !HAS_AR.test(v)) return;
     var r = rec && rec.get(node);
     if (r && r.out === v) return;
+    if (node.parentNode && KEEP_TEXT[node.parentNode.tagName]) return;
     if (!wanted(node.parentNode)) return;
     var out = translate(v);
     note(v, out);
@@ -414,7 +429,7 @@
   if (doc && doc.readyState === "loading" && doc.currentScript && !doc.currentScript.async && !doc.currentScript.defer) {
     loading = true;
     doc.write(Object.keys(GROUPS).map(function (g) { return '<script src="' + base + "i18n/msa-" + g + '.js"><\/script>'; }).join("") +
-      "<script>window.TamargiMsa._loaded()<\/script>");
+      '<script src="' + base + 'i18n/msa-ready.js"><\/script>');
   }
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);

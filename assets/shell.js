@@ -119,7 +119,7 @@
     { f: "cashier-checkout",       g: "billing",    icon: "cash",     roles: ["reception"], ar: "الخزنة — تحصيل",          en: "Cashier checkout" },
     { f: "receipt-print",          g: "billing",    icon: "receipt",  roles: ["reception"], patient: true, ar: "معاينة طباعة الإيصال",    en: "Receipt print preview" },
     { f: "invoice-detail",         g: "billing",    icon: "receipt",  roles: ["reception", "owner"], ar: "الفاتورة والمرتجع", en: "Invoice & credit note" },
-    { f: "patient-account",        g: "billing",    icon: "wallet",   roles: ["reception", "owner"], ar: "حساب المريض (مديونية ورصيد)", en: "Patient account (debt & deposit)" },
+    { f: "patient-account",        g: "billing",    icon: "wallet",   roles: ["reception", "owner"], ar: "حساب العميل", en: "Customer account" },
     { f: "cash-close",             g: "billing",    icon: "lock",     roles: ["reception", "owner"], ar: "تقفيل الخزنة",        en: "Cashier shift close" },
     { f: "packages-plans",         g: "billing",    icon: "template", roles: ["reception", "doctor", "owner"], tier: 2, ar: "الباقات وخطط العلاج", en: "Packages & treatment plans" },
     { f: "insurance-billing",      g: "billing",    icon: "building", roles: ["reception", "owner"], ar: "الشركات والتأمين",         en: "Companies & insurance" },
@@ -1147,7 +1147,7 @@
 
   /* ---------- Patient banner: Tamargi.patientBanner(host, patientId, { appt, doctor, compact, sticky, debt: "full"|"discreet"|"hidden" }) ----------
      The same safety strip on every clinical / billing screen: name, age/sex, file no., tap-to-call phone,
-     allergies (red), chronic conditions, active medicines count, payer, pregnancy, follow-up price, debt. */
+     allergies (red), chronic conditions, active medicines count, payer, pregnancy, follow-up price, and the customer account's balance (D108). */
   function medsLabel(n) {
     if (en()) return n + (n === 1 ? " regular medicine" : " regular medicines");
     return n === 1 ? "دوا واحد مستمر" : n === 2 ? "دوايين مستمرين" : n <= 10 ? n2(n) + " أدوية مستمرة" : n2(n) + " دوا مستمر";
@@ -1160,7 +1160,6 @@
        balance or mobile, doctor a discreet "has a balance" */
     var role = o.role || state.role, S = window.TamargiStore;
     var p = S && S.project ? S.project(full, role) : full;
-    if (p.hasBalance) p.debt = 1;
     if (role === "doctor" && !o.debt) o.debt = "discreet";
     var F = DATA.fmt, L = state.lang, T = function (r) { return r ? (L === "en" ? r.en : r.ar) : ""; };
     var appt = o.appt ? (typeof o.appt === "string" ? DATA.by("appointments", o.appt) : o.appt) : null;
@@ -1203,9 +1202,22 @@
       if (fu && fu.kind === "free") al.appendChild(mk("span", "t-balance followup", tx2("متابعة مجانية لحد ", "Free follow-up until ") + F.dayMonth(fu.until, L)));
       else if (fu && fu.kind === "reduced") al.appendChild(mk("span", "t-balance followup", tx2("متابعة بنص السعر لحد ", "Half-price follow-up until ") + F.dayMonth(fu.until, L)));
     } else if (p.followupUntil && p.followupUntil >= DATA.today) al.appendChild(mk("span", "t-balance followup", tx2("متابعة مجانية لحد ", "Free follow-up until ") + F.dayMonth(p.followupUntil, L)));
-    if (p.debt > 0 && debtMode === "full" && !p.hasBalance) al.appendChild(mk("span", "t-balance debt", tx2("عليه ", "Owes ") + F.money(p.debt) + " " + tx2("ج.م", "EGP")));
-    else if (p.debt > 0 && debtMode === "discreet") { var dd = mk("span", "t-debt-dot", tx2("عليه حساب", "Has a balance")); dd.title = tx2("التفاصيل عند الاستقبال", "Details at reception"); al.appendChild(dd); }
-    if (p.deposit > 0 && debtMode === "full") al.appendChild(mk("span", "t-balance deposit", tx2("رصيد ", "Credit ") + F.money(p.deposit) + " " + tx2("ج.م", "EGP")));
+    /* money belongs to the customer account (D108): its balance, as the role may see it (projectAccount: full for
+       reception / cashier / owner, "has a balance" for a doctor, nothing for a nurse or a doctor's assistant) */
+    var acc = DATA.accountOf ? DATA.accountOf(full.id) : null;
+    var ab = acc && S && S.projectAccount && debtMode !== "hidden" ? S.projectAccount(acc, role === "all" ? "owner" : role) : null;
+    if (ab) {
+      var accName = T(ab), accHref = "patient-account.html?org=" + encodeURIComponent(acc.org) + "&acc=" + encodeURIComponent(acc.id);
+      var canOpen = SCREENS.some(function (s) { return s.f === "patient-account" && roleUses(s, role); });
+      var balChip = function (cls, text) {
+        var c = mk(canOpen ? "a" : "span", cls, text); c.title = tx2("حساب العميل: ", "Customer account: ") + accName;
+        if (canOpen) c.href = accHref;
+        al.appendChild(c);
+      };
+      if (debtMode === "full" && ab.debt > 0) balChip("t-balance debt", tx2("على حساب " + accName + ": ", accName + "'s account owes ") + F.money(ab.debt) + " " + tx2("ج.م", "EGP"));
+      else if (ab.hasBalance || (debtMode === "discreet" && ab.debt > 0)) balChip("t-debt-dot", tx2("على حساب العميل مبلغ", "Customer account has a balance"));
+      if (debtMode === "full" && ab.deposit > 0) balChip("t-balance deposit", tx2("رصيد مقدم في حساب " + accName + ": ", accName + "'s account credit ") + F.money(ab.deposit) + " " + tx2("ج.م", "EGP"));
+    }
     sec.appendChild(al);
     if (host) { while (host.firstChild) host.removeChild(host.firstChild); host.appendChild(sec); }
     return sec;

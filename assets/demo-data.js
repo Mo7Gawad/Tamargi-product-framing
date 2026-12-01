@@ -232,7 +232,7 @@
     credit: { ar: "عليها مرتجع", en: "Credited" }, "void": { ar: "ملغية", en: "Void" }
   };
   D.payMethods = { cash: { ar: "كاش", en: "Cash" }, card: { ar: "فيزا", en: "Card" }, instapay: { ar: "إنستاباي", en: "InstaPay" }, wallet: { ar: "محفظة", en: "Mobile wallet" } };
-  D.equipStatus = { service: { ar: "شغّال", en: "In service" }, maint: { ar: "في الصيانة", en: "Under maintenance" }, oos: { ar: "عطلان", en: "Out of service" } };
+  D.equipStatus = { service: { ar: "في الخدمة", en: "In service" }, maint: { ar: "في الصيانة", en: "Under maintenance" }, oos: { ar: "عطلان", en: "Out of service" } };
   D.maintKinds = { pm: { ar: "صيانة دورية", en: "Preventive maintenance" }, cal: { ar: "معايرة", en: "Calibration" }, fix: { ar: "إصلاح", en: "Repair" }, chk: { ar: "فحص", en: "Check" } };
   /* stock flag -> chip class + label */
   D.stockFlags = {

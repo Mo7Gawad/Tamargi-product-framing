@@ -1,10 +1,10 @@
 // Formal Arabic layer (assets/i18n-msa.js + assets/i18n/msa-*.js): the translate engine (exact, patterns, phrases,
 // rules), that it never corrupts formal or unrelated words, that it is idempotent, that every source file belongs to one
-// translator group, and coverage: a per-file report for clinic-team screens, 0 Egyptian strings for patient-facing files.
+// translator group, and coverage: 0 Egyptian strings in every file; one value per key across groups.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { report, GROUPS, allFiles } from "../tools/i18n-extract.mjs";
+import { report, GROUPS, allFiles, keyCheck } from "../tools/i18n-extract.mjs";
 
 const M = globalThis.TamargiMsa;
 const root = new URL("../", import.meta.url);
@@ -88,6 +88,22 @@ test("dictionary values are formal (no Egyptian words left in a translation)", (
   assert.deepEqual(bad, []);
 });
 
+test("dictionaries agree across groups: one value per key; short keys never rewrite a longer source string", () => {
+  const { conflicts, inside } = keyCheck();
+  assert.deepEqual(conflicts.map((c) => c.key + "  =>  " + c.values.join(" | ")), [],
+    "the same Egyptian key has different formal values in two group files: pick one (node tools/i18n-extract.mjs --keys)");
+  assert.deepEqual(inside.map((x) => x.file + ":" + x.line + "  [" + x.key + "]  " + x.text + "  ->  " + x.now), [],
+    "a one- or two-word key also rewrites these longer strings: give each its own exact entry in its group (node tools/i18n-extract.mjs --keys)");
+});
+
+test("engine: avatar initials, textarea values and formal drug names stay; textarea placeholders are not skipped", () => {
+  for (const s of ["هيالورونيك أسيد", "بيسوبرولول ٥ مجم", "بيريندوبريل", "هيدروكسيزين", "فاتورتين", "حساسية بنسلين"]) assert.ok(!M.isColloquial(s), s);
+  const src = read("assets/i18n-msa.js");
+  assert.ok(/KEEP_TEXT = \{ TEXTAREA: 1 \}/.test(src) && !/SKIP_TAGS = \{[^}]*TEXTAREA/.test(src), "textarea: attributes translated, value never");
+  assert.ok(/contains\("t-avatar"\)/.test(src), "initials in .t-avatar are never translated");
+  assert.ok(!/<script>[^<]/.test(src.replace(/\/\*[\s\S]*?\*\//g, "")), "no inline script (CSP): the ready signal is assets/i18n/msa-ready.js");
+});
+
 test("every source file with Arabic text belongs to exactly one translator group", () => {
   const files = readdirSync(new URL("screens/", root)).filter((f) => f.endsWith(".html")).map((f) => "screens/" + f)
     .concat(readdirSync(new URL("assets/", root)).filter((f) => f.endsWith(".js") && f !== "i18n-msa.js").map((f) => "assets/" + f))
@@ -125,13 +141,13 @@ test("text sent to patients from the inbox (messages-data out messages and docto
   assert.deepEqual(bad, []);
 });
 
-test("coverage: patient-facing files have 0 Egyptian strings; clinic-team files are reported", (t) => {
+test("coverage: every file of every group has 0 Egyptian strings left (formal output)", (t) => {
   const rep = report(allFiles());
   const rows = rep.map((r) => (r.group + "/" + r.file).padEnd(52) + " strings " + String(r.strings).padStart(4) + "  missing " + String(r.missing.length).padStart(4));
   t.diagnostic("Egyptian strings left per file (node tools/i18n-extract.mjs --group <g> lists them):\n" + rows.join("\n"));
   const byGroup = {};
   for (const r of rep) byGroup[r.group] = (byGroup[r.group] || 0) + r.missing.length;
   t.diagnostic("per group: " + JSON.stringify(byGroup));
-  const patient = rep.filter((r) => r.group === "patient" && r.missing.length);
-  assert.deepEqual(patient.map((r) => r.file + ": " + r.missing.map((m) => "L" + m.line + " " + m.text).join(" | ")), []);
+  const left = rep.filter((r) => r.missing.length);
+  assert.deepEqual(left.map((r) => r.group + "/" + r.file + ": " + r.missing.map((m) => "L" + m.line + " " + m.text).join(" | ")), []);
 });

@@ -18,6 +18,11 @@
   try { sessionStorage.removeItem(KEY_STORE); } catch (e) { /* ignore: older versions kept it here */ }
 
   var lang = lsGet("tamargi.lang") === "en" ? "en" : "ar";
+  /* Arabic variety, shared with the app (shell.js): ?lang=msa|eg|en, else localStorage tamargi.arVariety. The button here
+     switches Arabic / English; formal Arabic comes from assets/i18n-msa.js (loaded by this page, no inline script). */
+  var qLang = (/[?&]lang=(msa|eg|en|ar)(?:&|$)/.exec(location.search) || [])[1];
+  if (qLang) { lang = qLang === "en" ? "en" : "ar"; lsSet("tamargi.lang", lang); if (qLang === "msa" || qLang === "eg") lsSet("tamargi.arVariety", qLang); }
+  var variety = lsGet("tamargi.arVariety") === "msa" ? "msa" : "eg";
   var theme = lsGet("tamargi.theme");
   if (theme === "dark" || theme === "light") html.setAttribute("data-theme", theme);
 
@@ -296,6 +301,8 @@
       n.textContent = lang === "en" ? n.getAttribute("data-en") : n.getAttribute("data-ar");
     });
     $("fa-lang").textContent = lang === "en" ? "عربي" : "English";
+    html.setAttribute("data-ar-variety", lang === "en" ? "en" : variety);
+    if (window.TamargiMsa) window.TamargiMsa.setMode(lang === "ar" && variety === "msa" ? "page" : "off");
     if (items) { renderFilters(); renderTable(); }
   }
 

@@ -55,7 +55,9 @@ function fromJs(src, out, offset = 0, whole = src) {
         buf += src[j]; j++;
       }
       parts.push(buf);
-      if (parts.some((p) => AR.test(p))) { const line = lineAt(whole, offset + i); parts.forEach((p) => pieces(p, out, line)); }
+      /* initials (an org's or doctor's `ini: "مش"`) are letters of a name, not words */
+      const initials = /(?:^|[^\w$])ini\s*:\s*$/.test(src.slice(Math.max(0, i - 12), i));
+      if (!initials && parts.some((p) => AR.test(p))) { const line = lineAt(whole, offset + i); parts.forEach((p) => pieces(p, out, line)); }
       i = j + 1; continue;
     }
     i++;
@@ -75,8 +77,10 @@ function fromHtml(src, out) {
   markup.push([last, src.slice(last)]);
   for (const [off, chunk] of markup) {
     const noComments = chunk.replace(/<!--[\s\S]*?-->/g, (x) => x.replace(/[^\n]/g, " "));
+    /* tags blanked first (quote-aware: a data-en="… <b>…</b> …" value is part of its tag), so only text between tags is read */
+    const textOnly = noComments.replace(/<[a-zA-Z\/!](?:[^>"']|"[^"]*"|'[^']*')*>/g, (x) => "<" + x.slice(1, -1).replace(/[^\n]/g, " ") + ">");
     const tre = />([^<]+)</g; let t;
-    while ((t = tre.exec(noComments))) if (AR.test(t[1])) pieces(t[1], out, lineAt(src, off + t.index));
+    while ((t = tre.exec(textOnly))) if (AR.test(t[1])) pieces(t[1], out, lineAt(src, off + t.index));
     let a; SEEN_ATTRS.lastIndex = 0;
     while ((a = SEEN_ATTRS.exec(noComments))) { const v = a[3] ?? a[4] ?? ""; if (AR.test(v)) pieces(v, out, lineAt(src, off + a.index)); }
   }
@@ -103,6 +107,47 @@ export function report(files) {
 export const GROUPS = M.GROUPS;
 export const allFiles = () => Object.values(M.GROUPS).flat();
 
+/* Dictionary consistency across the group files (all groups load together, so they are one dictionary):
+   - conflicts: the same Egyptian key with different formal values in two files (the later group would silently win);
+   - inside: a short key (one or two words) that also rewrites a longer source string from inside, where that longer
+     string has no exact entry of its own. Short keys are the risky ones ("في اليوم" -> "يوميًا" broke "في اليوم ده"):
+     every source string they touch must get its own exact entry, so the short key only meets whole strings and the
+     runtime fragments it was written for. */
+const LET = /[ء-غـ-ٟ٠-٩ٰ-ۓ]/;
+function foundInside(s, k) {
+  const last = k.charAt(k.length - 1);
+  for (let i = s.indexOf(k); i > -1; i = s.indexOf(k, i + 1)) {
+    if (LET.test(k.charAt(0)) && i > 0 && LET.test(s.charAt(i - 1))) continue;
+    if (last !== "ـ" && LET.test(last) && LET.test(s.charAt(i + k.length))) continue;
+    return true;
+  }
+  return false;
+}
+export function keyCheck(files = allFiles()) {
+  const D = globalThis.TamargiMsaDict, by = new Map();
+  for (const g of Object.keys(M.GROUPS)) for (const [k, v] of Object.entries(D[g] || {})) {
+    const n = M.norm(k); if (!by.has(n)) by.set(n, []); by.get(n).push({ group: g, value: String(v) });
+  }
+  const conflicts = [];
+  for (const [key, list] of by) if (new Set(list.map((x) => x.value)).size > 1) conflicts.push({ key, values: list.map((x) => x.group + ": " + x.value) });
+  const short = [];
+  for (const [key, list] of by) {
+    if (/\{[A-Za-z0-9_]+\}/.test(key) || key.split(" ").length > 2) continue;
+    const value = list[list.length - 1].value;
+    if (value === key || !(key.includes(" ") || M.isColloquial(key))) continue;   /* the engine's fragment keys only */
+    short.push({ key, value, groups: list.map((x) => x.group) });
+  }
+  const inside = [], seen = new Set();
+  for (const file of files) for (const s of extract(file)) {
+    if (M.hasEntry(s.text) || seen.has(s.text)) continue;
+    for (const k of short) if (s.text !== k.key && foundInside(s.text, k.key)) {
+      seen.add(s.text);
+      inside.push({ key: k.key, value: k.value, file, line: s.line, text: s.text, now: M.translate(s.text) });
+    }
+  }
+  return { conflicts, inside };
+}
+
 /* ---------- CLI ---------- */
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), flag = (f) => args.includes(f);
@@ -112,6 +157,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const listMissing = flag("--missing") || !!group || files.length > 0;
   if (!files.length) files = allFiles();
   const rep = report(files.filter((f) => existsSync(path.join(ROOT, f))));
+  if (flag("--keys")) {
+    const kc = keyCheck(files);
+    console.log("Conflicting keys (same Egyptian key, different values): " + kc.conflicts.length);
+    for (const c of kc.conflicts) console.log("  " + c.key + "\n      " + c.values.join("\n      "));
+    console.log("Short keys (1-2 words) rewriting a longer source string that has no exact entry: " + kc.inside.length);
+    for (const x of kc.inside) console.log("  [" + x.key + " -> " + x.value + "]  " + x.file + ":" + x.line + "\n      " + x.text + "\n   -> " + x.now);
+    process.exit(kc.conflicts.length || kc.inside.length ? 1 : 0);
+  }
   if (flag("--json")) { console.log(JSON.stringify(rep.map((r) => ({ file: r.file, group: r.group, strings: r.strings, entries: r.entries, missing: r.missing.map((m) => ({ line: m.line, text: m.text, now: m.out, words: m.words })) })), null, 1)); process.exit(0); }
   if (flag("--stub")) {
     const done = new Set();

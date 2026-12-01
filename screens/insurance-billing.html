@@ -117,7 +117,7 @@
       grid.appendChild(h("section", { "class": "t-card ib-payer" },
         h("div", { "class": "t-card-head" }, h("h3", { "class": "t-clamp2", title: T(pr), text: T(pr) }), h("span", { "class": "t-chip info", text: T(D.payerKinds[pr.kind]) })),
         h("div", { "class": "ib-facts" }, h("div", null, h("b", { text: F.pct(pr.coverPct, C.lang) }), h("span", { text: tx("تغطية", "Cover") })), h("div", null, h("b", { text: F.pct(pr.discountPct, C.lang) }), h("span", { text: tx("خصم", "Discount") })), h("div", null, h("b", { text: N(patients) }), h("span", { text: tx("مريض", "Patients") }))),
-        h("p", { "class": "t-small mb-0", text: tx("الأسعار: ", "Prices: ") + (pl ? T(pl) : tx("العادية", "Normal")) + (pr.needsApproval.length ? tx(" · موافقة مسبقة لـ ", " · prior approval for ") + pr.needsApproval.map(function (x) { return x === "imaging" ? tx("الأشعة", "imaging") : T(D.service(x) || { ar: x, en: x }); }).join(tx("، ", ", ")) : "") + (pr.cardRequired ? tx(" · الكارنيه إجباري", " · member card required") : "") }),
+        h("p", { "class": "t-small mb-0", text: tx("الأسعار: ", "Prices: ") + (pl ? T(pl) : tx("العادية", "Normal")) + (pr.needsApproval.length ? tx(" · موافقة مسبقة على: ", " · prior approval for ") + pr.needsApproval.map(function (x) { return x === "imaging" ? tx("الأشعة", "imaging") : T(D.service(x) || { ar: x, en: x }); }).join(tx("، ", ", ")) : "") + (pr.cardRequired ? tx(" · الكارنيه إجباري", " · member card required") : "") }),
         pr.contact ? h("p", { "class": "t-small t-muted mb-0", text: T(pr.contact) }) : null,
         h("div", { "class": "t-row tight mt-2" }, canEdit() ? h("button", { "class": "t-btn sm", type: "button", onclick: function () { editPayer(pr); } }, ico("edit"), h("span", { text: tx("عدّل العقد", "Edit contract") })) : null,
           pr.coverPct ? h("button", { "class": "t-btn sm ghost", type: "button", onclick: function () { S.payer = pr.id; S.month = null; Tamargi.setState("claims"); } }, h("span", { text: tx("المطالبات", "Claims") })) : null)));
@@ -218,7 +218,7 @@
         h("div", null, h("b", { text: fm(t.payer) }), h("span", { text: tx("على الجهة", "Claimed") })),
         h("div", null, h("b", { text: fm(t.paid) }), h("span", { text: tx("اتحصّل", "Received") })),
         h("div", null, h("b", { text: fm(t.rejected) }), h("span", { text: tx("مرفوض", "Rejected") })),
-        h("div", null, h("b", { text: fm(t.outstanding) }), h("span", { text: tx("لسه", "Outstanding") }))),
+        h("div", null, h("b", { text: fm(t.outstanding) }), h("span", { text: tx("المتبقي", "Outstanding") }))),
       h("div", { style: "padding:0 var(--s-4) var(--s-3)" }, acts), rows);
   }
   function partly(c, invs, t) {

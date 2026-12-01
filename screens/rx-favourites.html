@@ -304,7 +304,7 @@
   /* ---------- whose list: one favourites list per doctor profile per org ---------- */
   var DOC = null, FAVS = [], SETS = [], CACHE = {}, impSp = null;
   function packOfDoc(d) { return K.packOf(d.sp[0]); }
-  function lineOf(id, uses, last) { var d = K.drug(id), f = { id: id, uses: uses || 0, last: last || ["لسه", "Never"] }; for (var k in d) f[k] = d[k]; return f; }
+  function lineOf(id, uses, last) { var d = K.drug(id), f = { id: id, uses: uses || 0, last: last || ["لم يُستخدم", "Never"] }; for (var k in d) f[k] = d[k]; return f; }
   function listFor(d) {
     if (!CACHE[d.id]) {
       var pk = packOfDoc(d);
@@ -559,7 +559,7 @@
   function saveFav() {
     var drug = $("#f-drug").value.trim(); if (!drug) { $("#f-drug").classList.add("is-invalid"); $("#f-drug").focus(); return; }
     $("#f-drug").classList.remove("is-invalid");
-    var f = editing === null ? { id: "f" + Date.now(), uses: 0, last: ["لسه", "Never"] } : FAVS[editing];
+    var f = editing === null ? { id: "f" + Date.now(), uses: 0, last: ["لم يُستخدم", "Never"] } : FAVS[editing];
     f.drug = drug; f.form = $("#f-form").value; f.dose = $("#f-dose").value.trim() || "قرص"; f.doseEn = f.doseEn && editing !== null ? f.doseEn : f.dose;
     f.freq = draft.freq; f.dur = draft.dur; f.instr = $("#f-instr").value.trim(); f.fam = $("#f-family").value || undefined; f.preg = $("#f-preg").checked;
     var mp = T.match(drug); f.drugId = mp ? mp.id : null; f.g = mp ? T.ingredientText(mp, "en").toLowerCase() : f.g;
@@ -636,7 +636,7 @@
     q.slice(0, 20).forEach(function (id) {
       var p = T.get(String(id)); if (!p || FAVS.some(function (f) { return f.drugId === p.id || f.drug === p.brand; })) return;
       var d = T.defaultLine(p.id);
-      FAVS.push({ id: "f-" + p.id, drugId: p.id, drug: p.brand, g: T.ingredientText(p, "en").toLowerCase(), form: FORM_AR[p.form] || "أقراص", dose: d.dose, doseEn: d.doseEn, freq: d.freq, dur: d.dur, instr: d.instr, uses: 0, last: ["لسه", "Never"] });
+      FAVS.push({ id: "f-" + p.id, drugId: p.id, drug: p.brand, g: T.ingredientText(p, "en").toLowerCase(), form: FORM_AR[p.form] || "أقراص", dose: d.dose, doseEn: d.doseEn, freq: d.freq, dur: d.dur, instr: d.instr, uses: 0, last: ["لم يُستخدم", "Never"] });
       added.push(p.brand);
     });
     if (added.length) toast("اتضاف للمفضلة من دليل الأدوية: " + added.join("، "), "Added to favourites from the drug directory: " + added.join(", "));

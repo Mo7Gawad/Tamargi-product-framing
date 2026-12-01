@@ -620,7 +620,7 @@
     var body = $("#ur-pin-body"); body.textContent = "";
     members().filter(function (m) { return m.status !== "inactive"; }).forEach(function (m) {
       var row = el("tr", null, [el("td", null, el("div", "ur-who", [el("span", "t-avatar sm", iniOf(m)), el("div", null, [el("span", "t-name", nameOf(m)), el("span", "t-meta", rolesOf(m).map(roleName).join(tx("، ", ", ")))])])),
-        el("td", null, m.pin ? el("span", "t-chip paid", tx("متعمل", "Set")) : el("span", "t-chip waiting", m.status === "invited" ? tx("بعد ما يقبل الدعوة", "After accepting the invite") : tx("لسه", "Not set"))),
+        el("td", null, m.pin ? el("span", "t-chip paid", tx("متعمل", "Set")) : el("span", "t-chip waiting", m.status === "invited" ? tx("بعد ما يقبل الدعوة", "After accepting the invite") : tx("غير محدد", "Not set"))),
         el("td", "actions", m.status === "invited" ? null : el("button", "t-btn sm" + (m.pin ? " ghost" : ""), m.pin ? tx("غيّر", "Change") : tx("اعمل PIN", "Set PIN"), { type: "button", "data-pin": m.id }))]);
       body.appendChild(row);
       if (pinOpen === m.id) {

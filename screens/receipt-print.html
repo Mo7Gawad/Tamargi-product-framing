@@ -128,14 +128,19 @@
     var pays = inv.payments && inv.payments.length ? inv.payments : inv.paid ? [{ method: inv.method, amount: inv.paid, ref: null }] : [];
     var refunds = (inv.refunds || []).reduce(function (s, r) { return s + r.amount; }, 0);
     var patientDue = Math.max(0, inv.total - (inv.payerShare || 0)), left = Math.max(0, patientDue - inv.paid);
-    var debt = Math.max(0, p.debt + M.sessionDebtDelta(D.sessionInvoices(), p.id));
+    /* D108: the invoice is owned by a customer account; the balances printed are the account's (all its primary patients) */
+    var acc = D.invoiceAccount ? D.invoiceAccount(inv) : null, bal = acc && D.accountBalance ? D.accountBalance(acc.id) : { debt: p.debt || 0, deposit: p.deposit || 0 };
+    var ses = D.sessionInvoices(), debt = Math.max(0, bal.debt + (acc ? D.patients.filter(function (x) { return x.account === acc.id; }).map(function (x) { return x.id; }) : [p.id])
+      .reduce(function (t, id) { return t + M.sessionDebtDelta(ses, id); }, 0));
     var sub = inv.lines.reduce(function (t, l) { return t + l.qty * l.price; }, 0);
-    return { inv: inv, o: o, b: b, p: p, d: d, cashier: cashier, daily: daily, payer: payer, pays: pays, refunds: refunds, patientDue: patientDue, left: left, debt: debt, sub: sub,
+    return { inv: inv, o: o, b: b, p: p, d: d, cashier: cashier, daily: daily, payer: payer, pays: pays, refunds: refunds, patientDue: patientDue, left: left, debt: debt, deposit: bal.deposit || 0, acc: acc, sub: sub,
       multi: D.branchesOf(o.id).length > 1, rcNo: "RC-" + inv.no, code: M.verifyCode(inv.no, inv.total, inv.date) };
   }
   function addr(b) { var en = C.lang === "en"; return en ? b.addressEn + (b.addressEn.indexOf(b.city.en) > -1 ? "" : ", " + b.city.en) : b.addressAr + (b.addressAr.indexOf(b.city.ar) > -1 ? "" : "، " + b.city.ar); }
   function docName(d) { return (C.lang === "en" ? d.shortEn : d.shortAr) + " — " + d.sp.map(function (k) { return T(D.specialties[k]); }).join(C.lang === "en" ? " & " : " و"); }
   function copyLine(m) { return tx("نسخة — اتطبعت تاني ", "COPY — reprinted ") + F.date(D.today) + " " + F.clock(D.now + 0.75, C.lang) + tx(" بواسطة ", " by ") + (Tamargi.user() ? D.memberName(Tamargi.user(), C.lang) : ""); }
+  function billTo(m) { return m.acc ? T(m.acc) : T(m.p); }
+  function linePatient(m, l) { var lp = l.patient ? D.patient(l.patient) : null; return lp || m.p; }
   function payRows(m) {
     return m.pays.map(function (x) {
       return h("div", { "class": "t-receipt-row rc-line" }, h("span", null, tx(METH[x.method][0], METH[x.method][1]), x.booking ? tx(" (عربون الحجز)", " (booking deposit)") : null,
@@ -161,6 +166,7 @@
     sheet.appendChild(h("div", { "class": "rc-daily", "data-note": "Short daily receipt number, printed big: it restarts every day per branch, so it is easy to say and find. The full series number stays at the bottom.", "data-note-ar": "رقم الإيصال اليومي القصير مطبوع كبير: بيبدأ من الأول كل يوم في كل فرع، فسهل يتقال ويتلاقي. الرقم الكامل تحت." },
       h("div", null, h("div", { "class": "rc-lbl", text: tx("إيصال رقم", "Receipt no.") }), h("div", { "class": "rc-small", text: F.dayMonth(inv.date, C.lang) + " " + F.num(inv.date.slice(0, 4), C.lang) + " · " + F.clock(inv.time, C.lang) })),
       h("div", { "class": "rc-no", text: N(m.daily) })));
+    sheet.appendChild(row(tx("الفاتورة على", "Bill to"), h("b", { text: billTo(m) })));
     sheet.appendChild(row(tx("المريض", "Patient"), h("b", { text: T(m.p) })));
     sheet.appendChild(row(tx("ملف", "File"), h("span", { "class": "t-ltr", text: m.p.fileNo })));
     sheet.appendChild(row(tx("الطبيب", "Doctor"), docName(m.d)));
@@ -168,6 +174,7 @@
     sheet.appendChild(h("hr", { "class": "rc-rule" }));
     inv.lines.forEach(function (l) {
       sheet.appendChild(h("div", { "class": "t-receipt-row rc-line" }, h("span", null, T(l) + (l.qty > 1 ? " × " + l.qty : ""),
+        h("small", { text: tx("المريض: ", "Patient: ") + T(linePatient(m, l)) }),
         l.price === 0 ? h("small", { text: tx("متابعة مجانية", "Free follow-up") }) : null), h("span", { text: m2(l.qty * l.price) })));
     });
     sheet.appendChild(h("hr", { "class": "rc-rule" }));
@@ -187,7 +194,7 @@
     sheet.appendChild(h("div", { "data-note": "Every payment is printed on its own line with its InstaPay transaction or card approval number, so a split payment can be traced.", "data-note-ar": "كل دفعة في سطر لوحدها برقم عملية إنستاباي أو موافقة الفيزا، فالدفع المقسوم يتتبع بسهولة." }, payRows(m)));
     if (m.left > 0) sheet.appendChild(row(h("b", { text: tx("الباقي (على الحساب)", "Unpaid (added to account)") }), h("b", { text: m2(m.left) })));
     if (m.refunds) sheet.appendChild(row(tx("مرتجع", "Refunded"), "− " + m2(m.refunds)));
-    if ($("#rc-showbal") ? $("#rc-showbal").checked : true) sheet.appendChild(h("div", { "class": "rc-bal" }, row(tx("إجمالي المديونية دلوقتي", "Total owed now"), h("b", { text: m2(m.debt) })), row(tx("الرصيد المقدم", "Deposit balance"), h("b", { text: m2(m.p.deposit) }))));
+    if ($("#rc-showbal") ? $("#rc-showbal").checked : true) sheet.appendChild(h("div", { "class": "rc-bal" }, row(tx("إجمالي المديونية دلوقتي", "Total owed now"), h("b", { text: m2(m.debt) })), row(tx("الرصيد المقدم", "Deposit balance"), h("b", { text: m2(m.deposit) }))));
     sheet.appendChild(h("hr", { "class": "rc-rule" }));
     sheet.appendChild(qrBox(m));
     sheet.appendChild(h("div", { "class": "rc-full" }, m.rcNo, h("br"), tx("فاتورة ", "Invoice ") + inv.no));
@@ -205,16 +212,16 @@
     if (curState() === "reprint") sheet.appendChild(h("div", { "class": "rc-copyline", style: "margin-block-start:3mm", text: copyLine(m) }));
     sheet.appendChild(h("div", { "class": "rc-daily" }, h("div", null, h("div", { "class": "rc-lbl", text: tx("إيصال استلام نقدية — رقم", "Cash receipt — no.") }), h("div", { "class": "rc-small", text: F.dayMonth(inv.date, C.lang) + " " + F.num(inv.date.slice(0, 4), C.lang) + " · " + F.clock(inv.time, C.lang) })), h("div", { "class": "rc-no", text: N(m.daily) })));
     var meta = h("div", { "class": "rc-meta" });
-    [[tx("المريض:", "Patient"), T(m.p)], [tx("رقم الملف:", "File"), m.p.fileNo], [tx("الطبيب:", "Doctor"), docName(m.d)], [tx("الكاشير:", "Cashier"), m.cashier ? D.memberName(m.cashier, C.lang) : "—"]]
+    [[tx("الفاتورة على:", "Bill to"), billTo(m)], [tx("المريض:", "Patient"), T(m.p)], [tx("رقم الملف:", "File"), m.p.fileNo], [tx("الطبيب:", "Doctor"), docName(m.d)], [tx("الكاشير:", "Cashier"), m.cashier ? D.memberName(m.cashier, C.lang) : "—"]]
       .concat(m.multi ? [[tx("الفرع:", "Branch"), T(m.b)]] : []).concat(m.payer ? [[tx("الجهة:", "Payer"), T(m.payer)], [tx("رقم الكارنيه:", "Member no."), inv.memberNo || "—"]] : [])
       .forEach(function (x) { meta.appendChild(h("div", null, h("span", { text: x[0] }), " ", h("b", { text: x[1] }))); });
     sheet.appendChild(meta);
     var tb = h("tbody");
-    inv.lines.forEach(function (l) { tb.appendChild(h("tr", null, h("td", null, T(l), l.price === 0 ? h("small", { text: tx(" (متابعة مجانية)", " (free follow-up)") }) : null), h("td", { "class": "n", text: String(l.qty) }), h("td", { "class": "n", text: m2(l.price) }), h("td", { "class": "n", text: m2(l.qty * l.price - (l.discount || 0)) }))); });
+    inv.lines.forEach(function (l) { tb.appendChild(h("tr", null, h("td", null, T(l), h("small", { style: "display:block", text: tx("المريض: ", "Patient: ") + T(linePatient(m, l)) }), l.price === 0 ? h("small", { text: tx(" (متابعة مجانية)", " (free follow-up)") }) : null), h("td", { "class": "n", text: String(l.qty) }), h("td", { "class": "n", text: m2(l.price) }), h("td", { "class": "n", text: m2(l.qty * l.price - (l.discount || 0)) }))); });
     tb.appendChild(h("tr", null, h("td", { colspan: "3" }, h("b", { text: tx("إجمالي الفاتورة (ج.م)", "Invoice total (EGP)") }), inv.discount ? h("small", { text: tx(" · بعد خصم ", " · after a discount of ") + m2(inv.discount.amount) + " — " + T(inv.discount.reason) }) : null), h("td", { "class": "n" }, h("b", { text: m2(inv.total) }))));
     sheet.appendChild(h("table", null, h("thead", null, h("tr", null, h("th", { text: tx("الخدمة", "Service") }), h("th", { "class": "n", text: tx("العدد", "Qty") }), h("th", { "class": "n", text: tx("السعر", "Price") }), h("th", { "class": "n", text: tx("الإجمالي", "Total") }))), tb));
     var paid = h("div", { "class": "rc-box" }, h("h4", { text: tx("طريقة الدفع", "Paid by") }), m.payer ? row(tx("على الجهة", "Payer share"), m2(inv.payerShare)) : null, payRows(m), m.left > 0 ? row(h("b", { text: tx("الباقي على الفاتورة", "Unpaid") }), h("b", { text: m2(m.left) })) : null);
-    var bal = h("div", { "class": "rc-box" }, h("h4", { text: tx("حساب المريض بعد الدفع", "Patient account after payment") }), row(tx("إجمالي المديونية", "Total owed"), h("b", { text: m2(m.debt) })), row(tx("الرصيد المقدم", "Deposit balance"), h("b", { text: m2(m.p.deposit) })));
+    var bal = h("div", { "class": "rc-box" }, h("h4", { text: tx("حساب العميل بعد الدفع", "Customer account after payment") }), row(tx("إجمالي المديونية", "Total owed"), h("b", { text: m2(m.debt) })), row(tx("الرصيد المقدم", "Deposit balance"), h("b", { text: m2(m.deposit) })));
     if ($("#rc-showbal") && !$("#rc-showbal").checked) bal.hidden = true;
     sheet.appendChild(h("div", { "class": "rc-sum" }, paid, bal));
     sheet.appendChild(qrBox(m));
@@ -250,7 +257,8 @@
       h("dl", { "class": "t-dl" },
         h("dt", { text: tx("الفاتورة", "Invoice") }), h("dd", null, h("a", { "class": "t-ltr", href: "invoice-detail.html?inv=" + encodeURIComponent(m.inv.id), text: m.inv.no }), " ", h("span", { "class": "t-chip " + m.inv.status, text: T(st) })),
         h("dt", { text: tx("الفرع", "Branch") }), h("dd", { text: T(m.b) }),
-        h("dt", { text: tx("المريض", "Patient") }), h("dd", null, h("a", { href: "patient-account.html?p=" + m.p.id, text: tx("الحساب: عليه " + F.money(m.debt) + " · رصيد " + F.money(m.p.deposit), "Account: owes " + F.money(m.debt) + " · deposit " + F.money(m.p.deposit)) })),
+        h("dt", { text: tx("الفاتورة على", "Bill to") }), h("dd", null, h("a", { href: m.acc ? "patient-account.html?org=" + encodeURIComponent(m.acc.org) + "&acc=" + encodeURIComponent(m.acc.id) : "patient-account.html?p=" + encodeURIComponent(m.p.id), text: billTo(m) }),
+          h("span", { "class": "t-small t-muted", style: "display:block", text: tx("الحساب: عليه " + F.money(m.debt) + " · رصيد " + F.money(m.deposit), "Account: owes " + F.money(m.debt) + " · deposit " + F.money(m.deposit)) })),
         h("dt", { text: tx("كود التحقق", "Verification") }), h("dd", { "class": "t-ltr", text: m.code }),
         h("dt", { text: tx("مرات الطباعة", "Prints") }), h("dd", { text: rep ? "2" : "1" }))));
   }

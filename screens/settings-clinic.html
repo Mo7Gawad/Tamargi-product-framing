@@ -913,7 +913,7 @@
   function svcName(id) { var s = D.service(id); return s ? T(s) : id; }
   function conds(r) {
     var out = [];
-    out.push(r.services && r.services.length ? tx("على: ", "On: ") + r.services.slice(0, 3).map(svcName).join(tx("، ", ", ")) + (r.services.length > 3 ? tx(" و" + F.num(r.services.length - 3, "ar") + " كمان", " +" + (r.services.length - 3)) : "") : tx("على كل الخدمات", "All services"));
+    out.push(r.services && r.services.length ? tx("على: ", "On: ") + r.services.slice(0, 3).map(svcName).join(tx("، ", ", ")) + (r.services.length > 3 ? tx(" و" + F.num(r.services.length - 3, "ar") + " أخرى", " +" + (r.services.length - 3)) : "") : tx("على كل الخدمات", "All services"));
     if (r.minAge != null || r.maxAge != null) out.push(r.minAge != null && r.maxAge != null ? tx("السن " + F.num(r.minAge, "ar") + "–" + F.num(r.maxAge, "ar"), "Age " + r.minAge + "–" + r.maxAge) : r.minAge != null ? tx("السن " + F.num(r.minAge, "ar") + "+ (من تاريخ الميلاد)", "Age " + r.minAge + "+ (from the DOB)") : tx("السن لحد " + F.num(r.maxAge, "ar"), "Age up to " + r.maxAge));
     if (r.from || r.to) out.push((r.from ? F.dayMonth(r.from, C.lang) : "…") + " → " + (r.to ? F.dayMonth(r.to, C.lang) : "…"));
     if (r.timeFrom != null) out.push(tx("من " + hr(r.timeFrom) + " لـ " + hr(r.timeTo), hr(r.timeFrom) + "–" + hr(r.timeTo)));
