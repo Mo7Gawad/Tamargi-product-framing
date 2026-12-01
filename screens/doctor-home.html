@@ -241,9 +241,12 @@
     var list = D.appointmentsOn(C, D.today).filter(function (a) { return a.doctor === docId && a.status !== "cancelled"; })
       .sort(function (a, b) { var sa = called[a.id] ? "called" : a.status, sb = called[b.id] ? "called" : b.status; return (ORDER[sa] - ORDER[sb]) || ((a.queueNo || 99) - (b.queueNo || 99)) || (a.from - b.from); });
     var idx = list.map(function (a, i) { return waitingNow(a) ? i : -1; }).filter(function (i) { return i > -1; });
-    /* the same order as the reception queue (urgent first, then one priority patient after every two) */
+    /* the same order as the reception queue: urgent first, then the priority rule reception has on at that branch (off by default) */
     var w = idx.map(function (i) { return list[i]; });
-    if (window.TamargiQueue && TamargiQueue.order) w = TamargiQueue.order(w, { every: 2 }).filter(function (a) { return w.indexOf(a) > -1; });
+    if (window.TamargiQueue && TamargiQueue.order) {
+      var QP = TamargiQueue.prefs, rule = QP && w[0] ? QP.opts(QP.rule(ST && ST.kv, w[0].branch)) : { every: 2 };
+      w = TamargiQueue.order(w, rule).filter(function (a) { return w.indexOf(a) > -1; });
+    }
     for (var k = w.length - 2; k >= 0; k--) if (moved[w[k].id]) { var tmp = w[k]; w[k] = w[k + 1]; w[k + 1] = tmp; }
     idx.forEach(function (i, k) { list[i] = w[k]; });
     return list;

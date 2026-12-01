@@ -340,7 +340,7 @@ textarea{width:100%;min-height:110px;border:1px solid var(--border);border-radiu
   /* feedback: same inbox as the prototype Feedback button (POST /api/feedback) */
   function lsGet(k, d) { try { var v = localStorage.getItem("tamargi." + k); return v === null ? d : v; } catch (e) { return d; } }
   function newId() { var s = ""; for (var i = 0; i < 20; i++) s += "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)]; return "g" + s; }
-  function sendFb(item, out, btn) {
+  function sendFb(item, out, btn, onOk) {
     var role = lsGet("feedback.role", "owner_manager"); if (["doctor", "reception_nurse", "owner_manager", "partner", "other"].indexOf(role) < 0) role = "owner_manager";
     var body = Object.assign({ role: role, name: lsGet("feedback.name", "").slice(0, 80), lang: "en", clientTs: new Date().toISOString(),
       viewport: Math.round(window.innerWidth) + "x" + Math.round(window.innerHeight), clientId: newId() }, item);
@@ -349,7 +349,7 @@ textarea{width:100%;min-height:110px;border:1px solid var(--border);border-radiu
     fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin" })
       .then(function (r) { out.textContent = r.ok ? "Sent to the feedback inbox ✓" : r.status === 429 ? "Too many sends — wait a few minutes and try again" : "Not sent (error " + r.status + ")"; return r.ok; })
       .catch(function () { out.textContent = "Not sent — check the connection and try again"; return false; })
-      .then(function (ok) { btn.disabled = false; if (ok) toast("Sent"); });
+      .then(function (ok) { btn.disabled = false; if (ok) { toast("Sent"); if (onOk) onOk(); } });
   }
   $("journey").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
@@ -361,14 +361,14 @@ textarea{width:100%;min-height:110px;border:1px solid var(--border);border-radiu
       var path = s.url.replace(/^https?:\/\/[^\/]+/, "").split("#")[0], file = path.split("?")[0].split("/").pop(), sid = file.replace(/\.html$/, "").toLowerCase();
       sendFb({ type: "screen", comment: ("[Guide J" + j.n + " step " + (k + 1) + "] " + t.value.trim()).slice(0, 4000), screenFile: file.slice(0, 120),
         screenTitle: ("J" + j.n + " step " + (k + 1) + " · " + s.nen).slice(0, 200), screen_id: /^[a-z0-9-]+$/.test(sid) ? sid : "", screen_label_en: s.nen.slice(0, 200), screen_label_ar: (s.nar || "").slice(0, 200),
-        page_path: /^\/\S*$/.test(path) ? path.slice(0, 200) : "" }, out, b);
+        page_path: /^\/\S*$/.test(path) ? path.slice(0, 200) : "" }, out, b, function () { t.value = ""; });
       return;
     }
     if (b.hasAttribute("data-send-notes")) {
       var n = (st.notes[j.id] || "").trim(), o = $("notesSent");
       if (!n) { o.textContent = "Write some notes first"; return; }
       sendFb({ type: "general", comment: ("[Guide J" + j.n + " · " + j.en + "] " + n).slice(0, 4000), screenFile: "guide.html", screenTitle: ("Journey guide · J" + j.n + " · " + j.en).slice(0, 200),
-        screen_id: "journey-guide", screen_label_en: "Journey test guide", screen_label_ar: "دليل اختبار الرحلات", page_path: "/guide.html" }, o, b);
+        screen_id: "journey-guide", screen_label_en: "Journey test guide", screen_label_ar: "دليل اختبار الرحلات", page_path: "/guide.html" }, o, b, function () { st.notes[j.id] = ""; save(); var ta = $("notes"); if (ta) { ta.value = ""; ta.focus(); } $("saved").textContent = ""; });
     }
   });
   var noteT;

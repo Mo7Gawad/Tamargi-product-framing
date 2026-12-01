@@ -110,8 +110,12 @@
     .rq-tv-next li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-2); align-items: center; padding: 6px var(--s-2); background: var(--surface); border-radius: var(--r-sm); font-variant-numeric: tabular-nums; }
     .rq-tv-next li b { font-family: var(--font-en); }
     .rq-ro-bar { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin-block-end: var(--s-4); }
-    body.rq-ro .rq-actions, body.rq-ro [data-checkin], body.rq-ro #rq-add-btn, body.rq-ro .rq-omni, body.rq-ro [data-callnext], body.rq-ro .rq-rule select { display: none !important; }
+    body.rq-ro .rq-actions, body.rq-ro [data-checkin], body.rq-ro #rq-add-btn, body.rq-ro .rq-omni, body.rq-ro [data-callnext], body.rq-ro #rq-pref-btn, body.rq-ro .rq-handover { display: none !important; }
     .rq-fam { margin-block-start: var(--s-2); }
+    .rq-handover { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding: 6px var(--s-3); font-size: var(--fs-xs); color: var(--text-2); background: var(--surface-sunk); border-block-end: 1px solid var(--line); }
+    .rq-handover > span { flex: 1 1 180px; min-width: 0; }
+    .rq-handover.is-done { background: var(--warning-bg); color: var(--text); }
+    .rq-actions .rq-link { color: var(--text-2); }
     .rq-tv-wrap:fullscreen { background: var(--bg); padding: var(--s-6); overflow: auto; }
     /* the offline card already says it and links to the details, so the shell's strip is not repeated above it */
     body:has([data-state="offline"]:not([hidden]) #rq-offline) .t-offline-strip { display: none !important; }
@@ -464,9 +468,20 @@
     return sh.filter(function (s) { return s.to > D.now; })[0] || sh[sh.length - 1] || null;
   }
 
-  /* ---- queue rule (one priority after every N normal) and hand-made orders per lane ---- */
-  var EVERY = 2, manual = {}, manualWhy = {};
-  function laneOrder(l) { return Q.order(l.items, { every: EVERY, manual: manual[l.key] }); }
+  /* ---- priority order: this reception user's own preference (off by default), hand-made orders per lane ---- */
+  var manual = {}, manualWhy = {}, PREF = Q.prefs.DEFAULT;
+  function userKey() { var u = T.user ? T.user() : null; return u && u.id ? u.id : (C.user || role()); }
+  function loadPref() { PREF = Q.prefs.load(TS.kv, userKey()); if (!C.all && C.branch) Q.prefs.publish(TS.kv, C.branch, PREF); }
+  function ordOpts(extra) { var o = Q.prefs.opts(PREF); if (extra) for (var k in extra) o[k] = extra[k]; return o; }
+  function laneOrder(l) { return Q.order(l.items, ordOpts({ manual: manual[l.key] })); }
+  function catNames(cats) { return cats.map(function (c) { return tx(PRI[c][0], PRI[c][1]); }).join(tx("، ", ", ")); }
+  function everyText(k) { return tx("بعد كل " + n(k) + (k === 1 ? " عادي" : " عاديين"), "after every " + k + " normal"); }
+  /* the rule in one line, for the drawer, the priority dialog and the indicator */
+  function ruleText() {
+    var o = Q.prefs.opts(PREF);
+    return o.priority ? tx("المستعجل الأول، وبعدين حالة أولوية (" + catNames(o.cats) + ") " + everyText(o.every) + ".", "Urgent first, then one priority patient (" + catNames(o.cats) + ") " + everyText(o.every) + ".")
+      : tx("المستعجل الأول، والباقي بترتيب الوصول.", "Urgent first, everyone else in arrival order.");
+  }
 
   /* ---- lanes: one per doctor per branch ---- */
   var filterDoc = null;
@@ -526,7 +541,7 @@
     if (a.transferredFrom) tags.push(chip("transferred", tx("متحوّل من ", "Moved from ") + docShort(a.transferredFrom)));
     if (a.feeDiff && LIVE[a.status]) tags.push(chip(a.feeDiff > 0 ? "unpaid plain" : "credit", a.feeDiff > 0 ? tx("فرق سعر +" + money(a.feeDiff) + " في الخزنة", "Fee difference +" + money(a.feeDiff) + " at the cashier") : tx("فرق سعر يرجع " + money(-a.feeDiff), "Fee difference refund " + money(-a.feeDiff))));
     if (a.status === "done" && (i || due)) {
-      pay.push(due ? chip("debt plain", tx("انتهى — مطلوب تحصيل " + money(due), "Done — balance due " + money(due)))
+      pay.push(due ? chip("debt plain", tx("خلص مع الدكتور — مستني الدفع " + money(due), "Finished — waiting to pay " + money(due)))
         : !i ? chip("paid plain", tx("مفيش مطلوب", "Nothing due"))
         : i.total === 0 ? chip("free", tx("متابعة مجانية", "Free follow-up")) : chip("paid plain", tx("مدفوع " + money(i.paid), "Paid " + money(i.paid))));
     } else if (LIVE[a.status]) {
@@ -540,16 +555,23 @@
       if (p.payer && p.payer.cover) pay.push(chip("info", tx("تعاقد · الجهة بتدفع " + n(p.payer.cover) + "٪", "Contract · payer covers " + p.payer.cover + "%")));
     }
     if (p.debt && LIVE[a.status]) pay.push(chip("debt plain", tx("عليه " + money(p.debt) + " من قبل", "Owes " + money(p.debt) + " from before")));
+    /* the same set on every row: [state action] [collect, when money is due] [patient file] [family account] [more].
+       Patient file = this person's medical record; family account = the mobile-number household that holds bills and balance. */
     var file = "patient-file.html?p=" + encodeURIComponent(p.id);
+    var acct = "patient-account.html?p=" + encodeURIComponent(p.id);
     var payHref = "cashier-checkout.html?appt=" + encodeURIComponent(a.id);
-    if (due) act = el("a", "t-btn sm primary", [ic("cash", true), tx("تحصيل " + money(due), "Collect " + money(due))], { href: payHref });
-    else if (unpaid(a)) act = el("a", "t-btn sm", [ic("cash", true), tx("تحصيل " + money(fc), "Collect " + money(fc))], { href: payHref });
+    var collect = due ? el("a", "t-btn sm primary", [ic("cash", true), tx("تحصيل " + money(due), "Collect " + money(due))], { href: payHref })
+      : unpaid(a) ? el("a", "t-btn sm", [ic("cash", true), tx("تحصيل " + money(fc), "Collect " + money(fc))], { href: payHref }) : null;
+    if (VDATE) act = null;
     else if (a.status === "waiting" || a.status === "arrived") act = el("button", "t-btn sm soft", [ic("call", true), tx("نادِ", "Call")], { type: "button", "data-call": a.id });
     else if (a.status === "called") act = el("button", "t-btn sm soft", [ic("door", true), tx("دخل الكشف", "Went in")], { type: "button", "data-inroom": a.id });
+    else if (a.status === "inroom") act = el("button", "t-btn sm soft", [ic("check", true), tx("خلص مع الدكتور", "Finished with doctor")], { type: "button", "data-finish": a.id });
     else if (a.status === "left") act = el("button", "t-btn sm ghost", tx("رجّعه للدور", "Back to queue"), { type: "button", "data-arrive": a.id });
     else if (a.status === "noshow" && a.queueNo) act = el("button", "t-btn sm soft", [ic("check", true), tx("وصل", "Arrived")], { type: "button", "data-arrive": a.id });
     else if (a.status === "noshow" || a.status === "cancelled") act = el("a", "t-btn sm ghost", tx("احجز تاني", "Rebook"), { href: "appointment-book.html?p=" + encodeURIComponent(p.id) });
-    else act = el("a", "t-btn sm ghost", tx("فتح الملف", "Open file"), { href: file });
+    else act = null;
+    var fileL = el("a", "t-btn sm ghost rq-link", [ic("file", true), tx("ملف المريض", "Patient file")], { href: file, title: tx("الملف الطبي للشخص ده", "This person's medical record"), "data-row": "file" });
+    var acctL = el("a", "t-btn sm ghost rq-link", [ic("wallet", true), tx("حساب العيلة", "Family account")], { href: acct, title: tx("حساب رقم الموبايل: الفواتير والرصيد للعيلة", "The mobile-number household: bills and balance"), "data-row": "account" });
     var called2 = a.status === "called" ? el("button", "t-btn sm ghost", tx("نادِ تاني", "Call again"), { type: "button", "data-recall": a.id }) : null;
     var more = LIVE[a.status] || due ? el("div", "rq-more", el("button", "t-btn sm icon ghost", ic("more", true), { type: "button", "data-more": a.id, "aria-haspopup": "menu", "aria-label": tx("إجراءات أكتر", "More actions"), title: tx("إجراءات أكتر", "More actions") })) : null;
     var tk = a.status === "done" ? "done" : a.status === "arrived" ? "waiting" : LIVE[a.status] ? a.status : "";
@@ -561,7 +583,7 @@
     return el("article", "t-qcard" + (due ? " is-owed" : "") + (o.next ? " is-next" : "") + (flashId === a.id ? " is-flash" : ""), [
       el("span", "t-ticket " + tk, el("b", null, a.queueNo ? D.ticket(a) : "—")),
       el("div", null, [el("div", "t-qname t-clamp2", [name, age], { title: name }), el("div", "rq-line", [st].concat(tags, pay)), wait, note, whyTxt]),
-      el("div", "rq-actions", [called2, act, more])
+      el("div", "rq-actions", [called2, act, collect, fileL, acctL, more])
     ], { "data-q": a.queueNo ? D.ticket(a) : "", "data-a": a.id });
   }
 
@@ -574,7 +596,7 @@
     var firstWait = ord.filter(function (a) { return a.status !== "called"; })[0];
     var cards = [];
     inroom.concat(owedDone).forEach(function (a) { cards.push(card(a)); });
-    ord.forEach(function (a, i) { cards.push(card(a, { wait: w[a.id], pos: a.status === "called" ? null : i + 1 - ord.filter(function (x) { return x.status === "called"; }).length, next: a === firstWait, why: Q.why(a, mIds) })); });
+    ord.forEach(function (a, i) { cards.push(card(a, { wait: w[a.id], pos: a.status === "called" ? null : i + 1 - ord.filter(function (x) { return x.status === "called"; }).length, next: a === firstWait, why: Q.why(a, mIds, ordOpts()) })); });
     leftOnes.forEach(function (a) { cards.push(card(a)); });
     var body = el("div", "t-lane-body", cards);
     if (!cards.length) {
@@ -601,23 +623,59 @@
     var det = past.length ? el("details", "rq-done", [el("summary", null, [ic("chevron", true), " ", parts.join(" · ")]), el("div", "t-lane-body", past.map(function (a) { return card(a); }))]) : null;
     var callBtn = el("button", "t-btn sm", [ic("call", true), tx("نادِ على التالي", "Call next")], { type: "button", "data-callnext": l.key });
     var roomLine = el("small", null, [room ? el("span", "rq-room", [ic("door", true), t(room)]) : null, l.sh ? " · " + F.range(l.sh.from, l.sh.to, C.lang) : null]);
+    /* who is in the room now: calling the next one finishes him (said before the tap, undo after it) */
+    var inNow = inroom[0], hand = null;
+    if (!VDATE && undo && undo.lane === l.key) hand = el("div", "rq-handover is-done", [ic("check", true), el("span", null, tx(undo.ar, undo.en)),
+      el("button", "t-btn sm", tx("تراجع", "Undo"), { type: "button", "data-undo": "" }), el("button", "t-btn sm icon ghost", ic("close", true), { type: "button", "data-undo-x": "", "aria-label": tx("إخفاء", "Dismiss"), title: tx("إخفاء", "Dismiss") })], { role: "status" });
+    else if (!VDATE && inNow && patientOf(inNow) && ord.some(function (a) { return a.status !== "called"; })) hand = el("div", "rq-handover", [ic("info", true), el("span", null, tx("جوه دلوقتي: " + firstName(patientOf(inNow)) + " — «نادِ على التالي» هيسجّل إنه خلص مع الدكتور.", "In the room: " + firstName(patientOf(inNow)) + " — “Call next” marks him finished with the doctor."))]);
+    if (inNow && patientOf(inNow)) callBtn.title = tx(firstName(patientOf(inNow)) + " هيتسجل إنه خلص", firstName(patientOf(inNow)) + " will be marked finished");
     var man = mIds.length ? el("div", "rq-manual", [ic("info", true), tx("ترتيب يدوي للدور ده", "Hand-arranged order"), el("button", "t-btn sm ghost", tx("رجّع الترتيب التلقائي", "Back to the rule"), { type: "button", "data-unmanual": l.key })]) : null;
     if (solo) {
       return el("section", "t-card flush rq-solo", [
         el("div", "t-card-head", [el("div", "rq-doc", [el("h2", null, tx("دور ", "Queue · ") + docShort(l.doctor)), roomLine]),
           el("div", "t-actions", [el("span", "t-small t-muted", tx(n(c.wait) + " منتظر · " + n(c.room) + " جوه · " + n(c.done) + " خلص", c.wait + " waiting · " + c.room + " in · " + c.done + " done")), callBtn])]),
-        man, body, nsBox, det], { "data-lane": l.key, "aria-label": tx("دور ", "Queue of ") + docShort(l.doctor) });
+        hand, man, body, nsBox, det], { "data-lane": l.key, "aria-label": tx("دور ", "Queue of ") + docShort(l.doctor) });
     }
     return el("section", "t-lane", [
       el("div", "t-lane-head", [el("span", "t-avatar sm", L() ? D.initials(d, "en") : d.ini, { "aria-hidden": "true" }),
         el("h3", "rq-doc", [docShort(l.doctor), roomLine, el("span", "rq-lane-tags", [spTagEl(l.sp), C.all ? brTagEl(l.branch) : null])]),
         el("div", "t-actions", callBtn)]),
-      man, body, nsBox, det], { "data-lane": l.key, "aria-label": docShort(l.doctor) });
+      hand, man, body, nsBox, det], { "data-lane": l.key, "aria-label": docShort(l.doctor) });
   }
 
   function renderRule() {
-    var sel = el("select", "t-select", [1, 2, 3].map(function (k) { var o = el("option", null, tx("بعد كل " + n(k) + (k === 1 ? " عادي" : " عاديين"), "after every " + k + " normal"), { value: String(k) }); if (k === EVERY) o.selected = true; return o; }), { id: "rq-every", "aria-label": tx("قاعدة الأولوية", "Priority rule") });
-    put("rq-rule", [ic("queue", true), el("span", null, tx("الترتيب: المستعجل الأول، وبعدين حالة أولوية (كبير سن، حامل، طفل صغير)", "Order: urgent first, then one priority patient (elderly, pregnant, small child)")), sel]);
+    var on = Q.prefs.opts(PREF).priority;
+    var ind = chip(on ? "priority" : "", on ? tx("ترتيب الأولوية شغال", "Priority order on") : tx("ترتيب الأولوية مقفول", "Priority order off"));
+    ind.id = "rq-pref-ind";
+    var btn = el("button", "t-btn sm ghost", [ic("settings", true), tx("تغيير", "Change")], { type: "button", id: "rq-pref-btn", "aria-label": tx("إعداد ترتيب الأولوية (خاص بيك)", "Priority order setting (yours only)") });
+    put("rq-rule", [ic("queue", true), ind, el("span", null, ruleText()), btn]);
+  }
+  /* the priority-order preference dialog: saved to this user's profile, the queue reorders live */
+  function askPref() {
+    var cur = Q.prefs.clean(PREF);
+    var sw = el("input", null, null, { type: "checkbox", id: "rq-pref-on" }); sw.checked = cur.on;
+    var every = el("select", "t-select", [1, 2, 3, 4].map(function (k) { var o = el("option", null, everyText(k), { value: String(k) }); if (k === cur.every) o.selected = true; return o; }), { id: "rq-pref-every" });
+    var cats = el("div", "t-stack", Q.prefs.CATS.map(function (c) {
+      var cb = el("input", null, null, { type: "checkbox", "data-cat": c }); cb.checked = cur.cats.indexOf(c) > -1;
+      return el("label", "t-check", [cb, el("span", null, tx(PRI[c][0], PRI[c][1]))]);
+    }), { role: "group", "aria-label": tx("مين يعتبر أولوية", "Who counts as priority") });
+    var detail = el("div", "t-stack", [field(tx("حالة أولوية واحدة", "One priority patient"), every), el("span", "t-label", tx("مين يعتبر أولوية", "Who counts as priority")), cats]);
+    function sync() { detail.hidden = !sw.checked; }
+    sw.addEventListener("change", sync); sync();
+    var err = el("p", "t-error mb-0", null, { role: "alert" }); err.hidden = true;
+    var ok = el("button", "t-btn primary", tx("احفظ", "Save"), { type: "button" });
+    ok.addEventListener("click", function () {
+      var picked = Array.prototype.slice.call(cats.querySelectorAll("[data-cat]")).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute("data-cat"); });
+      if (sw.checked && !picked.length) { err.hidden = false; err.textContent = tx("اختار فئة واحدة على الأقل، أو اقفل ترتيب الأولوية.", "Pick at least one group, or turn priority order off."); return; }
+      PREF = Q.prefs.save(TS.kv, userKey(), { on: sw.checked, every: +every.value, cats: picked }, C.all ? null : C.branch);
+      manual = {}; closeModal(); render();
+      T.toast(Q.prefs.opts(PREF).priority ? tx("ترتيب الأولوية شغال: ", "Priority order on: ") + ruleText() : tx("ترتيب الأولوية اتقفل — بترتيب الوصول.", "Priority order off — arrival order."));
+    });
+    modal({ title: tx("ترتيب الأولوية", "Priority order"), body: [
+      el("p", "t-small t-muted mb-0", tx("إعداد خاص بيك على الجهاز ده، وبيفضل محفوظ للمرة الجاية. المستعجل دايماً بيدخل الأول.", "Your own setting, kept for your next visit. Urgent patients always go first.")),
+      el("label", "t-switch", [sw, el("span", null, tx("دخّل حالات الأولوية بالتناوب مع العاديين", "Let priority patients in between normal ones"))]),
+      detail, err],
+      foot: [el("button", "t-btn ghost", tx("إلغاء", "Cancel"), { type: "button", "data-m-close": "" }), ok], focus: "#rq-pref-on" });
   }
   function renderDocFilter() {
     var host = clear($("rq-docs"));
@@ -822,11 +880,13 @@
       : tx("السعر من خدمة «" + v.svc.ar + "» لـ" + D.doctor(l.doctor).shortAr + " في " + C.branchRec.shortAr + ".", "Fee from the '" + v.svc.en + "' service for " + D.doctor(l.doctor).shortEn + " in " + C.branchRec.shortEn + ".");
     put("rq-d-fee", [F.money(v.fee), el("span", "cur", t(D.currency))]);
     put("rq-d-pri", ["normal", "urgent", "elderly", "pregnant", "child"].map(function (k) { return el("button", null, tx(PRI[k][0], PRI[k][1]), { type: "button", "aria-pressed": String(k === curPri), "data-pri": k }); }));
-    $("rq-d-pri-h").textContent = curPri === "normal" ? tx("بالدور حسب وقت الوصول.", "In arrival order.") : curPri === "urgent" ? tx("المستعجل بيدخل الأول.", "Urgent goes in first.") : tx("بيدخل بعد كل " + n(EVERY) + (EVERY === 1 ? " عادي." : " عاديين."), "Goes in after every " + EVERY + " normal.");
+    var po = Q.prefs.opts(PREF);
+    $("rq-d-pri-h").textContent = curPri === "normal" ? tx("بالدور حسب وقت الوصول.", "In arrival order.") : curPri === "urgent" ? tx("المستعجل بيدخل الأول.", "Urgent goes in first.")
+      : po.priority && po.cats.indexOf(curPri) > -1 ? tx("بيدخل " + everyText(po.every) + ".", "Goes in " + everyText(po.every) + ".") : tx("ترتيب الأولوية مقفول عندك — بيدخل بترتيب الوصول.", "Priority order is off for you — arrival order.");
     var ovr = clear($("rq-d-ovr"));
     D.visitTypesFor(l.doctor).forEach(function (x) { var o = el("option", null, t(x) + " · " + tx(n(x.min) + " د", x.min + " min"), { value: x.id }); if (x.id === v.vt) o.selected = true; ovr.appendChild(o); });
     var fake = { id: "_new", status: "waiting", priority: curPri, t: { arrived: D.now + 0.5 }, from: D.now, visitType: v.vt, doctor: l.doctor, queueNo: 999 };
-    var ord = Q.order(l.items.concat([fake]), { every: EVERY, manual: manual[l.key] }), pos = ord.indexOf(fake), wt = waitsOf(l, ord)[fake.id];
+    var ord = Q.order(l.items.concat([fake]), ordOpts({ manual: manual[l.key] })), pos = ord.indexOf(fake), wt = waitsOf(l, ord)[fake.id];
     var nx = D.ticket({ doctor: l.doctor, room: l.room, queueNo: nextNo(l.doctor, l.branch) });
     put("rq-d-ticket", [tx("هياخد رقم ", "Ticket "), el("b", "t-ltr", nx), tx(" — قبله " + n(pos) + " · " + waitText(wt) + " · " + t(D.room(l.room)), " — " + pos + " ahead · " + waitText(wt) + " · " + t(D.room(l.room)))]);
   }
@@ -874,8 +934,7 @@
   function mi(icon, label, attrs, kbd) { return el("li", null, [ic(icon, true), el("span", null, label), kbd ? el("span", "t-kbd", kbd) : null], Object.assign({ role: "menuitem", tabindex: "-1" }, attrs)); }
   function openMenu(btn, a) {
     clear(menu); menu._a = a.id;
-    var p = patientOf(a), live = a.status === "waiting" || a.status === "arrived" || a.status === "called";
-    menu.appendChild(mi("file", tx("فتح ملف المريض", "Open patient file"), { "data-href": "patient-file.html?p=" + encodeURIComponent(p.id) }));
+    var live = a.status === "waiting" || a.status === "arrived" || a.status === "called";
     menu.appendChild(mi("cash", tx("تحصيل / عرض الفاتورة", "Collect / view bill"), { "data-href": "cashier-checkout.html?appt=" + encodeURIComponent(a.id) }, "F9"));
     menu.appendChild(mi("heart", tx("التمريض: القياسات", "Nurse: vitals"), { "data-href": "nurse-vitals.html?appt=" + encodeURIComponent(a.id) + "&role=nurse" }));
     menu.appendChild(mi("stethoscope", tx("الدكتور: الكشف", "Doctor: the visit"), { "data-href": "visit-note.html?appt=" + encodeURIComponent(a.id) + "&role=doctor" }));
@@ -938,7 +997,7 @@
       closeModal(); flashId = a.id; render();
       saved("أولوية " + D.ticket(a) + ": " + PRI[cur][0], "Priority " + D.ticket(a) + ": " + PRI[cur][1], a.id);
     });
-    modal({ title: tx("أولوية ", "Priority · ") + t(p), body: [seg, el("p", "t-hint mb-0", tx("المستعجل بيدخل الأول. كبير السن والحامل والطفل الصغير بيدخلوا واحد بعد كل " + n(EVERY) + (EVERY === 1 ? " عادي." : " عاديين."), "Urgent goes first. Elderly, pregnant and small children go one after every " + EVERY + " normal."))], foot: [el("button", "t-btn ghost", tx("إلغاء", "Cancel"), { type: "button", "data-m-close": "" }), ok] });
+    modal({ title: tx("أولوية ", "Priority · ") + t(p), body: [seg, el("p", "t-hint mb-0", ruleText())], foot: [el("button", "t-btn ghost", tx("إلغاء", "Cancel"), { type: "button", "data-m-close": "" }), ok] });
   }
   /* transfer to another doctor in the same branch, same day */
   function feeFor(a, doctor) {
@@ -1029,14 +1088,50 @@
   }
 
   /* ---- actions ---- */
+  /* one patient in the doctor's room at a time: calling (or sending in) the next one finishes whoever is still inside.
+     The finished visit moves to "waiting to pay" when it owes, else to done. One tap undoes it (lane notice). */
+  var undo = null;   /* {lane, ar, en, owes, items: [{id, before}], target: {id, before}} */
+  function firstName(p) { return TamargiData.firstName(t(pview(p))); }
+  function handoverFor(a, status, stamp) {
+    var steps = Q.handover(D.appointments, a, D.now), before = { status: a.status, t: Object.assign({}, a.t || {}) };
+    steps.forEach(function (x) { S.patch(x.a, x.after); });
+    var tt = Object.assign({}, a.t || {}); tt[stamp] = D.now; if (stamp === "inroom" && tt.called == null) tt.called = D.now;
+    S.patch(a, { status: status, t: tt });
+    if (steps.length) {
+      var f = steps[0].a, p = patientOf(f), due = owed(f);
+      undo = { lane: a.branch + "|" + a.doctor, owes: due, items: steps.map(function (x) { return { id: x.a.id, before: x.before }; }), target: { id: a.id, before: before },
+        ar: firstName(p) + " (" + D.ticket(f) + ") اتسجل إنه خلص مع الدكتور" + (due ? " ← محتاج تحصيل " + money(due) : " ← مفيش مطلوب"),
+        en: firstName(p) + " (" + D.ticket(f) + ") marked finished with the doctor" + (due ? " → waiting to pay " + money(due) : " → nothing due") };
+    }
+    return steps;
+  }
+  function undoHandover() {
+    if (!undo) return;
+    var u = undo; undo = null;
+    u.items.concat([u.target]).forEach(function (x) { var a = apptById(x.id); if (a) S.patch(a, { status: x.before.status, t: x.before.t }); });
+    render(); T.toast(tx("اتراجعنا — رجع زي ما كان", "Undone — back as it was"));
+  }
   function callA(a) {
-    S.patch(a, { status: "called", t: Object.assign({}, a.t || {}, { called: D.now }) }); render();
-    saved("بننادي على " + D.ticket(a) + " لـ" + D.room(a.room).ar, "Calling " + D.ticket(a) + " to " + D.room(a.room).en, a.id);
+    var l = laneOf(a), other = l ? l.items.filter(function (x) { return x.status === "called" && x !== a; })[0] : null;
+    /* one called patient per room: the earlier one goes in, answers later or is marked "did not answer" first */
+    if (other) { flash(other.id); T.toast(tx(D.ticket(other) + " اتنادى ولسه مدخلش — «دخل الكشف» أو «مجاش» الأول", D.ticket(other) + " was called and has not gone in — mark “Went in” or “Did not answer” first")); return; }
+    var steps = handoverFor(a, "called", "called"); render();
+    saved("بننادي على " + D.ticket(a) + " لـ" + D.room(a.room).ar + (steps.length ? " — " + undo.ar : ""), "Calling " + D.ticket(a) + " to " + D.room(a.room).en + (steps.length ? " — " + undo.en : ""), a.id);
   }
   function callNext(key) {
     var l = laneByKey[key]; if (!l) return;
     var first = laneOrder(l).filter(function (a) { return a.status !== "called"; })[0];
     if (first) callA(first); else T.toast(tx("مفيش حد منتظر للدكتور ده", "No one waiting for this doctor"));
+  }
+  /* the doctor is done with the patient in the room (reception marks it when the doctor did not) */
+  function finishA(a) {
+    var before = { status: a.status, t: Object.assign({}, a.t || {}) };
+    S.patch(a, Q.finish(a, D.now));
+    var due = owed(a), p = patientOf(a);
+    undo = { lane: a.branch + "|" + a.doctor, owes: due, items: [{ id: a.id, before: before }], target: { id: a.id, before: before },
+      ar: firstName(p) + " (" + D.ticket(a) + ") خلص مع الدكتور" + (due ? " ← محتاج تحصيل " + money(due) : " ← مفيش مطلوب"),
+      en: firstName(p) + " (" + D.ticket(a) + ") finished with the doctor" + (due ? " → waiting to pay " + money(due) : " → nothing due") };
+    render(); saved(undo.ar, undo.en, a.id);
   }
   document.addEventListener("click", function (e) {
     var b, a;
@@ -1055,11 +1150,16 @@
     }
     if ((b = e.target.closest("[data-call]"))) { a = apptById(b.getAttribute("data-call")); if (a) callA(a); return; }
     if ((b = e.target.closest("[data-callnext]"))) { callNext(b.getAttribute("data-callnext")); return; }
+    if ((b = e.target.closest("#rq-pref-btn"))) { askPref(); return; }
     if ((b = e.target.closest("[data-recall]"))) { a = apptById(b.getAttribute("data-recall")); T.toast(tx("اتنادى تاني على " + D.ticket(a), "Called " + D.ticket(a) + " again")); return; }
     if ((b = e.target.closest("[data-inroom]"))) {
-      a = apptById(b.getAttribute("data-inroom"));
-      S.patch(a, { status: "inroom", t: Object.assign({}, a.t || {}, { inroom: D.now }) }); render();
-      saved(D.ticket(a) + " دخل الكشف", D.ticket(a) + " went in", a.id); return;
+      a = apptById(b.getAttribute("data-inroom")); if (!a) return;
+      var stI = handoverFor(a, "inroom", "inroom"); render();
+      saved(D.ticket(a) + " دخل الكشف" + (stI.length ? " — " + undo.ar : ""), D.ticket(a) + " went in" + (stI.length ? " — " + undo.en : ""), a.id); return;
+    }
+    if ((b = e.target.closest("[data-finish]"))) { a = apptById(b.getAttribute("data-finish")); if (a && a.status === "inroom") finishA(a); return; }
+    if ((b = e.target.closest("[data-undo]"))) { undoHandover(); return; }
+    if ((b = e.target.closest("[data-undo-x]"))) { undo = null; render(); return;
     }
     if ((b = e.target.closest("[data-arrive]"))) {
       a = apptById(b.getAttribute("data-arrive")); var lnA = laneOf(a);
@@ -1100,7 +1200,6 @@
     if (e.target.closest("#rq-add-btn") || e.target.closest("[data-focus-omni]")) omni.focus();
     if (e.target.closest("#rq-tv-btn")) openTv();
   });
-  document.addEventListener("change", function (e) { if (e.target.id === "rq-every") { EVERY = +e.target.value; render(); T.toast(tx("القاعدة: حالة أولوية بعد كل " + n(EVERY), "Rule: one priority patient after every " + EVERY)); } });
 
   /* ---- Keys ---- */
   window.addEventListener("keydown", function (e) {
@@ -1136,9 +1235,9 @@
 
   T.onCtx(function (c, reason) {
     if (reason === "data") { if (!modalOpen && menu.hidden) render(); return; }
-    closeMenu(); closeModal(); drawer.hidden = true; manual = {}; render();
+    closeMenu(); closeModal(); drawer.hidden = true; manual = {}; undo = null; loadPref(); render();
   });
-  render(); placeLive();
+  loadPref(); render(); placeLive();
   /* deep links: ?appt= highlights that patient, ?p= opens "add to queue" for that patient */
   var jumpA = qs.appt ? apptById(TS.resolve(qs.appt, "appt", null)) : null;
   if (jumpA && jumpA.date === D.today) setTimeout(function () { flash(jumpA.id); }, 50);

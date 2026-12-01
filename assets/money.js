@@ -46,6 +46,100 @@
   };
   M.discountAmount = function (base, pct) { return Math.round(pos(base) * Math.min(100, pos(pct)) / 100); };
 
+  /* ---------- discount rules ----------
+     The owner (settings) defines the rules; reception can only pick a rule that is valid right now for this patient.
+     rule = { id, ar, en, kind: "pct"|"fixed", value, services: [serviceId] (empty = every service), active,
+              minAge, maxAge (years, from the date of birth), from, to (ISO dates, inclusive), timeFrom, timeTo (hours 0-24,
+              may cross midnight), category (patient category id), code: "voucher"|"referral", codes: [voucher codes] }
+     ctx  = { dob, today, time (hours), services: [serviceId on the bill], categories: [ids], code, referralOk(code) -> bool } */
+  var ISO = /^\d{4}-\d{2}-\d{2}$/;
+  M.ageYears = function (dob, today) {
+    if (!ISO.test(String(dob || "")) || !ISO.test(String(today || "")) || dob > today) return null;
+    var a = dob.split("-").map(Number), b = today.split("-").map(Number), y = b[0] - a[0];
+    if (b[1] < a[1] || (b[1] === a[1] && b[2] < a[2])) y--;
+    return y;
+  };
+  function inTime(t, from, to) { return from <= to ? t >= from && t < to : t >= from || t < to; }
+  function normCode(s) { return String(s || "").trim().toUpperCase().replace(/\s+/g, ""); }
+  M.normCode = normCode;
+  /* -> {ok} or {ok:false, code, ...}: inactive | service | before | after | time | age-unknown | age-min | age-max | category | code-needed | code-bad */
+  M.ruleStatus = function (rule, ctx) {
+    ctx = ctx || {};
+    if (!rule || !rule.active) return { ok: false, code: "inactive" };
+    var svcs = rule.services || [];
+    if (svcs.length && !(ctx.services || []).some(function (s) { return svcs.indexOf(s) > -1; })) return { ok: false, code: "service" };
+    if (rule.from && ctx.today < rule.from) return { ok: false, code: "before", from: rule.from };
+    if (rule.to && ctx.today > rule.to) return { ok: false, code: "after", to: rule.to };
+    if (rule.timeFrom != null && rule.timeTo != null && !inTime(+ctx.time, +rule.timeFrom, +rule.timeTo)) return { ok: false, code: "time", timeFrom: rule.timeFrom, timeTo: rule.timeTo };
+    if (rule.minAge != null || rule.maxAge != null) {
+      var age = M.ageYears(ctx.dob, ctx.today);
+      if (age == null) return { ok: false, code: "age-unknown" };
+      if (rule.minAge != null && age < rule.minAge) return { ok: false, code: "age-min", age: age, need: rule.minAge };
+      if (rule.maxAge != null && age > rule.maxAge) return { ok: false, code: "age-max", age: age, need: rule.maxAge };
+    }
+    if (rule.category && (ctx.categories || []).indexOf(rule.category) === -1) return { ok: false, code: "category", category: rule.category };
+    if (rule.code) {
+      var c = normCode(ctx.code);
+      if (!c) return { ok: false, code: "code-needed", input: true };
+      var good = rule.code === "voucher" ? (rule.codes || []).map(normCode).indexOf(c) > -1 : !!(ctx.referralOk && ctx.referralOk(c));
+      if (!good) return { ok: false, code: "code-bad", input: true };
+    }
+    return { ok: true };
+  };
+  /* what the rule takes off: base = the net of the lines it applies to */
+  M.ruleAmount = function (rule, base) {
+    if (!rule) return 0;
+    var b = pos(base);
+    return rule.kind === "fixed" ? r2(Math.min(b, pos(rule.value))) : M.discountAmount(b, rule.value);
+  };
+  /* the part of the bill a rule applies to; lines = [{service, qty, price}], factor = net / gross after a contract discount */
+  M.ruleBase = function (rule, lines, factor) {
+    var f = factor == null ? 1 : +factor, svcs = (rule && rule.services) || [];
+    return r2((lines || []).reduce(function (t, l) { return t + (!svcs.length || svcs.indexOf(l.service) > -1 ? pos(l.qty) * pos(l.price) : 0); }, 0) * f);
+  };
+  /* settings form check -> [error codes]; name, value, percent <= 100, date order, ages, hours, codes */
+  function hour(v) { return v != null && isFinite(+v) && +v >= 0 && +v <= 24; }
+  M.validRule = function (r) {
+    var e = [];
+    if (!r || typeof r !== "object") return ["shape"];
+    if (!String(r.ar || "").trim() || !String(r.en || "").trim()) e.push("name");
+    if (r.kind !== "pct" && r.kind !== "fixed") e.push("kind");
+    if (!(+r.value > 0) || (r.kind === "pct" && +r.value > 100) || +r.value > 100000) e.push("value");
+    if ((r.from && !ISO.test(r.from)) || (r.to && !ISO.test(r.to)) || (r.from && r.to && r.from > r.to)) e.push("dates");
+    if ((r.timeFrom != null) !== (r.timeTo != null) || (r.timeFrom != null && (!hour(r.timeFrom) || !hour(r.timeTo) || +r.timeFrom === +r.timeTo))) e.push("time");
+    var okAge = function (a) { return a == null || (Math.round(+a) === +a && a >= 0 && a <= 120); };
+    if (!okAge(r.minAge) || !okAge(r.maxAge) || (r.minAge != null && r.maxAge != null && r.minAge > r.maxAge)) e.push("age");
+    if (r.code && r.code !== "voucher" && r.code !== "referral") e.push("code");
+    if (r.code === "voucher" && !((r.codes || []).filter(function (c) { return /^[A-Z0-9-]{3,20}$/.test(normCode(c)); }).length)) e.push("codes");
+    if (r.services && !(r.services instanceof Array)) e.push("services");
+    return e;
+  };
+  /* a stored rule (localStorage, any tab) is trusted only after this: known fields, checked values */
+  M.cleanRule = function (r) {
+    if (!r || typeof r !== "object" || !/^dr-[\w-]{1,30}$/.test(String(r.id || ""))) return null;
+    var num = function (v) { return v == null || v === "" ? null : +v; };
+    var o = { id: r.id, ar: String(r.ar || "").slice(0, 60), en: String(r.en || "").slice(0, 60), kind: r.kind, value: +r.value, active: !!r.active,
+      services: r.services instanceof Array ? r.services.filter(function (s) { return typeof s === "string" && s.length < 40; }).slice(0, 50) : [],
+      minAge: num(r.minAge), maxAge: num(r.maxAge), from: r.from || null, to: r.to || null, timeFrom: num(r.timeFrom), timeTo: num(r.timeTo),
+      category: typeof r.category === "string" && /^[a-z-]{1,20}$/.test(r.category) ? r.category : null, code: r.code || null,
+      codes: r.codes instanceof Array ? r.codes.map(normCode).filter(function (c) { return /^[A-Z0-9-]{3,20}$/.test(c); }).slice(0, 30) : [] };
+    return M.validRule(o).length ? null : o;
+  };
+  M.RULES_KEY = "tamargi.discountRules";
+  /* the org's rules: the saved list ({org: [rule]}) once it was saved, cleaned; otherwise the seed */
+  M.rulesFrom = function (stored, org, seed) {
+    var list = stored && typeof stored === "object" && stored[org] instanceof Array ? stored[org].slice(0, 40).map(M.cleanRule).filter(Boolean) : null;
+    return list || (seed || []).slice();
+  };
+
+  /* ---------- receipt proof (photo or file of an InstaPay / card / wallet payment) ----------
+     Only a downscaled image as a base64 data URL is ever drawn; anything else is shown as a file name. */
+  M.proofSrc = function (proof) {
+    var s = proof && typeof proof.data === "string" ? proof.data : "";
+    return s.length < 400000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(s) ? s : null;
+  };
+  M.proofNeeded = function (method) { return method === "instapay" || method === "card" || method === "wallet"; };
+
   /* ---------- payments: split, partial, change ----------
      due = what the patient pays now; pays = [{method, amount, ref}].
      Over-payment is only possible in cash (it becomes change); card / InstaPay / wallet / deposit

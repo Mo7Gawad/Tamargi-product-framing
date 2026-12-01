@@ -1,4 +1,4 @@
-/* Shared logic for the prototype feedback API (api/feedback.js, api/feedback-export.js, api/feedback-status.js).
+/* Shared logic for the prototype feedback API (api/feedback.js, api/feedback-export.js, api/feedback-status.js, api/feedback-delete.js).
    Files under api/_lib are not deployed as functions. Blob calls are injected so tests can mock them. */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
@@ -194,7 +194,7 @@ export function toCsv(items) {
   return "﻿" + lines.join("\r\n") + "\r\n";
 }
 
-/* ---------- Admin auth (export + status) ----------
+/* ---------- Admin auth (export + status + delete) ----------
    x-admin-key must match env FEEDBACK_ADMIN_KEY (>= 12 chars) or the built-in passphrase.
    Returns null when allowed, else the 401/429 Response. Only failures count against the limiter. */
 export function adminDenied(request, env, limiter) {
@@ -441,5 +441,70 @@ export function createStatusHandler(deps) {
     const updated = v.value.length - failed.length;
     if (failed.length) return json(503, { ok: false, error: "storage unavailable", updated, failed });
     return json(200, { ok: true, updated, updatedAt, items: v.value.map((it) => ({ id: it.id, status: it.status, note: it.note })) });
+  };
+}
+
+/* ---------- Delete (admin removes duplicate comments) ---------- */
+export const MAX_DELETE_BATCH = 50;
+export const MAX_DELETE_BODY = 4 * 1024;   // 50 x (32-char id + quotes/comma) ~ 1.8 KB
+
+/* Body: { ids: [ "<32 hex>", ... ] } (1..50, unique). Returns { ok: true, value: [ids] } or { ok: false, error }. */
+export function validateDeleteBody(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return { ok: false, error: "body must be a JSON object" };
+  if (Object.keys(input).length !== 1 || !Object.prototype.hasOwnProperty.call(input, "ids")) return { ok: false, error: "ids must be the only field" };
+  const ids = input.ids;
+  if (!Array.isArray(ids) || !ids.length) return { ok: false, error: "ids must be a non-empty array" };
+  if (ids.length > MAX_DELETE_BATCH) return { ok: false, error: "too many ids (max " + MAX_DELETE_BATCH + ")" };
+  const seen = new Set();
+  for (let i = 0; i < ids.length; i++) {
+    if (typeof ids[i] !== "string" || !RECORD_ID.test(ids[i])) return { ok: false, error: "ids[" + i + "]: invalid id" };
+    if (seen.has(ids[i])) return { ok: false, error: "ids[" + i + "]: duplicate id" };
+    seen.add(ids[i]);
+  }
+  return { ok: true, value: ids.slice() };
+}
+
+/* POST /api/feedback-delete — admin permanently deletes comments by id.
+   deps: { list, del, env, limiter }. Finds feedback/<stamp>-<id>.json and deletes it plus feedback-status/<id>.json.
+   The status blob is deleted for every requested id (del of a missing blob is a no-op), so a retry after a
+   partial failure also clears an orphaned status. Response: { ok, deleted: [ids], notFound: [ids] }. */
+export function createDeleteHandler(deps) {
+  const env = deps.env || process.env;
+  const limiter = deps.limiter || authFailLimiter;
+  return async function handle(request) {
+    if (request.method !== "POST") return json(405, { ok: false, error: "method not allowed" }, { Allow: "POST" });
+    if (isCrossSite(request)) return json(403, { ok: false, error: "cross-site request" });
+    const denied = adminDenied(request, env, limiter);
+    if (denied) return denied;
+    const body = await readJsonBody(request, MAX_DELETE_BODY);
+    if (!body.ok) return json(body.status, { ok: false, error: body.error });
+    const v = validateDeleteBody(body.value);
+    if (!v.ok) return json(400, { ok: false, error: v.error });
+    const wanted = new Set(v.value);
+    const matches = new Map();   // id -> [pathnames]
+    try {
+      let cursor;
+      do {
+        const page = await deps.list({ prefix: PREFIX, cursor, limit: 1000 });
+        for (const b of page.blobs || []) {
+          const m = /^feedback\/[\w-]+-([0-9a-f]{32})\.json$/.exec(b && b.pathname);
+          if (m && wanted.has(m[1])) matches.set(m[1], (matches.get(m[1]) || []).concat(b.pathname));
+        }
+        cursor = page.hasMore ? page.cursor : undefined;
+      } while (cursor);
+    } catch (err) {
+      console.error("feedback-delete: list failed:", err && err.name);
+      return json(503, { ok: false, error: "storage unavailable" });
+    }
+    const deleted = v.value.filter((id) => matches.has(id));
+    const notFound = v.value.filter((id) => !matches.has(id));
+    const paths = [].concat(...deleted.map((id) => matches.get(id)), v.value.map(statusPath));
+    try {
+      await deps.del(paths);
+    } catch (err) {
+      console.error("feedback-delete: storage failed:", err && err.name);
+      return json(503, { ok: false, error: "storage unavailable" });
+    }
+    return json(200, { ok: true, deleted, notFound });
   };
 }

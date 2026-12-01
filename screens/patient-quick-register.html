@@ -35,7 +35,17 @@
     .qr-next { display: grid; gap: var(--s-2); }
     .qr-next .t-btn { justify-content: flex-start; }
     .qr-payer-grid { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); margin-block-start: var(--s-3); }
+    .qr-iddoc { display: grid; gap: var(--s-2); }
+    .qr-iddoc-pick { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+    .qr-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
+    .qr-iddoc-prev { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-2) var(--s-3); align-items: center; padding: var(--s-2) var(--s-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-sunk); }
+    .qr-iddoc-prev[hidden] { display: none; }
+    .qr-iddoc-thumb { width: 96px; height: 64px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface); object-fit: cover; display: grid; place-items: center; color: var(--text-3); font-size: var(--fs-xs); font-weight: 700; }
+    .qr-iddoc-meta { min-width: 0; display: grid; gap: 4px; }
+    .qr-iddoc-meta b { overflow-wrap: anywhere; font-size: var(--fs-sm); }
+    .qr-iddoc-meta .t-row { flex-wrap: wrap; gap: 4px; }
     @media (max-width: 560px) {
+      .qr-iddoc-pick .t-btn { flex: 1 1 140px; justify-content: center; }
       .qr-person { grid-template-columns: auto minmax(0, 1fr); }
       .qr-person .t-actions { grid-column: 1 / -1; justify-content: flex-start; }
       .qr-age { grid-template-columns: minmax(0, 1fr) 96px; }
@@ -136,6 +146,22 @@
               <label class="t-label" for="qr-nid"><span data-en="National ID">الرقم القومي</span><span class="opt" data-en="optional">اختياري</span></label>
               <input class="t-input ltr" id="qr-nid" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="١٤ رقم" data-en-placeholder="14 digits" aria-describedby="qr-nid-msg">
               <span class="t-hint" id="qr-nid-msg"></span>
+            </div>
+
+            <div class="t-field span-2" data-person
+                 data-note="ID document: take a photo of the ID card or birth certificate with the tablet camera, or upload a picture or PDF. It is kept with the patient's file; the cashier never sees it."
+                 data-note-ar="صورة البطاقة: صوّر البطاقة أو شهادة الميلاد بكاميرا التابلت، أو ارفع صورة أو PDF. بتتحفظ في ملف المريض، والخزنة مش بتشوفها.">
+              <span class="t-label" id="qr-iddoc-lbl"><span data-en="ID document (card or birth certificate)">صورة البطاقة أو شهادة الميلاد</span><span class="opt" data-en="optional">اختياري</span></span>
+              <div class="qr-iddoc" role="group" aria-labelledby="qr-iddoc-lbl">
+                <div class="qr-iddoc-pick" id="qr-iddoc-pick">
+                  <button class="t-btn" type="button" id="qr-iddoc-cam-btn"><svg class="t-icon sm" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span data-en="Take a photo">صوّر</span></button>
+                  <button class="t-btn" type="button" id="qr-iddoc-file-btn"><svg class="t-icon sm"><use href="#i-upload"/></svg><span data-en="Upload a file">ارفع ملف</span></button>
+                  <input class="qr-file" type="file" id="qr-iddoc-cam" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+                  <input class="qr-file" type="file" id="qr-iddoc-file" accept="image/*,application/pdf" tabindex="-1" aria-hidden="true">
+                </div>
+                <div class="qr-iddoc-prev" id="qr-iddoc-prev" hidden></div>
+                <span class="t-hint" id="qr-iddoc-msg" aria-live="polite" data-en="Photo (JPG, PNG) or PDF. Big photos are made smaller on this device.">صورة (JPG أو PNG) أو PDF. الصور الكبيرة بتتصغّر على الجهاز.</span>
+              </div>
             </div>
 
             <div class="t-field" data-person>
@@ -273,6 +299,7 @@
 </main>
 <script src="../assets/demo-data.js"></script>
 <script src="../assets/patient-store.js"></script>
+<script src="../assets/dob-input.js"></script>
 <script src="../assets/queue-logic.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
@@ -304,14 +331,17 @@
   /* reception sees the reception fields of the role matrix (presenter mode included) */
   function role() { return C.role === "all" ? "reception" : C.role; }
   function view(p) { return TS.project(p, role()) || p; }
-  function ageText(p) { var a = D.ageOf(p); return a ? t(a.label) : (en() ? p.age + " yrs" : n(p.age) + " سنة"); }
+  /* exact age from the date of birth: "٣٤ سنة و٥ شهور" / "34 y 5 m" */
+  function ageText(p) { var a = p && p.dob ? DOB.ageLabel(p.dob, D.today) : null; return a ? t(a) : (en() ? p.age + " yrs" : n(p.age) + " سنة"); }
   function relText(p) { return p && p.rel ? t(D.relName(p.rel, p.sex)) : ""; }
   function nextFile() { return TS.nextFileNo(C.org); }
-  var TODAY = D.today, DAY = D.dayIndex(D.today);
+  var TODAY = D.today, DAY = D.dayIndex(D.today), DOB = window.TamargiDob;
+  /* typing helper (auto slashes, Arabic digits) + calendar button, kept in step */
+  var dobW = DOB.attach($("qr-dob-in"), { today: function () { return TODAY; }, lang: function () { return C.lang; } });
   var RELS = ["spouse", "son", "daughter", "father", "mother", "sibling", "other"];
   var FAM = { selim: "01000000101", nile: "01000000218", mona: "01000000312" };
   /* mode: new (new number) | found (family on the number, nothing chosen) | member (new family member) | picked (same patient) | nomob */
-  var state = { mode: "new", hh: null, picked: null, lane: null, payer: "cash", sex: "M", nidSex: null, childPicked: false, via: "patient", viaP: null, saved: null };
+  var state = { mode: "new", hh: null, picked: null, lane: null, payer: "cash", sex: "M", nidSex: null, childPicked: false, via: "patient", viaP: null, saved: null, idDoc: null };
 
   /* ---------- doctors still working today in the selected branch ---------- */
   function lanes() {
@@ -329,7 +359,7 @@
   function iso(dt) { return dt.getUTCFullYear() + "-" + ("0" + (dt.getUTCMonth() + 1)).slice(-2) + "-" + ("0" + dt.getUTCDate()).slice(-2); }
   function birth() {
     var typed = $("qr-dob-in").value.trim();
-    if (typed) { var d = TS.parseDob(typed, TODAY); return d && d <= TODAY ? { dob: d, approx: false } : { bad: true }; }
+    if (typed) { var d = DOB.parse(typed, TODAY); return d.iso ? { dob: d.iso, approx: false } : { bad: true, code: d.code }; }
     var nn = Q.nid($("qr-nid").value, TODAY);
     if (nn.ok && !nn.empty) return { dob: nn.dob, approx: false };
     if (!$("qr-age").value) return { dob: null };
@@ -342,7 +372,7 @@
   function isChild() { var b = birth(); return !!b.dob && D.ageOf({ dob: b.dob }).years < 16; }
   function showDob() {
     var b = birth(), h = $("qr-dob");
-    if (b.bad) { h.className = "t-small t-error"; h.textContent = tx("التاريخ مش مفهوم. اكتبه كده: ١٢/٣/١٩٧٤", "Not a date. Type it like 12/3/1974"); return; }
+    if (b.bad) { h.className = b.code === "incomplete" ? "t-small t-muted" : "t-small t-error"; h.textContent = t(DOB.message(b.code)); return; }
     if (!b.dob) { h.className = "t-small t-muted"; h.textContent = tx("اكتب تاريخ الميلاد، أو السن لو مش معروف.", "Type the date of birth, or the age if it is not known."); return; }
     h.className = "t-small qr-ok";
     h.textContent = (b.approx ? tx("تقريبي: مواليد ", "Approximate: born ") + F.dateLong(b.dob, C.lang, { noDay: true, year: true }) : "✓ " + F.dateLong(b.dob, C.lang, { year: true })) + " · " + ageText({ dob: b.dob });
@@ -369,10 +399,10 @@
     if (!r.ok) { setMsg("qr-nid-msg", "t-error", tx("الرقم القومي مش مظبوط: ", "This NID is not valid: ") + tx(NID_ERR[r.code][0], NID_ERR[r.code][1])); return false; }
     state.nidSex = r.sex;
     if (fill !== false) {
-      $("qr-dob-in").value = +r.dob.slice(8, 10) + "/" + +r.dob.slice(5, 7) + "/" + r.dob.slice(0, 4); $("qr-age").value = "";
+      dobW.set(r.dob); $("qr-age").value = "";
       state.sex = r.sex; press("qr-sex", "data-sex", state.sex);
     }
-    var typed = TS.parseDob($("qr-dob-in").value.trim(), TODAY);
+    var typed = DOB.parse($("qr-dob-in").value, TODAY).iso;
     if (typed && typed !== r.dob) { f.classList.add("is-invalid"); setMsg("qr-nid-msg", "t-error", tx("الرقم القومي بيقول مواليد ", "The NID says born ") + F.dateLong(r.dob, C.lang, { year: true }) + tx("، مش زي تاريخ الميلاد المكتوب.", ", not the date of birth typed.")); return false; }
     var m = $("qr-nid-msg"); m.className = "qr-derived"; clear(m);
     m.appendChild(el("span", null, "✓ " + tx("مواليد ", "Born ") + F.dateLong(r.dob, C.lang, { noDay: true, year: true })));
@@ -553,6 +583,7 @@
     state.viaP = null; state.via = "patient"; state.childPicked = false; state.nidSex = null; state.payer = "cash"; state.picked = null; state.hh = null; state.mode = "new";
     $("qr-done").hidden = true; $("qr-after").hidden = false; $("qr-err").textContent = ""; $("qr-mob").disabled = false;
     clear($("qr-hh")); clear($("qr-name-dup"));
+    state.idDoc = null; paintIdDoc();
   }
   function setSex(s) { state.sex = s; press("qr-sex", "data-sex", s); }
   var NEW = { name: "حسن إبراهيم السيد عوض", mob: "01000000299", nid: "28911051200011" };
@@ -602,6 +633,77 @@
       var v = b.getAttribute("data-set-state");
       setTimeout(function () { fillFor(v); refresh(); }, 0);
     }
+  });
+
+  /* ---------- ID document: a photo from the camera or a file (picture or PDF), kept with the file ---------- */
+  var IDMAX = TS.IDDOC ? TS.IDDOC.dataChars : 200000;
+  function kb(bytes) { var k = Math.max(1, Math.round(bytes / 1024)); return k >= 1024 ? n(Math.round(k / 102.4) / 10) + " MB" : n(k) + " KB"; }
+  function readUrl(file) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(String(r.result)); }; r.onerror = function () { no(r.error); }; r.readAsDataURL(file); }); }
+  /* a phone photo is 3-5 MB: make it a JPEG small enough to keep (longest side 1280 -> 640 px) */
+  function shrink(url) {
+    return new Promise(function (ok, no) {
+      var img = new Image();
+      img.onload = function () {
+        var steps = [[1280, 0.78], [1000, 0.7], [800, 0.62], [640, 0.55]], out = null, w = 0, h = 0;
+        for (var i = 0; i < steps.length; i++) {
+          var k = Math.min(1, steps[i][0] / Math.max(img.naturalWidth, img.naturalHeight));
+          w = Math.max(1, Math.round(img.naturalWidth * k)); h = Math.max(1, Math.round(img.naturalHeight * k));
+          var c = document.createElement("canvas"); c.width = w; c.height = h;
+          var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+          out = c.toDataURL("image/jpeg", steps[i][1]);
+          if (out.length <= IDMAX) break;
+        }
+        ok({ data: out && out.length <= IDMAX ? out : null, w: w, h: h });
+      };
+      img.onerror = function () { no(new Error("image")); };
+      img.src = url;
+    });
+  }
+  function idMsg(cls, ar, e) { var m = $("qr-iddoc-msg"); m.removeAttribute("data-en"); m.removeAttribute("data-ar"); m.className = cls; m.textContent = tx(ar, e); }
+  function takeIdFile(file, via) {
+    if (!file) return;
+    var isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name || ""), isImg = /^image\//.test(file.type || "");
+    if (!isPdf && !isImg) { idMsg("t-error", "الملف ده مش صورة ولا PDF.", "This file is not a picture or a PDF."); return; }
+    if (file.size > 20 * 1048576) { idMsg("t-error", "الملف أكبر من ٢٠ ميجا. صوّره تاني أو صغّره.", "The file is over 20 MB. Take it again or make it smaller."); return; }
+    idMsg("t-hint", "بيتجهز…", "Preparing…");
+    var name = String(file.name || (isPdf ? "id.pdf" : "id.jpg")).slice(0, 80);
+    if (isPdf) {
+      var small = file.size * 1.37 + 40 <= IDMAX;
+      (small ? readUrl(file) : Promise.resolve(null)).then(function (url) {
+        state.idDoc = { type: "application/pdf", name: name, size: file.size, data: url, via: via };
+        paintIdDoc();
+      }, function () { idMsg("t-error", "مقدرناش نقرا الملف.", "Could not read the file."); });
+      return;
+    }
+    readUrl(file).then(shrink).then(function (r) {
+      state.idDoc = { type: "image/jpeg", name: name, size: file.size, data: r.data, w: r.w, h: r.h, via: via };
+      paintIdDoc();
+    }).catch(function () { idMsg("t-error", "مقدرناش نفتح الصورة. جرّب تاني.", "Could not open the picture. Try again."); });
+  }
+  function paintIdDoc() {
+    var d = state.idDoc, box = $("qr-iddoc-prev");
+    $("qr-iddoc-cam").value = ""; $("qr-iddoc-file").value = "";
+    if (!d) { box.hidden = true; clear(box); idMsg("t-hint", "صورة (JPG أو PNG) أو PDF. الصور الكبيرة بتتصغّر على الجهاز.", "Photo (JPG, PNG) or PDF. Big photos are made smaller on this device."); return; }
+    var thumb = d.type !== "application/pdf" && d.data ? el("img", "qr-iddoc-thumb", null, { src: d.data, alt: tx("صورة البطاقة", "ID document"), id: "qr-iddoc-img" })
+      : el("span", "qr-iddoc-thumb", d.type === "application/pdf" ? "PDF" : tx("صورة", "Photo"), { "aria-hidden": "true" });
+    put("qr-iddoc-prev", [thumb, el("div", "qr-iddoc-meta", [
+      el("b", null, d.name),
+      el("span", "t-small t-muted", [(d.via === "camera" ? tx("اتصورت دلوقتي", "Taken now") : tx("ملف مرفوع", "Uploaded file")) + " · ", el("bdi", null, kb(d.size)), d.w ? " · " : null, d.w ? el("bdi", null, d.w + "×" + d.h + " px", { dir: "ltr" }) : null]),
+      el("div", "t-row", [
+        el("button", "t-btn sm", [ic("refresh", true), d.via === "camera" ? tx("صوّر تاني", "Retake") : tx("غيّر الملف", "Replace")], { type: "button", "data-iddoc-again": d.via }),
+        el("button", "t-btn sm ghost", [ic("trash", true), tx("شيل", "Remove")], { type: "button", "data-iddoc-remove": "1" })])])]);
+    box.hidden = false;
+    if (d.data) idMsg("t-small qr-ok", "✓ هتتحفظ مع ملف المريض.", "✓ Will be saved with the patient's file.");
+    else idMsg("t-hint", "الملف كبير على الجهاز التجريبي: هيتحفظ اسمه وحجمه بس.", "Too big for this demo device: only its name and size are kept.");
+  }
+  $("qr-iddoc-cam-btn").addEventListener("click", function () { $("qr-iddoc-cam").click(); });
+  $("qr-iddoc-file-btn").addEventListener("click", function () { $("qr-iddoc-file").click(); });
+  $("qr-iddoc-cam").addEventListener("change", function () { takeIdFile(this.files && this.files[0], "camera"); });
+  $("qr-iddoc-file").addEventListener("change", function () { takeIdFile(this.files && this.files[0], "file"); });
+  $("qr-iddoc-prev").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-iddoc-again]");
+    if (b) { $(b.getAttribute("data-iddoc-again") === "camera" ? "qr-iddoc-cam" : "qr-iddoc-file").click(); return; }
+    if (e.target.closest("[data-iddoc-remove]")) { state.idDoc = null; paintIdDoc(); $("qr-iddoc-cam-btn").focus(); }
   });
 
   /* ---------- save ---------- */
@@ -673,6 +775,7 @@
     }
     if (!p) { e0.className = "t-error"; e0.textContent = why || tx("في حاجة مش مظبوطة في البيانات.", "Something in the form is not valid."); return; }
     TS.setLast("patient", p.id);
+    if (state.idDoc) { var sd = TS.setIdDoc(p.id, state.idDoc, role()); if (sd.ok && !sd.stored && state.idDoc.data) NET.toast("صورة البطاقة اتحفظ اسمها بس (الجهاز مليان)", "Only the ID document's name was kept (device storage is full)"); }
     if ($("qr-verified").checked) { var vmap = TS.kv.get("tamargi.dobVerified") || {}; vmap[p.id] = { at: Date.now(), by: role() }; TS.kv.set("tamargi.dobVerified", vmap); }
     if (pr) { p.payer = p.payer || {}; p.payer.ar = pr.ar; p.payer.en = pr.en; p.payer.cover = pr.coverPct; p.payer.pct = pr.discountPct; }
     NET.enqueue({ kind: "register", ar: "ملف جديد " + p.fileNo + " — " + p.ar, en: "New file " + p.fileNo + " — " + p.en, screen: "patient-quick-register", ref: p.id });
@@ -698,6 +801,7 @@
     var box = put("qr-done", [el("div", "t-alert success", [ic("check"), el("span", null, (isNew ? tx("اتفتح ملف " + p.fileNo + " لـ" + t(v), "File " + p.fileNo + " opened for " + t(v)) : t(v) + tx(" · ملف ", " · file ") + p.fileNo) + (a ? tx(" · دوره " + D.ticket(a) + " مع " + docShort(a.doctor), " · ticket " + D.ticket(a) + " with " + docShort(a.doctor)) : ""))]),
       el("p", "t-small mb-0", [ic("users", true), " ", famLine]),
       verified ? el("p", "t-small qr-ok mb-0", tx("✓ تاريخ الميلاد اتأكد من البطاقة / شهادة الميلاد", "✓ Date of birth checked on the ID / birth certificate")) : null,
+      TS.idDocOf(p.id, role()) ? el("p", "t-small qr-ok mb-0", tx("✓ صورة البطاقة محفوظة في الملف", "✓ ID document saved in the file"), { id: "qr-done-iddoc" }) : null,
       el("h3", "t-small mb-0", tx("الخطوة الجاية", "Next step")),
       el("div", "qr-next", next),
       el("div", "t-row tight", [el("a", "t-btn sm ghost", tx("افتح الملف", "Open file"), { href: "patient-file.html?p=" + id }), el("button", "t-btn sm ghost", tx("سجّل مريض تاني", "Register another"), { type: "button", id: "qr-again" })])]);
@@ -719,7 +823,7 @@
   function refresh() {
     fillRels();
     var noMob = $("qr-nomob").checked; $("qr-mob").disabled = noMob; $("qr-mob-req").hidden = noMob;
-    checkMobile(); checkNid(false); checkSex(); showDob(); childCheck(); paintPayer();
+    dobW.refresh(); paintIdDoc(); checkMobile(); checkNid(false); checkSex(); showDob(); childCheck(); paintPayer();
     var keep = state.mode, keepPick = state.picked;
     if (noMob) { setMode("nomob"); paintVia(); return; }
     paintFamily();

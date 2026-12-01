@@ -37,6 +37,25 @@
     .co-tiers .t-btn { min-width: 64px; }
     .co-tiers .t-btn[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: var(--fw-sb); }
     .co-tiers .t-btn.is-locked { color: var(--text-3); border-style: dashed; }
+    .co-rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: var(--s-2); }
+    .co-rule { display: flex; flex-direction: column; gap: 2px; align-items: stretch; text-align: start; min-width: 0; padding: var(--s-2) var(--s-3); min-height: 44px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+    .co-rule:hover:not(:disabled) { background: var(--surface-hover); }
+    .co-rule[aria-checked="true"] { border-color: var(--primary); background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--primary); }
+    .co-rule:disabled { cursor: not-allowed; background: var(--surface-sunk); color: var(--text-3); border-style: dashed; }
+    .co-rule-n { display: flex; gap: var(--s-2); align-items: baseline; justify-content: space-between; min-width: 0; font-weight: var(--fw-m); }
+    .co-rule-v { flex: none; font-variant-numeric: tabular-nums; }
+    .co-rule-why { font-size: var(--fs-xs); color: var(--text-2); overflow-wrap: anywhere; }
+    .co-rule:disabled .co-rule-why { color: var(--text-3); }
+    .co-ovr { border: 1px solid var(--line); border-radius: var(--r-sm); }
+    .co-ovr > summary { cursor: pointer; padding: var(--s-2) var(--s-3); font-size: var(--fs-sm); display: flex; gap: var(--s-2); align-items: center; }
+    .co-ovr-b { padding: 0 var(--s-3) var(--s-3); }
+    .co-proof { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+    .co-proof .t-btn { min-height: 40px; }
+    .co-proof input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .co-thumb { width: 56px; height: 56px; border-radius: var(--r-sm); border: 1px solid var(--line); object-fit: cover; background: var(--surface-sunk); flex: none; }
+    .co-file { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px var(--s-2); border-radius: var(--r-sm); background: var(--surface-sunk); font-size: var(--fs-xs); min-width: 0; }
+    .co-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .co-pthumb { width: 28px; height: 28px; border-radius: 4px; object-fit: cover; vertical-align: middle; border: 1px solid var(--line); margin-inline-start: 6px; }
     .co-payrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(96px, 128px) auto; gap: var(--s-2); align-items: center; padding-block: var(--s-2); border-block-end: 1px dashed var(--line); }
     .co-payrow .co-ref { grid-column: 1 / -1; }
     .co-payrow .t-input { text-align: end; }
@@ -196,7 +215,7 @@
   }
   function load() {
     var br = pickBranch(), a = pickVisit(br);
-    S = { branch: br, br: D.branch(br), visit: a, lines: [], tier: null, reason: "", reasonNote: "", approval: "", oldOn: false, pays: [], given: "", charged: null, err: {} };
+    S = { branch: br, br: D.branch(br), visit: a, lines: [], tier: null, rule: null, code: "", ovrOpen: false, reason: "", reasonNote: "", approval: "", oldOn: false, pays: [], given: "", charged: null, err: {} };
     if (!a) return false;
     S.pat = D.patient(a.patient); S.doc = D.doctor(a.doctor);
     if (!S.pat || !S.doc) { S.visit = null; return false; }
@@ -245,7 +264,10 @@
   function totals() {
     var gross = 0; S.lines.forEach(function (l) { gross += l.price * l.qty; });
     var terms = M.payerTerms(gross, S.payer), tier = S.tier ? D.discountTiers.filter(function (t) { return t.id === S.tier; })[0] : null;
-    var tierDisc = tier ? M.discountAmount(terms.net, tier.pct) : 0, after = Math.max(0, terms.net - tierDisc);
+    /* a discount is either a clinic rule valid now for this patient, or an override (owner / manager / the doctor) logged with its reason */
+    var rule = S.rule ? activeRules().filter(function (r) { return r.id === S.rule; })[0] || null : null, rst = rule ? M.ruleStatus(rule, ruleCtx()) : null;
+    var ruleDisc = rule && rst.ok ? M.ruleAmount(rule, M.ruleBase(rule, S.lines, gross ? terms.net / gross : 1)) : 0;
+    var tierDisc = Math.min(terms.net, ruleDisc + (tier ? M.discountAmount(terms.net, tier.pct) : 0)), after = Math.max(0, terms.net - tierDisc);
     var share = S.payer && S.payer.coverPct ? Math.round(after * S.payer.coverPct / 100) : 0, patient = M.r2(after - share);
     var old = S.oldOn ? S.pat.debt : 0, depUsed = S.dep ? Math.min(S.dep.amount, M.r2(patient + old)) : 0, due = M.r2(patient + old - depUsed);
     var others = 0; S.pays.forEach(function (p) { if (!p.auto) others += +p.amount || 0; });
@@ -253,9 +275,10 @@
     var dep = S.pays.filter(function (p) { return p.method === "deposit"; }).reduce(function (t, p) { return t + (+p.amount || 0); }, 0);
     var al = M.allocate(due, S.pays, { instapayRefRequired: (D.settings[C.org] || {}).instapayRefRequired, deposit: S.pat.deposit });
     var cashDue = Math.max(0, S.pays.filter(function (p) { return p.method === "cash"; }).reduce(function (t, p) { return t + (+p.amount || 0); }, 0));
-    var dchk = M.checkDiscount({ pct: tier ? tier.pct : 0, reason: S.reason === "other" ? S.reasonNote : S.reason, tiers: D.discountTiers, can: Tamargi.can, own: C.doctor === S.doc.id });
+    var dchk = rule && !rst.ok ? { ok: false, code: "rule", st: rst } : M.checkDiscount({ pct: tier ? tier.pct : 0, reason: S.reason === "other" ? S.reasonNote : S.reason, tiers: D.discountTiers, can: Tamargi.can, own: C.doctor === S.doc.id });
+    if (dchk.ok && tier && !String(S.reason === "other" ? S.reasonNote : S.reason).trim()) dchk = { ok: false, code: "reason" };
     var needAppr = !!S.payer && S.lines.some(function (l) { return D.needsApproval(S.payer.id, l.service); });
-    return { gross: gross, contract: terms.discount, tier: tier, tierDisc: tierDisc, after: after, payerShare: share, patient: patient, old: old, due: due, al: al, dep: dep, depUsed: depUsed,
+    return { gross: gross, contract: terms.discount, tier: tier, rule: rule && rst.ok ? rule : null, discName: rule ? T(rule) : tier ? tx("استثنائي ", "override ") + T(tier) : "", tierDisc: tierDisc, after: after, payerShare: share, patient: patient, old: old, due: due, al: al, dep: dep, depUsed: depUsed,
       change: S.given !== "" ? M.changeDue(cashDue, S.given) : al.change, dchk: dchk, needAppr: needAppr,
       ok: al.ok && dchk.ok && (!needAppr || S.approval.trim().length >= 4) && S.lines.length > 0 };
   }
@@ -399,37 +422,89 @@
         h("span", { "class": "t-hint", text: tx("الخدمة دي محتاجة موافقة مسبقة من الجهة.", "This service needs the payer's prior approval.") })),
       pr.coverPct ? h("div", { id: "co-payer-split" }) : null);
   }
+  /* ---------- discount: clinic rules (settings) + a logged override ---------- */
+  function activeRules() { return M.rulesFrom(D.kv.get(M.RULES_KEY), C.org, D.discountRules[C.org]).filter(function (r) { return r.active; }); }
+  function ruleCtx() {
+    var pid = S.pat.id;
+    return { dob: S.pat.dob, today: D.today, time: D.now, services: S.lines.map(function (l) { return l.service; }),
+      categories: ((D.patientCats || {})[pid] || []).concat(S.pat.categories instanceof Array ? S.pat.categories : []), code: S.code,
+      /* a referral is the file number of another patient of this clinic */
+      referralOk: function (c) { return D.patients.some(function (x) { return x.org === C.org && x.id !== pid && M.normCode(x.fileNo) === c; }); } };
+  }
+  function hr(x) { return F.hour ? F.hour(x, C.lang) : String(x); }
+  function catName(id) { var c = (D.patientCategories || []).filter(function (x) { return x.id === id; })[0]; return c ? T(c) : id; }
+  function ruleWhy(st) {
+    if (!st || st.ok) return "";
+    switch (st.code) {
+      case "service": return tx("مش على خدمات الفاتورة دي", "Not for the services on this bill");
+      case "before": return tx("بيبدأ " + F.dayMonth(st.from, "ar"), "Starts " + F.dayMonth(st.from, "en"));
+      case "after": return tx("خلص " + F.dayMonth(st.to, "ar"), "Ended " + F.dayMonth(st.to, "en"));
+      case "time": return tx("من " + hr(st.timeFrom) + " لـ " + hr(st.timeTo) + " بس", "Only " + hr(st.timeFrom) + "–" + hr(st.timeTo));
+      case "age-unknown": return tx("تاريخ ميلاد المريض مش متسجل", "No date of birth on file");
+      case "age-min": return tx("المريض عنده " + N(st.age) + " سنة — القاعدة محتاجة " + N(st.need) + "+", "Patient is " + st.age + " — this rule needs " + st.need + "+");
+      case "age-max": return tx("المريض عنده " + N(st.age) + " سنة — القاعدة لحد " + N(st.need), "Patient is " + st.age + " — this rule is up to " + st.need);
+      case "category": return tx("لفئة «" + catName(st.category) + "» بس", "Only for “" + catName(st.category) + "”");
+      case "code-needed": return S.rule && activeRules().filter(function (r) { return r.id === S.rule; }).some(function (r) { return r.code === "referral"; }) ? tx("اكتب رقم ملف المريض اللي رشّحه", "Type the referring patient's file number") : tx("اكتب رقم الكوبون", "Type the voucher code");
+      case "code-bad": return tx("الرقم ده مش صحيح للقاعدة دي", "That code is not valid for this rule");
+      default: return tx("القاعدة مش شغّالة", "Rule is off");
+    }
+  }
+  function ruleValue(r) { return r.kind === "fixed" ? fm(r.value) + tx(" ج.م", " EGP") : F.pct ? F.pct(r.value, C.lang) : N(r.value) + "%"; }
   function cardDiscount() {
-    var own = C.doctor === S.doc.id;
-    var seg = h("div", { "class": "co-tiers", role: "group", "aria-label": tx("الخصم", "Discount") });
-    [null].concat(D.discountTiers).forEach(function (t) {
-      var allowed = M.tierAllowed(t, Tamargi.can, own);
-      var b = h("button", { "class": "t-btn" + (allowed ? "" : " is-locked"), type: "button", "aria-pressed": String((t ? t.id : null) === S.tier), "data-tier": t ? t.id : "",
-        title: allowed ? null : tx("محتاج موافقة المدير", "Needs a manager's approval") },
-        !allowed ? ico("lock") : null, t ? T(t) : tx("من غير", "None"));
-      b.addEventListener("click", function () {
-        if (!allowed) {
-          Tamargi.switchUser({ title: { ar: "موافقة على خصم " + t.ar, en: "Approve a " + t.en + " discount" }, onDone: function () {
-            if (M.tierAllowed(t, Tamargi.can, C.doctor === S.doc.id)) { S.tier = t.id; Tamargi.toast(tx("الخصم اتوافق عليه", "Discount approved")); } else Tamargi.toast(tx("الشخص ده مش معاه صلاحية الخصم ده", "This person can't approve that discount"));
-            renderForm();
-          } });
-          return;
-        }
-        S.tier = t ? t.id : null; renderForm();
-      });
-      seg.appendChild(b);
+    var rules = activeRules(), ctx0 = ruleCtx();
+    var list = h("div", { "class": "co-rules", role: "radiogroup", "aria-label": tx("قواعد الخصم", "Discount rules") });
+    function pick(id) { S.rule = id; S.code = ""; S.tier = null; renderForm(); var c = $("#co-code"); if (c) c.focus(); }
+    list.appendChild(h("button", { "class": "co-rule", type: "button", role: "radio", "aria-checked": String(!S.rule && !S.tier), onclick: function () { S.rule = null; S.tier = null; S.code = ""; renderForm(); } },
+      h("span", { "class": "co-rule-n", text: tx("من غير خصم", "No discount") })));
+    rules.forEach(function (r) {
+      var st = M.ruleStatus(r, Object.assign({}, ctx0, { code: r.id === S.rule ? S.code : "" }));
+      var usable = st.ok || st.input, on = S.rule === r.id;
+      list.appendChild(h("button", { "class": "co-rule" + (usable ? "" : " is-off"), type: "button", role: "radio", "aria-checked": String(on), disabled: !usable, "data-rule": r.id,
+        onclick: function () { pick(r.id); } },
+        h("span", { "class": "co-rule-n" }, h("span", { "class": "t-trunc", text: T(r) }), h("b", { "class": "co-rule-v", text: ruleValue(r) })),
+        h("span", { "class": "co-rule-why", text: usable ? (r.code === "voucher" ? tx("محتاج رقم الكوبون", "Needs the voucher code") : r.code === "referral" ? tx("محتاج رقم ملف المرشِّح", "Needs the referrer's file no.") : tx("ينفع للمريض ده دلوقتي", "Valid for this patient now")) : ruleWhy(st) })));
     });
-    var tier = S.tier ? D.discountTiers.filter(function (t) { return t.id === S.tier; })[0] : null;
-    var need = tier && M.reasonNeeded(tier.pct);
-    var sel = h("select", { "class": "t-select", id: "co-dr", onchange: function () { S.reason = sel.value; renderForm(); } }, h("option", { value: "", text: tx("اختار السبب…", "Choose a reason…") }));
-    DREASONS.forEach(function (r) { sel.appendChild(h("option", { value: r[0], text: tx(r[1], r[2]), selected: S.reason === r[0] })); });
-    var note = h("input", { "class": "t-input", id: "co-drn", value: S.reasonNote, placeholder: tx("اكتب السبب", "Write the reason"), oninput: function () { S.reasonNote = note.value; update(); } });
+    var sel = rules.filter(function (r) { return r.id === S.rule; })[0];
+    var codeBox = null;
+    if (sel && sel.code) {
+      var ci = h("input", { "class": "t-input ltr", id: "co-code", value: S.code, autocomplete: "off", maxlength: "20", placeholder: sel.code === "voucher" ? "WINTER26" : "0123",
+        oninput: function () { S.code = ci.value; update(); } });
+      codeBox = h("div", { "class": "t-field mt-4" },
+        h("label", { "class": "t-label", "for": "co-code" }, sel.code === "voucher" ? tx("رقم الكوبون", "Voucher code") : tx("رقم ملف المريض اللي رشّحه", "Referring patient's file no."), h("span", { "class": "req", text: "*" })), ci,
+        h("span", { "class": "t-error", id: "co-code-err", hidden: true, text: tx("الرقم ده مش صحيح للقاعدة دي.", "That code is not valid for this rule.") }),
+        h("span", { "class": "t-hint", id: "co-code-ok", hidden: true, text: tx("الرقم صحيح، الخصم اتطبّق.", "Code accepted; the discount is applied.") }));
+    }
+    /* override: the owner, a manager or the doctor (own patients) only; reception asks for a PIN; always logged with a reason */
+    var canOvr = Tamargi.can("discount.25") || Tamargi.can("discount.any"), own = C.doctor === S.doc.id, ovr = null;
+    if (canOvr || S.tier) {
+      var seg = h("div", { "class": "co-tiers", role: "group", "aria-label": tx("خصم استثنائي", "Override discount") });
+      D.discountTiers.forEach(function (t) {
+        var allowed = M.tierAllowed(t, Tamargi.can, own);
+        seg.appendChild(h("button", { "class": "t-btn" + (allowed ? "" : " is-locked"), type: "button", "aria-pressed": String(t.id === S.tier), "data-tier": t.id, disabled: !allowed,
+          title: allowed ? null : tx("مش في صلاحيتك", "Not within your permission") }, !allowed ? ico("lock") : null, T(t))).addEventListener("click", function () { S.tier = S.tier === t.id ? null : t.id; S.rule = null; S.code = ""; renderForm(); });
+      });
+      var rs = h("select", { "class": "t-select", id: "co-dr", onchange: function () { S.reason = rs.value; renderForm(); } }, h("option", { value: "", text: tx("اختار السبب…", "Choose a reason…") }));
+      DREASONS.forEach(function (r) { rs.appendChild(h("option", { value: r[0], text: tx(r[1], r[2]), selected: S.reason === r[0] })); });
+      var note = h("input", { "class": "t-input", id: "co-drn", value: S.reasonNote, maxlength: "80", placeholder: tx("اكتب السبب", "Write the reason"), oninput: function () { S.reasonNote = note.value; update(); } });
+      ovr = h("details", { "class": "co-ovr mt-4", open: !!S.tier || S.ovrOpen || null },
+        h("summary", null, ico("lock"), h("span", { text: tx("خصم استثنائي (بيتسجل باسمك وبالسبب)", "Override discount (logged with your name and reason)") })),
+        h("div", { "class": "co-ovr-b" }, seg,
+          S.tier ? h("div", { "class": "t-form-grid mt-4" }, h("div", { "class": "t-field" }, h("label", { "class": "t-label", "for": "co-dr" }, tx("سبب الخصم", "Reason"), h("span", { "class": "req", text: "*" })), rs),
+            S.reason === "other" ? h("div", { "class": "t-field" }, h("label", { "class": "t-label", "for": "co-drn", text: tx("السبب", "Reason") }), note) : null) : null));
+    } else {
+      ovr = h("button", { "class": "co-link mt-4", type: "button", style: "display:inline-flex;gap:6px;align-items:center", onclick: function () {
+        Tamargi.switchUser({ title: { ar: "خصم استثنائي — PIN المالك أو المدير", en: "Override discount — owner or manager PIN" }, onDone: function () {
+          if (Tamargi.can("discount.25") || Tamargi.can("discount.any")) { S.ovrOpen = true; Tamargi.toast(tx("اختار الخصم والسبب، وهيتسجل باسم اللي وافق", "Pick the discount and the reason; it is logged under the approver")); }
+          else Tamargi.toast(tx("الشخص ده مش معاه صلاحية خصم استثنائي", "This person can't give an override discount"));
+          renderForm();
+        } });
+      } }, ico("lock"), h("span", { text: tx("خصم مش في القواعد؟ موافقة المالك أو المدير", "Discount not in the rules? Owner or manager approval") }));
+    }
     var who = Tamargi.user();
-    return h("section", { "class": "t-card", "data-note": "Discount tiers 5 / 10 / 25 % and free follow the user's permission: reception up to 10 %, the manager up to 25 %, the owner (or the doctor on his own patients) any. A locked tier asks for a manager's PIN on the spot; above 10 % a reason is required and printed on the receipt.", "data-note-ar": "شرايح الخصم ٥ و١٠ و٢٥٪ ومجاني حسب الصلاحية: الاستقبال لحد ١٠٪، المدير لحد ٢٥٪، والمالك (أو الدكتور لمرضاه) أي خصم. الشريحة المقفولة بتطلب PIN المدير في مكانها، وفوق ١٠٪ لازم سبب بيتطبع على الإيصال." },
+    return h("section", { "class": "t-card", id: "co-disc", "data-note": "Reception can only pick a discount rule the owner set in clinic settings, and only when it is valid now for this patient (age from the date of birth, dates, hours, category, voucher or referral code). Rules that do not fit are shown greyed out with the reason. Anything else is an override by the owner, a manager or the doctor, logged with a reason.", "data-note-ar": "الاستقبال يختار بس قاعدة خصم حطها المالك في إعدادات العيادة، ولو هي صالحة دلوقتي للمريض ده (السن من تاريخ الميلاد، التواريخ، الساعات، الفئة، الكوبون أو رقم المرشِّح). القواعد اللي مش مناسبة بتبان باهتة ومعاها السبب. أي خصم تاني استثنائي من المالك أو المدير أو الدكتور، وبيتسجل بسببه." },
       h("div", { "class": "t-card-head" }, h("h3", { text: tx("خصم", "Discount") }), h("span", { "class": "t-small t-muted t-trunc", text: who ? tx("باسم ", "As ") + D.memberName(who, C.lang) : "" })),
-      seg,
-      need ? h("div", { "class": "t-form-grid mt-4" }, h("div", { "class": "t-field" }, h("label", { "class": "t-label", "for": "co-dr" }, tx("سبب الخصم", "Reason"), h("span", { "class": "req", text: "*" })), sel),
-        S.reason === "other" ? h("div", { "class": "t-field" }, h("label", { "class": "t-label", "for": "co-drn", text: tx("السبب", "Reason") }), note) : null) : null,
+      rules.length ? list : h("p", { "class": "t-muted mb-0", text: tx("مفيش قواعد خصم شغّالة. المالك بيضيفها من إعدادات العيادة.", "No discount rules are on. The owner adds them in clinic settings.") }),
+      codeBox, ovr,
       h("p", { "class": "t-error mt-2 mb-0", id: "co-derr", hidden: true }));
   }
   function cardPay() {
@@ -470,8 +545,51 @@
         oninput: function () { p.ref = ref.value; update(); } });
       row.appendChild(h("div", { "class": "t-field co-ref" }, h("label", { "class": "t-label t-small" }, p.method === "instapay" ? tx("رقم عملية إنستاباي", "InstaPay transaction no.") : p.method === "card" ? tx("رقم الموافقة من الماكينة", "Card approval no.") : tx("رقم العملية", "Transaction no."), req ? h("span", { "class": "req", text: "*" }) : h("span", { "class": "opt", text: tx(" (اختياري)", " (optional)") })), ref,
         h("span", { "class": "t-error", hidden: true, "data-referr": i, text: tx("اكتب رقم العملية زي ما هو في الرسالة (٦ حروف أو أرقام على الأقل).", "Type the transaction number from the message (at least 6 letters or digits).") })));
+      row.appendChild(proofBox(p, i));
     }
     return row;
+  }
+  /* ---------- receipt proof: a photo (tablet camera) or an uploaded image / PDF, kept on the payment (downscaled) ---------- */
+  function proofBox(p, i) {
+    var what = p.method === "instapay" ? tx("إيصال إنستاباي", "InstaPay receipt") : p.method === "card" ? tx("إيصال الماكينة", "Card slip") : tx("إيصال المحفظة", "Wallet receipt");
+    var cam = h("input", { type: "file", accept: "image/*", capture: "environment", tabindex: "-1", "aria-hidden": "true", "data-cam": i, onchange: function () { readProof(cam.files && cam.files[0], "photo", p); } });
+    var up = h("input", { type: "file", accept: "image/*,application/pdf", tabindex: "-1", "aria-hidden": "true", "data-up": i, onchange: function () { readProof(up.files && up.files[0], "file", p); } });
+    var box = h("div", { "class": "co-proof", "data-proof": i }, cam, up);
+    if (p.proof) {
+      var src = M.proofSrc(p.proof);
+      box.appendChild(src ? h("img", { "class": "co-thumb", src: src, alt: what }) : h("span", { "class": "co-file" }, ico("receipt"), h("span", { text: p.proof.name || what })));
+      box.appendChild(h("span", { "class": "t-chip paid plain", text: tx("الإثبات متسجل", "Proof attached") }));
+      box.appendChild(h("button", { "class": "t-btn sm", type: "button", onclick: function () { (p.proof.kind === "photo" ? cam : up).click(); } }, ico(p.proof.kind === "photo" ? "device" : "upload"), h("span", { text: p.proof.kind === "photo" ? tx("صوّر تاني", "Retake") : tx("غيّر الملف", "Replace") })));
+      box.appendChild(h("button", { "class": "t-btn sm ghost", type: "button", onclick: function () { p.proof = null; renderForm(); } }, ico("close"), h("span", { text: tx("شيل", "Remove") })));
+    } else {
+      box.appendChild(h("span", { "class": "t-small t-muted", text: what + tx(":", ":") }));
+      box.appendChild(h("button", { "class": "t-btn sm", type: "button", onclick: function () { cam.click(); } }, ico("device"), h("span", { text: tx("صوّر الإيصال", "Take a photo") })));
+      box.appendChild(h("button", { "class": "t-btn sm ghost", type: "button", onclick: function () { up.click(); } }, ico("upload"), h("span", { text: tx("ارفع صورة أو ملف", "Upload image or file") })));
+    }
+    return box;
+  }
+  function readProof(file, kind, p) {
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) { Tamargi.toast(tx("الملف أكبر من ١٠ ميجا", "The file is larger than 10 MB")); return; }
+    var name = String(file.name || "").slice(0, 80);
+    if (/^application\/pdf$/.test(file.type)) { p.proof = { kind: "file", name: name, data: null }; renderForm(); return; }
+    if (!/^image\//.test(file.type)) { Tamargi.toast(tx("صورة أو PDF بس", "Image or PDF only")); return; }
+    var fr = new FileReader();
+    fr.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        /* downscale to 640 px on the long side, JPEG: a receipt stays readable and the invoice stays small */
+        var k = Math.min(1, 640 / Math.max(img.width, img.height)), cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(img.width * k)); cv.height = Math.max(1, Math.round(img.height * k));
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        var data = cv.toDataURL("image/jpeg", 0.6); if (data.length > 300000) data = cv.toDataURL("image/jpeg", 0.4);
+        p.proof = { kind: kind, name: name, data: data }; renderForm();
+        Tamargi.toast(tx("الإيصال اتحفظ مع الدفعة", "Receipt saved with the payment"));
+      };
+      img.onerror = function () { Tamargi.toast(tx("الصورة دي مش بتفتح", "That image can't be read")); };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
   }
   function addPay(m) {
     var t = totals(), cash = S.pays.filter(function (p) { return p.method === "cash"; })[0];
@@ -497,7 +615,7 @@
     function row(a, b, cls) { tot.appendChild(h("dt", { "class": cls || null, text: a })); tot.appendChild(h("dd", { "class": cls || null }, b)); }
     row(tx("الخدمات", "Services"), egp(t.gross));
     if (t.contract) row(tx("خصم التعاقد", "Contract discount"), h("span", { "class": "t-money", text: "− " + fm(t.contract) }));
-    if (t.tierDisc) row(tx("خصم ", "Discount ") + T(t.tier), h("span", { "class": "t-money", text: "− " + fm(t.tierDisc) }));
+    if (t.tierDisc) row(tx("خصم ", "Discount ") + t.discName, h("span", { "class": "t-money", text: "− " + fm(t.tierDisc) }));
     if (t.payerShare) row(tx("على الجهة", "Payer pays"), h("span", { "class": "t-money", text: "− " + fm(t.payerShare) }));
     if (t.old) row(tx("مديونية قديمة", "Old debt"), h("span", { "class": "t-money debt", text: "+ " + fm(t.old) }));
     if (t.depUsed) row(tx("عربون مدفوع مع الحجز", "Deposit paid when booking") + (S.dep.ref ? " (" + S.dep.ref + ")" : ""), h("span", { "class": "t-money", text: "− " + fm(t.depUsed) }));
@@ -527,7 +645,9 @@
         !sh.owner ? h("p", { "class": "t-small t-muted mt-2 mb-0", text: sh.lines.map(function (l) { return T(l) + " " + N(l.pct) + tx("٪", "%"); }).join(" · ") + (sh.payerPending ? tx(" · نصيب من الجهة بعد تحصيل المطالبة ", " · payer part after the claim is paid ") + fm(sh.payerPending) : "") }) : null));
     }
     /* discount check */
-    var de = $("#co-derr"); if (de) { de.hidden = t.dchk.ok; de.textContent = t.dchk.code === "reason" ? tx("الخصم فوق ١٠٪ محتاج سبب.", "A discount above 10% needs a reason.") : t.dchk.code === "perm" ? tx("الخصم ده محتاج موافقة المدير.", "This discount needs a manager's approval.") : ""; }
+    var de = $("#co-derr"); if (de) { de.hidden = t.dchk.ok; de.textContent = t.dchk.code === "reason" ? tx("الخصم الاستثنائي لازم له سبب بيتسجل.", "An override discount needs a reason; it is logged.") : t.dchk.code === "perm" ? tx("الخصم ده محتاج موافقة المالك أو المدير.", "This discount needs the owner's or a manager's approval.") : t.dchk.code === "rule" ? ruleWhy(t.dchk.st) : ""; }
+    var ce = $("#co-code-err"), ci = $("#co-code"); if (ce) { var bad = t.dchk.code === "rule" && t.dchk.st.code === "code-bad"; ce.hidden = !bad; if (ci) ci.classList.toggle("is-invalid", bad); }
+    var cok = $("#co-code-ok"); if (cok) cok.hidden = !(t.rule && t.rule.code);
     /* payment errors */
     document.querySelectorAll("[data-referr]").forEach(function (n) { var i = +n.getAttribute("data-referr"); n.hidden = !(S.err.tried && t.al.errors.some(function (e) { return e.i === i && e.code === "ref"; })); });
     document.querySelectorAll("[data-ref]").forEach(function (n) { var i = +n.getAttribute("data-ref"); n.classList.toggle("is-invalid", !!S.err.tried && t.al.errors.some(function (e) { return e.i === i && e.code === "ref"; })); });
@@ -556,7 +676,7 @@
     if (already) { LAST = already; Tamargi.toast(tx("الزيارة دي اتحصّلت قبل كده — إيصال رقم " + N(already.daily || D.dailyNo(already).n), "This visit was already collected — receipt " + (already.daily || D.dailyNo(already).n))); Tamargi.setState("collected"); return; }
     if (C.all) { Tamargi.toast(tx("اختار فرع الأول: الفاتورة لازم تبقى على خزنة فرع", "Pick a branch first: the invoice goes to one branch's drawer")); return; }
     var t = totals(); S.err.tried = true; update();
-    if (!t.dchk.ok) { var d = $("#co-dr") || $(".co-tiers .t-btn"); if (d) d.focus(); return; }
+    if (!t.dchk.ok) { var d = $("#co-code") || $("#co-dr") || $("#co-drn") || $(".co-rules .co-rule"); if (d) d.focus(); return; }
     if (t.needAppr && S.approval.trim().length < 4) { var a = $("#co-appr"); a.classList.add("is-invalid"); a.focus(); Tamargi.toast(tx("اكتب رقم موافقة الجهة", "Type the payer's approval number")); return; }
     if (!t.al.ok) { var e = t.al.errors[0], f = e.i >= 0 ? (document.querySelector('[data-ref="' + e.i + '"]') || document.querySelector('[data-pay="' + e.i + '"]')) : null; if (f) f.focus(); if (e.code === "deposit") Tamargi.toast(tx("الرصيد المقدم مش كفاية", "Not enough deposit")); return; }
     if (t.al.remaining > 0) {
@@ -575,17 +695,20 @@
     var paidPatient = Math.min(t.patient, paidAll), oldPaid = Math.max(0, Math.min(t.old, paidAll - paidPatient));
     var payments = pays.map(function (p) {
       var amt = p.method === "cash" ? Math.max(0, M.r2(+p.amount - t.al.change)) : M.r2(+p.amount);
-      return { method: p.method, amount: amt, ref: p.ref ? p.ref.trim().slice(0, 30) : null, at: at, by: cashierId, pending: !Tamargi.net.online() && p.method !== "cash" && p.method !== "deposit" };
+      var pay = { method: p.method, amount: amt, ref: p.ref ? p.ref.trim().slice(0, 30) : null, at: at, by: cashierId, pending: !Tamargi.net.online() && p.method !== "cash" && p.method !== "deposit" };
+      if (p.proof && M.proofNeeded(p.method)) pay.proof = { kind: p.proof.kind, name: String(p.proof.name || "").slice(0, 80), data: M.proofSrc(p.proof), at: at };
+      return pay;
     });
     if (t.depUsed) payments.unshift({ method: S.dep.method, amount: t.depUsed, ref: S.dep.ref, at: S.visit.from, by: null, pending: false, booking: true });
     var main = mm.method === "deposit" ? (pays.filter(function (p) { return p.method !== "deposit"; })[0] || { method: "cash" }).method : mm.method;
-    var tier = t.tier, reasonTxt = S.reason === "other" ? S.reasonNote.trim().slice(0, 80) : (DREASONS.filter(function (r) { return r[0] === S.reason; })[0] || null);
+    var tier = t.tier, rule = t.rule, reasonTxt = S.reason === "other" ? S.reasonNote.trim().slice(0, 80) : (DREASONS.filter(function (r) { return r[0] === S.reason; })[0] || null);
     var inv = { id: "ses-" + S.visit.id + (S.billed && S.billed.invoices.length ? "-" + (S.billed.invoices.length + 1) : ""), no: S.inv, org: C.org, branch: S.branch, patient: S.pat.id, doctor: S.doc.id, appointment: S.visit.id, date: D.today, time: at,
       lines: di.lines, total: t.after, paid: paidPatient, method: main, status: paidPatient >= t.patient ? "paid" : paidPatient > 0 ? "partial" : "unpaid", cashier: cashierId,
       note: S.pkg ? { ar: "الزيارة من " + S.pkg.def.ar, en: "Visit covered by the " + S.pkg.def.en } : S.payer ? { ar: S.payer.ar, en: S.payer.en } : S.charged ? { ar: "متابعة اتحاسبت — " + S.charged.reason.ar, en: "Follow-up charged — " + S.charged.reason.en } : null,
       payments: payments, refunds: [], followup: !!(S.lines[0].free && !S.charged && !S.pkg), package: S.pkg ? S.pkg.pp.id : null,
-      discount: t.contract || t.tierDisc ? { tier: tier ? tier.id : "contract", pct: t.gross ? Math.round((t.contract + t.tierDisc) / t.gross * 100) : 0, amount: t.contract + t.tierDisc, by: cashierId,
-        reason: tier ? (typeof reasonTxt === "string" ? { ar: reasonTxt, en: reasonTxt } : reasonTxt ? { ar: reasonTxt[1], en: reasonTxt[2] } : { ar: "خصم " + tier.ar, en: tier.en + " discount" }) : { ar: S.payer.ar, en: S.payer.en } } : null,
+      discount: t.contract || t.tierDisc ? { tier: tier ? tier.id : rule ? "rule" : "contract", rule: rule ? rule.id : null, code: rule && rule.code ? M.normCode(S.code).slice(0, 20) : null, override: !!tier,
+        pct: t.gross ? Math.round((t.contract + t.tierDisc) / t.gross * 100) : 0, amount: t.contract + t.tierDisc, by: cashierId,
+        reason: rule ? { ar: rule.ar, en: rule.en } : tier ? (typeof reasonTxt === "string" ? { ar: reasonTxt, en: reasonTxt } : reasonTxt ? { ar: reasonTxt[1], en: reasonTxt[2] } : { ar: "خصم " + tier.ar, en: tier.en + " discount" }) : { ar: S.payer.ar, en: S.payer.en } } : null,
       payer: S.payer ? S.payer.id : null, payerShare: t.payerShare, patientShare: t.patient, memberNo: S.payer ? S.pat.payer.memberNo : null,
       approval: S.payer && S.approval.trim() ? { no: S.approval.trim().slice(0, 20), by: { ar: "مراجع الجهة", en: "Payer reviewer" }, date: D.today } : null, claim: null,
       oldDebtPaid: oldPaid, change: t.change };
@@ -620,7 +743,8 @@
   }
   function payLine(p) {
     return h("div", { "class": "t-receipt-row" }, h("span", null, ico(METH[p.method] ? METH[p.method].ico : "cash"), " ", T(METH[p.method] || METH.cash), p.booking ? tx(" · عربون الحجز", " · booking deposit") : null,
-      p.ref ? " · " : null, p.ref ? h("span", { "class": "co-ref-txt", text: p.ref }) : null, p.pending ? h("span", { "class": "t-chip pending-sync", text: tx("هيتأكد لما النت يرجع", "Confirmed when online") }) : null), egp(p.amount));
+      p.ref ? " · " : null, p.ref ? h("span", { "class": "co-ref-txt", text: p.ref }) : null,
+      p.proof ? (M.proofSrc(p.proof) ? h("img", { "class": "co-pthumb", src: M.proofSrc(p.proof), alt: tx("صورة الإيصال", "Receipt photo") }) : h("span", { "class": "t-chip plain", text: tx("إيصال مرفق", "Receipt attached") })) : null, p.pending ? h("span", { "class": "t-chip pending-sync", text: tx("هيتأكد لما النت يرجع", "Confirmed when online") }) : null), egp(p.amount));
   }
   function renderDone() {
     var host = clear($("#co-done")), inv = lastInvoice();

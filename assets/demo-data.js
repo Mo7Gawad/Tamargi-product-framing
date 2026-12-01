@@ -2441,6 +2441,27 @@
       { id: "d25", pct: 25, perm: "discount.25", reason: true, ar: "٢٥٪", en: "25%" },
       { id: "free", pct: 100, perm: "discount.any", reason: true, ar: "مجاني", en: "Free" }
     ];
+    /* discount rules: the owner defines them in clinic settings; reception only picks a rule valid for this patient now
+       (TamargiMoney.ruleStatus). Edited rules are kept in "tamargi.discountRules" (D.kv) and override this seed. */
+    D.patientCategories = [
+      { id: "colleague", ar: "زملاء المهنة", en: "Medical colleague" },
+      { id: "staff", ar: "أسر العاملين", en: "Staff family" }
+    ];
+    D.patientCats = { "n-p4": ["colleague"], "s-p10": ["colleague"], "n-p21": ["staff"], "m-p3": ["staff"] };
+    D.discountRules = {};
+    ["selim", "nile", "mona"].forEach(function (org) {
+      var consults = D.services.filter(function (s) { return s.org === org && s.kind === "consult"; }).map(function (s) { return s.id; });
+      var tag = org.toUpperCase();
+      D.discountRules[org] = [
+        { id: "dr-elderly", ar: "كبار السن (٦٠ سنة وأكتر)", en: "Seniors (60 and over)", kind: "pct", value: 5, services: [], active: true, minAge: 60 },
+        { id: "dr-eid", ar: "عرض عيد الفطر", en: "Eid al-Fitr offer", kind: "pct", value: 10, services: consults, active: true, from: "2027-03-08", to: "2027-03-14" },
+        { id: "dr-voucher", ar: "كوبون الشتا", en: "Winter voucher", kind: "fixed", value: 50, services: [], active: true, from: "2026-11-01", to: "2026-12-31", code: "voucher", codes: [tag + "50", "WINTER26"] },
+        { id: "dr-referral", ar: "ترشيح من مريض", en: "Patient referral", kind: "pct", value: 10, services: consults, active: true, code: "referral" },
+        { id: "dr-morning", ar: "كشف الصبح", en: "Morning visit", kind: "pct", value: 15, services: consults, active: true, timeFrom: 9, timeTo: 12 },
+        { id: "dr-colleague", ar: "زملاء المهنة", en: "Medical colleagues", kind: "pct", value: 20, services: [], active: true, category: "colleague" },
+        { id: "dr-ramadan", ar: "عرض رمضان", en: "Ramadan offer", kind: "pct", value: 10, services: consults, active: false, from: "2027-02-08", to: "2027-03-07" }
+      ];
+    });
     function payRef(method, key) {
       var n = hash(key + method);
       if (method === "instapay") return "IPN" + pad(n % 1000000000, 9);

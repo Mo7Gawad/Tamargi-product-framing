@@ -40,6 +40,8 @@
     .rc-sign { display: flex; justify-content: space-between; gap: 6mm; margin-block: 6mm 3mm; font-size: 11px; color: var(--n-600); }
     .rc-sign span { border-block-start: 1px solid var(--n-300); padding-block-start: 1mm; min-width: 40mm; text-align: center; }
     @media print { .t-split { display: block; } .rc-stage { min-height: 0; overflow: visible; } .t-sheet.a5 { width: 148mm; min-height: 209mm; } }
+    .rc-line small.rc-proof { display: flex; align-items: center; gap: 6px; }
+    .rc-pimg { width: 28px; height: 28px; object-fit: cover; border-radius: 3px; border: 1px solid var(--line); }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -137,6 +139,7 @@
     return m.pays.map(function (x) {
       return h("div", { "class": "t-receipt-row rc-line" }, h("span", null, tx(METH[x.method][0], METH[x.method][1]), x.booking ? tx(" (عربون الحجز)", " (booking deposit)") : null,
         x.ref ? h("small", null, x.method === "instapay" ? tx("رقم العملية ", "Ref. ") : x.method === "card" ? tx("رقم الموافقة ", "Auth ") : tx("رقم العملية ", "Ref. "), h("span", { "class": "rc-ref", text: x.ref })) : null,
+        x.proof ? h("small", { "class": "rc-proof" }, M.proofSrc(x.proof) ? h("img", { "class": "rc-pimg no-print", src: M.proofSrc(x.proof), alt: "" }) : null, tx("إيصال الدفع محفوظ في الفاتورة", "Payment receipt kept on the invoice")) : null,
         x.pending ? h("small", { text: tx("هيتأكد لما النت يرجع", "To be confirmed when online") }) : null), h("span", { text: m2(x.amount) }));
     });
   }

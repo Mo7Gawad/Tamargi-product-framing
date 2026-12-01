@@ -10,6 +10,12 @@
     .pf-viewer { overflow: auto; max-height: 62vh; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-sunk); }
     .pf-viewer svg { display: block; width: 100%; height: auto; transition: width .15s; }
     .pf-viewer.is-zoom svg { width: 200%; }
+    .pf-viewer img { display: block; width: 100%; height: auto; transition: width .15s; }
+    .pf-viewer.is-zoom img { width: 200%; max-width: none; }
+    .pf-iddoc { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; min-width: 0; }
+    .pf-iddoc-thumb { width: 72px; height: 48px; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface-sunk); display: grid; place-items: center; font-size: var(--fs-xs); font-weight: 700; color: var(--text-3); padding: 0; cursor: pointer; }
+    .pf-iddoc-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+    .pf-iddoc small { color: var(--text-3); overflow-wrap: anywhere; }
     .pf-print { display: none; }
     @media print {
       html.pf-printing body * { visibility: hidden; }
@@ -397,7 +403,7 @@
         <div class="t-field"><label class="t-label" for="peAr" data-en="Name in Arabic">الاسم بالعربي</label><input id="peAr" class="t-input" autocomplete="off" maxlength="120" required><p class="t-error" id="peArE" hidden data-en="Write the full name (two words at least).">اكتب الاسم كامل (كلمتين على الأقل).</p></div>
         <div class="t-field"><label class="t-label" for="peEn" data-en="Name in English">الاسم بالإنجليزي</label><input id="peEn" class="t-input ltr" autocomplete="off" maxlength="120"></div>
         <div class="t-field"><label class="t-label" for="pePh" data-en="Mobile">الموبايل</label><input id="pePh" class="t-input ltr" inputmode="tel" autocomplete="off" maxlength="20"><p class="t-error" id="pePhE" hidden data-en="An Egyptian mobile is 11 digits starting with 010, 011, 012 or 015.">رقم الموبايل المصري ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.</p></div>
-        <div class="t-field"><label class="t-label" for="peDob" data-en="Date of birth">تاريخ الميلاد</label><input id="peDob" class="t-input ltr" type="date"><p class="t-hint" id="peDobH"></p></div>
+        <div class="t-field"><label class="t-label" for="peDob" data-en="Date of birth">تاريخ الميلاد</label><input id="peDob" class="t-input ltr" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="يوم/شهر/سنة" data-en-placeholder="dd/mm/yyyy"><p class="t-hint" id="peDobH" aria-live="polite"></p></div>
         <div class="t-field"><label class="t-label" for="peArea" data-en="Lives in">السكن</label><input id="peArea" class="t-input" autocomplete="off" maxlength="80"></div>
       </form>
       <div class="t-modal-foot">
@@ -428,6 +434,7 @@
 </main>
 <script src="../assets/demo-data.js"></script>
 <script src="../assets/patient-store.js"></script>
+<script src="../assets/dob-input.js"></script>
 <script src="../assets/clinical-sync.js"></script>
 <script src="../assets/demo-clinical.js"></script>
 <script src="../assets/clinical/growth-lms.js"></script>
@@ -478,7 +485,9 @@
   var V = window.TamargiVitalsChart || null, spView = null, spViewFor = null, showAllVisits = false;
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function wipe(x) { while (x.firstChild) x.removeChild(x.firstChild); }
-  function ageText(p) { var a = D.ageOf(p); return a ? t(a.label) : tx(n(p.age) + " سنة", p.age + " yrs"); }
+  /* exact age from the date of birth: "٣٤ سنة و٥ شهور" / "34 y 5 m" (TamargiDob) */
+  var DOB = window.TamargiDob;
+  function ageText(p) { var a = p && p.dob ? DOB.ageLabel(p.dob, D.today) : null; return a ? t(a) : tx(n(p.age) + " سنة", p.age + " yrs"); }
   function esc(x) { return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
   /* lab names; direction: 1 = lower is better, -1 = higher is better, 0 = neither */
   var LABS = {
@@ -1244,6 +1253,7 @@
       (p.area ? "<dt>" + tx("السكن", "Lives in") + "</dt><dd>" + esc(t(p.area)) + "</dd>" : "") +
       ("payer" in PV || C.role === "all" ? "<dt>" + tx("الدفع", "Payer") + "</dt><dd>" + (p.payer ? esc(t(p.payer)) : tx("كاش · بدون خصم", "Cash · no discount")) + "</dd>" : "");
     $("pf-dl").innerHTML = dl;
+    renderIdDoc(p);
 
     /* allergies + chronic */
     $("pf-allergies").innerHTML = p.allergies.length ? p.allergies.map(function (a) { return '<li><span class="t-chip danger">' + tx("حساسية", "Allergy") + "</span><b>" + esc(t(a)) + "</b></li>"; }).join("")
@@ -1457,13 +1467,19 @@
   });
 
   /* ---------- edit details (saved for this session, every screen reads it) ---------- */
+  /* date of birth: typing helper (auto slashes, Arabic digits) + calendar button, exact age under it */
+  function dobHint(r) {
+    var h = $("peDobH");
+    if (r.code === "ok") { h.className = "t-hint"; h.textContent = "✓ " + t(DOB.ageLabel(r.iso, D.today)); return; }
+    h.className = r.code === "empty" || r.code === "incomplete" ? "t-hint" : "t-error"; h.textContent = r.code === "empty" ? "" : t(DOB.message(r.code));
+  }
+  var dobW = DOB.attach($("peDob"), { today: function () { return D.today; }, lang: function () { return C.lang; }, onChange: function (r) { $("peDob").classList.remove("is-invalid"); dobHint(r); } });
   var MOB = /^01[0125][0-9]{8}$/;
   function digitsOnly(s) { return String(s || "").replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); }).replace(/[^0-9]/g, ""); }
   $("pf-edit-btn").addEventListener("click", function () {
     var p = CUR || current();
-    $("peAr").value = p.ar || ""; $("peEn").value = p.en || ""; $("pePh").value = p.phone || ""; $("peDob").value = p.dob || "";
-    $("peDob").max = D.today; $("peArea").value = p.area ? t(p.area) : "";
-    $("peDobH").textContent = p.dob ? ageText(p) : "";
+    $("peAr").value = p.ar || ""; $("peEn").value = p.en || ""; $("pePh").value = p.phone || "";
+    dobW.set(p.dob || ""); $("peArea").value = p.area ? t(p.area) : "";
     ["peArE", "pePhE"].forEach(function (id) { $(id).hidden = true; });
     $("pfEdit").hidden = false; $("peAr").focus();
   });
@@ -1472,8 +1488,10 @@
     var p = CUR || current(), ar = $("peAr").value.trim(), ph = digitsOnly($("pePh").value), ok = true;
     var arOk = /\S+\s+\S+/.test(ar) && !/[<>&"'`]/.test(ar); $("peArE").hidden = arOk; $("peAr").classList.toggle("is-invalid", !arOk); ok = ok && arOk;
     var phOk = !ph || MOB.test(ph); $("pePhE").hidden = phOk; $("pePh").classList.toggle("is-invalid", !phOk); ok = ok && phOk;
-    if (!ok) { (arOk ? $("pePh") : $("peAr")).focus(); return; }
-    var fields = { ar: ar, en: $("peEn").value.trim() || ar, dob: $("peDob").value || undefined, area: $("peArea").value.trim() || undefined };
+    var dr = dobW.state(), dobOk = dr.code === "ok" || dr.code === "empty"; $("peDob").classList.toggle("is-invalid", !dobOk); ok = ok && dobOk;
+    if (!dobOk) dobHint(dr);
+    if (!ok) { (!arOk ? $("peAr") : !phOk ? $("pePh") : $("peDob")).focus(); return; }
+    var fields = { ar: ar, en: $("peEn").value.trim() || ar, dob: dr.iso || undefined, area: $("peArea").value.trim() || undefined };
     if (ph) fields.phone = ph.slice(0, 4) + " " + ph.slice(4, 7) + " " + ph.slice(7);
     D.savePatientEdit(p.id, fields);
     if (T.net) T.net.enqueue({ kind: "register", ar: "تعديل بيانات " + ar, en: "Details updated: " + fields.en, screen: "patient-file", ref: p.id });
@@ -1508,6 +1526,38 @@
     var lbl = sv("text", { x: 16, y: 340, "font-size": 16 }, { fill: "var(--text-2)" }); lbl.textContent = att.name + " · " + F.date(att.date); g.appendChild(lbl);
     return g;
   }
+  /* ---------- ID document (photo or file from the desk): only roles the matrix allows (never the cashier) ---------- */
+  var IDDOC_CUR = null;
+  function renderIdDoc(p) {
+    var d = ST && ST.idDocOf ? ST.idDocOf(p.id, C.role) : null; IDDOC_CUR = d;
+    if (!d) return;
+    var dl = $("pf-dl"), dt = document.createElement("dt"), dd = document.createElement("dd"), wrap = document.createElement("div");
+    dt.textContent = tx("صورة البطاقة", "ID document"); wrap.className = "pf-iddoc";
+    var btn = document.createElement("button"); btn.type = "button"; btn.className = "pf-iddoc-thumb"; btn.id = "pf-iddoc-view";
+    btn.setAttribute("aria-label", tx("افتح صورة البطاقة", "Open the ID document")); btn.title = btn.getAttribute("aria-label");
+    if (d.kind === "image" && d.data) { var im = document.createElement("img"); im.src = d.data; im.alt = ""; btn.appendChild(im); }
+    else btn.textContent = d.kind === "pdf" ? "PDF" : tx("صورة", "Photo");
+    if (!d.data) { btn.disabled = true; btn.style.cursor = "default"; }
+    var meta = document.createElement("small");
+    meta.textContent = (d.via === "camera" ? tx("اتصورت في الاستقبال", "Photographed at reception") : tx("ملف مرفوع", "Uploaded file")) + (d.at ? " · " + F.date(new Date(d.at).toISOString().slice(0, 10)) : "") + (d.data ? "" : tx(" · الاسم بس (الملف كان كبير)", " · name only (the file was too big)"));
+    wrap.appendChild(btn); wrap.appendChild(meta); dd.appendChild(wrap); dl.appendChild(dt); dl.appendChild(dd);
+  }
+  function dataUrlBlob(url) {
+    var m = /^data:([^;]+);base64,(.*)$/.exec(url || ""); if (!m) return null;
+    var bin = atob(m[2]), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return new Blob([a], { type: m[1] });
+  }
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest("#pf-iddoc-view")) return;
+    var d = IDDOC_CUR; if (!d || !d.data) return;
+    if (d.kind === "pdf") { var bl = dataUrlBlob(d.data); if (bl) window.open(URL.createObjectURL(bl), "_blank", "noopener"); return; }
+    $("piT").textContent = tx("صورة البطاقة", "ID document");
+    $("piMeta").textContent = d.name + (d.at ? " · " + F.date(new Date(d.at).toISOString().slice(0, 10)) : "");
+    var box = $("piBox"); while (box.firstChild) box.removeChild(box.firstChild); box.classList.remove("is-zoom");
+    var im = document.createElement("img"); im.src = d.data; im.alt = tx("صورة البطاقة", "ID document"); box.appendChild(im);
+    $("piZoom").setAttribute("aria-pressed", "false");
+    $("pfImg").hidden = false; $("piZoom").focus();
+  });
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-view-att]"); if (!b) return;
     var att = ATT[b.getAttribute("data-view-att")]; if (!att) return;

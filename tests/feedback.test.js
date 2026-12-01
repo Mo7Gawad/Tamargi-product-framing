@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import {
   createFeedbackHandler, createExportHandler, createRateLimiter, validateFeedback, cleanText,
   csvCell, toCsv, keyMatches, screenIdFromPath, withScreenId, MAX_BODY_BYTES,
-  createStatusHandler, validateStatusBody, parseStatusFilter, statusPath, MAX_STATUS_BATCH
+  createStatusHandler, validateStatusBody, parseStatusFilter, statusPath, MAX_STATUS_BATCH,
+  createDeleteHandler, validateDeleteBody, MAX_DELETE_BATCH
 } from "../api/_lib/feedback-core.js";
 
 const BASE = "https://proto.example.com";
@@ -424,4 +425,68 @@ test("export: malformed or mismatched status records count as open; status list 
   const list = async ({ prefix }) => { if (prefix === "feedback-status/") throw new Error("boom"); return { blobs: [] }; };
   const h = createExportHandler({ list, get: async () => null, env: { FEEDBACK_ADMIN_KEY: KEY }, limiter: openLimiter });
   assert.equal((await h(exp("", { "x-admin-key": KEY }))).status, 503);
+});
+
+/* ---------- Delete ---------- */
+function mkDelete(records, opts = {}) {
+  const store = new Map();
+  records.forEach((r, i) => store.set("feedback/2026-11-23T10-00-0" + i + "-000Z-" + r.id + ".json", JSON.stringify(r)));
+  store.set(statusPath(ID1), JSON.stringify({ id: ID1, status: "done" }));
+  const dels = [];
+  const list = async ({ prefix, cursor }) => {
+    const all = [...store.keys()].filter((k) => k.startsWith(prefix)).map((pathname) => ({ pathname }));
+    const start = cursor ? Number(cursor) : 0;
+    return { blobs: all.slice(start, start + 2), hasMore: start + 2 < all.length, cursor: String(start + 2) };
+  };
+  const del = opts.del || (async (paths) => { dels.push(paths); [].concat(paths).forEach((p) => store.delete(p)); });
+  const handle = createDeleteHandler({ list, del, env: { FEEDBACK_ADMIN_KEY: KEY }, limiter: opts.limiter || openLimiter });
+  return { store, dels, handle };
+}
+const delReq = (body, headers = {}) => new Request(BASE + "/api/feedback-delete", {
+  method: "POST",
+  headers: Object.assign({ "content-type": "application/json", host: "proto.example.com", "x-real-ip": "6.6.6.6", "x-admin-key": KEY }, headers),
+  body: typeof body === "string" ? body : JSON.stringify(body)
+});
+
+test("delete: body validation", () => {
+  assert.deepEqual(validateDeleteBody({ ids: [ID1, ID2] }), { ok: true, value: [ID1, ID2] });
+  for (const bad of [null, [], {}, { ids: [] }, { ids: "x" }, { ids: ["nope"] }, { ids: [ID1, ID1] }, { ids: [ID1], extra: 1 },
+    { ids: Array.from({ length: MAX_DELETE_BATCH + 1 }, (_, i) => hid(i + 1)) }]) assert.equal(validateDeleteBody(bad).ok, false, JSON.stringify(bad));
+});
+
+test("delete endpoint: admin key required, method and cross-site rejected, nothing deleted", async () => {
+  const { handle, dels } = mkDelete(statusRecs);
+  assert.equal((await handle(delReq({ ids: [ID1] }, { "x-admin-key": "" }))).status, 401);
+  assert.equal((await handle(delReq({ ids: [ID1] }, { "x-admin-key": "wrong" }))).status, 401);
+  assert.equal((await handle(delReq({ ids: [ID1] }, { "sec-fetch-site": "cross-site" }))).status, 403);
+  assert.equal((await handle(delReq({ ids: [ID1] }, { origin: "https://evil.example.com" }))).status, 403);
+  assert.equal((await handle(new Request(BASE + "/api/feedback-delete", { headers: { "x-admin-key": KEY } }))).status, 405);
+  assert.equal((await handle(delReq({ ids: ["nope"] }))).status, 400);
+  assert.equal(dels.length, 0);
+  const limiter = createRateLimiter({ limit: 1, windowMs: 60000 });
+  const h = mkDelete(statusRecs, { limiter }).handle;
+  assert.equal((await h(delReq({ ids: [ID1] }, { "x-admin-key": "bad" }))).status, 401);
+  assert.equal((await h(delReq({ ids: [ID1] }, { "x-admin-key": "bad" }))).status, 429);
+});
+
+test("delete endpoint: deletes matching comment + status blobs across pages, reports notFound", async () => {
+  const { handle, store, dels } = mkDelete(statusRecs);
+  const missing = hid(99);
+  const res = await handle(delReq({ ids: [ID1, ID4, missing] }));
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await res.json(), { ok: true, deleted: [ID1, ID4], notFound: [missing] });
+  assert.equal(dels.length, 1);
+  assert.ok(dels[0].includes(statusPath(ID1)));
+  assert.ok(![...store.keys()].some((k) => k.endsWith(ID1 + ".json") || k.endsWith(ID4 + ".json")));
+  assert.ok([...store.keys()].some((k) => k.endsWith("-" + ID2 + ".json")) && [...store.keys()].some((k) => k.endsWith("-" + ID3 + ".json")));
+  const again = await (await handle(delReq({ ids: [ID1] }))).json();
+  assert.deepEqual(again, { ok: true, deleted: [], notFound: [ID1] });
+});
+
+test("delete endpoint: storage failure is 503 without leaking details", async () => {
+  const { handle } = mkDelete(statusRecs, { del: async () => { throw new Error("secret-boom"); } });
+  const res = await handle(delReq({ ids: [ID2] }));
+  assert.equal(res.status, 503);
+  assert.ok(!(await res.text()).includes("secret-boom"));
 });

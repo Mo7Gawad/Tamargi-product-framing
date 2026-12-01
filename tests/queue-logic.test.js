@@ -262,3 +262,42 @@ test("v1 overlay in sessionStorage is imported once into the shared store", () =
   assert.equal(D.patient("x-p-v1"), null);
   void S;
 });
+
+test("priority rule off: urgent first, everyone else by arrival; categories can be narrowed", () => {
+  const items = [A("n1", 17.0), A("p1", 17.15, "elderly"), A("n2", 17.2), A("c1", 17.25, "child"), A("u1", 17.4, "urgent"), A("k1", 17.5, "normal", "called")];
+  assert.deepEqual(Q.ids(Q.order(items, { priority: false })), ["k1", "u1", "n1", "p1", "n2", "c1"]);
+  assert.equal(Q.why(items[1], [], { priority: false }), "normal");
+  // only children count: the elderly patient waits by arrival
+  assert.deepEqual(Q.ids(Q.order(items, { cats: ["child"], every: 2 })), ["k1", "u1", "c1", "n1", "p1", "n2"]);
+  assert.equal(Q.why(items[1], [], { cats: ["child"] }), "normal");
+  assert.equal(Q.why(items[3], [], { cats: ["child"] }), "priority");
+});
+
+test("handover: one patient in a doctor's room; the one inside is finished, undo restores him", () => {
+  const items = [A("r1", 16.5, "normal", "inroom", { doctor: "d1", date: "2026-05-17", t: { arrived: 16.5, inroom: 16.8 } }),
+    A("r2", 16.6, "normal", "inroom", { doctor: "d2", date: "2026-05-17" }), A("w1", 17, "normal", "waiting", { doctor: "d1", date: "2026-05-17" })];
+  const steps = Q.handover(items, items[2], 17.2);
+  assert.equal(steps.length, 1, "another doctor's room is not touched");
+  assert.equal(steps[0].a.id, "r1");
+  assert.deepEqual(steps[0].after, { status: "done", t: { arrived: 16.5, inroom: 16.8, done: 17.2 } });
+  assert.deepEqual(steps[0].before, { status: "inroom", t: { arrived: 16.5, inroom: 16.8 } });
+  assert.equal(items[0].status, "inroom", "pure: the caller applies the change");
+  assert.deepEqual(Q.handover(items, items[0], 17.2), [], "the one already inside is not finished by himself");
+  assert.deepEqual(Q.handover(items, null, 17.2), []);
+});
+
+test("prefs: per user, off by default, validated, published for the branch", () => {
+  const mem = {}; const kv = { get: (k) => (k in mem ? JSON.parse(mem[k]) : null), set: (k, v) => { mem[k] = JSON.stringify(v); return true; } };
+  const P = Q.prefs;
+  assert.deepEqual(P.load(kv, "st-1"), { on: false, every: 2, cats: ["elderly", "pregnant", "child"] });
+  assert.equal(P.opts(P.load(kv, "st-1")).priority, false, "first visit: priority order disabled");
+  P.save(kv, "st-1", { on: true, every: 3, cats: ["pregnant", "bogus"] }, "tor");
+  assert.deepEqual(P.load(kv, "st-1"), { on: true, every: 3, cats: ["pregnant"] });
+  assert.deepEqual(P.load(kv, "st-2"), P.DEFAULT, "another user keeps his own default");
+  assert.deepEqual(P.rule(kv, "tor"), { on: true, every: 3, cats: ["pregnant"] });
+  assert.equal(P.clean({ on: true, every: 99 }).every, 2, "out-of-range interval falls back");
+  assert.equal(P.opts({ on: true, cats: [] }).priority, false, "on with no category = off");
+  assert.match(P.key("st-1/../x"), /^tamargi\.queuePref\.[\w-]+$/);
+  // a store that throws (private mode) still gives the default
+  assert.deepEqual(P.load({ get: () => { throw new Error("x"); } }, "st-1"), P.DEFAULT);
+});

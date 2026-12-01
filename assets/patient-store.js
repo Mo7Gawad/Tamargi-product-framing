@@ -25,6 +25,8 @@
      openBookingsOf(patient) / canBook(patient, doctor, date)
      last(kind) / setLast(kind, id) / resolve(param, kind, fallback)   ("last" -> the last one created)
      kv.get(key) / kv.set(key, value) / kv.del(key)   localStorage, read-through from sessionStorage
+     setIdDoc(patientId, doc, by) -> {ok, doc, stored} | {ok:false, code}   ID card photo / file (localStorage "tamargi.iddocs")
+     idDocOf(patientId, role) -> doc | null   (role matrix column idDoc: never the cashier) / removeIdDoc(patientId)
      addPatient / addAppt / link / addWait / removeWait / clear   (used by TamargiQueue.store)
      parseV1 / applyV1 / cleanPatch / bookingRef / mobile / formatMobile / norm  (pure helpers)
    ===================================================================== */
@@ -288,19 +290,42 @@
   }
 
   /* ---------- role visibility (one matrix for every screen) ---------- */
+  /* idDoc = the ID card photo / file taken at the desk: whoever may see the national ID (never the cashier) */
   var ROLE = {
-    all:       { dob: 1, mobile: 1, family: 1, nid: "full", payer: 1, money: "full", allergies: 1, clinical: 1 },
-    owner:     { dob: 1, mobile: 1, family: 1, nid: "full", payer: 1, money: "full", allergies: 0, clinical: 0 },
-    manager:   { dob: 1, mobile: 1, family: 1, nid: "full", payer: 1, money: "full", allergies: 0, clinical: 0 },
-    reception: { dob: 1, mobile: 1, family: 1, nid: "last4", payer: 1, money: "full", allergies: 1, clinical: 0 },
-    cashier:   { dob: 0, mobile: 1, family: 0, nid: 0, payer: 1, money: "full", allergies: 0, clinical: 0 },
-    nurse:     { dob: 1, mobile: 0, family: "guardian", nid: 0, payer: 0, money: 0, allergies: 1, clinical: 1 },
-    doctor:    { dob: 1, mobile: 1, family: 1, nid: "full", payer: 1, money: "discreet", allergies: 1, clinical: 1 },
-    secretary: { dob: 1, mobile: 1, family: 1, nid: 0, payer: 0, money: 0, allergies: 1, clinical: 1 }
+    all:       { dob: 1, mobile: 1, family: 1, nid: "full", idDoc: 1, payer: 1, money: "full", allergies: 1, clinical: 1 },
+    owner:     { dob: 1, mobile: 1, family: 1, nid: "full", idDoc: 1, payer: 1, money: "full", allergies: 0, clinical: 0 },
+    manager:   { dob: 1, mobile: 1, family: 1, nid: "full", idDoc: 1, payer: 1, money: "full", allergies: 0, clinical: 0 },
+    reception: { dob: 1, mobile: 1, family: 1, nid: "last4", idDoc: 1, payer: 1, money: "full", allergies: 1, clinical: 0 },
+    cashier:   { dob: 0, mobile: 1, family: 0, nid: 0, idDoc: 0, payer: 1, money: "full", allergies: 0, clinical: 0 },
+    nurse:     { dob: 1, mobile: 0, family: "guardian", nid: 0, idDoc: 0, payer: 0, money: 0, allergies: 1, clinical: 1 },
+    doctor:    { dob: 1, mobile: 1, family: 1, nid: "full", idDoc: 1, payer: 1, money: "discreet", allergies: 1, clinical: 1 },
+    secretary: { dob: 1, mobile: 1, family: 1, nid: 0, idDoc: 0, payer: 0, money: 0, allergies: 1, clinical: 1 }
   };
   var CLINICAL = ["chronic", "activeMeds", "history", "pregnancy", "pregnant", "bloodGroup", "birth", "parents", "nka", "allergyInfo", "note"];
   var BASE_FIELDS = ["id", "org", "fileNo", "ar", "en", "sex", "age", "child", "household", "rel", "regBranch", "provisional", "source", "followupUntil", "area"];
   /* compound first names stay whole: "عبد الله", "أبو بكر" */
+  /* ---------- ID documents (localStorage "tamargi.iddocs", kept apart from the main record so it stays small) ---------- */
+  var IDDOC_KEY = "tamargi.iddocs", IDDOC = { max: 40, withData: 8, dataChars: 200000 };
+  var IDDOC_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+  var IDDOC_DATA = /^data:(image\/(?:jpeg|png|webp)|application\/pdf);base64,[A-Za-z0-9+\/]+=*$/;
+  function cleanIdDoc(d) {
+    if (!d || typeof d !== "object" || IDDOC_TYPES.indexOf(d.type) < 0) return null;
+    var name = String(d.name == null ? "" : d.name).replace(/[\u0000-\u001F\u007F<>"'`&]/g, "").trim().slice(0, 80) || (d.type === "application/pdf" ? "id.pdf" : "id.jpg");
+    var data = typeof d.data === "string" && d.data.length <= IDDOC.dataChars && IDDOC_DATA.test(d.data) && d.data.indexOf("data:" + d.type + ";") === 0 ? d.data : null;
+    return { kind: d.type === "application/pdf" ? "pdf" : "image", type: d.type, name: name, size: num(d.size) && d.size >= 0 ? Math.round(d.size) : 0,
+      w: num(d.w) && d.w > 0 ? Math.round(d.w) : null, h: num(d.h) && d.h > 0 ? Math.round(d.h) : null,
+      data: data, via: d.via === "camera" ? "camera" : "file", at: num(d.at) ? d.at : 0, by: ID.test(d.by || "") ? d.by : null };
+  }
+  /* -> {patientId: doc}; only the newest IDDOC.withData keep their picture (the rest keep name and size) */
+  function parseIdDocs(text) {
+    var o; try { o = JSON.parse(text || "null"); } catch (e) { o = null; }
+    var out = {}; if (!o || typeof o !== "object" || Array.isArray(o)) return out;
+    var list = [];
+    Object.keys(o).forEach(function (pid) { if (!ID.test(pid)) return; var c = cleanIdDoc(o[pid]); if (c) list.push([pid, c]); });
+    list.sort(function (a, b) { return b[1].at - a[1].at; });
+    list.slice(0, IDDOC.max).forEach(function (x, i) { if (i >= IDDOC.withData) x[1].data = null; out[x[0]] = x[1]; });
+    return out;
+  }
   function firstName(s) { var w = String(s || "").trim().split(/\s+/); return (w[1] && /^(عبد|أبو|ابو|أبي|Abd|Abdel|Abdul|Abu|Abou)$/i.test(w[0]) ? w[0] + " " + w[1] : w[0]) || ""; }
   /* -> a copy of the patient with only what that role may see (matrix in the README) */
   function project(p, role) {
@@ -1037,11 +1062,39 @@
     function kvDel(key) { if (!KV.test(key || "")) return false; rawDel(key); sDel(key); var meta = metaGet(); delete meta[key]; metaSet(meta); return true; }
     var API_KV_GET = kvGet;
 
+    /* ---------- ID document of a patient (photo or file from the desk) ---------- */
+    function idDocsAll() { return parseIdDocs(rawGet(IDDOC_KEY)); }
+    function writeIdDocs(all) {
+      var t = JSON.stringify(all); mem[IDDOC_KEY] = t;
+      if (readOnly || !local) return true;
+      try { local.setItem(IDDOC_KEY, t); return true; } catch (e) { return false; }
+    }
+    function setIdDoc(pid, doc, by) {
+      if (!D || !ID.test(pid || "") || !D.patient(pid)) return { ok: false, code: "patient" };
+      var c = cleanIdDoc(doc && typeof doc === "object" ? Object.assign({}, doc, { at: nowMs(), by: by || doc.by }) : null);
+      if (!c) return { ok: false, code: "invalid" };
+      var all = idDocsAll(); all[pid] = c;
+      all = parseIdDocs(JSON.stringify(all));
+      if (!writeIdDocs(all)) {
+        /* the browser is full: older pictures go first, then this one keeps its name only */
+        Object.keys(all).forEach(function (k) { if (k !== pid) all[k].data = null; });
+        if (!writeIdDocs(all)) { all[pid].data = null; writeIdDocs(all); }
+      }
+      emit("data");
+      return { ok: true, doc: clone(all[pid]), stored: !!all[pid].data };
+    }
+    function idDocOf(pid, role) {
+      var R = ROLE[role] || ROLE.reception;
+      if (!R.idDoc || !ID.test(pid || "")) return null;
+      var d = idDocsAll()[pid]; return d ? clone(d) : null;
+    }
+    function removeIdDoc(pid) { var all = idDocsAll(); if (!all[pid]) return false; delete all[pid]; writeIdDocs(all); emit("data"); return true; }
+
     /* ---------- reset ---------- */
     var RESET_EXACT = [KEY, "tamargi.webchat", "tamargi.webchat.session", "tamargi.outbox", "tamargi.collected", "tamargi.packages", "tamargi.reception",
       "tamargi.patientEdits", "tamargi.schedExc", "tamargi.urgent", "tamargi.vax", "tamargi.cold", "tamargi.labOrders", "tamargi.labPatch",
       "tamargi.bookingRules", "tamargi.clinicRules", "tamargi.letterhead", "tamargi.services.edits", "tamargi.prices.overrides", "tamargi.closed",
-      "tamargi.cashClose", "tamargi.handovers", "tamargi.invites", "tamargi.rxPrints", "tamargi.dobVerified", META];
+      "tamargi.cashClose", "tamargi.handovers", "tamargi.invites", "tamargi.rxPrints", "tamargi.dobVerified", IDDOC_KEY, META];
     var RESET_PREFIX = /^tamargi\.(visit|patient)\.[\w-]+$/;
     function reset() {
       keysOf(local, mem).forEach(function (k) { if (RESET_EXACT.indexOf(k) > -1 || RESET_PREFIX.test(k || "")) rawDel(k); });
@@ -1096,6 +1149,7 @@
       if (!D || !e) return;
       if (e.key === KEY || e.key === null) { if (refresh()) emit("data"); }
       else if (e.key === "tamargi.webchat") { refresh(); if (importWebchat()) commit("data"); }
+      else if (e.key === IDDOC_KEY) emit("data");
     }
 
     var API = {
@@ -1110,6 +1164,7 @@
       bookings: bookings, book: book, cancel: cancel, reschedule: reschedule, patch: patch, openBookingsOf: openBookingsOf, canBook: canBook,
       last: last, setLast: setLast, resolve: resolve,
       kv: { get: kvGet, set: kvSet, del: kvDel },
+      setIdDoc: setIdDoc, idDocOf: idDocOf, removeIdDoc: removeIdDoc, cleanIdDoc: cleanIdDoc, IDDOC: IDDOC, IDDOC_KEY: IDDOC_KEY,
       addPatient: addPatient, addAppt: addAppt, link: link, addWait: addWait, removeWait: removeWait, clear: clear,
       parse: parse, parseV1: parseV1, applyV1: applyV1, cleanPatch: cleanPatch, cleanAppt: cleanAppt, bookingRef: bookingRef,
       mobile: mobile, formatMobile: formatMobile, maskMobile: maskMobile, norm: norm, digits: digits, cleanName: cleanName

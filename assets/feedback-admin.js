@@ -1,11 +1,13 @@
 /* feedback-admin.html — founder view of all tester feedback via GET /api/feedback-export (x-admin-key);
-   per-comment status (open / in_progress / done / parked) is set with POST /api/feedback-status (same header).
+   per-comment status (open / in_progress / done / parked) is set with POST /api/feedback-status (same header);
+   a comment is deleted for good with POST /api/feedback-delete after an inline confirm (no dialogs).
    Key source on load: URL hash #key=... (then stripped from the address bar) or localStorage on this device.
    The key input is shown only when no key is stored or the server answers 401. Data cells use textContent only. */
 (function () {
   "use strict";
   var API = "/api/feedback-export";
   var STATUS_API = "/api/feedback-status";
+  var DELETE_API = "/api/feedback-delete";
   var STATUSES = ["open", "in_progress", "done", "parked"];
   var LOCKED = ["done", "parked"];
   var CHIP = { open: "info", in_progress: "waiting", done: "done", parked: "skipped" };
@@ -31,6 +33,8 @@
   var items = null;
   var f = { status: "active", type: "", role: "", screen: "", logo: "", q: "" };   // status: active = open + in_progress
   var unlocked = {};   // id -> true: a done/parked row the admin opened for editing
+  var confirming = {};   // id -> true: the row shows the inline delete confirm
+  var focusDel = "";   // id whose confirm button gets focus on the next render (only right after "Delete")
   var logoNames = {};   // id -> { ar, en } from assets/logos/logos.json (falls back to the id)
   var $ = function (id) { return document.getElementById(id); };
   var keyIn = $("fa-keyin"), statusEl = $("fa-status");
@@ -58,6 +62,9 @@
     stOn: ["في", "on"], unlock: ["فك القفل", "Unlock"], lockedHint: ["مقفولة: اضغط «فك القفل» عشان تغيّر الحالة", "Locked: press Unlock to change the status"],
     stChange: ["تغيير الحالة", "Change status"], stSaved: ["الحالة اتحفظت.", "Status saved."],
     stFail: ["الحالة متحفظتش. جرّب تاني.", "The status was not saved. Try again."],
+    del: ["حذف", "Delete"], delAsk: ["تحذف الملاحظة دي نهائيًا؟", "Delete this comment for good?"], delYes: ["أيوه، احذف", "Yes, delete"], cancel: ["إلغاء", "Cancel"],
+    delDone: ["الملاحظة اتحذفت.", "Comment deleted."], delGone: ["الملاحظة دي كانت اتحذفت قبل كده.", "This comment was already deleted."],
+    delFail: ["الملاحظة متحذفتش. جرّب تاني.", "The comment was not deleted. Try again."],
     allTypes: ["كل الأنواع", "All types"], allRoles: ["كل الأدوار", "All roles"], allScreens: ["كل الشاشات", "All screens"],
     searchPh: ["ابحث في الملاحظة أو الاسم أو الشاشة", "Search comment, name or screen"],
     general: ["عامة", "General"], screen: ["شاشة", "Screen"],
@@ -204,6 +211,55 @@
     });
   }
 
+  /* Delete with an inline confirm: "Delete" -> "Yes, delete" / "Cancel" in the same cell. */
+  function deleteCell(row, it) {
+    var td = document.createElement("td"); td.className = "fa-act";
+    var valid = /^[0-9a-f]{32}$/.test(String(it.id || ""));
+    function btn(label, cls, fn) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "t-btn sm " + cls; b.textContent = tr(label);
+      b.disabled = !valid; b.addEventListener("click", fn); return b;
+    }
+    if (confirming[it.id]) {
+      var ask = document.createElement("span"); ask.className = "fa-del-ask"; ask.textContent = tr("delAsk"); td.appendChild(ask);
+      var ctl = document.createElement("div"); ctl.className = "fa-del-ctl";
+      var yes = btn("delYes", "danger", function () { deleteItem(it, row); });
+      ctl.appendChild(yes);
+      ctl.appendChild(btn("cancel", "ghost", function () { delete confirming[it.id]; renderTable(); }));
+      td.appendChild(ctl);
+      if (focusDel === it.id) { focusDel = ""; setTimeout(function () { yes.focus(); }, 0); }
+    } else {
+      td.appendChild(btn("del", "danger-ghost", function () { confirming = {}; confirming[it.id] = true; focusDel = it.id; renderTable(); }));
+    }
+    row.appendChild(td);
+  }
+  function dropItem(id) {
+    delete confirming[id]; delete unlocked[id];
+    if (items) items = items.filter(function (x) { return x.id !== id; });
+  }
+  function deleteItem(it, row) {
+    if (!key) return;
+    row.classList.add("fa-saving");
+    Array.prototype.forEach.call(row.querySelectorAll("select,button"), function (n) { n.disabled = true; });
+    fetch(DELETE_API, {
+      method: "POST", cache: "no-store", credentials: "same-origin",
+      headers: { "content-type": "application/json", "x-admin-key": key },
+      body: JSON.stringify({ ids: [it.id] })
+    }).then(function (r) {
+      if (r.status === 401) { key = ""; lsSet(KEY_STORE, ""); items = null; $("fa-result").hidden = true; showKeyForm(true); }
+      if (!r.ok) { setStatus("danger", r.status === 503 ? tr("delFail") : errMsg(r.status)); throw new Error("http " + r.status); }
+      return r.json();
+    }).then(function (d) {
+      var gone = Array.isArray(d.notFound) && d.notFound.indexOf(it.id) >= 0;
+      dropItem(it.id);
+      setStatus("success", tr(gone ? "delGone" : "delDone"));
+      if (items) { renderFilters(); renderTable(); }
+    }).catch(function (e) {
+      if (!(e && /^http /.test(e.message))) setStatus("danger", tr("delFail"));
+      delete confirming[it.id];
+      if (items) renderTable();
+    });
+  }
+
   function renderTable() {
     var shown = filtered();
     var tb = $("fa-rows"); tb.textContent = "";
@@ -221,6 +277,7 @@
       cell(row, [it.org, it.branch].filter(Boolean).join(" / "), "fa-nowrap");
       cell(row, it.lang);
       cell(row, it.comment, "fa-comment");
+      deleteCell(row, it);
       tb.appendChild(row);
     });
     $("fa-count").textContent = shown.length !== items.length

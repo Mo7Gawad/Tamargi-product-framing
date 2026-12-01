@@ -41,6 +41,10 @@
     .cn-line { display: grid; grid-template-columns: auto minmax(0, 1fr) 64px auto; gap: var(--s-3); align-items: center; padding: var(--s-2) 0; border-block-end: 1px solid var(--line); }
     .cn-line .t-input { text-align: center; }
     @media (max-width: 1024px) { #screen .t-btn:not(.sm), #screen .t-select, #screen .t-input { min-height: 44px; } }
+    .iv-proof { display: inline-flex; vertical-align: middle; margin-inline-start: 6px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-sunk); cursor: zoom-in; }
+    .iv-proof img { width: 32px; height: 32px; object-fit: cover; border-radius: 3px; display: block; }
+    .iv-proof-f { margin-inline-start: 6px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+    .iv-proof-big { display: block; max-width: 100%; max-height: 70vh; margin-inline: auto; border-radius: var(--r-sm); }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -131,6 +135,22 @@
   function cnOf(inv) { return inv.creditNote || SIM[inv.id] || null; }
   function refunded(inv) { return (inv.refunds || []).reduce(function (s, r) { return s + r.amount; }, 0); }
   function patientDue(inv) { return Math.max(0, inv.total - (inv.payerShare || 0)); }
+  /* the receipt photo / file kept on an InstaPay, card or wallet payment; a click opens the photo full size */
+  function proofOf(x) {
+    if (!x.proof) return null;
+    var src = M.proofSrc(x.proof), what = tx("صورة إيصال ", "Receipt photo · ") + mlabel(x.method);
+    if (!src) return h("span", { "class": "t-chip plain iv-proof-f", text: tx("إيصال مرفق: ", "Receipt: ") + (x.proof.name || "PDF") });
+    return h("button", { "class": "iv-proof", type: "button", "aria-label": what, title: what, onclick: function () {
+      var scrim = h("div", { "class": "t-scrim", role: "presentation" }), close = function () { document.removeEventListener("keydown", k, true); scrim.remove(); };
+      var k = function (e) { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+      var btn = h("button", { "class": "t-btn", type: "button", text: tx("إغلاق", "Close"), onclick: close });
+      scrim.appendChild(h("div", { "class": "t-modal", role: "dialog", "aria-modal": "true", "aria-label": what }, h("div", { "class": "t-modal-head" }, h("h2", { text: what })),
+        h("div", { "class": "t-modal-body" }, h("img", { "class": "iv-proof-big", src: src, alt: what }), x.ref ? h("p", { "class": "t-small mt-2 mb-0" }, tx("رقم العملية: ", "Reference: "), h("span", { "class": "iv-ref", text: x.ref })) : null),
+        h("div", { "class": "t-modal-foot" }, btn)));
+      scrim.addEventListener("click", function (e) { if (e.target === scrim) close(); });
+      document.addEventListener("keydown", k, true); document.body.appendChild(scrim); btn.focus();
+    } }, h("img", { src: src, alt: "" }));
+  }
   function isSplit(inv) { var k = {}; (inv.payments || []).forEach(function (p) { if (p.amount > 0) k[p.method] = 1; }); return Object.keys(k).length > 1; }
   function methodAmount(inv, m) { return (inv.payments || []).filter(function (p) { return p.method === m; }).reduce(function (s, p) { return s + p.amount; }, 0); }
   function all() { return D.scoped("invoices", C).slice().sort(function (a, b) { return a.date === b.date ? b.time - a.time : a.date < b.date ? 1 : -1; }); }
@@ -210,7 +230,9 @@
     di(tx("الطبيب", "Doctor"), [(C.lang === "en" ? d.shortEn : d.shortAr) + " ", d.sp.map(function (k) { var s = D.specialties[k]; return h("span", { "class": "t-spec-tag " + s.cls, text: T(s) }); })]);
     if (multi()) di(tx("الفرع", "Branch"), T(b));
     di(tx("صدرت", "Issued"), [when(inv), inv.cashier ? " · " + mname(inv.cashier) : ""]);
-    if (inv.discount) di(tx("الخصم", "Discount"), fm(inv.discount.amount) + (inv.discount.pct ? " (" + F.pct(inv.discount.pct, C.lang) + ")" : "") + " — " + T(inv.discount.reason));
+    if (inv.discount) di(tx("الخصم", "Discount"), [fm(inv.discount.amount) + (inv.discount.pct ? " (" + F.pct(inv.discount.pct, C.lang) + ")" : "") + " — " + T(inv.discount.reason),
+      inv.discount.rule ? h("span", { "class": "t-chip info plain", style: "margin-inline-start:6px", text: tx("قاعدة العيادة", "Clinic rule") + (inv.discount.code ? " · " + inv.discount.code : "") }) : null,
+      inv.discount.override ? h("span", { "class": "t-chip pending plain", style: "margin-inline-start:6px", text: tx("استثنائي", "Override") + (inv.discount.by ? " · " + mname(inv.discount.by) : "") }) : null]);
     if (inv.followup) di(tx("نوعها", "Type"), tx("متابعة مجانية خلال مدة المتابعة", "Free follow-up inside the window"));
     head.appendChild(dl);
     /* lines with one-step price correction */
@@ -230,7 +252,7 @@
     head.appendChild(h("div", { "class": "t-receipt-row total" }, h("b", { text: tx("إجمالي الفاتورة", "Invoice total") }), egp(inv.total)));
     /* payments + balance */
     var pays = h("dl", { "class": "t-totals" });
-    (inv.payments || []).forEach(function (x) { pays.appendChild(h("dt", null, ico(METH[x.method] ? METH[x.method][2] : "cash"), " ", mlabel(x.method), x.ref ? " · " : null, x.ref ? h("span", { "class": "iv-ref", text: x.ref }) : null, " · " + F.clock(x.at != null ? x.at : inv.time, C.lang))); pays.appendChild(h("dd", null, egp(x.amount))); });
+    (inv.payments || []).forEach(function (x) { pays.appendChild(h("dt", null, ico(METH[x.method] ? METH[x.method][2] : "cash"), " ", mlabel(x.method), x.ref ? " · " : null, x.ref ? h("span", { "class": "iv-ref", text: x.ref }) : null, proofOf(x), " · " + F.clock(x.at != null ? x.at : inv.time, C.lang))); pays.appendChild(h("dd", null, egp(x.amount))); });
     (inv.refunds || []).forEach(function (r) { pays.appendChild(h("dt", null, tx("مرتجع ", "Refund "), h("span", { "class": "iv-ref", text: r.cn || "" }))); pays.appendChild(h("dd", null, h("span", { "class": "t-money debt", text: "− " + fm(r.amount) }))); });
     pays.appendChild(h("dt", { "class": "grand", text: tx("المدفوع", "Paid") })); pays.appendChild(h("dd", { "class": "grand" }, egp(inv.paid)));
     var bal = h("dl", { "class": "t-totals" });

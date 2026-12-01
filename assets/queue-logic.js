@@ -2,8 +2,12 @@
    Tamargi prototype — queue-logic.js  (window.TamargiQueue)
    Pure reception logic shared by the live queue, quick register, patient search,
    the appointments calendar and the booking screen. No DOM.
-     order(items, {every, manual})        live queue order: called, urgent, then one priority
-                                          patient (elderly / pregnant / child) after every `every` normal
+     order(items, {every, manual, priority, cats})
+                                          live queue order: called, urgent, then (when the priority rule is on)
+                                          one priority patient (elderly / pregnant / child) after every `every` normal;
+                                          priority: false = plain arrival order after urgent
+     handover(items, next, now)            one patient in a doctor's room at a time: who must be marked finished
+     prefs                                 the reception user's own priority-order preference (off by default)
      move / skip / noShow / arrive         manual moves with a reason, "not ready" skip, no-show to the end,
                                           late arrival re-queued at the end
      transfer(a, to)                       move to another doctor, keeping the arrival time
@@ -45,6 +49,10 @@
   function order(items, opts) {
     opts = opts || {};
     var every = opts.every == null ? 2 : Math.max(0, opts.every | 0);
+    /* which categories count as priority: none when the rule is off, else the chosen ones (default all three) */
+    var cats = {};
+    if (opts.priority !== false) (opts.cats || ["elderly", "pregnant", "child"]).forEach(function (c) { if (PRIORITY[c]) cats[c] = 1; });
+    function isPri(a) { return !!cats[a.priority]; }
     var live = (items || []).filter(isLive);
     var called = live.filter(function (a) { return a.status === "called"; }).sort(byKey);
     var rest = live.filter(function (a) { return a.status !== "called"; });
@@ -55,8 +63,8 @@
       rest = rest.filter(function (a) { return ids[a.id]; });
     }
     var urgent = rest.filter(function (a) { return a.priority === "urgent"; }).sort(byKey);
-    var pri = rest.filter(function (a) { return PRIORITY[a.priority]; }).sort(byKey);
-    var normal = rest.filter(function (a) { return a.priority !== "urgent" && !PRIORITY[a.priority]; }).sort(byKey);
+    var pri = rest.filter(isPri).sort(byKey);
+    var normal = rest.filter(function (a) { return a.priority !== "urgent" && !isPri(a); }).sort(byKey);
     out = out.concat(urgent);
     var since = every;   /* so the first waiting priority patient goes first */
     while (pri.length || normal.length) {
@@ -65,13 +73,60 @@
     }
     return out;
   }
-  /* why a patient sits where he is (for the small label on the card) */
-  function why(a, manualIds) {
+  /* why a patient sits where he is (for the small label on the card). opts: the same {priority, cats} as order() */
+  function why(a, manualIds, opts) {
     if (a.status === "called") return "called";
     if (manualIds && manualIds.indexOf(a.id) > -1) return "manual";
     if (a.requeued) return "late";
-    return klass(a);
+    var k = klass(a);
+    if (k === "priority" && opts && (opts.priority === false || (opts.cats && opts.cats.indexOf(a.priority) < 0))) return "normal";
+    return k;
   }
+
+  /* ---------- one patient in a doctor's room at a time ----------
+     handover(items, next, now): calling (or sending in) `next` finishes whoever is still "in the room" with the same
+     doctor on the same day. -> [{a, before: {status, t}, after: {status: "done", t}}]; apply `after`, undo with `before`.
+     The finished visit then shows as "waiting to pay" when it still owes, else as done. */
+  function copyT(t) { var o = {}; if (t) for (var k in t) o[k] = t[k]; return o; }
+  function inRoom(items, doctor, date, exceptId) {
+    return (items || []).filter(function (x) { return x.status === "inroom" && x.doctor === doctor && (!date || !x.date || x.date === date) && x.id !== exceptId; });
+  }
+  function finish(a, now) { var t = copyT(a.t); t.done = num(now) ? now : t.done; return { status: "done", t: t }; }
+  function handover(items, next, now) {
+    if (!next) return [];
+    return inRoom(items, next.doctor, next.date, next.id).map(function (x) {
+      return { a: x, before: { status: x.status, t: copyT(x.t) }, after: finish(x, now) };
+    });
+  }
+
+  /* ---------- the reception user's priority-order preference ----------
+     Saved per user (staff id, else role) through a key/value store with get/set (TamargiStore.kv: localStorage).
+     Off by default. {on, every (1-4 normal patients between two priority ones), cats (elderly / pregnant / child)}.
+     The rule in effect at a branch is also published (queueRule.<branch>) so the doctor's screen orders the same way. */
+  var PREF_CATS = ["elderly", "pregnant", "child"];
+  var PREF_DEFAULT = { on: false, every: 2, cats: PREF_CATS.slice() };
+  function safeId(x) { return String(x == null ? "" : x).replace(/[^\w-]/g, "").slice(0, 40) || "anon"; }
+  function cleanPref(p) {
+    p = p && typeof p === "object" ? p : {};
+    var every = Math.round(+p.every);
+    var cats = p.cats instanceof Array ? PREF_CATS.filter(function (c) { return p.cats.indexOf(c) > -1; }) : PREF_CATS.slice();
+    return { on: p.on === true, every: every >= 1 && every <= 4 ? every : PREF_DEFAULT.every, cats: cats };
+  }
+  function orderOpts(pref) { var c = cleanPref(pref); return { priority: c.on && c.cats.length > 0, every: c.every, cats: c.cats }; }
+  var prefs = {
+    CATS: PREF_CATS, DEFAULT: PREF_DEFAULT, clean: cleanPref, opts: orderOpts,
+    key: function (user) { return "tamargi.queuePref." + safeId(user); },
+    ruleKey: function (branch) { return "tamargi.queueRule." + safeId(branch); },
+    load: function (kv, user) { var v = null; try { v = kv && kv.get ? kv.get(prefs.key(user)) : null; } catch (e) { v = null; } return cleanPref(v); },
+    save: function (kv, user, pref, branch) {
+      var c = cleanPref(pref);
+      try { if (kv && kv.set) { kv.set(prefs.key(user), c); if (branch) kv.set(prefs.ruleKey(branch), c); } } catch (e) { /* private mode: kept for this visit only */ }
+      return c;
+    },
+    publish: function (kv, branch, pref) { try { if (kv && kv.set && branch) kv.set(prefs.ruleKey(branch), cleanPref(pref)); } catch (e) { /* ignore */ } },
+    /* the rule the doctor's screen follows at a branch (off until a reception user turns it on) */
+    rule: function (kv, branch) { var v = null; try { v = kv && kv.get ? kv.get(prefs.ruleKey(branch)) : null; } catch (e) { v = null; } return cleanPref(v); }
+  };
   function ids(list) { return list.map(function (a) { return a.id; }); }
   /* move one id up (-1) or down (+1) by `by` places; returns a new array */
   function move(list, id, dir, by) {
@@ -294,7 +349,7 @@
 
   var API = {
     LIVE: LIVE, PRIORITY: PRIORITY, PRIORITY_IDS: PRIORITY_IDS, GOV: GOV, OVERBOOK_ROLES: OVERBOOK_ROLES,
-    key: key, isLive: isLive, klass: klass, order: order, why: why, ids: ids, move: move, skip: skip, endKey: endKey,
+    key: key, isLive: isLive, klass: klass, order: order, why: why, inRoom: inRoom, finish: finish, handover: handover, prefs: prefs, ids: ids, move: move, skip: skip, endKey: endKey,
     noShow: noShow, arrive: arrive, transfer: transfer, waits: waits, canOverbook: canOverbook, conflict: conflict,
     slots: slots, sessionTicket: sessionTicket, digits: digits, mobile: mobile, norm: norm, birthYear: birthYear,
     dupByName: dupByName, byMobile: byMobile, nid: nid, nidMatches: nidMatches, initials: initials, waLink: waLink,

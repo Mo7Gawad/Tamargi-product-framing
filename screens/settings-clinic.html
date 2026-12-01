@@ -64,6 +64,22 @@
     @media (max-width: 720px) { .sc-fu-grid, .sc-lists { grid-template-columns: 1fr; } .sc-tl { flex-direction: column; } }
     @media (max-width: 960px) { .sc-layout { grid-template-columns: 1fr; } .sc-toc { position: static; flex-direction: row; overflow-x: auto; } .sc-toc a { white-space: nowrap; } }
     @media (max-width: 720px) { .sc-rule { grid-template-columns: 1fr; } }
+    .dr-list { display: grid; gap: var(--s-2); }
+    .dr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2) var(--s-3); align-items: center; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); }
+    .dr-row.is-off { background: var(--surface-sunk); }
+    .dr-row.is-off .dr-name { color: var(--text-3); }
+    .dr-name { font-weight: var(--fw-sb); display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: baseline; min-width: 0; }
+    .dr-meta { display: flex; flex-wrap: wrap; gap: 4px var(--s-2); font-size: var(--fs-xs); color: var(--text-2); margin-block-start: 4px; min-width: 0; }
+    .dr-meta span { overflow-wrap: anywhere; }
+    .dr-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; justify-content: flex-end; }
+    .dr-form { border: 1px solid var(--primary); border-radius: var(--r-md); padding: var(--s-4); margin-block-end: var(--s-4); background: var(--surface); }
+    .dr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+    .dr-grid .full { grid-column: 1 / -1; }
+    .dr-cond { border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--s-2) var(--s-3); }
+    .dr-cond > label { font-weight: var(--fw-m); }
+    .dr-cond .dr-grid { margin-block-start: var(--s-2); }
+    .dr-svcs { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); max-height: 180px; overflow: auto; padding: var(--s-2); border: 1px solid var(--line); border-radius: var(--r-sm); }
+    @media (max-width: 720px) { .dr-grid { grid-template-columns: 1fr; } .dr-row { grid-template-columns: 1fr; } .dr-acts { justify-content: flex-start; } }
   </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -90,6 +106,7 @@
         <a href="#sc-booking"><svg class="t-icon sm"><use href="#i-clock"/></svg><span data-en="Booking &amp; slots">الحجز والمواعيد</span></a>
         <a href="#sc-visits"><svg class="t-icon sm"><use href="#i-clock"/></svg><span data-en="Visits & follow-up">الكشف والاستشارة</span></a>
         <a href="#sc-money"><svg class="t-icon sm"><use href="#i-cash"/></svg><span data-en="Payments">التحصيل</span></a>
+        <a href="#sc-disc"><svg class="t-icon sm"><use href="#i-tag"/></svg><span data-en="Discount rules">قواعد الخصم</span></a>
         <a href="#sc-lists"><svg class="t-icon sm"><use href="#i-tag"/></svg><span data-en="Urgent & home prices">المستعجل والمنزلي</span></a>
         <a href="#sc-reg"><svg class="t-icon sm"><use href="#i-user"/></svg><span data-en="Patient registration">تسجيل المرضى</span></a>
         <a href="#sc-print"><svg class="t-icon sm"><use href="#i-print"/></svg><span data-en="Printing">الطباعة</span></a>
@@ -288,6 +305,18 @@
           </div>
         </section>
 
+        <!-- Discount rules (owner / admin only): reception picks only from these at checkout -->
+        <section class="t-card sc-sec" id="sc-disc" aria-labelledby="sc-disc-h"
+                 data-note="Discounts are rules, not free typing: the owner sets each rule (percent or amount, the services, and when it is valid: age from the date of birth, a date window, hours, a patient category, a voucher or referral code). Reception can only pick a rule that is valid now for the patient; a rule that does not fit shows greyed out with the reason."
+                 data-note-ar="الخصم قواعد مش كتابة حرة: المالك بيحدد كل قاعدة (نسبة أو مبلغ، والخدمات، وإمتى تنفع: السن من تاريخ الميلاد، فترة تواريخ، ساعات، فئة المريض، كوبون أو رقم مرشِّح). الاستقبال يختار بس قاعدة صالحة دلوقتي للمريض؛ القاعدة اللي مش مناسبة بتبان باهتة ومعاها السبب.">
+          <div class="t-card-head"><div><h2 id="sc-disc-h" data-en="Discount rules">قواعد الخصم</h2><p data-en="Reception picks only from these rules at checkout, and only when the rule fits the patient now.">الاستقبال بيختار من القواعد دي بس في التحصيل، ولو القاعدة مناسبة للمريض دلوقتي.</p></div>
+            <div class="t-actions"><button class="t-btn sm primary" type="button" id="dr-add"><svg class="t-icon sm"><use href="#i-plus"/></svg><span data-en="Add rule">ضيف قاعدة</span></button></div>
+          </div>
+          <div id="dr-ro" class="t-alert info mb-4" hidden><svg class="t-icon sm"><use href="#i-lock"/></svg><span data-en="View only: the owner or an admin edits discount rules.">للعرض بس: المالك أو الأدمن هو اللي بيعدّل قواعد الخصم.</span></div>
+          <div id="dr-edit"></div>
+          <div class="dr-list" id="dr-list"></div>
+        </section>
+
         <!-- Price lists -->
         <section class="t-card sc-sec" id="sc-lists" aria-labelledby="sc-lists-h"
                  data-note="Urgent, home-visit and late-night prices follow a rule on the normal fee (for example +50 %), so nobody types a price per doctor. A doctor's own exception is set in the price matrix in Services & prices, and the cashier picks the right list from the visit type and the time."
@@ -414,6 +443,7 @@
 <script src="../assets/schedule-rules.js"></script>
 <script src="../assets/calculators.js"></script>
 <script src="../assets/owner-metrics.js"></script>
+<script src="../assets/money.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -843,6 +873,155 @@
     }, { rootMargin: "-30% 0px -60% 0px" });
     $$(".sc-sec").forEach(function (s) { io.observe(s); });
   }
+})();
+</script>
+<script>
+/* Discount rules (owner / admin). Kept per org in "tamargi.discountRules" (D.kv, every tab), checked by TamargiMoney.cleanRule on read. */
+(function () {
+  "use strict";
+  var D = Tamargi.data, C = Tamargi.ctx, F = D.fmt, M = window.TamargiMoney;
+  function tx(a, e) { return C.lang === "en" ? e : a; }
+  function T(r) { return F.t(r, C.lang); }
+  function $(s, r) { return (r || document).querySelector(s); }
+  function add(n, c) { if (c == null || c === false) return; if (Array.isArray(c)) { c.forEach(function (x) { add(n, x); }); return; } n.appendChild(typeof c === "object" ? c : document.createTextNode(String(c))); }
+  function h(tag, p) {
+    var n = document.createElement(tag);
+    if (p) Object.keys(p).forEach(function (k) {
+      var v = p[k]; if (v == null || v === false) return;
+      if (k === "class") n.className = v; else if (k === "text") n.textContent = v;
+      else if (k.indexOf("on") === 0) n.addEventListener(k.slice(2), v);
+      else if (k === "value" || k === "checked" || k === "disabled" || k === "hidden" || k === "selected") n[k] = v;
+      else n.setAttribute(k, v === true ? "" : v);
+    });
+    for (var i = 2; i < arguments.length; i++) add(n, arguments[i]);
+    return n;
+  }
+  function ico(name) { return Tamargi.icon(name, "sm"); }
+  var sec = $("#sc-disc"), EDIT = null;
+  /* this section saves on its own (one rule at a time), so its typing does not mark the page's money rules dirty */
+  ["input", "change"].forEach(function (ev) { sec.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+  function canEdit() { return Tamargi.can("settings"); }
+  function rules() { return M.rulesFrom(D.kv.get(M.RULES_KEY), C.org, D.discountRules[C.org]); }
+  function store(list) {
+    var all = D.kv.get(M.RULES_KEY); all = all && typeof all === "object" && !Array.isArray(all) ? all : {};
+    all[C.org] = list; return D.kv.set(M.RULES_KEY, all);
+  }
+  function hr(x) { return F.hour(x, C.lang); }
+  function val(r) { return r.kind === "fixed" ? F.money(r.value) + tx(" ج.م", " EGP") : F.pct(r.value, C.lang); }
+  function catName(id) { var c = D.patientCategories.filter(function (x) { return x.id === id; })[0]; return c ? T(c) : id; }
+  function svcName(id) { var s = D.service(id); return s ? T(s) : id; }
+  function conds(r) {
+    var out = [];
+    out.push(r.services && r.services.length ? tx("على: ", "On: ") + r.services.slice(0, 3).map(svcName).join(tx("، ", ", ")) + (r.services.length > 3 ? tx(" و" + F.num(r.services.length - 3, "ar") + " كمان", " +" + (r.services.length - 3)) : "") : tx("على كل الخدمات", "All services"));
+    if (r.minAge != null || r.maxAge != null) out.push(r.minAge != null && r.maxAge != null ? tx("السن " + F.num(r.minAge, "ar") + "–" + F.num(r.maxAge, "ar"), "Age " + r.minAge + "–" + r.maxAge) : r.minAge != null ? tx("السن " + F.num(r.minAge, "ar") + "+ (من تاريخ الميلاد)", "Age " + r.minAge + "+ (from the DOB)") : tx("السن لحد " + F.num(r.maxAge, "ar"), "Age up to " + r.maxAge));
+    if (r.from || r.to) out.push((r.from ? F.dayMonth(r.from, C.lang) : "…") + " → " + (r.to ? F.dayMonth(r.to, C.lang) : "…"));
+    if (r.timeFrom != null) out.push(tx("من " + hr(r.timeFrom) + " لـ " + hr(r.timeTo), hr(r.timeFrom) + "–" + hr(r.timeTo)));
+    if (r.category) out.push(tx("فئة: ", "Category: ") + catName(r.category));
+    if (r.code === "voucher") out.push(tx("كوبون: ", "Voucher: ") + r.codes.join(" · "));
+    if (r.code === "referral") out.push(tx("رقم ملف المريض اللي رشّح", "Referring patient's file no."));
+    return out;
+  }
+  function render() {
+    if (!sec) return;
+    var ed = canEdit(), list = rules();
+    $("#dr-ro").hidden = ed; $("#dr-add").hidden = !ed;
+    var host = $("#dr-list"); host.textContent = "";
+    if (!list.length) host.appendChild(h("p", { "class": "t-muted mb-0", text: tx("مفيش قواعد خصم. الاستقبال مش هيقدر يدّي خصم غير بموافقة المالك.", "No discount rules. Reception can't give a discount without the owner's approval.") }));
+    list.forEach(function (r) {
+      var sw = h("input", { type: "checkbox", checked: r.active, disabled: !ed, "aria-label": tx("القاعدة شغّالة: ", "Rule on: ") + T(r),
+        onchange: function () { var l = rules(); l.forEach(function (x) { if (x.id === r.id) x.active = sw.checked; }); store(l); Tamargi.toast(sw.checked ? tx("القاعدة اتشغّلت", "Rule switched on") : tx("القاعدة اتقفلت", "Rule switched off")); render(); } });
+      host.appendChild(h("div", { "class": "dr-row" + (r.active ? "" : " is-off"), "data-rule": r.id },
+        h("div", { style: "min-width:0" }, h("div", { "class": "dr-name" }, h("span", { text: T(r) }), h("span", { "class": "t-chip info", text: val(r) }), r.active ? null : h("span", { "class": "t-chip", text: tx("مقفولة", "Off") })),
+          h("div", { "class": "dr-meta" }, conds(r).map(function (c) { return h("span", { text: c }); }))),
+        h("div", { "class": "dr-acts" }, h("label", { "class": "t-switch" }, sw, h("span", { text: tx("شغّالة", "On") })),
+          ed ? h("button", { "class": "t-btn sm", type: "button", onclick: function () { EDIT = JSON.parse(JSON.stringify(r)); renderEdit(); } }, ico("edit"), h("span", { text: tx("عدّل", "Edit") })) : null,
+          ed ? h("button", { "class": "t-btn sm ghost", type: "button", "aria-label": tx("امسح ", "Delete ") + T(r), title: tx("امسح", "Delete"), onclick: function () {
+            if (!window.confirm(tx("تمسح قاعدة «" + r.ar + "»؟", "Delete the rule “" + r.en + "”?"))) return;
+            store(rules().filter(function (x) { return x.id !== r.id; })); Tamargi.toast(tx("القاعدة اتمسحت واتسجلت", "Rule deleted and logged")); render(); } }, ico("trash")) : null)));
+    });
+    renderEdit();
+  }
+  function field(label, input, cls) { return h("div", { "class": "t-field" + (cls ? " " + cls : "") }, h("label", { "class": "t-label", "for": input.id, text: label }), input); }
+  function renderEdit() {
+    var host = $("#dr-edit"); host.textContent = "";
+    if (!EDIT || !canEdit()) return;
+    var r = EDIT, isNew = !rules().some(function (x) { return x.id === r.id; });
+    var nar = h("input", { "class": "t-input", id: "dr-ar", value: r.ar || "", maxlength: "60" });
+    var nen = h("input", { "class": "t-input", id: "dr-en", value: r.en || "", maxlength: "60", dir: "ltr" });
+    var kind = h("select", { "class": "t-select", id: "dr-kind" }, h("option", { value: "pct", text: tx("نسبة ٪", "Percent %"), selected: r.kind !== "fixed" }), h("option", { value: "fixed", text: tx("مبلغ ثابت (ج.م)", "Fixed amount (EGP)"), selected: r.kind === "fixed" }));
+    var value = h("input", { "class": "t-input ltr", id: "dr-val", type: "number", min: "1", step: "1", inputmode: "decimal", value: r.value != null ? String(r.value) : "" });
+    var allSvc = h("input", { type: "checkbox", checked: !(r.services && r.services.length), onchange: function () { svcBox.hidden = allSvc.checked; } });
+    var svcBox = h("div", { "class": "dr-svcs", hidden: !(r.services && r.services.length) });
+    D.services.filter(function (s) { return s.org === C.org; }).forEach(function (s) {
+      svcBox.appendChild(h("label", { "class": "t-check" }, h("input", { type: "checkbox", value: s.id, checked: (r.services || []).indexOf(s.id) > -1 }), h("span", { text: T(s) })));
+    });
+    function cond(key, label, on, kids) {
+      var cb = h("input", { type: "checkbox", checked: on, "data-cond": key });
+      var body = h("div", { "class": "dr-grid", hidden: !on }, kids);
+      cb.addEventListener("change", function () { body.hidden = !cb.checked; });
+      return h("div", { "class": "dr-cond" }, h("label", { "class": "t-check" }, cb, h("span", { text: label })), body);
+    }
+    var minA = h("input", { "class": "t-input ltr", id: "dr-mina", type: "number", min: "0", max: "120", value: r.minAge != null ? String(r.minAge) : "" });
+    var maxA = h("input", { "class": "t-input ltr", id: "dr-maxa", type: "number", min: "0", max: "120", value: r.maxAge != null ? String(r.maxAge) : "" });
+    var from = h("input", { "class": "t-input ltr", id: "dr-from", type: "date", value: r.from || "" });
+    var to = h("input", { "class": "t-input ltr", id: "dr-to", type: "date", value: r.to || "" });
+    function hh(x) { if (x == null) return ""; var H = Math.floor(x), m = Math.round((x - H) * 60); return (H < 10 ? "0" : "") + H + ":" + (m < 10 ? "0" : "") + m; }
+    var tf = h("input", { "class": "t-input ltr", id: "dr-tf", type: "time", value: hh(r.timeFrom) });
+    var tt = h("input", { "class": "t-input ltr", id: "dr-tt", type: "time", value: hh(r.timeTo) });
+    var cat = h("select", { "class": "t-select", id: "dr-cat" }); D.patientCategories.forEach(function (c) { cat.appendChild(h("option", { value: c.id, text: T(c), selected: r.category === c.id })); });
+    var codeK = h("select", { "class": "t-select", id: "dr-codek" }, h("option", { value: "voucher", text: tx("كوبون (أرقام محددة)", "Voucher (set codes)"), selected: r.code !== "referral" }), h("option", { value: "referral", text: tx("ترشيح: رقم ملف مريض في العيادة", "Referral: a patient's file no. in this clinic"), selected: r.code === "referral" }));
+    var codes = h("input", { "class": "t-input ltr", id: "dr-codes", value: (r.codes || []).join(", "), placeholder: "WINTER26, NILE50" });
+    var active = h("input", { type: "checkbox", checked: r.active !== false });
+    var err = h("p", { "class": "t-error mb-0", hidden: true });
+    var form = h("div", { "class": "dr-form", role: "group", "aria-label": isNew ? tx("قاعدة جديدة", "New rule") : tx("تعديل قاعدة", "Edit rule") },
+      h("h3", { "class": "mb-4", text: isNew ? tx("قاعدة خصم جديدة", "New discount rule") : tx("تعديل: ", "Edit: ") + T(r) }),
+      h("div", { "class": "dr-grid" },
+        field(tx("الاسم بالعربي", "Name (Arabic)"), nar), field(tx("الاسم بالإنجليزي", "Name (English)"), nen),
+        field(tx("نوع الخصم", "Discount type"), kind), field(tx("القيمة", "Value"), value),
+        h("div", { "class": "t-field full" }, h("label", { "class": "t-check" }, allSvc, h("span", { text: tx("على كل الخدمات", "Applies to every service") })), svcBox),
+        h("div", { "class": "full t-stack" },
+          h("span", { "class": "t-label", text: tx("تنفع إمتى (كل الشروط المختارة لازم تتحقق)", "When it is valid (every condition ticked must hold)") }),
+          cond("age", tx("سن المريض (من تاريخ الميلاد)", "Patient age (from the date of birth)"), r.minAge != null || r.maxAge != null, [field(tx("من سن", "From age"), minA), field(tx("لحد سن (اختياري)", "Up to age (optional)"), maxA)]),
+          cond("dates", tx("فترة تواريخ (عيد، عرض)", "Date window (holiday, promotion)"), !!(r.from || r.to), [field(tx("من يوم", "From"), from), field(tx("لحد يوم", "To"), to)]),
+          cond("time", tx("ساعات اليوم", "Time of day"), r.timeFrom != null, [field(tx("من الساعة", "From"), tf), field(tx("لحد الساعة", "To"), tt)]),
+          cond("category", tx("فئة المريض", "Patient category"), !!r.category, [field(tx("الفئة", "Category"), cat, "full")]),
+          cond("code", tx("كوبون أو رقم ترشيح (بيتأكد وقت الإدخال)", "Voucher or referral number (checked on entry)"), !!r.code, [field(tx("النوع", "Kind"), codeK), field(tx("أرقام الكوبون (افصل بفاصلة)", "Voucher codes (comma-separated)"), codes)])),
+        h("label", { "class": "t-switch full" }, active, h("span", { text: tx("القاعدة شغّالة", "Rule is on") }))),
+      err,
+      h("div", { "class": "t-row tight mt-4" },
+        h("button", { "class": "t-btn primary", type: "button", id: "dr-save", onclick: save }, ico("check"), h("span", { text: tx("احفظ القاعدة", "Save rule") })),
+        h("button", { "class": "t-btn ghost", type: "button", text: tx("إلغاء", "Cancel"), onclick: function () { EDIT = null; renderEdit(); } })));
+    host.appendChild(form);
+    nar.focus();
+    function on(k) { return form.querySelector('[data-cond="' + k + '"]').checked; }
+    function num(x) { return x.value === "" ? null : +x.value; }
+    function hours(x) { if (!x.value) return null; var p = x.value.split(":"); return +p[0] + (+p[1] || 0) / 60; }
+    function save() {
+      var o = { id: r.id, ar: nar.value.trim(), en: nen.value.trim(), kind: kind.value, value: +value.value, active: active.checked,
+        services: allSvc.checked ? [] : Array.prototype.map.call(svcBox.querySelectorAll("input:checked"), function (x) { return x.value; }),
+        minAge: on("age") ? num(minA) : null, maxAge: on("age") ? num(maxA) : null, from: on("dates") ? from.value || null : null, to: on("dates") ? to.value || null : null,
+        timeFrom: on("time") ? hours(tf) : null, timeTo: on("time") ? hours(tt) : null, category: on("category") ? cat.value : null,
+        code: on("code") ? codeK.value : null, codes: on("code") && codeK.value === "voucher" ? codes.value.split(/[,،\s]+/).map(M.normCode).filter(Boolean) : [] };
+      var e = M.validRule(o);
+      if (!e.length && on("age") && o.minAge == null && o.maxAge == null) e.push("age");
+      if (!e.length && on("dates") && !o.from && !o.to) e.push("dates");
+      if (!e.length && !allSvc.checked && !o.services.length) e.push("services");
+      var MSG = { name: ["اكتب اسم القاعدة بالعربي والإنجليزي.", "Type the rule's name in Arabic and English."], kind: ["اختار نوع الخصم.", "Pick the discount type."],
+        value: ["القيمة لازم تكون أكبر من صفر، والنسبة لحد ١٠٠٪.", "The value must be above zero; a percent at most 100."], dates: ["اختار تاريخ البداية والنهاية (البداية قبل النهاية).", "Pick the start and end dates (start before end)."],
+        time: ["اختار ساعة البداية والنهاية (مختلفين).", "Pick a start and end time (not the same)."], age: ["السن من ٠ لـ ١٢٠، والبداية قبل النهاية.", "Age 0 to 120, from before to."],
+        codes: ["اكتب رقم كوبون واحد على الأقل (٣ لـ ٢٠ حرف أو رقم).", "Type at least one voucher code (3 to 20 letters or digits)."], services: ["اختار خدمة واحدة على الأقل.", "Pick at least one service."], code: ["اختار نوع الكود.", "Pick the code kind."], shape: ["راجع البيانات.", "Check the form."] };
+      if (e.length) { var m = MSG[e[0]] || MSG.shape; err.textContent = tx(m[0], m[1]); err.hidden = false; return; }
+      var clean = M.cleanRule(o); if (!clean) { err.textContent = tx("راجع البيانات.", "Check the form."); err.hidden = false; return; }
+      var l = rules(), i = -1; l.forEach(function (x, k) { if (x.id === clean.id) i = k; });
+      if (i > -1) l[i] = clean; else l.push(clean);
+      if (!store(l)) { Tamargi.toast(tx("مقدرناش نحفظ على الجهاز ده", "Could not save on this device")); return; }
+      EDIT = null; render();
+      Tamargi.toast(tx("القاعدة اتحفظت واتسجلت · الخزنة بتستخدمها دلوقتي", "Rule saved and logged · checkout uses it now"));
+    }
+  }
+  $("#dr-add").addEventListener("click", function () { EDIT = { id: "dr-" + Date.now().toString(36), ar: "", en: "", kind: "pct", value: null, services: [], active: true }; renderEdit(); });
+  Tamargi.onCtx(function (ctx, why) { if (why === "data") return; if (why === "org") EDIT = null; render(); });
+  render();
 })();
 </script>
 </body>
