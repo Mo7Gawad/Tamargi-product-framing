@@ -25,6 +25,12 @@
      bare/public pages; favicon, apple-touch-icon and theme-color are injected.
    - Deep link: ?org=<id>[&branch=<id>] picks the organization (and branch) on load
      (ignored when unknown) and remembers it like a manual switch.
+   - Languages: clinic-team screens offer three (العربية الفصحى / مصري / English, a compact menu); patient-facing
+     screens (meta { patient: true }: the clinic website and the prints handed to patients) offer two (العربية /
+     English) and their Arabic is always formal. Code keeps lang "ar" | "en"; the Arabic variety ("eg" | "msa")
+     is localStorage tamargi.arVariety (default "eg"); deep link ?lang=eg|msa|en. assets/i18n-msa.js
+     (TamargiMsa) rewrites the Egyptian copy to formal Arabic at render time. Tamargi.variety() -> "eg" | "msa" |
+     null (English); Tamargi.toPatient(text) = text sent to a patient (WhatsApp/SMS), always formal Arabic.
    - Screen meta: { tier: 2 } marks a polyclinic-plan screen (nav + spec strip badge).
      { phase: "later" } marks a later-release module (badge "مرحلة لاحقة").
    - Tenancy: ORG switcher (Organization = tenant) + BRANCH switcher in the
@@ -99,19 +105,19 @@
     { f: "vaccination-card",       g: "clinical",   icon: "syringe",  roles: ["doctor", "nurse", "reception"], ar: "التطعيمات وكارت التطعيم", en: "Vaccinations & card" },
     /* Prescriptions */
     { f: "prescription-builder",   g: "rx",         icon: "rx",       roles: ["doctor"], ar: "كتابة الروشتة",           en: "Write prescription" },
-    { f: "prescription-print",     g: "rx",         icon: "print",    roles: ["doctor", "reception"], ar: "طباعة الروشتة والشهادات", en: "Rx & certificate print" },
+    { f: "prescription-print",     g: "rx",         icon: "print",    roles: ["doctor", "reception"], patient: true, ar: "طباعة الروشتة والشهادات", en: "Rx & certificate print" },
     { f: "rx-favourites",          g: "rx",         icon: "star",     roles: ["doctor"], ar: "المفضلة وروشتات جاهزة",   en: "Favourites & Rx sets" },
     { f: "drug-directory",         g: "rx",         icon: "pill",     roles: ["doctor"], ar: "دليل الأدوية",            en: "Drug directory" },
-    { f: "lab-request-print",      g: "rx",         icon: "flask",    roles: ["doctor", "reception"], ar: "طلب التحاليل والأشعة", en: "Lab & imaging request" },
-    { f: "sick-leave-print",       g: "rx",         icon: "letter",   roles: ["doctor", "reception"], ar: "شهادة الإجازة المرضية", en: "Sick-leave certificate" },
-    { f: "referral-letter",        g: "rx",         icon: "letter",   roles: ["doctor"], ar: "خطاب تحويل",              en: "Referral letter" },
+    { f: "lab-request-print",      g: "rx",         icon: "flask",    roles: ["doctor", "reception"], patient: true, ar: "طلب التحاليل والأشعة", en: "Lab & imaging request" },
+    { f: "sick-leave-print",       g: "rx",         icon: "letter",   roles: ["doctor", "reception"], patient: true, ar: "شهادة الإجازة المرضية", en: "Sick-leave certificate" },
+    { f: "referral-letter",        g: "rx",         icon: "letter",   roles: ["doctor"], patient: true, ar: "خطاب تحويل",              en: "Referral letter" },
     /* Scheduling */
     { f: "appointments-calendar",  g: "scheduling", icon: "calendar", roles: ["reception", "doctor", "owner"], ar: "جدول المواعيد", en: "Appointments calendar" },
     { f: "appointment-book",       g: "scheduling", icon: "plus",     roles: ["reception"], ar: "حجز موعد",                en: "Book appointment" },
     { f: "doctor-schedule",        g: "scheduling", icon: "clock",    roles: ["owner", "doctor"], ar: "مواعيد عمل الطبيب والإجازات", en: "Doctor hours & leaves" },
     /* Billing & cash */
     { f: "cashier-checkout",       g: "billing",    icon: "cash",     roles: ["reception"], ar: "الخزنة — تحصيل",          en: "Cashier checkout" },
-    { f: "receipt-print",          g: "billing",    icon: "receipt",  roles: ["reception"], ar: "معاينة طباعة الإيصال",    en: "Receipt print preview" },
+    { f: "receipt-print",          g: "billing",    icon: "receipt",  roles: ["reception"], patient: true, ar: "معاينة طباعة الإيصال",    en: "Receipt print preview" },
     { f: "invoice-detail",         g: "billing",    icon: "receipt",  roles: ["reception", "owner"], ar: "الفاتورة والمرتجع", en: "Invoice & credit note" },
     { f: "patient-account",        g: "billing",    icon: "wallet",   roles: ["reception", "owner"], ar: "حساب المريض (مديونية ورصيد)", en: "Patient account (debt & deposit)" },
     { f: "cash-close",             g: "billing",    icon: "lock",     roles: ["reception", "owner"], ar: "تقفيل الخزنة",        en: "Cashier shift close" },
@@ -129,7 +135,7 @@
     { f: "settings-letterhead",    g: "setup",      icon: "file",     roles: ["owner", "doctor"], ar: "ترويسة الروشتة والإيصال", en: "Letterhead" },
     { f: "settings-templates",     g: "setup",      icon: "note",     roles: ["doctor", "owner"], ar: "قوالب الكشف والاختصارات", en: "Visit templates & shortcuts" },
     { f: "subscription-plan",      g: "setup",      icon: "card",     roles: ["owner"], ar: "الاشتراك والتجربة",       en: "Subscription & trial" },
-    { f: "clinic-web-page",        g: "setup",      icon: "globe",    roles: ["public"], ar: "صفحة العيادة للمرضى",      en: "Clinic public page" },
+    { f: "clinic-web-page",        g: "setup",      icon: "globe",    roles: ["public"], patient: true, ar: "صفحة العيادة للمرضى",      en: "Clinic public page" },
     /* Branches, stock & equipment */
     { f: "org-branches",           g: "multi",      icon: "building", roles: ["owner"], tier: 2, ar: "المنشأة والفروع",          en: "Organization & branches" },
     { f: "rooms",                  g: "multi",      icon: "door",     roles: ["owner", "reception"], tier: 2, ar: "الغرف والعيادات",   en: "Rooms & chairs" },
@@ -298,6 +304,7 @@
   var current = body.getAttribute("data-screen") || (location.pathname.split("/").pop() || "").replace(/\.html?$/, "");
   var state = {
     lang: load("lang", "ar"),
+    arVariety: load("arVariety", "eg"),   /* "eg" Egyptian (the authored copy) | "msa" formal Arabic, staff screens */
     theme: load("theme", "auto"),
     role: tabRole() || load("role", "all"),
     notes: load("notes", "off") === "on",
@@ -316,6 +323,15 @@
     if (m && ROLES.some(function (r) { return r.id === m[1]; }) && m[1] !== state.role) { state.role = m[1]; save("role", m[1]); save("user." + state.org, ""); }
   })();
   if (!ROLES.some(function (r) { return r.id === state.role; })) state.role = "all";
+  if (state.lang !== "en") state.lang = "ar";
+  if (state.arVariety !== "msa") state.arVariety = "eg";
+  /* deep link: ?lang=eg|msa|en (saved like the language menu) */
+  (function () {
+    var m = /[?&]lang=(eg|msa|en|ar)\b/.exec(String(location.search || ""));
+    if (!m) return;
+    if (m[1] === "en") state.lang = "en"; else { state.lang = "ar"; if (m[1] !== "ar") state.arVariety = m[1]; }
+    save("lang", state.lang); save("arVariety", state.arVariety);
+  })();
   state.user = load("user." + state.org, null);
   /* deep link: ?org=<id>[&branch=<id>] (validated; unknown ids are ignored) */
   (function () {
@@ -401,7 +417,7 @@
       "</nav>" +
       '<div class="t-public-tools">' +
         '<a class="t-btn primary sm" href="' + screensBase + 'signup.html">' + (en() ? "Start free" : "ابدأ مجانًا") + "</a>" +
-        '<button class="t-btn sm" type="button" data-shell-lang title="' + (en() ? "التبديل للعربية" : "Switch to English") + '">' + icon("globe", "sm") + "<span>" + (en() ? "عربي" : "English") + "</span></button>" +
+        renderLangCtl() +
         '<button class="t-btn icon ghost" type="button" data-shell-theme aria-label="' + (en() ? "Light / dark" : "فاتح / داكن") + '" title="' + (en() ? "Light / dark" : "فاتح / داكن") + '">' + icon(isDark ? "sun" : "moon") + "</button>" +
         renderFabButtons() +
       "</div>";
@@ -440,7 +456,7 @@
         '<label class="t-sr" for="t-role">' + (state.lang === "en" ? "View as role" : "عرض كـ") + "</label>" +
         '<select id="t-role" class="t-select" style="height:34px;width:auto;font-size:13px" title="' + (state.lang === "en" ? "View as role (prototype)" : "عرض كدور (للنموذج)") + '">' + roleOpts + "</select>" +
         (state.role === "all" ? '<span class="t-role-chip t-hide-sm" title="' + (en() ? "Presenter mode: every screen and every field. Pick a role to see only what that person sees." : "وضع العرض: كل الشاشات وكل البيانات. اختار دور علشان تشوف اللي الشخص ده بس بيشوفه.") + '">' + (en() ? "All permissions" : "عرض كل الصلاحيات") + "</span>" : "") +
-        '<button class="t-btn sm" type="button" data-shell-lang title="' + (state.lang === "en" ? "التبديل للعربية" : "Switch to English") + '">' + icon("globe", "sm") + "<span>" + (state.lang === "en" ? "عربي" : "English") + "</span></button>" +
+        renderLangCtl() +
         '<button class="t-btn icon ghost" type="button" data-shell-theme aria-label="Theme" title="' + (state.lang === "en" ? "Light / dark" : "فاتح / داكن") + '">' + icon(isDark ? "sun" : "moon") + "</button>" +
         renderFabButtons() +
         (bare ? "" : renderUserChip()) +
@@ -456,6 +472,42 @@
 
   /* ---------- Org + branch switchers (top bar) ---------- */
   function en() { return state.lang === "en"; }
+  /* ---------- Arabic varieties ---------- */
+  function patientPage() { var m = SCREENS.filter(function (s) { return s.f === current; })[0]; return !!(m && m.patient); }
+  function variety() { return en() ? null : patientPage() ? "msa" : state.arVariety; }
+  /* the formal layer: the whole page on patient-facing screens and when the variety is formal; otherwise only
+     [data-msa="force"] regions (text for patients, also when the screen is in English: a printed card stays Arabic) */
+  function applyMsa() {
+    html.setAttribute("data-ar-variety", variety() || "en");
+    if (window.TamargiMsa) window.TamargiMsa.setMode(patientPage() || variety() === "msa" ? "page" : "force");
+  }
+  var LANGS = [
+    { id: "msa", lang: "ar", label: "العربية الفصحى", short: "فصحى" },
+    { id: "eg", lang: "ar", label: "مصري", short: "مصري" },
+    { id: "en", lang: "en", label: "English", short: "English" }
+  ];
+  function langId() { return en() ? "en" : state.arVariety; }
+  function setLang(id) {
+    var L = LANGS.filter(function (x) { return x.id === id; })[0]; if (!L) return;
+    state.menu = null; state.lang = L.lang; if (L.lang === "ar") state.arVariety = id;
+    save("lang", state.lang); save("arVariety", state.arVariety); renderAll();
+  }
+  /* the language control: patient-facing screens toggle AR/EN; clinic-team screens open a three-way menu */
+  function renderLangCtl() {
+    var sw = en() ? "التبديل للعربية" : "Switch to English";
+    if (patientPage()) return '<button class="t-btn sm" type="button" data-shell-lang title="' + sw + '">' + icon("globe", "sm") + "<span>" + (en() ? "العربية" : "English") + "</span></button>";
+    var cur = LANGS.filter(function (x) { return x.id === langId(); })[0], open = state.menu === "lang", lab = en() ? "Language" : "اللغة";
+    return '<div class="t-lang-wrap"><button class="t-btn sm" type="button" data-lang-toggle aria-haspopup="menu" aria-expanded="' + open + '" aria-label="' + lab + ": " + cur.label + '" title="' + lab + '">' +
+      icon("globe", "sm") + '<span lang="' + cur.lang + '">' + cur.short + "</span></button>" +
+      '<div class="t-menu t-lang-menu" role="menu" aria-label="' + lab + '"' + (open ? "" : " hidden") + ">" + langItems("") + "</div></div>";
+  }
+  function langItems(cls) {
+    return LANGS.map(function (x) {
+      var on = x.id === langId();
+      return '<button type="button" role="menuitemradio" aria-checked="' + on + '"' + (cls ? ' class="' + cls + '"' : "") + ' data-set-lang="' + x.id + '" lang="' + x.lang + '" dir="' + (x.lang === "en" ? "ltr" : "rtl") + '">' +
+        icon(on ? "check" : "globe", "sm") + "<span>" + x.label + "</span></button>";
+    }).join("");
+  }
   function renderOrgSwitch() {
     var o = curOrg(), open = state.menu === "org";
     var label = '<span class="t-scope-txt"><b>' + (en() ? o.en : o.ar) + "</b><span>" + (en() ? o.planEn : o.planAr) + "</span></span>";
@@ -526,7 +578,7 @@
   var ctx = {}, subs = [], nextReason = "init";
   function syncCtx() {
     var o = curOrg(), isAll = state.branch === "all";
-    ctx.org = state.org; ctx.branch = state.branch; ctx.all = isAll; ctx.role = state.role; ctx.lang = state.lang;
+    ctx.org = state.org; ctx.branch = state.branch; ctx.all = isAll; ctx.role = state.role; ctx.lang = state.lang; ctx.variety = variety();
     ctx.mismatch = !!(pageOrg && pageOrg !== state.org); ctx.pageOrg = pageOrg || null;
     ctx.branches = isAll ? o.branches.map(function (b) { return b.id; }) : [state.branch];
     ctx.allowed = allowedBranches().map(function (b) { return b.id; });
@@ -932,7 +984,7 @@
       '<div class="t-menu t-more-menu" role="menu"' + (open ? "" : " hidden") + ">" +
         '<button type="button" role="menuitem" data-fab-notes>' + icon("note", "sm") + "<span>" + nt + (state.notes ? (en() ? " (on)" : " (شغّال)") : "") + "</span></button>" +
         (feedbackOn ? '<button type="button" role="menuitem" data-fab-feedback>' + icon("chat", "sm") + "<span>" + fb + "</span></button>" : "") +
-        '<button type="button" role="menuitem" class="t-more-sm" data-shell-lang>' + icon("globe", "sm") + "<span>" + (en() ? "عربي" : "English") + "</span></button>" +
+        (patientPage() ? '<button type="button" role="menuitem" class="t-more-sm" data-shell-lang>' + icon("globe", "sm") + "<span>" + (en() ? "العربية" : "English") + "</span></button>" : langItems("t-more-sm")) +
         '<button type="button" role="menuitem" class="t-more-sm" data-shell-theme>' + icon(isDarkNow() ? "sun" : "moon", "sm") + "<span>" + (en() ? "Light / dark" : "فاتح / داكن") + "</span></button>" +
         (bare || pub ? "" : '<button type="button" role="menuitem" class="t-more-sm" data-user-switch>' + icon("user", "sm") + "<span>" + (en() ? "Switch user" : "بدّل المستخدم") + "</span></button>") +
         (window.TamargiStore && !pub ? '<button type="button" role="menuitem" data-demo-reset>' + icon("sync", "sm") + "<span>" + (en() ? "Reset demo" : "ابدأ الديمو من الأول") + "</span></button>" : "") +
@@ -1285,6 +1337,7 @@
   /* ---------- Render all ---------- */
   function renderAll() {
     applyLang();
+    applyMsa();   /* after applyLang: the shell's data-ar cache holds the authored (Egyptian) text */
     renderTopbar();
     renderPublicFoot();
     if (!bare) applyScope(); else emitCtx();
@@ -1319,7 +1372,9 @@
       if (window.confirm(ask)) { try { window.TamargiStore.reset(); } catch (err) { /* storage blocked */ } location.reload(); }
       return;
     }
-    if (state.menu && !e.target.closest(".t-scope-item, .t-net-wrap, .t-topbar-fabs")) setMenu(null);
+    if ((b = e.target.closest("[data-lang-toggle]"))) { setMenu(state.menu === "lang" ? null : "lang"); var f0 = topbar.querySelector('.t-lang-menu [aria-checked="true"]'); if (f0) f0.focus(); return; }
+    if ((b = e.target.closest("[data-set-lang]"))) { setLang(b.getAttribute("data-set-lang")); return; }
+    if (state.menu && !e.target.closest(".t-scope-item, .t-net-wrap, .t-lang-wrap, .t-topbar-fabs")) setMenu(null);
     if ((b = e.target.closest("[data-shell-lang]"))) { state.menu = null; state.lang = state.lang === "en" ? "ar" : "en"; save("lang", state.lang); renderAll(); return; }
     if ((b = e.target.closest("[data-shell-theme]"))) {
       state.menu = null;
@@ -1620,6 +1675,8 @@
     feedback: { available: !!feedback, open: function (opts) { if (feedback) feedback.open(opts); } }, screens: SCREENS, groups: GROUPS, screenLabel: screenLabel, screenIdFrom: screenIdFrom, orgs: ORGS, data: DATA, ctx: ctx,
     setState: function (s) { activeState = s; applyState(); renderNotes(); }, lang: function () { return state.lang; },
     tx: function (ar, enTxt) { return state.lang === "en" ? enTxt : ar; },
+    variety: variety, setLang: setLang, isPatientPage: patientPage,
+    toPatient: function (s) { return window.TamargiMsa ? window.TamargiMsa.patient(s) : s; },
     scope: function () { return { org: state.org, branch: state.branch, all: state.branch === "all", mismatch: !!(pageOrg && pageOrg !== state.org), branchName: branchName(state.branch) }; },
     role: function () { return state.role; },
     onCtx: function (fn) { subs.push(fn); return function () { var i = subs.indexOf(fn); if (i > -1) subs.splice(i, 1); }; },

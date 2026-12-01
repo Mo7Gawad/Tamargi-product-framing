@@ -1,9 +1,11 @@
 /* =====================================================================
    Tamargi prototype — patient-store.js  (window.TamargiStore)
-   The ONE shared store of the demo: patients, households (one mobile = one family per org),
-   bookings and their changes, booking-slot settings and working hours. Everything a screen
-   creates or changes lives in localStorage "tamargi.demo" (v2), so every tab and every screen
-   of the browser sees the same patients and bookings. No DOM, no innerHTML.
+   The ONE shared store of the demo: patient files, customer accounts (D108: the responsible person who
+   books, is contacted and pays; one mobile = one account per org; 1..n patient files per account; a
+   patient has one PRIMARY account and may have secondary ones), bookings and their changes,
+   booking-slot settings and working hours. Everything a screen creates or changes lives in
+   localStorage "tamargi.demo" (v3; v2 "households" are read and migrated to accounts), so every tab
+   and every screen of the browser sees the same data. No DOM, no innerHTML.
 
    Load order: demo-data.js -> patient-store.js (applies the overlay to window.TamargiData at
    load) -> page data modules (queue-logic.js, webchat.js, ...) -> shell.js -> page script.
@@ -11,13 +13,19 @@
    API (all validated; nothing read back is trusted beyond its shape; nothing throws):
      KEY, VERSION, create(opts)               create(opts) = a separate instance (tests: two "tabs")
      attach(D) / load() / save() / reload() / reset() / on(fn) / off(fn) / state()
-     findHousehold(org, mobile)               -> {household, primary, person, members:[{patient, rel}], via} | null
-     verifyDob(householdId, input, now, personId) -> {ok, tries, left, locked, lockUntil, code}  (3 tries, then 15 min)
+     findAccount(org, mobile)                 -> {account, household, holder, primary, person, members:[{patient, rel, primary}], via} | null
+                                                 via "account" (the account's number) | "member" (a patient's own number)
+     verifyDob(accountId, input, now, personId) -> {ok, tries, left, locked, lockUntil, code, person}  (3 tries, then 15 min)
+                                                 checks the patient on his own number, else the customer (own patient file or account DOB)
      parseDob(input, today)                   -> "YYYY-MM-DD" | null  (Arabic digits, d/m/yyyy, yyyy-mm-dd)
-     createHousehold(org, mobile, fields, meta) -> {ok, household, patient} | {ok:false, code, field?, found?}
-     addMember(householdId, fields, meta)     -> patient | null    fields {ar, en, sex, dob, rel, mobile?}
-     moveMember(patientId, toHouseholdId, rel, by) -> {ok, code}   (reception only, logged)
-     listMembers(householdId, role) / project(patient, role) / nextFileNo(org) / editPatient(id, fields)
+     createAccount(org, mobile, fields, meta) -> {ok, account, household, patient|null}   meta.patient: the customer is also a patient
+     addMember(accountId, fields, meta)       -> patient | null    a new patient file under the account {ar, en, sex, dob, rel, mobile?}
+     linkPatient(accountId, patientId, rel, by) / unlinkPatient(accountId, patientId, by) / setPrimaryAccount(patientId, accountId, by)
+     transferPatient(patientId, {mobile, email?}, by, {keepOld}) -> {ok, account}   (a child grows up: own account, history kept)
+     moveMember(patientId, toAccountId, rel, by) -> {ok, code}   (reception only, logged)
+     editAccount(accountId, fields) / accountsOf(patientId) / projectAccount(account, role) / log(filter)
+     findHousehold / createHousehold: the same calls under their older names (household = the account's family view)
+     listMembers(accountId, role) / project(patient, role) / nextFileNo(org) / editPatient(id, fields)
      slotMin(doctor) / setSlotMin(org, doctor|null, min) / hoursOf(doctor) / setHours(doctor, week)
      slotsFor({doctor, branch, date, visitType, now}) -> [{h, free, reason, appt, branch, session}]
      periodFor({doctor, branch, date, session, now}) -> {n, eta, full, closed, from, to, limit, booked}
@@ -25,17 +33,19 @@
      openBookingsOf(patient) / canBook(patient, doctor, date)
      last(kind) / setLast(kind, id) / resolve(param, kind, fallback)   ("last" -> the last one created)
      kv.get(key) / kv.set(key, value) / kv.del(key)   localStorage, read-through from sessionStorage
-     setIdDoc(patientId, doc, by) -> {ok, doc, stored} | {ok:false, code}   ID card photo / file (localStorage "tamargi.iddocs")
-     idDocOf(patientId, role) -> doc | null   (role matrix column idDoc: never the cashier) / removeIdDoc(patientId)
+     setIdDoc(patientOrAccountId, doc, by) -> {ok, doc, stored} | {ok:false, code}   ID card / passport / birth certificate ("tamargi.iddocs")
+     idDocOf(id, role, userId) -> doc | null   D109: reception, cashier, owner, manager, and a doctor only when he is the
+                                               tenant owner; never a nurse, an assistant or another doctor
+     canSeeIdDoc(role, userId) / removeIdDoc(id)
      addPatient / addAppt / link / addWait / removeWait / clear   (used by TamargiQueue.store)
      parseV1 / applyV1 / cleanPatch / bookingRef / mobile / formatMobile / norm  (pure helpers)
    ===================================================================== */
 (function (root) {
   "use strict";
 
-  var KEY = "tamargi.demo", VERSION = 2;
-  var CAPS = { patients: 300, households: 300, appts: 600, patch: 600, edits: 300, waitAdd: 60, waitDel: 60, moves: 50, dob: 100 };
-  var ID = /^[\w-]{1,40}$/, XID = /^x-[\w-]{1,38}$/, HHID = /^hh-[\w-]{1,60}$/, DATE = /^\d{4}-\d{2}-\d{2}$/, REF = /^[A-Z]{3}-\d{4}-\d{4}$/;
+  var KEY = "tamargi.demo", VERSION = 3;
+  var CAPS = { patients: 300, accounts: 300, appts: 600, patch: 600, edits: 300, waitAdd: 60, waitDel: 60, moves: 50, dob: 100 };
+  var ID = /^[\w-]{1,40}$/, XID = /^x-[\w-]{1,38}$/, HHID = /^(?:hh|ca)-[\w-]{1,60}$/, ACID = /^ca-[\w-]{1,60}$/, DATE = /^\d{4}-\d{2}-\d{2}$/, REF = /^[A-Z]{3}-\d{4}-\d{4}$/;
   var STATUSES = ["booked", "confirmed", "arrived", "waiting", "called", "inroom", "done", "left", "noshow", "cancelled"];
   var PRIORITY_IDS = ["normal", "urgent", "elderly", "pregnant", "child"];
   var VISIT_TYPES = ["new", "followup", "urgent", "home", "procedure"];
@@ -45,6 +55,9 @@
   var CHANNELS = ["web", "phone", "whatsapp", "walkin", "inbox", "visit"];
   var SLOT_CHOICES = [10, 15, 20, 30, 45, 60];
   var OPEN = { booked: 1, confirmed: 1 };
+  var MSG_TYPES = ["lab", "rx", "invoice", "reminder"], MSG_CHANNELS = ["whatsapp", "sms", "email"];
+  var LOG_KINDS = ["move", "link", "unlink", "primary", "transfer", "create"];
+  var EMAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,120}\.[A-Za-z]{2,24}$/;
   var MAX_TRIES = 3, LOCK_MS = 15 * 60000, MAX_OPEN = 2, MAX_HH_OPEN = 6, EPS = 1e-6;
 
   /* ---------- small pure helpers ---------- */
@@ -206,29 +219,49 @@
     return D;
   }
 
-  /* ---------- v2 state ---------- */
+  /* ---------- v3 state (v2 is read and migrated: households -> accounts, "hh-" ids -> "ca-") ---------- */
   function emptyV2() {
-    return { v: VERSION, savedAt: 0, patients: [], patientEdits: {}, households: [], appts: [], apptPatch: {}, waitAdd: [], waitDel: [],
+    return { v: VERSION, savedAt: 0, patients: [], patientEdits: {}, accounts: [], appts: [], apptPatch: {}, waitAdd: [], waitDel: [],
       settings: { slot: {}, hours: {} }, last: {}, dob: {}, moves: [] };
   }
+  function toAcc(id) { return String(id == null ? "" : id).replace(/^hh-/, "ca-"); }
   function cleanPatient(p) {
     if (!p || !XID.test(p.id) || !ID.test(p.org) || !cleanName(p.ar) || !(p.en == null || p.en === "" || cleanName(p.en)) || (p.sex !== "M" && p.sex !== "F")) return null;
     if (!str(p.fileNo, 10) || !ID.test(p.regBranch) || !(p.dob == null || DATE.test(p.dob))) return null;
-    if (!(p.mobile == null || mobile(p.mobile) === p.mobile) || !(p.household == null || HHID.test(p.household)) || !(p.rel == null || RELS.indexOf(p.rel) > -1)) return null;
+    if (!(p.mobile == null || mobile(p.mobile) === p.mobile)) return null;
+    /* memberships live on the accounts only (account.members); a patient record holds identity, never billing */
     return { id: p.id, org: p.org, fileNo: p.fileNo, ar: cleanName(p.ar), en: cleanName(p.en) || cleanName(p.ar), sex: p.sex, dob: p.dob || null, dobApprox: p.dobApprox === true,
-      mobile: p.mobile || null, household: p.household || null, rel: p.rel || null, regBranch: p.regBranch,
+      mobile: p.mobile || null, regBranch: p.regBranch,
       nationalId: /^\d{14}$/.test(p.nationalId || "") ? p.nationalId : null, payer: cleanPayer(p.payer),
       area: q2(p.area) && plainArea(p.area.ar) ? { ar: p.area.ar, en: plainArea(p.area.en) ? p.area.en : p.area.ar } : null,
       source: P_SOURCES.indexOf(p.source) > -1 ? p.source : "reception", provisional: p.provisional === true, child: p.child === true,
       createdAt: num(p.createdAt) ? p.createdAt : 0, by: ID.test(p.by || "") ? p.by : null };
   }
-  function cleanHousehold(h) {
-    if (!h || !HHID.test(h.id) || !ID.test(h.org) || !mobile(h.mobile) || !ID.test(h.primary) || !Array.isArray(h.members) || !h.members.length || h.members.length > 20) return null;
-    var seen = {}, members = [];
-    h.members.forEach(function (m) { if (m && ID.test(m.patient) && RELS.indexOf(m.rel) > -1 && !seen[m.patient]) { seen[m.patient] = 1; members.push({ patient: m.patient, rel: m.patient === h.primary ? "self" : (m.rel === "self" ? "other" : m.rel) }); } });
-    if (!seen[h.primary]) return null;
-    return { id: h.id, org: h.org, mobile: mobile(h.mobile), primary: h.primary, members: members, createdAt: num(h.createdAt) ? h.createdAt : 0,
-      source: P_SOURCES.indexOf(h.source) > -1 ? h.source : "reception" };
+  /* message preferences: per message type the channels to use; patientCopy = also the patient's own mobile (adults) */
+  function cleanPrefs(x) {
+    var o = { patientCopy: !(x && x.patientCopy === false) };
+    MSG_TYPES.forEach(function (t) {
+      var v = x && Array.isArray(x[t]) ? x[t].filter(function (c, i, a) { return MSG_CHANNELS.indexOf(c) > -1 && a.indexOf(c) === i; }) : null;
+      o[t] = v && v.length ? v : ["whatsapp"];
+    });
+    return o;
+  }
+  /* a customer account (v2 household: primary = the holder patient, every member primary) */
+  function cleanAccount(a) {
+    if (!a || !HHID.test(a.id || "") || !ID.test(a.org || "") || !mobile(a.mobile)) return null;
+    var id = toAcc(a.id), selfId = a.self !== undefined ? a.self : a.primary;
+    var self = ID.test(selfId || "") ? selfId : null, ar = cleanName(a.ar), en = cleanName(a.en) || ar;
+    if (!ACID.test(id) || (!self && !ar)) return null;
+    var members = [], seen = {};
+    (Array.isArray(a.members) ? a.members : []).slice(0, 20).forEach(function (m) {
+      if (!m || !ID.test(m.patient || "") || RELS.indexOf(m.rel) < 0 || seen[m.patient]) return; seen[m.patient] = 1;
+      members.push({ patient: m.patient, rel: m.patient === self ? "self" : (m.rel === "self" ? "other" : m.rel), primary: m.primary !== false });
+    });
+    if (self && !seen[self]) members.unshift({ patient: self, rel: "self", primary: true });
+    return { id: id, org: a.org, mobile: mobile(a.mobile), self: self, ar: ar || null, en: en || null, sex: a.sex === "M" || a.sex === "F" ? a.sex : null,
+      dob: DATE.test(a.dob || "") ? a.dob : null, email: typeof a.email === "string" && EMAIL.test(a.email) ? a.email : null,
+      address: q2(a.address) && plainArea(a.address.ar) ? { ar: a.address.ar, en: plainArea(a.address.en) ? a.address.en : a.address.ar } : null,
+      prefs: cleanPrefs(a.prefs), members: members, createdAt: num(a.createdAt) ? a.createdAt : 0, source: P_SOURCES.indexOf(a.source) > -1 ? a.source : "reception" };
   }
   function hm(v) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(v)); return num(v) ? v : m ? +m[1] + +m[2] / 60 : NaN; }
   function cleanWeek(week) {
@@ -251,7 +284,7 @@
   }
   function parse(text) {
     var o; try { o = JSON.parse(text || "null"); } catch (e) { return emptyV2(); }
-    var s = emptyV2(); if (!o || typeof o !== "object" || o.v !== VERSION) return s;
+    var s = emptyV2(); if (!o || typeof o !== "object" || (o.v !== VERSION && o.v !== 2)) return s;
     s.savedAt = num(o.savedAt) ? o.savedAt : 0;
     var seen = {};
     (Array.isArray(o.patients) ? o.patients : []).slice(-CAPS.patients).forEach(function (p) { var c = cleanPatient(p); if (c && !seen[c.id]) { seen[c.id] = 1; s.patients.push(c); } });
@@ -264,8 +297,13 @@
       if (e.mobile === null || mobile(e.mobile)) c.mobile = e.mobile === null ? null : mobile(e.mobile);
       if (Object.keys(c).length) s.patientEdits[id] = c;
     });
-    var seenH = {};
-    (Array.isArray(o.households) ? o.households : []).slice(-CAPS.households).forEach(function (h) { var c = cleanHousehold(h); if (c && !seenH[c.id]) { seenH[c.id] = 1; s.households.push(c); } });
+    var seenH = {}, accs = Array.isArray(o.accounts) ? o.accounts : Array.isArray(o.households) ? o.households : [];
+    accs.slice(-CAPS.accounts).forEach(function (h) { var c = cleanAccount(h); if (c && !seenH[c.id]) { seenH[c.id] = 1; s.accounts.push(c); } });
+    /* v2 files carried household + rel: a v2 household that lost a member record still gets it back */
+    if (o.v === 2) (Array.isArray(o.patients) ? o.patients : []).forEach(function (p) {
+      var hid = p && HHID.test(p.household || "") ? toAcc(p.household) : null, acc = hid ? s.accounts.filter(function (x) { return x.id === hid; })[0] : null;
+      if (acc && ID.test(p.id || "") && !acc.members.some(function (m) { return m.patient === p.id; }) && RELS.indexOf(p.rel) > -1) acc.members.push({ patient: p.id, rel: p.rel, primary: true });
+    });
     var seenA = {};
     (Array.isArray(o.appts) ? o.appts : []).slice(-CAPS.appts).forEach(function (a) { var c = cleanAppt(a); if (c && !seenA[c.id]) { seenA[c.id] = 1; s.appts.push(c); } });
     if (o.apptPatch && typeof o.apptPatch === "object") Object.keys(o.apptPatch).slice(0, CAPS.patch).forEach(function (id) { if (ID.test(id)) { var c = cleanPatch(o.apptPatch[id]); if (Object.keys(c).length) s.apptPatch[id] = c; } });
@@ -282,27 +320,33 @@
     if (st.hours && typeof st.hours === "object") Object.keys(st.hours).slice(0, 40).forEach(function (d) {
       var w = st.hours[d] && cleanWeek(st.hours[d].week); if (ID.test(d) && w) s.settings.hours[d] = { week: w };
     });
-    if (o.last && typeof o.last === "object") ["patient", "appt", "booking", "invoice"].forEach(function (k) { if (ID.test(o.last[k] || "")) s.last[k] = o.last[k]; });
-    if (o.dob && typeof o.dob === "object") Object.keys(o.dob).slice(0, CAPS.dob).forEach(function (h) { var r = o.dob[h]; if (HHID.test(h) && r && num(r.n) && num(r.until)) s.dob[h] = { n: Math.max(0, Math.min(9, r.n | 0)), until: r.until }; });
-    s.moves = (Array.isArray(o.moves) ? o.moves : []).filter(function (m) { return m && ID.test(m.patient) && HHID.test(m.from) && HHID.test(m.to) && num(m.at); }).slice(-CAPS.moves)
-      .map(function (m) { return { patient: m.patient, from: m.from, to: m.to, rel: RELS.indexOf(m.rel) > -1 ? m.rel : "other", by: ID.test(m.by || "") ? m.by : null, at: m.at }; });
+    if (o.last && typeof o.last === "object") ["patient", "appt", "booking", "invoice", "account"].forEach(function (k) { if (ID.test(o.last[k] || "")) s.last[k] = o.last[k]; });
+    if (o.dob && typeof o.dob === "object") Object.keys(o.dob).slice(0, CAPS.dob).forEach(function (h) { var r = o.dob[h]; if (HHID.test(h) && r && num(r.n) && num(r.until)) s.dob[toAcc(h)] = { n: Math.max(0, Math.min(9, r.n | 0)), until: r.until }; });
+    /* the account log: moves, links, primary changes, transfers (v2 "moves" are kept as kind "move") */
+    s.moves = (Array.isArray(o.moves) ? o.moves : []).filter(function (m) { return m && ID.test(m.patient) && (m.from == null || HHID.test(m.from)) && (m.to == null || HHID.test(m.to)) && num(m.at); }).slice(-CAPS.moves)
+      .map(function (m) { return { patient: m.patient, kind: LOG_KINDS.indexOf(m.kind) > -1 ? m.kind : "move", from: m.from ? toAcc(m.from) : null, to: m.to ? toAcc(m.to) : null,
+        rel: RELS.indexOf(m.rel) > -1 ? m.rel : "other", by: ID.test(m.by || "") ? m.by : null, at: m.at }; });
     return s;
   }
 
   /* ---------- role visibility (one matrix for every screen) ---------- */
-  /* idDoc = the ID card photo / file taken at the desk: whoever may see the national ID (never the cashier) */
+  /* idDoc = the ID document (national ID, passport, birth certificate) taken at the desk; it is customer-account AND patient
+     identity data (D109): reception, cashier, owner, manager; a doctor only when he is the tenant owner ("owner"); never a
+     nurse, a doctor's assistant (secretary) or a doctor who is not the owner.
+     account = what the role sees of the customer account: "full" (contact, preferences, invoices, balance), "contact"
+     (name, mobile, patients), "name" (name and patients only) */
   var ROLE = {
-    all:       { dob: 1, mobile: 1, family: 1, nid: "full", idDoc: 1, payer: 1, money: "full", allergies: 1, clinical: 1 },
-    owner:     { dob: 1, mobile: 1, family: 1, nid: "full", idDoc: 1, payer: 1, money: "full", allergies: 0, clinical: 0 },
-    manager:   { dob: 1, mobile: 1, family: 1, nid: "full", idDoc: 1, payer: 1, money: "full", allergies: 0, clinical: 0 },
-    reception: { dob: 1, mobile: 1, family: 1, nid: "last4", idDoc: 1, payer: 1, money: "full", allergies: 1, clinical: 0 },
-    cashier:   { dob: 0, mobile: 1, family: 0, nid: 0, idDoc: 0, payer: 1, money: "full", allergies: 0, clinical: 0 },
-    nurse:     { dob: 1, mobile: 0, family: "guardian", nid: 0, idDoc: 0, payer: 0, money: 0, allergies: 1, clinical: 1 },
-    doctor:    { dob: 1, mobile: 1, family: 1, nid: "full", idDoc: 1, payer: 1, money: "discreet", allergies: 1, clinical: 1 },
-    secretary: { dob: 1, mobile: 1, family: 1, nid: 0, idDoc: 0, payer: 0, money: 0, allergies: 1, clinical: 1 }
+    all:       { dob: 1, mobile: 1, family: 1, nid: "full", idDoc: 1, payer: 1, money: "full", allergies: 1, clinical: 1, account: "full" },
+    owner:     { dob: 1, mobile: 1, family: 1, nid: "full", idDoc: 1, payer: 1, money: "full", allergies: 0, clinical: 0, account: "full" },
+    manager:   { dob: 1, mobile: 1, family: 1, nid: "full", idDoc: 1, payer: 1, money: "full", allergies: 0, clinical: 0, account: "full" },
+    reception: { dob: 1, mobile: 1, family: 1, nid: "last4", idDoc: 1, payer: 1, money: "full", allergies: 1, clinical: 0, account: "full" },
+    cashier:   { dob: 0, mobile: 1, family: 0, nid: 0, idDoc: 1, payer: 1, money: "full", allergies: 0, clinical: 0, account: "full" },
+    nurse:     { dob: 1, mobile: 0, family: "guardian", nid: 0, idDoc: 0, payer: 0, money: 0, allergies: 1, clinical: 1, account: "name" },
+    doctor:    { dob: 1, mobile: 1, family: 1, nid: "full", idDoc: "owner", payer: 1, money: "discreet", allergies: 1, clinical: 1, account: "contact" },
+    secretary: { dob: 1, mobile: 1, family: 1, nid: 0, idDoc: 0, payer: 0, money: 0, allergies: 1, clinical: 1, account: "contact" }
   };
   var CLINICAL = ["chronic", "activeMeds", "history", "pregnancy", "pregnant", "bloodGroup", "birth", "parents", "nka", "allergyInfo", "note"];
-  var BASE_FIELDS = ["id", "org", "fileNo", "ar", "en", "sex", "age", "child", "household", "rel", "regBranch", "provisional", "source", "followupUntil", "area"];
+  var BASE_FIELDS = ["id", "org", "fileNo", "ar", "en", "sex", "age", "child", "household", "account", "rel", "regBranch", "provisional", "source", "followupUntil", "area"];
   /* compound first names stay whole: "عبد الله", "أبو بكر" */
   /* ---------- ID documents (localStorage "tamargi.iddocs", kept apart from the main record so it stays small) ---------- */
   var IDDOC_KEY = "tamargi.iddocs", IDDOC = { max: 40, withData: 8, dataChars: 200000 };
@@ -338,7 +382,7 @@
     BASE_FIELDS.forEach(function (k) { if (own(p, k)) o[k] = clone(p[k]); });
     if (R.dob) { o.dob = p.dob; o.dobApprox = !!p.dobApprox; }
     if (R.mobile) { o.mobile = p.mobile || null; o.phone = p.phone; o.noMobile = !!p.noMobile; o.contactVia = p.contactVia || null; }
-    if (R.family === 1) { o.family = clone(p.family || []); o.guardian = clone(p.guardian || null); }
+    if (R.family === 1) { o.family = clone(p.family || []); o.guardian = clone(p.guardian || null); o.accounts = clone(p.accounts || []); }
     else if (R.family === "guardian" && p.child) { o.family = (p.family || []).filter(function (f) { return f.rel === "father" || f.rel === "mother"; }).map(clone); o.guardian = clone(p.guardian || null); }
     if (R.nid === "full") o.nationalId = p.nationalId || null;
     else if (R.nid === "last4" && p.nationalId) o.nationalId = "••••••••••" + String(p.nationalId).slice(-4);
@@ -347,6 +391,21 @@
     else if (R.money === "discreet") o.hasBalance = (p.debt || 0) > 0;
     if (R.allergies) o.allergies = clone(p.allergies || []);
     if (R.clinical) CLINICAL.forEach(function (k) { if (own(p, k)) o[k] = clone(p[k]); });
+    return o;
+  }
+  /* -> a copy of the customer account with only what that role may see; balance = {debt, deposit} (owner, reception, cashier) */
+  function projectAccount(a, role, balance) {
+    if (!a) return null;
+    if (role === "web" || role === "patient") return { id: a.id, org: a.org, ar: firstName(a.ar), en: firstName(a.en), mobile: maskMobile(a.mobile), projected: "web" };
+    var R = ROLE[role] || ROLE.reception, lvl = R.account || "name";
+    var o = { id: a.id, org: a.org, ar: a.ar, en: a.en, sex: a.sex || null, self: a.self || null, projected: role, level: lvl,
+      members: (a.members || []).map(function (m) { return { patient: m.patient, rel: m.rel, primary: !!m.primary }; }) };
+    if (lvl === "full" || lvl === "contact") o.mobile = a.mobile;
+    if (lvl === "full") {
+      o.email = a.email || null; o.address = clone(a.address || null); o.prefs = clone(a.prefs || cleanPrefs(null)); o.source = a.source; o.createdAt = a.createdAt;
+      if (R.dob) o.dob = a.dob || null;
+      if (balance) { o.debt = balance.debt || 0; o.deposit = balance.deposit || 0; }
+    } else if (R.money === "discreet" && balance) o.hasBalance = (balance.debt || 0) > 0;
     return o;
   }
 
@@ -384,7 +443,7 @@
     /* ---------- seed snapshot (once per dataset, shared by every instance on it) ---------- */
     function seedOf() {
       if (D.__seed) return D.__seed;
-      var s = { pids: {}, aids: {}, households: clone(D.households || []), waitlist: clone(D.waitlist || []), slot: clone(D.slotSettings || {}), pbase: {}, abase: {} };
+      var s = { pids: {}, aids: {}, accounts: clone(D.accounts || []), waitlist: clone(D.waitlist || []), slot: clone(D.slotSettings || {}), pbase: {}, abase: {} };
       D.patients.forEach(function (p) { s.pids[p.id] = 1; s.pbase[p.id] = { ar: p.ar, en: p.en, phone: p.phone, dob: p.dob, age: p.age, area: p.area, mobile: p.mobile || null }; });
       D.appointments.forEach(function (a) { s.aids[a.id] = 1; var c = {}; for (var k in a) c[k] = k === "t" && a.t ? clone(a.t) : a[k]; s.abase[a.id] = c; });
       try { Object.defineProperty(D, "__seed", { value: s, enumerable: false, configurable: true }); } catch (e) { D.__seed = s; }
@@ -447,17 +506,17 @@
         if (own(e, "mobile")) p.mobile = e.mobile; else if (e.phone && mobile(e.phone)) p.mobile = mobile(e.phone);
         touchedP[id] = 1;
       });
-      /* households: the seed, then this browser's created / changed families */
+      /* customer accounts: the seed, then this browser's created / changed accounts (D.households is rebuilt from them) */
       var exists = {}; D.patients.forEach(function (p) { exists[p.id] = 1; });
-      var H = clone(seed.households), byId = {};
+      var H = clone(seed.accounts || []), byId = {};
       H.forEach(function (h, i) { byId[h.id] = i; });
-      st.households.forEach(function (h) {
+      st.accounts.forEach(function (h) {
         if (!D.org(h.org)) return;
         var c = clone(h); if (own(byId, c.id)) H[byId[c.id]] = c; else { byId[c.id] = H.length; H.push(c); }
       });
-      H.forEach(function (h) { h.members = h.members.filter(function (m) { return exists[m.patient]; }); });
-      D.households = H.filter(function (h) { return exists[h.primary] && h.members.length; });
-      if (D.linkHouseholds) D.linkHouseholds();
+      H.forEach(function (h) { h.members = h.members.filter(function (m) { return exists[m.patient]; }); if (h.self && !exists[h.self]) h.self = null; });
+      D.accounts = H.filter(function (h) { return h.self || h.ar; });
+      if (D.linkAccounts) D.linkAccounts();
       /* appointments: restore what the last apply changed, then this browser's bookings and changes */
       /* only a booking whose stored change is gone (reset, or another tab reset) goes back to the seed; otherwise the
          stored change is laid on top, so what a screen holds in memory (e.g. a._why) survives */
@@ -505,7 +564,7 @@
 
     /* ---------- persistence ---------- */
     function capState() {
-      st.patients = st.patients.slice(-CAPS.patients); st.households = st.households.slice(-CAPS.households); st.appts = st.appts.slice(-CAPS.appts);
+      st.patients = st.patients.slice(-CAPS.patients); st.accounts = st.accounts.slice(-CAPS.accounts); st.appts = st.appts.slice(-CAPS.appts);
       var ks = Object.keys(st.apptPatch); if (ks.length > CAPS.patch) ks.slice(0, ks.length - CAPS.patch).forEach(function (k) { delete st.apptPatch[k]; });
       st.waitAdd = st.waitAdd.slice(-CAPS.waitAdd); st.waitDel = st.waitDel.slice(-CAPS.waitDel); st.moves = st.moves.slice(-CAPS.moves);
     }
@@ -535,18 +594,35 @@
       if (relAB === "child") return sexB === "F" ? "daughter" : "son";
       return RELS.indexOf(relAB) > -1 && relAB !== "self" ? relAB : "other";
     }
-    function hhRec(id) { var h = findIn(st.households, id); if (h) return h; var d = D.household ? D.household(id) : null; if (!d) return null; h = { id: d.id, org: d.org, mobile: d.mobile, primary: d.primary, members: clone(d.members), createdAt: d.createdAt || 0, source: d.source || "seed" }; st.households.push(h); return h; }
-    function hhIdOf(org, m) { return "hh-" + org + "-" + m; }
+    /* the stored copy of an account (a seeded one is copied in the first time it changes) */
+    function accRec(id) {
+      id = toAcc(id);
+      var h = findIn(st.accounts, id); if (h) return h;
+      var d = D.account ? D.account(id) : null; if (!d) return null;
+      h = cleanAccount(d); if (!h) return null;
+      st.accounts.push(h); return h;
+    }
+    function accIdOf(org, m) {
+      var id = "ca-" + org + "-" + m;
+      return findIn(st.accounts, id) || (D.account && D.account(id)) ? id + "-" + nowMs().toString(36) : id;
+    }
+    function newAccount(org, m, source) {
+      return { id: accIdOf(org, m), org: org, mobile: m, self: null, ar: null, en: null, sex: null, dob: null, email: null, address: null, prefs: cleanPrefs(null),
+        members: [], createdAt: nowMs(), source: P_SOURCES.indexOf(source) > -1 && source !== "seed" ? source : "reception" };
+    }
+    function logPush(kind, pid, from, to, rel, by) {
+      st.moves.push({ patient: pid, kind: kind, from: from || null, to: to || null, rel: RELS.indexOf(rel) > -1 ? rel : "other", by: ID.test(by || "") ? by : null, at: nowMs() });
+    }
     function newId(prefix) { return prefix + nowMs().toString(36) + "-" + Math.floor(Math.random() * 1296).toString(36); }
     function placePatient(rec, viaId, relHint) {
-      /* put a new patient in a household: the contact person's family, else the family of the number, else a new one */
-      var via = viaId ? findIn(D.patients, viaId) : null;
-      if (via && via.household && via.org === rec.org) { var h1 = hhRec(via.household); if (h1) { rec.household = h1.id; rec.rel = relHint || "other"; h1.members.push({ patient: rec.id, rel: rec.rel }); return; } }
+      /* put a new patient under an account: the contact person's account, else the account of the number, else a new one */
+      var via = viaId ? D.patient(viaId) : null;
+      if (via && via.account && via.org === rec.org) { var a1 = accRec(via.account); if (a1) { a1.members.push({ patient: rec.id, rel: relHint || "other", primary: true }); return; } }
       if (rec.mobile) {
-        var f = findHousehold(rec.org, rec.mobile);
-        if (f) { var h2 = hhRec(f.household.id); rec.household = h2.id; rec.rel = relHint || "other"; h2.members.push({ patient: rec.id, rel: rec.rel }); if (f.via === "household" || f.person.mobile === rec.mobile) rec.mobile = rec.rel === "self" ? rec.mobile : null; return; }
-        var hh = { id: hhIdOf(rec.org, rec.mobile), org: rec.org, mobile: rec.mobile, primary: rec.id, members: [{ patient: rec.id, rel: "self" }], createdAt: nowMs(), source: rec.source };
-        st.households.push(hh); rec.household = hh.id; rec.rel = "self";
+        var f = findAccount(rec.org, rec.mobile);
+        if (f) { var a2 = accRec(f.account.id); a2.members.push({ patient: rec.id, rel: relHint || "other", primary: true }); rec.mobile = null; return; }
+        var acc = newAccount(rec.org, rec.mobile, rec.source); acc.self = rec.id; acc.members.push({ patient: rec.id, rel: "self", primary: true });
+        st.accounts.push(acc);
       }
     }
     function fromV1Patient(p) {
@@ -570,7 +646,7 @@
       s.waitDel.forEach(function (id) { if (st.waitDel.indexOf(id) < 0) { st.waitDel.push(id); changed = true; } });
       return changed;
     }
-    /* bookings made with the website assistant (localStorage "tamargi.webchat") -> appointments, attached to the family of the number */
+    /* bookings made with the website assistant (localStorage "tamargi.webchat") -> appointments, attached to the account of the number */
     function importWebchat() {
       var list; try { list = JSON.parse(rawGet("tamargi.webchat") || "[]"); } catch (e) { list = []; }
       if (!Array.isArray(list)) return false;
@@ -587,8 +663,8 @@
           return;
         }
         if (findIn(D.appointments, aid)) return;
-        /* who is the booking for: a family member with the same name, else a new (provisional) file on that number */
-        var f = findHousehold(c.org, m), pid = null, name = cleanName(c.name) || null;
+        /* who is the booking for: a patient of the account with the same name, else a new (provisional) file on that account */
+        var f = findAccount(c.org, m), pid = null, name = cleanName(c.name) || null;
         if (f && name) f.members.forEach(function (x) { if (!pid && (norm(x.patient.ar) === norm(name) || norm(firstName(x.patient.ar)) === norm(firstName(name)))) pid = x.patient.id; });
         if (!pid) {
           if (!name) return;
@@ -598,7 +674,7 @@
           if (findIn(st.patients, rec.id)) pid = rec.id;
           else {
             st.patients.push(rec); apply();
-            if (f) { var h = hhRec(f.household.id); rec.household = h.id; rec.rel = "other"; h.members.push({ patient: rec.id, rel: "other" }); }
+            if (f) accRec(f.account.id).members.push({ patient: rec.id, rel: "other", primary: true });
             else placePatient(rec, null, null);
             pid = rec.id;
           }
@@ -631,36 +707,40 @@
       return changed;
     }
 
-    /* ---------- households and recognition ---------- */
-    function findHousehold(org, mob) {
-      if (!D) return null;
+    /* ---------- customer accounts and recognition ---------- */
+    /* the number of an account, else a patient's own number (that patient is then "the person on this number") */
+    function findAccount(org, mob) {
+      if (!D || !D.accounts) return null;
       var m = mobile(mob); if (!m) return null;
-      var hh = (D.households || []).filter(function (h) { return h.org === org && h.mobile === m; })[0] || null, via = "household", person = null;
-      if (!hh) {
-        person = D.patients.filter(function (p) { return p.org === org && p.mobile === m && p.household; })[0] || null;
-        hh = person ? D.household(person.household) : null; via = "member";
+      var acc = D.accounts.filter(function (a) { return a.org === org && a.mobile === m; })[0] || null, via = "account", person = null;
+      if (!acc) {
+        person = D.patients.filter(function (p) { return p.org === org && p.mobile === m && p.account; })[0] || null;
+        acc = person ? D.account(person.account) : null; via = "member";
       }
-      if (!hh) return null;
-      var primary = D.patient(hh.primary);
-      var members = hh.members.map(function (x) { return { patient: D.patient(x.patient), rel: x.rel }; }).filter(function (x) { return x.patient; })
-        .sort(function (a, b) { return (a.rel === "self" ? -1 : 0) - (b.rel === "self" ? -1 : 0) || (a.patient.dob < b.patient.dob ? -1 : 1); });
-      return { household: hh, primary: primary, person: person || primary, members: members, via: via };
+      if (!acc) return null;
+      var holder = acc.self ? D.patient(acc.self) : D.accountHolder(acc.id);
+      var members = acc.members.map(function (x) { return { patient: D.patient(x.patient), rel: x.rel, primary: !!x.primary }; }).filter(function (x) { return x.patient && !x.patient.holder; })
+        .sort(function (a, b) { return (a.rel === "self" ? -1 : 0) - (b.rel === "self" ? -1 : 0) || (b.primary ? 1 : 0) - (a.primary ? 1 : 0) || (a.patient.dob < b.patient.dob ? -1 : 1); });
+      return { account: acc, household: D.household(acc.id), holder: holder, primary: holder, person: person || holder, members: members, via: via };
     }
-    function verifyDob(hhId, input, now, personId) {
-      if (!D) return { ok: false, code: "unknown", tries: 0, left: MAX_TRIES, locked: false, lockUntil: null };
+    function dobMatch(who, iso) { return !!who && !!who.dob && (who.dob === iso || (who.dobApprox && String(who.dob).slice(0, 4) === iso.slice(0, 4))); }
+    function verifyDob(accId, input, now, personId) {
+      var none = { ok: false, code: "unknown", tries: 0, left: MAX_TRIES, locked: false, lockUntil: null };
+      if (!D) return none;
       refresh();
-      var hh = D.household(hhId); if (!hh) return { ok: false, code: "unknown", tries: 0, left: MAX_TRIES, locked: false, lockUntil: null };
-      var t = num(now) ? now : nowMs(), rec = st.dob[hhId] || { n: 0, until: 0 };
+      var id = toAcc(accId), acc = D.account(id); if (!acc) return none;
+      var t = num(now) ? now : nowMs(), rec = st.dob[id] || { n: 0, until: 0 };
       if (rec.until > t) return { ok: false, code: "locked", tries: rec.n, left: 0, locked: true, lockUntil: rec.until };
       if (rec.until && rec.until <= t) rec = { n: 0, until: 0 };
       var iso = parseDob(input, D.today);
       if (!iso) return { ok: false, code: "format", tries: rec.n, left: MAX_TRIES - rec.n, locked: false, lockUntil: null };
-      var inHh = personId && hh.members.some(function (m) { return m.patient === personId; });
-      var who = D.patient(inHh ? personId : hh.primary);
-      var match = !!who && (who.dob === iso || (who.dobApprox && String(who.dob).slice(0, 4) === iso.slice(0, 4)));
-      if (match) { if (st.dob[hhId]) { delete st.dob[hhId]; save(); } return { ok: true, code: "ok", tries: 0, left: MAX_TRIES, locked: false, lockUntil: null, person: who.id }; }
+      /* the patient on his own number, else the customer: his own patient file or the account's date of birth */
+      var inAcc = personId && personId !== acc.id && acc.members.some(function (m) { return m.patient === personId; });
+      var who = inAcc ? D.patient(personId) : (acc.self ? D.patient(acc.self) : D.accountHolder(acc.id));
+      if (who && !who.dob && !inAcc) who = acc.members.map(function (m) { return D.patient(m.patient); }).filter(function (p) { return dobMatch(p, iso); })[0] || null;
+      if (dobMatch(who, iso)) { if (st.dob[id]) { delete st.dob[id]; save(); } return { ok: true, code: "ok", tries: 0, left: MAX_TRIES, locked: false, lockUntil: null, person: who.id }; }
       rec.n++; if (rec.n >= MAX_TRIES) rec.until = t + LOCK_MS;
-      st.dob[hhId] = rec; save();
+      st.dob[id] = rec; save();
       return { ok: false, code: rec.n >= MAX_TRIES ? "locked" : "wrong", tries: rec.n, left: Math.max(0, MAX_TRIES - rec.n), locked: rec.n >= MAX_TRIES, lockUntil: rec.until || null };
     }
     function nextFileNo(org) {
@@ -685,71 +765,197 @@
         mobile: null, regBranch: br, nationalId: fields.nationalId, payer: fields.payer, area: fields.area, source: src,
         provisional: meta.provisional != null ? !!meta.provisional : src !== "reception", child: yearsOn(dob, D.today) < 16, createdAt: nowMs(), by: meta.by }) };
     }
-    function createHousehold(org, mob, fields, meta) {
+    function addressOf(v) { var s = typeof v === "string" ? v.trim() : q2(v) ? v.ar : ""; return plainArea(s) ? { ar: s, en: q2(v) && plainArea(v.en) ? v.en : s } : null; }
+    /* a new customer account on a mobile. asPatient: the customer is also a patient (own patient file, relation "self") */
+    function createAccountIn(org, mob, fields, meta, asPatient) {
       if (!D || !D.org(org)) return { ok: false, code: "invalid", field: "org" };
       refresh();
+      fields = fields || {}; meta = meta || {};
       var m = mobile(mob); if (!m) return { ok: false, code: "invalid", field: "mobile" };
-      var f = findHousehold(org, m); if (f) return { ok: false, code: "exists", household: f.household, found: f };
-      var r = person(org, fields, meta); if (!r.rec) return { ok: false, code: "invalid", field: r.field || "name" };
-      var rec = r.rec; rec.mobile = m; rec.household = hhIdOf(org, m); rec.rel = "self";
-      st.patients.push(rec);
-      st.households.push({ id: rec.household, org: org, mobile: m, primary: rec.id, members: [{ patient: rec.id, rel: "self" }], createdAt: nowMs(), source: rec.source });
-      st.last.patient = rec.id;
+      var f = findAccount(org, m); if (f) return { ok: false, code: "exists", account: f.account, household: f.household, found: f };
+      if (fields.email && !EMAIL.test(String(fields.email).trim())) return { ok: false, code: "invalid", field: "email" };
+      var acc = newAccount(org, m, meta.source), rec = null;
+      acc.email = fields.email ? String(fields.email).trim() : null; acc.address = addressOf(fields.address); acc.prefs = cleanPrefs(fields.prefs);
+      if (asPatient) {
+        var r = person(org, fields, meta); if (!r.rec) return { ok: false, code: "invalid", field: r.field || "name" };
+        rec = r.rec; rec.mobile = m; st.patients.push(rec);
+        acc.self = rec.id; acc.members.push({ patient: rec.id, rel: "self", primary: true });
+        st.last.patient = rec.id;
+      } else {
+        var ar = cleanName(fields.ar || fields.name); if (!ar) return { ok: false, code: "invalid", field: "name" };
+        var dob = fields.dob ? parseDob(fields.dob, D.today) : null; if (fields.dob && !dob) return { ok: false, code: "invalid", field: "dob" };
+        acc.ar = ar; acc.en = cleanName(fields.en) || ar; acc.sex = fields.sex === "M" || fields.sex === "F" ? fields.sex : null; acc.dob = dob;
+      }
+      st.accounts.push(acc); st.last.account = acc.id;
+      logPush("create", rec ? rec.id : acc.id, null, acc.id, "self", meta.by);
       commit("data");
-      return { ok: true, household: D.household(rec.household), patient: D.patient(rec.id) };
+      return { ok: true, account: D.account(acc.id), household: D.household(acc.id), patient: rec ? D.patient(rec.id) : null };
     }
-    function addMember(hhId, fields, meta) {
+    function createAccount(org, mob, fields, meta) { return createAccountIn(org, mob, fields, meta, !!(meta && meta.patient)); }
+    function createHousehold(org, mob, fields, meta) { return createAccountIn(org, mob, fields, meta, true); }
+    /* a new patient file under the account. rel "self" = the customer himself becomes a patient */
+    function addMember(accId, fields, meta) {
       if (!D) return null;
       refresh();
-      var hh = D.household(hhId); if (!hh) return null;
+      var acc = D.account(toAcc(accId)); if (!acc) return null;
       fields = fields || {};
-      var r = person(hh.org, fields, meta); if (!r.rec) return null;
-      var rec = r.rec, rel = RELS.indexOf(fields.rel) > 0 ? fields.rel : "other";
+      var r = person(acc.org, fields, meta); if (!r.rec) return null;
+      var rec = r.rec, rel = RELS.indexOf(fields.rel) > -1 ? fields.rel : "other";
+      if (rel === "self" && acc.self) rel = "other";
       /* the same person typed twice (same name and birth date) is not a new file */
-      var dup = hh.members.map(function (x) { return D.patient(x.patient); }).filter(function (p) { return p && norm(p.ar) === norm(rec.ar) && p.dob === rec.dob; })[0];
+      var dup = acc.members.map(function (x) { return D.patient(x.patient); }).filter(function (p) { return p && norm(p.ar) === norm(rec.ar) && p.dob === rec.dob; })[0];
       if (dup) return dup;
       var m = fields.mobile ? mobile(fields.mobile) : null;
       if (fields.mobile && !m) return null;
-      if (m && findHousehold(hh.org, m)) return null;      /* that number already belongs to a family */
-      rec.mobile = m; rec.household = hh.id; rec.rel = rel;
+      if (m && m !== acc.mobile && findAccount(acc.org, m)) return null;      /* that number already belongs to another account or patient */
+      rec.mobile = m && m !== acc.mobile ? m : (rel === "self" ? acc.mobile : null);
       st.patients.push(rec);
-      hhRec(hh.id).members.push({ patient: rec.id, rel: rel });
+      var a = accRec(acc.id); a.members.push({ patient: rec.id, rel: rel, primary: true }); if (rel === "self") a.self = rec.id;
       st.last.patient = rec.id;
       commit("data");
       return D.patient(rec.id);
     }
+    /* an existing patient file joins another account: secondary (can be contacted and pay), or primary when he has none */
+    function linkPatient(accId, pid, rel, by) {
+      if (!D) return { ok: false, code: "invalid" };
+      refresh();
+      var acc = D.account(toAcc(accId)), p = D.patient(pid);
+      if (!acc || !p || p.holder || p.org !== acc.org) return { ok: false, code: "invalid" };
+      if (acc.members.some(function (m) { return m.patient === pid; })) return { ok: true, code: "same" };
+      var r = RELS.indexOf(rel) > 0 ? rel : "other", prim = !p.account;
+      accRec(acc.id).members.push({ patient: pid, rel: r, primary: prim });
+      logPush("link", pid, null, acc.id, r, by);
+      commit("data");
+      return { ok: true, code: "linked", primary: prim };
+    }
+    function unlinkPatient(accId, pid, by) {
+      if (!D) return { ok: false, code: "invalid" };
+      refresh();
+      var acc = D.account(toAcc(accId)), m = acc ? acc.members.filter(function (x) { return x.patient === pid; })[0] : null;
+      if (!m) return { ok: false, code: "invalid" };
+      if (acc.self === pid) return { ok: false, code: "self" };
+      if (m.primary) return { ok: false, code: "primary" };
+      var a = accRec(acc.id); a.members = a.members.filter(function (x) { return x.patient !== pid; });
+      logPush("unlink", pid, acc.id, null, m.rel, by);
+      commit("data");
+      return { ok: true, code: "unlinked" };
+    }
+    /* which account owns the patient's medical-record consent and is billed by default */
+    function setPrimaryAccount(pid, accId, by) {
+      if (!D) return { ok: false, code: "invalid" };
+      refresh();
+      var p = D.patient(pid), id = toAcc(accId);
+      if (!p || p.holder || !(p.accounts || []).some(function (x) { return x.account === id; })) return { ok: false, code: "invalid" };
+      if (p.account === id) return { ok: true, code: "same" };
+      var old = p.account;
+      p.accounts.forEach(function (x) { var a = accRec(x.account); if (a) a.members.forEach(function (m) { if (m.patient === pid) m.primary = x.account === id; }); });
+      logPush("primary", pid, old, id, null, by);
+      commit("data");
+      return { ok: true, code: "primary" };
+    }
+    /* the patient gets his own account (a child grows up): same patient file and history; the old account stays as a
+       secondary link unless keepOld is false */
+    function transferPatient(pid, fields, by, o) {
+      if (!D) return { ok: false, code: "invalid" };
+      refresh();
+      fields = fields || {}; o = o || {};
+      var p = D.patient(pid); if (!p || p.holder) return { ok: false, code: "invalid" };
+      var m = mobile(fields.mobile); if (!m) return { ok: false, code: "invalid", field: "mobile" };
+      if (fields.email && !EMAIL.test(String(fields.email).trim())) return { ok: false, code: "invalid", field: "email" };
+      var old = p.account ? D.account(p.account) : null;
+      if (old && old.self === pid) return { ok: false, code: "self" };
+      var found = findAccount(p.org, m);
+      if (found && !(found.via === "member" && found.person && found.person.id === pid)) return { ok: false, code: "exists", found: found };
+      var acc = newAccount(p.org, m, "reception");
+      acc.self = pid; acc.members.push({ patient: pid, rel: "self", primary: true });
+      acc.email = fields.email ? String(fields.email).trim() : null; acc.prefs = cleanPrefs(fields.prefs);
+      (p.accounts || []).forEach(function (x) {
+        var a = accRec(x.account); if (!a) return;
+        if (old && x.account === old.id && o.keepOld === false) a.members = a.members.filter(function (mm) { return mm.patient !== pid; });
+        else a.members.forEach(function (mm) { if (mm.patient === pid) mm.primary = false; });
+      });
+      st.accounts.push(acc);
+      var xr = findIn(st.patients, pid);
+      if (xr) xr.mobile = m; else { var cur = st.patientEdits[pid] || {}; cur.mobile = m; st.patientEdits[pid] = cur; }
+      st.last.account = acc.id;
+      logPush("transfer", pid, old ? old.id : null, acc.id, "self", by);
+      commit("data");
+      return { ok: true, code: "transferred", account: D.account(acc.id) };
+    }
+    /* the patient's primary account changes to another one (reception, logged) */
     function moveMember(pid, toId, rel, by) {
       if (!D) return { ok: false, code: "invalid" };
       refresh();
-      var p = D.patient(pid), to = D.household(toId);
-      if (!p || !to || p.org !== to.org) return { ok: false, code: "invalid" };
-      if (p.household === to.id) return { ok: true, code: "same" };
-      var from = p.household ? D.household(p.household) : null;
-      if (from && from.primary === pid) return { ok: false, code: "primary" };
+      var p = D.patient(pid), to = D.account(toAcc(toId));
+      if (!p || p.holder || !to || p.org !== to.org) return { ok: false, code: "invalid" };
+      if (p.account === to.id) return { ok: true, code: "same" };
+      var from = p.account ? D.account(p.account) : null;
+      if (from && from.self === pid) return { ok: false, code: "primary" };
       var r = RELS.indexOf(rel) > 0 ? rel : "other";
-      if (from) { var hf = hhRec(from.id); hf.members = hf.members.filter(function (x) { return x.patient !== pid; }); }
-      hhRec(to.id).members.push({ patient: pid, rel: r });
-      var xr = findIn(st.patients, pid); if (xr) { xr.household = to.id; xr.rel = r; }
-      st.moves.push({ patient: pid, from: from ? from.id : to.id, to: to.id, rel: r, by: ID.test(by || "") ? by : null, at: nowMs() });
+      if (from) { var hf = accRec(from.id); hf.members = hf.members.filter(function (x) { return x.patient !== pid; }); }
+      var ht = accRec(to.id), have = ht.members.filter(function (x) { return x.patient === pid; })[0];
+      if (have) { have.primary = true; have.rel = r; } else ht.members.push({ patient: pid, rel: r, primary: true });
+      (p.accounts || []).forEach(function (x) { if (x.account === to.id || (from && x.account === from.id)) return; var a = accRec(x.account); if (a) a.members.forEach(function (mm) { if (mm.patient === pid) mm.primary = false; }); });
+      logPush("move", pid, from ? from.id : null, to.id, r, by);
       commit("data");
       return { ok: true, code: "moved" };
     }
+    /* contact details and preferences of the account; name / sex / date of birth only when the customer is not a patient
+       (otherwise they follow his patient file) -> {ok, account} | {ok:false, code, field} */
+    function editAccount(accId, fields) {
+      if (!D) return { ok: false, code: "invalid" };
+      refresh();
+      var acc = D.account(toAcc(accId)); if (!acc) return { ok: false, code: "invalid" };
+      fields = fields || {};
+      var a = accRec(acc.id);
+      if (fields.mobile != null) {
+        var m = mobile(fields.mobile); if (!m) return { ok: false, code: "invalid", field: "mobile" };
+        var other = m !== acc.mobile ? findAccount(acc.org, m) : null;
+        if (other && other.account.id !== acc.id) return { ok: false, code: "exists", field: "mobile" };
+        a.mobile = m;
+        if (a.self) { var xr = findIn(st.patients, a.self); if (xr) xr.mobile = m; else { var cur = st.patientEdits[a.self] || {}; cur.mobile = m; st.patientEdits[a.self] = cur; } }
+      }
+      if (fields.email !== undefined) {
+        var e = fields.email == null ? "" : String(fields.email).trim();
+        if (e && !EMAIL.test(e)) return { ok: false, code: "invalid", field: "email" };
+        a.email = e || null;
+      }
+      if (fields.address !== undefined) a.address = addressOf(fields.address);
+      if (fields.prefs) a.prefs = cleanPrefs(fields.prefs);
+      if (!a.self) {
+        if (fields.ar !== undefined) { var ar = cleanName(fields.ar); if (!ar) return { ok: false, code: "invalid", field: "name" }; a.en = cleanName(fields.en) || (ar !== a.ar ? ar : a.en); a.ar = ar; }
+        else if (fields.en !== undefined && cleanName(fields.en)) a.en = cleanName(fields.en);
+        if (fields.sex === "M" || fields.sex === "F") a.sex = fields.sex;
+        if (fields.dob) { var d = parseDob(fields.dob, D.today); if (!d) return { ok: false, code: "invalid", field: "dob" }; a.dob = d; }
+      }
+      commit("data");
+      return { ok: true, code: "ok", account: D.account(acc.id) };
+    }
+    function accountsOf(pid) { return D && D.accountsOfPatient ? D.accountsOfPatient(pid) : []; }
+    function logOf(f) {
+      f = f || {};
+      return st.moves.filter(function (m) { return (!f.patient || m.patient === f.patient) && (!f.account || m.from === toAcc(f.account) || m.to === toAcc(f.account)); }).map(clone);
+    }
     function linkInternal(a, b, relAB) {
       var pa = findIn(D.patients, a), pb = findIn(D.patients, b); if (!pa || !pb || pa.org !== pb.org) return false;
-      if (pa.household && pa.household === pb.household) return false;
-      var ha = pa.household ? D.household(pa.household) : null; if (!ha) return false;
-      var rel = ha.primary === pa.id ? relFromFamily(relAB, pb.sex) : "other";
-      var hb = pb.household ? D.household(pb.household) : null;
-      if (hb && hb.primary === pb.id && hb.members.length > 1) return false;
-      if (hb) { var x = hhRec(hb.id); x.members = x.members.filter(function (m) { return m.patient !== pb.id; }); if (!x.members.length) st.households = st.households.filter(function (h) { return h.id !== x.id; }); }
-      hhRec(ha.id).members.push({ patient: pb.id, rel: rel });
-      var xr = findIn(st.patients, pb.id); if (xr) { xr.household = ha.id; xr.rel = rel; if (xr.mobile === ha.mobile) xr.mobile = null; }
+      if (pa.account && pa.account === pb.account) return false;
+      var ha = pa.account ? D.account(pa.account) : null; if (!ha) return false;
+      var rel = ha.self === pa.id ? relFromFamily(relAB, pb.sex) : "other";
+      var hb = pb.account ? D.account(pb.account) : null;
+      if (hb && hb.self === pb.id && hb.members.length > 1) return false;
+      if (hb) {
+        var x = accRec(hb.id); x.members = x.members.filter(function (m) { return m.patient !== pb.id; });
+        if (x.self === pb.id) x.self = null;
+        if (!x.members.length && !x.ar) st.accounts = st.accounts.filter(function (h) { return h.id !== x.id; });
+      }
+      accRec(ha.id).members.push({ patient: pb.id, rel: rel, primary: true });
+      var xr = findIn(st.patients, pb.id); if (xr && xr.mobile === ha.mobile) xr.mobile = null;
       return true;
     }
-    function listMembers(hhId, role) {
-      var hh = D && D.household(hhId); if (!hh) return [];
-      return hh.members.slice().sort(function (a, b) { return (a.rel === "self" ? -1 : 0) - (b.rel === "self" ? -1 : 0); })
-        .map(function (m) { var p = D.patient(m.patient); if (!p) return null; var o = project(p, role); o.rel = m.rel; return o; }).filter(Boolean);
+    function listMembers(accId, role) {
+      var acc = D && D.account(toAcc(accId)); if (!acc) return [];
+      return acc.members.slice().sort(function (a, b) { return (a.rel === "self" ? -1 : 0) - (b.rel === "self" ? -1 : 0); })
+        .map(function (m) { var p = D.patient(m.patient); if (!p) return null; var o = project(p, role); o.rel = m.rel; o.primary = !!m.primary; return o; }).filter(Boolean);
     }
     function editPatient(id, fields) {
       if (!D) return null;
@@ -888,7 +1094,7 @@
     function bookings(f) {
       f = f || {}; if (!D) return [];
       var hhP = null;
-      if (f.household) { var hh = D.household(f.household); hhP = {}; (hh ? hh.members : []).forEach(function (m) { hhP[m.patient] = 1; }); }
+      if (f.household || f.account) { var hh = D.account(toAcc(f.account || f.household)); hhP = {}; (hh ? hh.members : []).forEach(function (m) { hhP[m.patient] = 1; }); }
       var sts = f.status ? [].concat(f.status) : null;
       return D.appointments.filter(function (a) {
         return (!f.org || a.org === f.org) && (!f.branch || f.branch === "all" || a.branch === f.branch) && (!f.doctor || a.doctor === f.doctor) &&
@@ -905,7 +1111,7 @@
       var same = open.filter(function (a) { return a.doctor === doctorId && a.date === date; })[0];
       if (same) return { ok: false, code: "patient-open", reason: "same-day", appt: same, open: open };
       if (open.length >= MAX_OPEN) return { ok: false, code: "patient-open", reason: "max", appt: open[0], open: open };
-      var p = D.patient(pid), hh = p && p.household ? D.household(p.household) : null;
+      var p = D.patient(pid), hh = p && p.account ? D.account(p.account) : null;
       if (hh) {
         var ids = {}; hh.members.forEach(function (m) { ids[m.patient] = 1; });
         var n = D.appointments.filter(function (a) { return ids[a.patient] && OPEN[a.status] && a.date >= D.today && a.id !== ignore; }).length;
@@ -927,7 +1133,7 @@
       refresh();
       var doc = D.doctor(o.doctor), br = D.branch(o.branch), p = D.patient(o.patient);
       var vt = VISIT_TYPES.indexOf(o.visitType) > -1 ? o.visitType : "new", mode = o.mode === "period" ? "period" : "slot";
-      if (!doc || !br || !p || doc.org !== br.org || p.org !== doc.org || (o.org && o.org !== doc.org) || !DATE.test(o.date || "") || (mode === "slot" && !num(o.from))) return { ok: false, code: "invalid" };
+      if (!doc || !br || !p || p.holder || doc.org !== br.org || p.org !== doc.org || (o.org && o.org !== doc.org) || !DATE.test(o.date || "") || (mode === "slot" && !num(o.from))) return { ok: false, code: "invalid" };
       if (o.date < D.today || (o.date === D.today && mode === "slot" && o.from < D.now - EPS)) return { ok: false, code: "past" };
       var cb = canBook(p.id, doc.id, o.date);
       if (!cb.ok) return { ok: false, code: cb.code, reason: cb.reason, appt: cb.appt || null };
@@ -1028,7 +1234,7 @@
     }
 
     /* ---------- continuity: "the last one created" ---------- */
-    var LAST_KINDS = { patient: "patients", appt: "appointments", booking: "appointments", invoice: "invoices" };
+    var LAST_KINDS = { patient: "patients", appt: "appointments", booking: "appointments", invoice: "invoices", account: "accounts" };
     function last(kind) { refresh(); var id = st.last[kind]; return id && D && LAST_KINDS[kind] && D.by(LAST_KINDS[kind], id) ? id : null; }
     function setLast(kind, id) { if (!LAST_KINDS[kind] || !ID.test(id || "")) return false; refresh(); st.last[kind] = id; save(); return true; }
     function resolve(param, kind, fallback) {
@@ -1083,9 +1289,17 @@
       emit("data");
       return { ok: true, doc: clone(all[pid]), stored: !!all[pid].data };
     }
-    function idDocOf(pid, role) {
+    /* D109: a doctor sees ID documents only when he is the tenant owner (his staff membership has the owner grant) */
+    function isOwnerUser(userId) {
+      var m = D && D.member && ID.test(userId || "") ? D.member(userId) : null;
+      return !!m && (m.grants || []).some(function (g) { return g && g.role === "owner"; });
+    }
+    function canSeeIdDoc(role, userId) {
       var R = ROLE[role] || ROLE.reception;
-      if (!R.idDoc || !ID.test(pid || "")) return null;
+      return R.idDoc === 1 || (R.idDoc === "owner" && isOwnerUser(userId));
+    }
+    function idDocOf(pid, role, userId) {
+      if (!canSeeIdDoc(role, userId) || !ID.test(pid || "")) return null;
       var d = idDocsAll()[pid]; return d ? clone(d) : null;
     }
     function removeIdDoc(pid) { var all = idDocsAll(); if (!all[pid]) return false; delete all[pid]; writeIdDocs(all); emit("data"); return true; }
@@ -1158,7 +1372,10 @@
       on: function (fn) { if (typeof fn === "function" && listeners.indexOf(fn) < 0) listeners.push(fn); return fn; },
       off: function (fn) { var i = listeners.indexOf(fn); if (i > -1) listeners.splice(i, 1); },
       state: function () { return st; }, data: function () { return D; },
-      findHousehold: findHousehold, verifyDob: verifyDob, parseDob: parseDob, createHousehold: createHousehold, addMember: addMember,
+      findAccount: findAccount, findHousehold: findAccount, verifyDob: verifyDob, parseDob: parseDob, createAccount: createAccount, createHousehold: createHousehold, addMember: addMember,
+      linkPatient: linkPatient, unlinkPatient: unlinkPatient, setPrimaryAccount: setPrimaryAccount, transferPatient: transferPatient, editAccount: editAccount,
+      accountsOf: accountsOf, log: logOf, projectAccount: function (a, role) { return projectAccount(a, role, a && D && D.accountBalance ? D.accountBalance(a.id) : null); },
+      canSeeIdDoc: canSeeIdDoc, isOwnerUser: isOwnerUser, MSG_TYPES: MSG_TYPES, MSG_CHANNELS: MSG_CHANNELS, cleanPrefs: cleanPrefs, cleanAccount: cleanAccount,
       moveMember: moveMember, listMembers: listMembers, project: project, nextFileNo: nextFileNo, editPatient: editPatient, confirmPatient: confirmPatient,
       slotMin: slotMin, setSlotMin: setSlotMin, hoursOf: hoursOf, setHours: setHours, slotsFor: slotsFor, periodFor: periodFor, windowsFor: function (d, b, iso) { return D ? windowsFor(d, b, iso) : []; },
       bookings: bookings, book: book, cancel: cancel, reschedule: reschedule, patch: patch, openBookingsOf: openBookingsOf, canBook: canBook,

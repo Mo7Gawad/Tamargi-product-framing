@@ -96,7 +96,7 @@
       <div class="vx-stage"
            data-note="Printable card in Arabic: clinic letterhead, the child's details, every compulsory dose with date and batch, the next dose, and a QR code with the file number and the number of doses."
            data-note-ar="كارت للطباعة بالعربي: اسم العيادة وبيانات الطفل وكل جرعة إجبارية بالتاريخ والتشغيلة والجرعة الجاية وكود QR فيه رقم الملف وعدد الجرعات.">
-        <article class="t-letter vx-card" id="vx-card" lang="ar" dir="rtl"></article>
+        <article class="t-letter vx-card" id="vx-card" data-msa="force" lang="ar" dir="rtl"></article>
       </div>
     </section>
   </div>
@@ -106,6 +106,7 @@
 <script src="../assets/clinical-sync.js"></script>
 <script src="../assets/demo-clinical.js"></script>
 <script src="../assets/qr.js"></script>
+<script src="../assets/i18n-msa.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -219,7 +220,7 @@
     if (target) {
       var msg = tx((mother ? "مدام " : "أستاذ ") + gName + "، معاك " + C.orgRec.ar + ". تطعيم " + TamargiData.firstName(t(p)) + " (" + target.ar + ") ميعاده " + dd(target.due, "ar") + "." + (mother ? " ردّي على الرسالة دي عشان نحجز الميعاد." : " رد على الرسالة دي عشان نحجز الميعاد."),
         "Hello " + gName + ", this is " + C.orgRec.en + ". " + TamargiData.firstName(p.en) + "'s vaccine (" + target.en + ") is due on " + dd(target.due, "en") + ". Reply to book.");
-      var wa = el("a", "t-btn soft"); wa.href = "https://wa.me/" + waNumber(gPhone) + "?text=" + encodeURIComponent(msg); wa.target = "_blank"; wa.rel = "noopener"; wa.id = "vx-wa"; wa.setAttribute("data-msg", msg);
+      var wa = el("a", "t-btn soft"); msg = T.toPatient(msg); wa.href = "https://wa.me/" + waNumber(gPhone) + "?text=" + encodeURIComponent(msg); wa.target = "_blank"; wa.rel = "noopener"; wa.id = "vx-wa"; wa.setAttribute("data-msg", msg);
       wa.appendChild(T.icon("whatsapp-line", "sm")); wa.appendChild(el("span", null, mother ? tx("فكّري الأم بواتساب", "Remind the mother on WhatsApp") : tx("فكّر ولي الأمر بواتساب", "Remind the guardian on WhatsApp")));
       rh.appendChild(wa); rh.appendChild(el("span", "t-hint", t(target) + " · " + dd(target.due) + (gPhone ? " · " + (G && G.name ? G.name + " " : "") + gPhone : "")));
     }

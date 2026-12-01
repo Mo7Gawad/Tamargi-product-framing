@@ -168,7 +168,7 @@
                  data-note="The confirmation is sent from a template whose merge fields are readable labelled chips. Each sent message shows its status (sent, read, waiting for internet)."
                  data-note-ar="رسالة التأكيد من قالب حقوله ظاهرة كبطاقات بأسماء عربي. كل رسالة بتبين حالتها (اتبعتت، اتقرت، مستنية النت).">
           <div class="t-card-head"><h3 data-en="Booking confirmation message">رسالة تأكيد الحجز</h3><div class="t-actions"><a class="t-btn sm ghost" href="settings-templates.html"><svg class="t-icon sm"><use href="#i-edit"/></svg><span data-en="Edit">تعديل</span></a></div></div>
-          <div class="ci-tpl" data-en="You are booked for a &lt;span class=&quot;ci-tok&quot;&gt;Visit type&lt;/span&gt; for &lt;span class=&quot;ci-tok&quot;&gt;Patient name&lt;/span&gt; with &lt;span class=&quot;ci-tok&quot;&gt;Doctor&lt;/span&gt; on &lt;span class=&quot;ci-tok&quot;&gt;Day&lt;/span&gt; at &lt;span class=&quot;ci-tok&quot;&gt;Time&lt;/span&gt;. Address: &lt;span class=&quot;ci-tok&quot;&gt;Branch address&lt;/span&gt;. Reply to this message to cancel.">
+          <div class="ci-tpl" data-msa="force" data-en="You are booked for a &lt;span class=&quot;ci-tok&quot;&gt;Visit type&lt;/span&gt; for &lt;span class=&quot;ci-tok&quot;&gt;Patient name&lt;/span&gt; with &lt;span class=&quot;ci-tok&quot;&gt;Doctor&lt;/span&gt; on &lt;span class=&quot;ci-tok&quot;&gt;Day&lt;/span&gt; at &lt;span class=&quot;ci-tok&quot;&gt;Time&lt;/span&gt;. Address: &lt;span class=&quot;ci-tok&quot;&gt;Branch address&lt;/span&gt;. Reply to this message to cancel.">
             اتحجزلك <span class="ci-tok">نوع الزيارة</span> لـ <span class="ci-tok">اسم المريض</span> مع <span class="ci-tok">الدكتور</span> يوم <span class="ci-tok">اليوم</span> الساعة <span class="ci-tok">الساعة</span>. العنوان: <span class="ci-tok">عنوان الفرع</span>. للإلغاء ردّ على الرسالة دي.
           </div>
           <p class="t-hint mt-2 mb-0" data-en="Sent in Arabic; the English version is used if the patient wrote in English.">بتتبعت بالعربي، والنسخة الإنجليزي لو المريض كتب بالإنجليزي.</p>
@@ -216,7 +216,9 @@
 <script src="../assets/messages-data.js"></script>
 <script src="../assets/signup.js"></script>
 <script src="../assets/webchat.js"></script>
+<script src="../assets/i18n-msa.js"></script>
 <script src="../assets/shell.js"></script>
+<script src="../assets/customer-account.js"></script>
 <script>
 (function () {
   "use strict";
@@ -474,7 +476,8 @@
       var stt = status === "pending" ? [ic("clock"), tt("مستنية النت", "Waiting for internet")] : status === "read" ? [clock(h), " ✓✓ ", tt("اتقرت", "read")] : [clock(h), " ✓ ", tt("اتبعتت", "sent")];
       small = el("small", status === "pending" ? "pending" : null, stt);
     } else small = el("small", null, clock(h));
-    return el("div", "ci-msg " + dir, [from ? el("span", "from", from) : null, text, small]);
+    /* text that went to the patient is always formal Arabic (D107), whatever the staff's own Arabic variety */
+    return el("div", "ci-msg " + dir, [from ? el("span", "from", from) : null, dir === "out" ? el("span", null, text, { "data-msa": "force" }) : text, small]);
   }
   function renderThread() {
     var c = cur(), msgs = $("ci-msgs");
@@ -493,7 +496,7 @@
     })), { id: "ci-assign" });
     sel.value = c.assignedTo || "";
     var waText = c.sent.length ? (L() ? c.sent[c.sent.length - 1].en : c.sent[c.sent.length - 1].ar) : "";
-    var waHref = "https://wa.me/2" + String(phoneOf(c)).replace(/\D/g, "") + (waText ? "?text=" + encodeURIComponent(waText) : "");
+    var waHref = "https://wa.me/2" + String(phoneOf(c)).replace(/\D/g, "") + (waText ? "?text=" + encodeURIComponent(T.toPatient(waText)) : "");
     fill($("ci-th-tools"), [el("label", null, tt("المسؤول", "Owner"), { "for": "ci-assign" }), sel,
       el("button", "t-btn sm", [ic("stethoscope"), el("span", null, c.escalated ? tt("اتحوّلت للدكتور", "Sent to the doctor") : tt("حوّل للدكتور", "Send to the doctor"))], { type: "button", id: "ci-esc-open", disabled: c.escalated ? true : null }),
       wa ? el("a", "t-btn sm ghost", [ic("whatsapp-line"), el("span", null, tt("افتح في واتساب", "Open in WhatsApp"))], { href: waHref, target: "_blank", rel: "noopener" }) : null]);
@@ -569,7 +572,7 @@
     fill(host, nodes);
     if (p && T.patientBanner) T.patientBanner(bh, p.id, { compact: true, doctor: c.doctor || null, role: "reception" });
     if (!m) { fill(hh, el("p", "t-small t-muted", tt("مفيش رقم موبايل صحيح في المحادثة دي.", "No valid mobile in this chat."))); return; }
-    if (T.householdPicker) T.householdPicker(hh, { org: C.org, mobile: m, role: "reception", allowNewHousehold: true,
+    if (window.TamargiAccounts) TamargiAccounts.picker(hh, { org: C.org, mobile: m, role: "reception", allowNewHousehold: true,
       onPick: function (pt) { st.pick = pt.id; st.adding = null; render(); var b = $("ci-book"); if (b && !b.disabled) b.focus(); },
       onAddMember: function (h, mob) { st.adding = { hh: h ? h.id : null, mobile: mob || m }; render(); var f = $("ci-add-name"); if (f) f.focus(); } });
   }
@@ -578,7 +581,7 @@
     var a = st.adding, h = a.hh ? D.household(a.hh) : null, prim = h ? D.patient(h.primary) : null;
     var rels = ["spouse", "son", "daughter", "father", "mother", "sibling", "other"];
     var f = el("form", "t-stack ci-add", [
-      el("h4", "mb-0", h ? tt("فرد جديد في عيلة ", "New member in the family of ") + (prim ? tx(prim) : "") : tt("صاحب الرقم · ملف عيلة جديد", "Number owner · new family file")),
+      el("h4", "mb-0", h ? tt("ملف مريض جديد على حساب ", "New patient file on the account of ") + (prim ? tx(prim) : "") : tt("صاحب الرقم · حساب عميل جديد", "Number owner · new customer account")),
       el("div", "t-field", [el("label", "t-label", tt("الاسم بالكامل", "Full name"), { "for": "ci-add-name" }), el("input", "t-input", null, { id: "ci-add-name", autocomplete: "off", maxlength: "60" })]),
       el("div", "ci-add-row", [
         el("div", "t-field", [el("label", "t-label", tt("النوع", "Sex"), { "for": "ci-add-sex" }), el("select", "t-select", [el("option", null, tt("ذكر", "Male"), { value: "M" }), el("option", null, tt("أنثى", "Female"), { value: "F" })], { id: "ci-add-sex" })]),
@@ -711,6 +714,7 @@
   /* ---------- actions ---------- */
   function push(c, ar, en, extra) {
     var online = !(T.net && !T.net.online()), h = nowTxt();
+    ar = T.toPatient(ar);   /* what leaves for the patient is formal Arabic */
     var m = { ar: ar, en: en, h: h, status: online ? "sent" : "pending" };
     if (extra) Object.keys(extra).forEach(function (k) { m[k] = extra[k]; });
     if (c.kind === "bot" && WC) {
@@ -751,6 +755,7 @@
       txt = en ? "Follow-up with " + doc.shortEn + " is free within " + k + " days of the consult." + (fu ? " " + first(p, "en") + "'s window runs until " + F.dayMonth(fu.until, "en") + "." : "")
         : "المتابعة مع " + doc.shortAr + " مجانية خلال " + F.count(k, "day", "ar") + " من الكشف." + (fu ? " متابعة " + first(p, "ar") + " لحد " + F.dayMonth(fu.until, "ar") + "." : "");
     }
+    if (!en) txt = T.toPatient(txt);
     var ta = $("ci-text"); ta.value = (ta.value ? ta.value + "\n" : "") + txt; ta.focus();
   }
   function book() {

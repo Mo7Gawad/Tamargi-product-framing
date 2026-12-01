@@ -92,6 +92,9 @@
        data-note-ar="نفس شريط المريض في كل الشاشات: الحساسية والجهة ومدة المتابعة المجانية والرصيد. الحساب تبع المنشأة كلها."></div>
 
   <div class="t-container">
+    <p class="t-small mt-2 mb-0" id="co-billto" hidden
+       data-note="D108: the invoice belongs to the customer account (bill-to); each line names the patient it was for. A company or insurance stays a separate payer on the invoice."
+       data-note-ar="D108: الفاتورة على حساب العميل، وكل بند مكتوب عليه المريض. الشركة أو التأمين جهة دفع منفصلة على الفاتورة."></p>
     <header class="t-screen-head">
       <div>
         <h1 id="co-h1" data-en="Checkout">تحصيل</h1>
@@ -99,7 +102,7 @@
       </div>
       <div class="t-actions">
         <a class="t-btn" href="reception-queue.html"><svg class="t-icon sm co-back"><use href="#i-arrow"/></svg><span data-en="Back to queue">رجوع للدور</span></a>
-        <a class="t-btn" href="patient-account.html" id="co-acc"><svg class="t-icon sm"><use href="#i-wallet"/></svg><span data-en="Patient account">حساب المريض</span></a>
+        <a class="t-btn" href="patient-account.html" id="co-acc"><svg class="t-icon sm"><use href="#i-wallet"/></svg><span data-en="Customer account">حساب العميل</span></a>
         <a class="t-btn ghost" href="invoice-detail.html"><svg class="t-icon sm"><use href="#i-receipt"/></svg><span data-en="Invoices">الفواتير</span></a>
       </div>
     </header>
@@ -113,6 +116,7 @@
 <script src="../assets/demo-data.js"></script>
 <script src="../assets/patient-store.js"></script>
 <script src="../assets/money.js"></script>
+<script src="../assets/i18n-msa.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -299,7 +303,14 @@
     var host = $("#co-banner"), st = curState();
     var inv = st === "collected" ? lastInvoice() : st === "refund" ? refundTarget() : null, pid = inv ? inv.patient : S && S.visit ? S.pat.id : null;
     if (pid) Tamargi.patientBanner(host, pid, inv ? { doctor: inv.doctor } : { appt: S.visit, doctor: S.doc.id }); else clear(host);
-    $("#co-acc").href = pid ? "patient-account.html?p=" + pid : "patient-account.html";
+    var acc = inv && D.invoiceAccount ? D.invoiceAccount(inv) : pid && D.accountOf ? D.accountOf(pid) : null, bt = $("#co-billto");
+    $("#co-acc").href = acc ? "patient-account.html?org=" + encodeURIComponent(acc.org) + "&acc=" + encodeURIComponent(acc.id) : pid ? "patient-account.html?p=" + pid : "patient-account.html";
+    clear(bt); bt.hidden = !acc;
+    if (acc) {
+      bt.appendChild(ico("users")); bt.appendChild(document.createTextNode(" " + tx("الفاتورة على حساب العميل: ", "Bill to customer account: ")));
+      bt.appendChild(h("a", { href: $("#co-acc").href, text: T(acc) })); bt.appendChild(document.createTextNode(" · ")); bt.appendChild(h("span", { "class": "t-ltr", text: D.formatMobile(acc.mobile) }));
+      var pp = D.patient(pid); if (pp && !pp.holder && acc.self !== pid) bt.appendChild(document.createTextNode(tx(" · المريض: ", " · patient: ") + T(pp)));
+    }
     $("#co-h1").textContent = st === "refund" ? tx("استرجاع فلوس", "Refund") : st === "collected" ? tx("اتحصّل", "Collected") : tx("تحصيل", "Checkout");
     $("#co-sub").textContent = st === "refund" ? tx("مرتجع بسبب وصلاحية، وبرقم إشعار مرتجع.", "A refund with a reason, the right permission and a credit-note number.")
       : tx("الخدمات والخصم والدفع في شاشة واحدة. «حصّل» هو اللي بيسجل الدفع، والطباعة اختيارية.", "Services, discount and payment on one screen. Collect records the payment; printing is optional.");
@@ -702,8 +713,8 @@
     if (t.depUsed) payments.unshift({ method: S.dep.method, amount: t.depUsed, ref: S.dep.ref, at: S.visit.from, by: null, pending: false, booking: true });
     var main = mm.method === "deposit" ? (pays.filter(function (p) { return p.method !== "deposit"; })[0] || { method: "cash" }).method : mm.method;
     var tier = t.tier, rule = t.rule, reasonTxt = S.reason === "other" ? S.reasonNote.trim().slice(0, 80) : (DREASONS.filter(function (r) { return r[0] === S.reason; })[0] || null);
-    var inv = { id: "ses-" + S.visit.id + (S.billed && S.billed.invoices.length ? "-" + (S.billed.invoices.length + 1) : ""), no: S.inv, org: C.org, branch: S.branch, patient: S.pat.id, doctor: S.doc.id, appointment: S.visit.id, date: D.today, time: at,
-      lines: di.lines, total: t.after, paid: paidPatient, method: main, status: paidPatient >= t.patient ? "paid" : paidPatient > 0 ? "partial" : "unpaid", cashier: cashierId,
+    var inv = { id: "ses-" + S.visit.id + (S.billed && S.billed.invoices.length ? "-" + (S.billed.invoices.length + 1) : ""), no: S.inv, org: C.org, branch: S.branch, patient: S.pat.id, account: S.pat.account || null, doctor: S.doc.id, appointment: S.visit.id, date: D.today, time: at,
+      lines: di.lines.map(function (l) { var c = {}; for (var k in l) c[k] = l[k]; c.patient = S.pat.id; return c; }), total: t.after, paid: paidPatient, method: main, status: paidPatient >= t.patient ? "paid" : paidPatient > 0 ? "partial" : "unpaid", cashier: cashierId,
       note: S.pkg ? { ar: "الزيارة من " + S.pkg.def.ar, en: "Visit covered by the " + S.pkg.def.en } : S.payer ? { ar: S.payer.ar, en: S.payer.en } : S.charged ? { ar: "متابعة اتحاسبت — " + S.charged.reason.ar, en: "Follow-up charged — " + S.charged.reason.en } : null,
       payments: payments, refunds: [], followup: !!(S.lines[0].free && !S.charged && !S.pkg), package: S.pkg ? S.pkg.pp.id : null,
       discount: t.contract || t.tierDisc ? { tier: tier ? tier.id : rule ? "rule" : "contract", rule: rule ? rule.id : null, code: rule && rule.code ? M.normCode(S.code).slice(0, 20) : null, override: !!tier,
@@ -773,7 +784,7 @@
       inv.oldDebtPaid ? tx("المديونية القديمة " + fm(inv.oldDebtPaid) + " اتحصّلت", "Old debt of " + fm(inv.oldDebtPaid) + " collected") : null,
       inv.discount ? tx("الخصم " + fm(inv.discount.amount) + " اتسجل بسببه", "Discount of " + fm(inv.discount.amount) + " logged with its reason") : null,
       inv.payerShare ? tx("نصيب الجهة " + fm(inv.payerShare) + " راح مطالبة الشهر", "Payer share " + fm(inv.payerShare) + " added to the month's claim") : null,
-      p && p.noMobile && p.phone ? tx("الإيصال على واتساب بيروح لرقم العيلة " + p.phone + " (المريض مالوش رقم)", "The WhatsApp receipt goes to the family's number " + p.phone + " (the patient has no own mobile)") : null,
+      p && p.noMobile && p.phone ? tx("الإيصال على واتساب بيروح لرقم حساب العميل " + p.phone + " (المريض مالوش رقم)", "The WhatsApp receipt goes to the customer account's number " + p.phone + " (the patient has no own mobile)") : null,
       Tamargi.net.online() ? tx("محسوبة في تقفيل خزنة الليلة", "Counted in tonight's drawer close") : tx("محفوظة على الجهاز وهتتبعت أول ما النت يرجع", "Saved on this device; sent when the internet is back")
     ].forEach(function (s) { if (s) log.appendChild(h("li", { text: s })); });
     host.appendChild(h("div", { "class": "co-done-grid" }, main, h("aside", { "class": "t-card sunk" }, h("h3", { "class": "mb-2", text: tx("اللي حصل", "What happened") }), log)));

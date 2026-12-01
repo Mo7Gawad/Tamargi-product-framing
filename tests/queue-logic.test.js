@@ -158,7 +158,8 @@ test("phones, names and duplicate checks", () => {
   const twin = D.patient("m-p13");
   assert.ok(twin.noMobile);
   const sameNum = Q.byMobile(mona, D.patient("m-p12").phone);
-  assert.deepEqual(sameNum.map((p) => p.id), [D.patient("m-p12").contactVia], "the number belongs to the twins' parent");
+  assert.deepEqual(sameNum.map((p) => p.id), [], "the number belongs to the twins' parent, a customer account without a patient file (D108)");
+  assert.equal(D.account(D.patient("m-p12").contactVia).mobile, D.patient("m-p12").mobile || D.mobileOf(D.patient("m-p12").phone));
   assert.ok(!sameNum.some((p) => p.id === "m-p12" || p.id === "m-p13"), "children without a mobile are not matched by the parent's number");
   const hit = Q.dupByName(mona, twin.ar, +twin.dob.slice(0, 4), D.today);
   assert.ok(hit.some((p) => p.id === "m-p13"));

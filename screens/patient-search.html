@@ -127,6 +127,7 @@
 <script src="../assets/demo-data.js"></script>
 <script src="../assets/patient-store.js"></script>
 <script src="../assets/queue-logic.js"></script>
+<script src="../assets/i18n-msa.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -245,7 +246,7 @@
     fams.forEach(function (g) {
       if (g.hh) {
         var pr = pById(g.hh.primary), all = g.hh.members.length, pv = pr ? view(pr) : {};
-        body.appendChild(el("tr", "ps-hh", el("td", null, [ic("users"), " ", el("b", null, tx("عيلة ", "Family of ") + (pr ? t(pv) : "")), pv.phone !== undefined ? " · " : null, pv.phone !== undefined ? el("span", "t-ltr", TS.formatMobile(g.hh.mobile)) : null,
+        body.appendChild(el("tr", "ps-hh", el("td", null, [ic("users"), " ", el("b", null, tx("حساب العميل: ", "Customer account: ") + (pr ? t(pv) : "")), pv.phone !== undefined ? " · " : null, pv.phone !== undefined ? el("span", "t-ltr", TS.formatMobile(g.hh.mobile)) : null,
           " · " + (L() ? all + (all === 1 ? " person" : " people") : n(all) + (all === 1 ? " فرد" : all === 2 ? " فردين" : " أفراد")) + (g.list.length < all ? tx(" · ظاهر " + n(g.list.length), " · showing " + g.list.length) : "")], { colspan: "6" })));
         g.list.sort(function (a, b) { return (relOrder[a.rel] == null ? 6 : relOrder[a.rel]) - (relOrder[b.rel] == null ? 6 : relOrder[b.rel]) || (a.dob < b.dob ? -1 : 1); });
       }

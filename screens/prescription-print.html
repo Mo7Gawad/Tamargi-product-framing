@@ -336,6 +336,7 @@
 <script src="../assets/demo-clinical.js"></script>
 <script src="../assets/drug-directory.js"></script>
 <script src="../assets/qr.js"></script>
+<script src="../assets/i18n-msa.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -543,8 +544,9 @@
   }
   function send(kind) {
     if (!V) return;
-    var url = kind === "wa" ? "https://wa.me/" + digitsPhone(V.patient) + "?text=" + encodeURIComponent(rxText())
-      : "mailto:?subject=" + encodeURIComponent("روشتة " + V.org.ar + " — " + RXNO) + "&body=" + encodeURIComponent(rxText());
+    var body = Tamargi.toPatient(rxText());
+    var url = kind === "wa" ? "https://wa.me/" + digitsPhone(V.patient) + "?text=" + encodeURIComponent(body)
+      : "mailto:?subject=" + encodeURIComponent(Tamargi.toPatient("روشتة " + V.org.ar + " — " + RXNO)) + "&body=" + encodeURIComponent(body);
     $(kind === "wa" ? "#sendWa" : "#sendMail").setAttribute("data-link", url);
     if (!Tamargi.net.online()) {
       Tamargi.net.enqueue({ kind: "message", ar: (kind === "wa" ? "واتساب" : "إيميل") + " بالروشتة لـ " + V.patient.ar, en: (kind === "wa" ? "WhatsApp" : "Email") + " Rx to " + V.patient.en, screen: "prescription-print", ref: V.appt.id });

@@ -3152,34 +3152,107 @@
       return null;
     }
     D.relMirror = mirror;
+    /* ---------- customer accounts (D108) ----------
+       A customer account is the responsible person (the business and communication side): name, mobile, email, address,
+       preferred channel per message type. It holds 1..n patient files as members [{patient, rel, primary}]: rel = what the
+       patient is to the customer (self when the customer is also that patient), primary = this account owns the medical-record
+       consent and is billed by default. A patient has exactly one primary account and may have secondary ones (they can be
+       contacted and can pay). Invoices belong to an account (invoice.account) and name the patient per line.
+       D.households is the older family view of the same accounts ({id, org, mobile, primary, members:[{patient, rel}]});
+       primary there is the customer's own patient file, or the account id when the customer is not a patient (D.patient()
+       then returns a small read-only "holder" record so older screens keep a name, sex and date of birth to show). */
+    var ACC = /^ca-[\w-]{1,60}$/;
+    D.MSG_TYPES = ["lab", "rx", "invoice", "reminder"];
+    D.MSG_CHANNELS = ["whatsapp", "sms", "email"];
+    D.msgTypeLabels = { lab: Q("نتايج التحاليل", "Lab results"), rx: Q("الروشتات", "Prescriptions"), invoice: Q("الفواتير", "Invoices"), reminder: Q("التذكير بالمواعيد", "Appointment reminders") };
+    D.msgChannelLabels = { whatsapp: Q("واتساب", "WhatsApp"), sms: Q("رسالة SMS", "SMS"), email: Q("إيميل", "Email") };
+    D.defaultPrefs = function (email) { return { lab: ["whatsapp"], rx: ["whatsapp"], invoice: email ? ["email"] : ["whatsapp"], reminder: ["whatsapp"], patientCopy: true }; };
+    D.accounts = [];
+    D.account = function (id) { return by("accounts", id); };
     D.household = function (id) { return by("households", id); };
     D.householdOf = function (patientId) { var p = D.patient(patientId); return p && p.household ? D.household(p.household) : null; };
-    /* rebuild household, rel, phone, noMobile, contactVia and family[] of every patient from D.households */
-    D.linkHouseholds = function () {
-      var P = {};
-      D.patients.forEach(function (p) { P[p.id] = p; p.family = []; });
-      D.households.forEach(function (hh) {
-        hh.members.forEach(function (m) {
+    D.accountOf = function (patientId) { var p = by("patients", patientId); return p && p.account ? D.account(p.account) : null; };
+    /* [{account, rel, primary}] of a patient, primary first */
+    D.accountsOfPatient = function (patientId) {
+      var p = by("patients", patientId); if (!p) return [];
+      return (p.accounts || []).map(function (x) { return { account: D.account(x.account), rel: x.rel, primary: x.primary }; }).filter(function (x) { return x.account; })
+        .sort(function (a, b) { return (b.primary ? 1 : 0) - (a.primary ? 1 : 0); });
+    };
+    /* the customer as a read-only person record (for an account whose customer is not a patient) */
+    var holderCache = {};
+    D.accountHolder = function (id) {
+      var a = D.account(id); if (!a) return null;
+      var h = holderCache[id] || (holderCache[id] = {});
+      h.id = a.id; h.org = a.org; h.ar = a.ar; h.en = a.en; h.sex = a.sex; h.dob = a.dob || null; h.mobile = a.mobile; h.phone = fmtMob(a.mobile);
+      h.fileNo = ""; h.holder = true; h.account = a.id; h.household = a.id; h.rel = "self"; h.noMobile = false; h.contactVia = null;
+      h.age = a.dob ? yearsOn(a.dob, T0) : 0; h.child = false; h.allergies = []; h.chronic = []; h.activeMeds = []; h.family = []; h.accounts = []; h.debt = 0; h.deposit = 0;
+      return h;
+    };
+    var patientById = D.patient;
+    D.patient = function (id) { return patientById(id) || (ACC.test(id || "") && D.account(id) ? D.accountHolder(id) : null); };
+    /* what the account's patients owe / have on deposit (billing default = the patient's primary account) */
+    D.accountBalance = function (id) {
+      var out = { debt: 0, deposit: 0 };
+      D.patients.forEach(function (p) { if (p.account === id) { out.debt += p.debt || 0; out.deposit += p.deposit || 0; } });
+      return out;
+    };
+    D.accountInvoices = function (id) {
+      return D.invoices.filter(function (i) { return (i.account || (by("patients", i.patient) || {}).account) === id; })
+        .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.time || 0) - (a.time || 0); });
+    };
+    D.invoiceAccount = function (inv) { if (!inv) return null; return D.account(inv.account) || D.accountOf(inv.patient); };
+    /* rebuild account, accounts[], household (= primary account), rel, phone, noMobile, contactVia and family[] of every
+       patient from D.accounts; the household view; and the owner account of invoices that have none yet */
+    D.linkAccounts = function () {
+      for (var k0 in idx) delete idx[k0];
+      var P = {}, A = {};
+      D.patients.forEach(function (p) { P[p.id] = p; p.family = []; p.accounts = []; p.account = null; p.household = null; });
+      D.accounts.forEach(function (a) {
+        A[a.id] = a;
+        var sp = a.self && P[a.self];
+        if (a.self && !sp) a.self = null;
+        if (sp) { a.ar = sp.ar; a.en = sp.en; a.sex = sp.sex; a.dob = sp.dob; }
+        a.members.forEach(function (m) {
           var p = P[m.patient]; if (!p) return;
-          p.household = hh.id; p.rel = m.rel;
-          if (m.patient === hh.primary && !p.mobile) p.mobile = hh.mobile;
-          p.noMobile = !p.mobile; p.contactVia = p.mobile ? null : hh.primary;
-          p.phone = fmtMob(p.mobile || hh.mobile);
+          if (p.accounts.some(function (x) { return x.account === a.id; })) return;
+          var prim = !!m.primary && !p.account;
+          m.primary = prim;
+          p.accounts.push({ account: a.id, rel: m.rel, primary: prim });
+          if (prim) { p.account = a.id; p.rel = m.rel; }
         });
-        hh.members.forEach(function (a) {
-          var pa = P[a.patient]; if (!pa) return;
-          hh.members.forEach(function (b) {
-            var pb = P[b.patient]; if (!pb || b === a) return;
-            var r = mirror(a.rel, b.rel, pb.sex); if (r) pa.family.push({ patient: pb.id, rel: r });
+      });
+      D.patients.forEach(function (p) {
+        if (!p.account && p.accounts.length) { var f = p.accounts[0]; f.primary = true; p.account = f.account; p.rel = f.rel; A[f.account].members.forEach(function (m) { if (m.patient === p.id) m.primary = true; }); }
+        p.household = p.account;
+        var a = p.account && A[p.account]; if (!a) return;
+        if (a.self === p.id && !p.mobile) p.mobile = a.mobile;
+        p.noMobile = !p.mobile; p.contactVia = p.mobile ? null : (a.self || a.id);
+        p.phone = fmtMob(p.mobile || a.mobile);
+      });
+      D.accounts.forEach(function (a) {
+        a.members.forEach(function (x) {
+          var pa = P[x.patient]; if (!pa || pa.account !== a.id) return;
+          a.members.forEach(function (y) {
+            var pb = P[y.patient]; if (!pb || y === x) return;
+            var r = mirror(x.rel, y.rel, pb.sex); if (r) pa.family.push({ patient: pb.id, rel: r });
           });
         });
       });
+      D.households = D.accounts.map(function (a) {
+        return { id: a.id, org: a.org, mobile: a.mobile, primary: a.self || a.id, account: a.id, createdAt: a.createdAt || 0, source: a.source || "seed",
+          members: a.members.filter(function (m) { return P[m.patient]; }).map(function (m) { return { patient: m.patient, rel: m.rel, primary: !!m.primary }; }) };
+      });
+      (D.invoices || []).forEach(function (i) {
+        if (!i.account || !A[i.account]) { var p = P[i.patient]; i.account = p && p.account ? p.account : null; }
+        (i.lines || []).forEach(function (l) { if (l && !l.patient) l.patient = i.patient; });
+      });
       for (var k in idx) delete idx[k];
     };
+    D.linkHouseholds = D.linkAccounts;
     /* clear the id lookups after records are added or removed (used by TamargiStore) */
     D.reindex = function () { for (var k in idx) delete idx[k]; };
 
-    /* ---------- seed households ---------- */
+    /* ---------- seed accounts ---------- */
     var maxFile = {}, seq = { selim: 0, nile: 0, mona: 0 }, used = {};
     D.patients.forEach(function (p) {
       var n = parseInt(p.fileNo, 10); if (n > (maxFile[p.org] || 0)) maxFile[p.org] = n;
@@ -3197,25 +3270,39 @@
       return p;
     }
     function kid(fatherName, wkg) { return { child: true, birth: { weight: wkg || 3.2, gaWeeks: 39, gaDays: 1 }, parents: { fatherHeight: 176, motherHeight: 161 }, guardian: Q(fatherName.ar + " (الأب)", fatherName.en + " (father)") }; }
-    D.households = [];
     var HH = {};
-    function house(org, mobile, primaryId) {
-      var hh = { id: "hh-" + org + "-" + mobile, org: org, mobile: mobile, primary: primaryId, members: [{ patient: primaryId, rel: "self" }], createdAt: CREATED, source: "seed" };
-      HH[org + "|" + mobile] = hh; D.households.push(hh);
-      return hh;
+    /* an account on a mobile: holder = a patient (self) or a customer who is not a patient ({ar, en, sex, dob}) */
+    function account(org, mobile, holder, extra) {
+      var self = holder && holder.id ? holder.id : null;
+      var a = { id: "ca-" + org + "-" + mobile, org: org, mobile: mobile, ar: holder.ar, en: holder.en, sex: holder.sex, dob: holder.dob || null,
+        email: null, address: null, prefs: D.defaultPrefs(null), self: self, members: self ? [{ patient: self, rel: "self", primary: true }] : [], createdAt: CREATED, source: "seed" };
+      if (extra) for (var k in extra) a[k] = extra[k];
+      if (extra && extra.email) a.prefs = D.defaultPrefs(extra.email);
+      HH[org + "|" + mobile] = a; D.accounts.push(a); used[org + "|" + mobile] = 1;
+      return a;
     }
-    function join(hh, p, rel) { hh.members.push({ patient: p.id, rel: rel }); }
+    function house(org, mobile, primaryId) { return account(org, mobile, D.patients.filter(function (x) { return x.id === primaryId; })[0]); }
+    function join(a, p, rel, secondary) { a.members.push({ patient: p.id, rel: rel, primary: !secondary }); }
     var done = {};
     function take(p) { done[p.id] = 1; return p; }
     function P_(id) { return D.patient(id); }
 
-    /* selim 0100 000 0101: Mohamed Abdallah El-Ashry, his wife (own mobile), a school-age son and a teenage daughter */
+    /* selim 0100 000 0101: Mohamed Abdallah El-Ashry, his wife (own mobile), a school-age son, a teenage daughter and his
+       mother (78, no mobile). His sister Hala (0100 000 0102) is a customer, not a patient: her account holds the same
+       mother as a SECONDARY link (Hala can be contacted and can pay; Mohamed's account stays primary). */
     var sp1 = take(P_("s-p1"));
     if (sp1) {
       var h1 = house("selim", "01000000101", sp1.id);
+      h1.email = "m.elashry@example.com"; h1.address = Q("١٢ ش الجلاء، طنطا", "12 El-Galaa St, Tanta"); h1.prefs = { lab: ["whatsapp", "email"], rx: ["whatsapp"], invoice: ["email"], reminder: ["whatsapp", "sms"], patientCopy: true };
       join(h1, take(person(sp1, "نجلاء سعيد عبد الحميد الدسوقي", "Naglaa Saeed Abdelhamid El-Desouky", "F", "1979-08-20", { mobile: "01000000161" })), "spouse");
       join(h1, take(person(sp1, "عمر محمد عبد الله العشري", "Omar Mohamed Abdallah El-Ashry", "M", "2017-02-09", kid({ ar: sp1.ar, en: sp1.en }, 3.3))), "son");
       join(h1, take(person(sp1, "سلمى محمد عبد الله العشري", "Salma Mohamed Abdallah El-Ashry", "F", "2010-11-03", kid({ ar: sp1.ar, en: sp1.en }, 3.0))), "daughter");
+      var gm = take(person(sp1, "فاطمة حسن محمود الشناوي", "Fatma Hassan Mahmoud El-Shennawy", "F", "1948-04-22",
+        { chronic: [Q("ضغط", "Hypertension")] }));
+      join(h1, gm, "mother");
+      var hala = account("selim", "01000000102", { ar: "هالة عبد الله العشري", en: "Hala Abdallah El-Ashry", sex: "F", dob: "1981-05-14" },
+        { email: "hala.elashry@example.com", address: Q("٤ ش البحر، طنطا", "4 El-Bahr St, Tanta") });
+      join(hala, gm, "mother", true);
     }
     /* nile 0100 000 0218: Adel El-Shamy, his wife, his son (own mobile) and his daughter */
     var np18 = take(P_("n-p18"));
@@ -3228,14 +3315,14 @@
     /* Rehab Salah Eid (pregnant) and her husband (own mobile) */
     var np19 = take(P_("n-p19"));
     if (np19) join(house("nile", "01000000219", np19.id), take(person(np19, "أحمد مصطفى عبد الجواد", "Ahmed Moustafa Abdelgawad", "M", "1992-12-01", { mobile: "01000000252" })), "spouse");
-    /* Saad El-Fayoumi (78, hard of hearing) is on his son's number: the son is the account holder */
+    /* Saad El-Fayoumi (78, hard of hearing, no mobile) is on his son's account: the son is the customer and a patient too */
     var np23 = take(P_("n-p23"));
     if (np23) {
       var son = take(person(np23, "محمد سعد عبد المقصود الفيومي", "Mohamed Saad Abdelmaksoud El-Fayoumi", "M", "1977-01-14", { mobile: np23.mobile }));
       np23.mobile = null;
       join(house("nile", son.mobile, son.id), np23, "father");
     }
-    /* children: a parent primary from the guardian text; the child's number becomes the parent's */
+    /* children: the parent named in the guardian text is the customer (not a patient); the child's number becomes the account's */
     function guardianParent(c) {
       var g = c.guardian || {}, ar = String(g.ar || ""), en = String(g.en || "");
       var mother = /\(الأم\)|\(mother\)/.test(ar + en), name, nameEn;
@@ -3252,15 +3339,11 @@
     D.patients.slice().forEach(function (c) {
       if (done[c.id] || !(c.child || (c.guardian && D.ageOf(c).years < 18))) return;
       var m = c.mobile, hh = m && HH[c.org + "|" + m];
-      if (!hh) {
-        var g = guardianParent(c);
-        var par = take(person(c, g.ar, g.en, g.sex, g.dob, { mobile: m }));
-        hh = house(c.org, m, par.id);
-      }
+      if (!hh) hh = account(c.org, m, guardianParent(c));
       c.mobile = null; take(c);
       join(hh, c, c.sex === "F" ? "daughter" : "son");
     });
-    /* everyone else is the account holder of his own number (a clash gets a fresh demo number) */
+    /* everyone else is the customer of his own account (a clash gets a fresh demo number) */
     var spare = 0;
     D.patients.forEach(function (p) {
       if (done[p.id]) return;
@@ -3270,7 +3353,7 @@
       }
       house(p.org, p.mobile, p.id); take(p);
     });
-    D.linkHouseholds();
+    D.linkAccounts();
 
     /* ---------- booking slot length (minutes per slot) ---------- */
     D.SLOT_CHOICES = [10, 15, 20, 30, 45, 60];

@@ -239,7 +239,7 @@
     if (/^1\d{9}$/.test(d)) return "20" + d;
     return d;
   }
-  function waLink(phone, text) { return "https://wa.me/" + waPhone(phone) + "?text=" + encodeURIComponent(text || ""); }
+  function waLink(phone, text) { return "https://wa.me/" + waPhone(phone) + "?text=" + encodeURIComponent(typeof window !== "undefined" && window.TamargiMsa ? window.TamargiMsa.patient(text || "") : text || ""); }
 
   var API = { latinDigits: latinDigits, norm: norm, parseDictation: parseDictation, vitalsFrom: function (t) { return vitalsFrom(norm(t)); }, demoDictation: demoDictation,
     repeatLast: repeatLast, codesIn: codesIn, searchTests: searchTests, bundlesFor: bundlesFor, addTests: addTests, orderSummary: orderSummary,

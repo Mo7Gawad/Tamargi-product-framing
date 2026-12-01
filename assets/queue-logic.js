@@ -298,7 +298,7 @@
   /* wa.me link: Egyptian 01xxxxxxxxx -> 201xxxxxxxxx */
   function waLink(phone, text) {
     var m = mobile(phone);
-    return "https://wa.me/" + (m ? "2" + m : "") + (text ? "?text=" + encodeURIComponent(text) : "");
+    return "https://wa.me/" + (m ? "2" + m : "") + (text ? "?text=" + encodeURIComponent(typeof window !== "undefined" && window.TamargiMsa ? window.TamargiMsa.patient(text) : text) : "");
   }
 
   /* ---------- the reception screens' store: a thin adapter over TamargiStore (assets/patient-store.js) ----------

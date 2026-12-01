@@ -101,13 +101,22 @@ let clock = Date.UTC(2026, 10, 14, 15, 30);
 function store(local = memStorage()) { const s = TS.create({ storage: local, session: memStorage(), now: () => clock++ }); s.attach(D); return s; }
 const PNG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD" + "A".repeat(40) + "==";
 
-test("ID document: stored per patient, seen by the roles that may see the national ID, never the cashier", () => {
+test("ID document (D109): patient and customer identity; reception, cashier, owner, manager and the owner-doctor only", () => {
   const s = store(); const pid = D.patients[0].id;
   const r = s.setIdDoc(pid, { type: "image/jpeg", name: "card.jpg", size: 1200, data: PNG, via: "camera", w: 800, h: 500 }, "reception");
   assert.equal(r.ok, true); assert.equal(r.stored, true);
-  for (const role of ["reception", "doctor", "owner", "manager", "all"]) assert.equal(s.idDocOf(pid, role).data, PNG, role);
-  for (const role of ["cashier", "nurse", "secretary"]) assert.equal(s.idDocOf(pid, role), null, role);
-  assert.equal(s.idDocOf(pid, "doctor").via, "camera");
+  for (const role of ["reception", "cashier", "owner", "manager", "all"]) assert.equal(s.idDocOf(pid, role).data, PNG, role);
+  for (const role of ["nurse", "secretary", "doctor"]) assert.equal(s.idDocOf(pid, role), null, role + " (no owner grant)");
+  // a doctor sees it only when he is the tenant owner (staff membership with the owner grant)
+  assert.equal(s.idDocOf(pid, "doctor", "m-s-ahmed").via, "camera", "owner-doctor");
+  assert.equal(s.idDocOf(pid, "doctor", "m-s-noha"), null, "a doctor who is not the owner");
+  assert.equal(s.canSeeIdDoc("nurse", "m-s-ahmed"), false, "the grant only lifts the doctor's column");
+  // the customer account's own ID document (a customer who is not a patient)
+  const acc = "ca-selim-01000000102";
+  assert.equal(s.setIdDoc(acc, { type: "application/pdf", name: "hala-id.pdf", size: 900 }, "reception").ok, true);
+  assert.equal(s.idDocOf(acc, "cashier").name, "hala-id.pdf");
+  assert.equal(s.idDocOf(acc, "nurse"), null);
+  s.removeIdDoc(acc);
   assert.equal(s.removeIdDoc(pid), true); assert.equal(s.idDocOf(pid, "reception"), null);
 });
 

@@ -22,7 +22,7 @@
   W.KEY = "tamargi.webchat";
   W.LIMITS = { convs: 40, msgs: 80, text: 600, name: 60, by: 60 };
 
-  var ID = /^[\w-]{1,40}$/, XID = /^x-[\w-]{1,38}$/, HHID = /^hh-[\w-]{1,60}$/, DATE = /^\d{4}-\d{2}-\d{2}$/, REF = /^[A-Z]{3}-\d{4}-\d{4}$/;
+  var ID = /^[\w-]{1,40}$/, XID = /^x-[\w-]{1,38}$/, HHID = /^(?:hh|ca)-[\w-]{1,60}$/, DATE = /^\d{4}-\d{2}-\d{2}$/, REF = /^[A-Z]{3}-\d{4}-\d{4}$/;
   function num(x) { return typeof x === "number" && isFinite(x); }
   function str(x, max) { return typeof x === "string" && x.length <= max; }
 
@@ -96,6 +96,7 @@
       .replace(/[ً-ْـ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
   }
   W.norm = norm;
+  /* i18n-ignore-start: words visitors type (matched, never shown), not translated */
   var INTENTS = [
     ["emergency", ["طوارئ", "طوارى", "نزيف", "بينزف", "اغما", "مغمي", "مش قادر اتنفس", "مش عارف اتنفس", "ضيق تنفس", "نهجان شديد", "الم في الصدر", "وجع في صدري", "وجع في الصدر", "جلطه", "تشنج", "حادثه", "تسمم", "emergency", "bleeding", "chest pain", "can't breathe", "cant breathe", "unconscious", "fainted", "stroke", "seizure", "poison"]],
     ["manage", ["الغي", "الغاء", "اكنسل", "كانسل", "ااجل", "تاجيل", "اغير الميعاد", "اغير ميعاد", "غير ميعاد", "تغيير الميعاد", "حجزي", "استعلام", "رقم الحجز", "cancel", "reschedule", "my booking", "change my", "check my"]],
@@ -121,6 +122,7 @@
     }
     return null;
   };
+  /* i18n-ignore-end */
 
   /* ---------- the shared store ---------- */
   var KINDS = ["booking", "handoff"], STS = ["new", "answered", "booked", "cancelled"], DIRS = ["in", "bot", "out", "sys"];
@@ -149,7 +151,7 @@
       sex: c.sex === "M" || c.sex === "F" ? c.sex : null, unread: num(c.unread) ? Math.max(0, Math.min(99, c.unread | 0)) : 0,
       created: num(c.created) ? c.created : 0, updated: num(c.updated) ? c.updated : 0,
       booking: cleanBooking(c.booking), msgs: c.msgs.slice(-W.LIMITS.msgs).map(cleanMsg).filter(Boolean),
-      patient: ID.test(c.patient || "") ? c.patient : null, household: HHID.test(c.household || "") ? c.household : null, review: c.review === true };
+      patient: ID.test(c.patient || "") ? c.patient : null, household: HHID.test(c.household || "") ? c.household.replace(/^hh-/, "ca-") : null, review: c.review === true };
     if (o.kind === "booking" && !o.booking) return null;
     return o;
   };

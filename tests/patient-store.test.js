@@ -43,12 +43,13 @@ test("parseDob: Arabic digits, d/m/yyyy, d-m-yyyy, yyyy-mm-dd; impossible and fu
 test("seed households: one mobile = one family; recognised by the household number and by a member's own number", () => {
   const s = store();
   const f = s.findHousehold("selim", "0100 000 0101");
-  assert.equal(f.via, "household");
+  assert.equal(f.via, "account");
+  assert.equal(f.account.id, "ca-selim-01000000101");
   assert.equal(f.primary.id, "s-p1");
   assert.equal(f.person.id, "s-p1");
-  assert.deepEqual(f.members.map((m) => m.rel).sort(), ["daughter", "self", "son", "spouse"]);
-  assert.equal(f.members[0].rel, "self", "primary first");
-  assert.equal(f.members.length, 4);
+  assert.deepEqual(f.members.map((m) => m.rel).sort(), ["daughter", "mother", "self", "son", "spouse"]);
+  assert.equal(f.members[0].rel, "self", "the customer's own file first");
+  assert.equal(f.members.length, 5);
   const wife = f.members.find((m) => m.rel === "spouse").patient;
   const viaWife = s.findHousehold("selim", wife.mobile);
   assert.equal(viaWife.via, "member");
@@ -342,12 +343,18 @@ test("invalid records are dropped, caps hold, unknown versions start empty, bloc
   const s = store(local);
   const st = s.state();
   assert.deepEqual(st.patients.map((p) => p.id), ["x-p-ok"]);
-  assert.equal(st.households.length, 1);
+  assert.equal(st.accounts.length, 1, "v2 households are migrated to accounts");
+  assert.equal(st.accounts[0].id, "ca-selim-01055501234");
+  assert.deepEqual(st.accounts[0].members, [{ patient: "x-p-ok", rel: "self", primary: true }]);
   assert.equal(st.appts.length, 0);
   assert.deepEqual(st.apptPatch["s-a2"], { status: "noshow" });
   assert.equal(st.settings.slot.selim.defaultMin, undefined);
   assert.deepEqual(st.settings.slot.selim.doctors, { "s-ahmed": 15 });
-  assert.equal(D.patient("x-p-ok").household, "hh-selim-01055501234");
+  assert.equal(D.patient("x-p-ok").household, "ca-selim-01055501234");
+  assert.equal(D.patient("x-p-ok").account, "ca-selim-01055501234");
+  s.save();
+  assert.equal(JSON.parse(local.getItem("tamargi.demo")).v, 3, "saved back as v3");
+  assert.equal(JSON.parse(local.getItem("tamargi.demo")).households, undefined);
   assert.equal(D.by("appointments", "s-a2").status, "noshow");
   s.reset();
   assert.equal(D.by("appointments", "s-a2").status, "done", "reset returns the seed");
@@ -381,4 +388,131 @@ test("reset returns the seed state", () => {
   assert.equal(D.by("appointments", "m-a11").status, "confirmed");
   assert.equal(s.slotMin("m-mona"), 15);
   assert.equal(s.state().patients.length, 0);
+});
+
+/* ---------- D108: customer account vs patient file ---------- */
+test("v2 migration: households, their ids, DOB locks and the move log become accounts", () => {
+  const local = memStorage();
+  local.setItem("tamargi.demo", JSON.stringify({ v: 2,
+    patients: [{ id: "x-p-m1", org: "selim", fileNo: "9300", ar: "حسن علي حسن", en: "Hassan Ali Hassan", sex: "M", dob: "1980-01-01", regBranch: "main", mobile: "01055507777", household: "hh-selim-01055507777", rel: "self" },
+      { id: "x-p-m2", org: "selim", fileNo: "9301", ar: "ليلى حسن علي", en: "Laila Hassan Ali", sex: "F", dob: "2016-01-01", regBranch: "main", household: "hh-selim-01055507777", rel: "daughter" }],
+    households: [{ id: "hh-selim-01055507777", org: "selim", mobile: "01055507777", primary: "x-p-m1", members: [{ patient: "x-p-m1", rel: "self" }, { patient: "x-p-m2", rel: "daughter" }] }],
+    dob: { "hh-selim-01055507777": { n: 2, until: 0 } },
+    moves: [{ patient: "x-p-m2", from: "hh-selim-01000000101", to: "hh-selim-01055507777", rel: "daughter", at: 1 }] }));
+  const s = store(local);
+  const f = s.findAccount("selim", "01055507777");
+  assert.equal(f.account.id, "ca-selim-01055507777");
+  assert.equal(f.account.self, "x-p-m1");
+  assert.deepEqual(f.members.map((m) => [m.patient.id, m.rel, m.primary]), [["x-p-m1", "self", true], ["x-p-m2", "daughter", true]]);
+  assert.equal(D.patient("x-p-m2").contactVia, "x-p-m1");
+  assert.deepEqual(s.state().dob, { "ca-selim-01055507777": { n: 2, until: 0 } });
+  assert.deepEqual([s.state().moves[0].kind, s.state().moves[0].to], ["move", "ca-selim-01055507777"]);
+  assert.equal(s.verifyDob("hh-selim-01055507777", "1/1/1980", clock).ok, true, "older ids still verify");
+  s.reset();
+});
+
+test("customer who is not a patient: account first, then patient files; chat recognition by mobile + the customer's DOB", () => {
+  const s = store();
+  const r = s.createAccount("selim", "0109 444 5566", { ar: "منى سامي فهمي", sex: "F", dob: "2/2/1985", email: "mona.s@example.com", prefs: { lab: ["email", "fax"], invoice: ["sms"] } }, { by: "m-s-sara" });
+  assert.equal(r.ok, true); assert.equal(r.patient, null);
+  const acc = r.account;
+  assert.deepEqual([acc.self, acc.ar, acc.email, acc.prefs.lab, acc.prefs.invoice, acc.prefs.rx], [null, "منى سامي فهمي", "mona.s@example.com", ["email"], ["sms"], ["whatsapp"]]);
+  assert.equal(s.createAccount("selim", "01094445566", { ar: "حد تاني" }).code, "exists");
+  assert.equal(s.createAccount("selim", "01094449999", { ar: "اسم سليم", email: "not-an-email" }).field, "email");
+  const kid = s.addMember(acc.id, { ar: "يوسف أحمد كمال", sex: "M", dob: "2019-05-05", rel: "son" });
+  const gp = s.addMember(acc.id, { ar: "سامي فهمي عبد الله", sex: "M", dob: "1950-03-03", rel: "father" });
+  assert.equal(kid.mobile, null); assert.equal(gp.mobile, null, "a patient's mobile is optional");
+  assert.equal(kid.contactVia, acc.id, "contact goes to the customer");
+  assert.equal(kid.phone, "0109 444 5566");
+  assert.deepEqual(D.patient(acc.id).holder, true, "older screens get a read-only holder record");
+  const f = s.findAccount("selim", "01094445566");
+  assert.equal(f.person.id, acc.id); assert.equal(f.members.length, 2);
+  assert.equal(s.verifyDob(acc.id, "2/2/1985", clock, f.person.id).ok, true, "the customer's DOB");
+  assert.equal(s.verifyDob(acc.id, "5/5/2019", clock, f.person.id).ok, false, "a child's DOB is not the customer's");
+  assert.equal(s.book({ doctor: "s-ahmed", branch: "main", patient: acc.id, date: MON, from: 10 }).code, "invalid", "only a patient file can be booked");
+  // the customer becomes a patient too
+  const me = s.addMember(acc.id, { ar: "منى سامي فهمي", sex: "F", dob: "2/2/1985", rel: "self" });
+  assert.equal(D.account(acc.id).self, me.id); assert.equal(me.rel, "self"); assert.equal(me.mobile, "01094445566");
+  assert.equal(D.household(acc.id).primary, me.id);
+  // editAccount: contact and preferences
+  const e = s.editAccount(acc.id, { email: "", address: "٣ ش النيل، طنطا", prefs: { reminder: ["sms", "whatsapp"], patientCopy: false } });
+  assert.equal(e.ok, true); assert.equal(D.account(acc.id).email, null); assert.deepEqual(D.account(acc.id).prefs.reminder, ["sms", "whatsapp"]);
+  assert.equal(D.account(acc.id).prefs.patientCopy, false);
+  assert.equal(s.editAccount(acc.id, { mobile: "01000000101" }).code, "exists");
+  s.reset();
+  assert.equal(D.account(acc.id), null);
+});
+
+test("one patient, two accounts: primary + secondary; link, set primary, unlink", () => {
+  const s = store();
+  const gm = D.account("ca-selim-01000000101").members.find((m) => m.rel === "mother").patient;
+  assert.equal(D.patient(gm).account, "ca-selim-01000000101");
+  assert.deepEqual(s.accountsOf(gm).map((x) => x.primary), [true, false]);
+  assert.equal(s.unlinkPatient("ca-selim-01000000101", gm).code, "primary", "the primary link is not removed");
+  assert.equal(s.setPrimaryAccount(gm, "ca-selim-01000000102", "m-s-sara").ok, true);
+  assert.equal(D.patient(gm).account, "ca-selim-01000000102");
+  assert.equal(D.patient(gm).contactVia, "ca-selim-01000000102", "contact follows the primary account");
+  assert.equal(s.log({ patient: gm }).at(-1).kind, "primary");
+  assert.equal(s.unlinkPatient("ca-selim-01000000101", gm, "m-s-sara").ok, true);
+  assert.deepEqual(s.accountsOf(gm).map((x) => x.account.id), ["ca-selim-01000000102"]);
+  // linking an existing file to another account: secondary
+  const omar = D.account("ca-selim-01000000101").members.find((m) => m.rel === "son").patient;
+  assert.deepEqual(s.linkPatient("ca-selim-01000000102", omar, "other", "m-s-sara"), { ok: true, code: "linked", primary: false });
+  assert.equal(D.patient(omar).account, "ca-selim-01000000101");
+  assert.equal(s.linkPatient("ca-selim-01000000102", omar, "other").code, "same");
+  // the account's bookings filter covers secondary patients too; the per-account limit counts its patients
+  assert.ok(Array.isArray(s.bookings({ account: "ca-selim-01000000102" })));
+  // what each role sees of an account
+  const a = D.account("ca-selim-01000000101");
+  const cash = s.projectAccount(a, "cashier"), nurse = s.projectAccount(a, "nurse"), doc = s.projectAccount(a, "doctor");
+  assert.ok(cash.mobile && cash.email && cash.prefs && "debt" in cash);
+  assert.deepEqual([nurse.mobile, nurse.email, nurse.debt], [undefined, undefined, undefined]);
+  assert.ok(doc.mobile); assert.equal(doc.email, undefined); assert.equal(doc.debt, undefined);
+  s.reset();
+});
+
+test("transfer: a child grows up and gets an own account, same file and history; the parent's account stays secondary", () => {
+  const s = store();
+  const salma = D.account("ca-selim-01000000101").members.find((m) => m.rel === "daughter").patient;
+  const visits = D.patientAppointments(salma).length, fileNo = D.patient(salma).fileNo;
+  assert.equal(s.transferPatient(salma, { mobile: "01000000101" }).code, "exists");
+  assert.equal(s.transferPatient(salma, { mobile: "x" }).field, "mobile");
+  const r = s.transferPatient(salma, { mobile: "0101 777 8899", email: "salma@example.com" }, "m-s-sara");
+  assert.equal(r.ok, true);
+  const p = D.patient(salma);
+  assert.equal(p.account, r.account.id); assert.equal(p.rel, "self"); assert.equal(p.mobile, "01017778899");
+  assert.equal(r.account.self, salma); assert.equal(r.account.email, "salma@example.com");
+  assert.equal(p.fileNo, fileNo); assert.equal(D.patientAppointments(salma).length, visits, "history kept");
+  assert.deepEqual(s.accountsOf(salma).map((x) => [x.account.id, x.primary]), [[r.account.id, true], ["ca-selim-01000000101", false]]);
+  assert.equal(s.findAccount("selim", "01017778899").person.id, salma);
+  assert.equal(s.transferPatient(salma, { mobile: "01017778800" }).code, "self", "already the customer of her own account");
+  assert.equal(s.log({ patient: salma }).at(-1).kind, "transfer");
+  // a reload in another tab sees the same thing
+  const tab2 = TS.create({ storage: { getItem: () => s.state() && JSON.stringify(s.state()), setItem() {}, removeItem() {}, key: () => null, length: 0 }, session: memStorage(), now: () => clock });
+  tab2.attach(D);
+  assert.equal(D.patient(salma).account, r.account.id);
+  s.reset();
+  assert.equal(D.patient(salma).account, "ca-selim-01000000101");
+});
+
+test("invoices belong to the customer account and name the patient per line", () => {
+  const s = store();
+  const gm = D.account("ca-selim-01000000101").members.find((m) => m.rel === "mother").patient;
+  const inv = D.invoices.find((i) => i.patient === "s-p1");
+  assert.equal(inv.account, "ca-selim-01000000101");
+  assert.equal(D.invoiceAccount(inv).id, "ca-selim-01000000101");
+  assert.ok(D.accountInvoices("ca-selim-01000000101").every((i) => i.account === "ca-selim-01000000101"));
+  assert.ok(inv.lines.every((l) => l.patient === "s-p1"));
+  // the balance of an account = what its primary patients owe
+  const bal = D.accountBalance("ca-selim-01000000101");
+  const want = D.patients.filter((p) => p.account === "ca-selim-01000000101").reduce((t, p) => t + (p.debt || 0), 0);
+  assert.equal(bal.debt, want);
+  // a stamped invoice keeps its owner when the patient later changes primary account
+  const fake = { id: "inv-test-gm", patient: gm, lines: [{ ar: "x", en: "x", qty: 1, price: 1, discount: 0 }] };
+  D.invoices.push(fake); D.linkAccounts();
+  assert.equal(fake.account, "ca-selim-01000000101");
+  s.setPrimaryAccount(gm, "ca-selim-01000000102");
+  assert.equal(fake.account, "ca-selim-01000000101", "an issued invoice stays with the account it was billed to");
+  D.invoices.splice(D.invoices.indexOf(fake), 1);
+  s.reset();
 });

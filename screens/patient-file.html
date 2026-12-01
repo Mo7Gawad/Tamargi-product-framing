@@ -150,10 +150,10 @@
         <p class="t-sub mb-0" id="pf-sub"></p>
       </div>
       <div class="t-actions"
-           data-note="Actions live on the patient, not in separate apps: New visit, Book, Collect, Statement. Each is a labelled button."
-           data-note-ar="الإجراءات على ملف المريض نفسه بكلمات واضحة: كشف جديد، حجز، تحصيل، كشف حساب.">
-        <a class="t-btn" href="patient-account.html" id="pf-acc-btn"><svg class="t-icon sm"><use href="#i-receipt"/></svg><span data-en="Statement">كشف حساب</span></a>
-        <a class="t-btn" href="cashier-checkout.html" id="pf-cash-btn"><svg class="t-icon sm"><use href="#i-cash"/></svg><span data-en="Collect">تحصيل</span><span class="t-kbd">F9</span></a>
+           data-note="Actions live on the patient: New visit, Book, and the customer account (who is billed and contacted). Money is never on the patient file (D108): invoices, balance and payments are on the customer account."
+           data-note-ar="الإجراءات على ملف المريض: كشف جديد، حجز، وحساب العميل (اللي بيدفع وبنكلمه). الفلوس مش على ملف المريض (D108): الفواتير والرصيد والمدفوعات على حساب العميل.">
+        <a class="t-btn" href="patient-account.html" id="pf-acc-btn"><svg class="t-icon sm"><use href="#i-users"/></svg><span data-en="Customer account">حساب العميل</span></a>
+        <a class="t-btn" href="cashier-checkout.html" id="pf-cash-btn" hidden><svg class="t-icon sm"><use href="#i-cash"/></svg><span data-en="Collect">تحصيل</span></a>
         <a class="t-btn" href="appointment-book.html" id="pf-book-btn"><svg class="t-icon sm"><use href="#i-calendar"/></svg><span data-en="Book">حجز موعد</span></a>
         <a class="t-btn primary" href="visit-note.html" id="pf-visit-btn"><svg class="t-icon sm"><use href="#i-plus"/></svg><span data-en="New visit">كشف جديد</span><span class="t-kbd">F2</span></a>
       </div>
@@ -209,8 +209,8 @@
       <!-- Profile column -->
       <div class="t-stack">
         <section class="t-card" id="pf-hh" hidden aria-labelledby="pfHhT"
-                 data-note="Household: one mobile number = one family file. The account holder (validated by date of birth on the website), the members and their relation, the shared number and who to call for a child. Reception can move a member to another family or make another member the holder."
-                 data-note-ar="العيلة: رقم موبايل واحد = عيلة واحدة. صاحب الرقم (بيتأكد بتاريخ الميلاد في الموقع)، والأفراد وصلة القرابة، والرقم المشترك، ومين نكلّمه بخصوص الطفل. الاستقبال يقدر ينقل فرد لعيلة تانية أو يغيّر صاحب الرقم."></section>
+                 data-note="Customer account(s) of this patient (D108): the primary one owns the medical-record consent and is billed by default; secondary ones can be contacted and can pay. The other patient files on the primary account, and who to call for a child. Linking, transfer and primary changes are on the customer account page."
+                 data-note-ar="حساب العميل للمريض ده (D108): الأساسي صاحب الموافقة على الملف الطبي والفواتير عليه، والإضافي ممكن نكلّمه ويدفع. ملفات المرضى التانية على الحساب الأساسي، ومين نكلّمه بخصوص الطفل. الربط والنقل وتغيير الأساسي من صفحة حساب العميل."></section>
         <section class="t-card" id="pf-details-card">
           <div class="t-card-head"><h2 data-en="Details">البيانات</h2><div class="t-actions"><button class="t-btn sm ghost" type="button" id="pf-edit-btn"><svg class="t-icon sm"><use href="#i-edit"/></svg><span data-en="Edit">تعديل</span></button></div></div>
           <dl class="t-dl" id="pf-dl">
@@ -317,8 +317,10 @@
           </ul>
         </section>
 
-        <section class="t-card sunk" id="pf-acc-card">
-          <div class="t-card-head"><h3 data-en="Account">الحساب</h3><a class="t-end t-small" href="patient-account.html" id="pf-acc-link" data-en="Open account">فتح الحساب</a></div>
+        <section class="t-card sunk" id="pf-acc-card"
+                 data-note="Read-only: who this patient's visits are billed to. No balance, deposit or payment on the patient file."
+                 data-note-ar="للعرض بس: الفواتير على مين. مفيش مديونية ولا رصيد ولا مدفوعات على ملف المريض.">
+          <div class="t-card-head"><h3 data-en="Billed to">الفواتير على</h3><a class="t-end t-small" href="patient-account.html" id="pf-acc-link" data-en="Customer account">حساب العميل</a></div>
           <dl class="t-totals" id="pf-acc">
           </dl>
         </section>
@@ -442,6 +444,7 @@
 <script src="../assets/vitals-chart.js"></script>
 <script src="../assets/widgets.js"></script>
 <script src="../assets/visit-tools.js"></script>
+<script src="../assets/i18n-msa.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -690,7 +693,7 @@
     host.appendChild(hd); return hd;
   }
   function sendWhatsApp(phone, text, label) {
-    var url = "https://wa.me/" + waNumber(phone) + "?text=" + encodeURIComponent(text);
+    var url = "https://wa.me/" + waNumber(phone) + "?text=" + encodeURIComponent(T.toPatient(text));
     if (NET && !NET.online()) {
       NET.enqueue({ kind: "message", ar: "واتساب: " + label.ar, en: "WhatsApp: " + label.en, screen: "patient-file", ref: url });
       T.toast(tx("واتساب محتاج نت — الرسالة مستنية وهتتبعت أول ما النت يرجع", "WhatsApp needs the internet — the message waits and goes when it is back"));
@@ -700,7 +703,7 @@
     window.open(url, "_blank", "noopener");
     return url;
   }
-  function waLink(phone, text) { return "https://wa.me/" + waNumber(phone) + "?text=" + encodeURIComponent(text); }
+  function waLink(phone, text) { return "https://wa.me/" + waNumber(phone) + "?text=" + encodeURIComponent(T.toPatient(text)); }
 
   /* ---------- two-line summary ---------- */
   function trendLines(p) {
@@ -1068,26 +1071,32 @@
 
   function spOf(a) { var s = D.service(a.service); return (s && s.sp) || D.doctor(a.doctor).sp[0]; }
 
-  /* ---------- household: holder, members, the shared number, who to call for a child ---------- */
-  var moving = null;   /* patient id whose "move to another family" form is open */
+  /* ---------- customer account(s) (D108): chips to the accounts, the other files on the primary one, who to call for a child ---------- */
   function relText(rel, sex) { return t(D.relName(rel, sex)); }
   function renderHousehold(p) {
     var host = $("pf-hh"); wipe(host);
-    var h = CS ? CS.household(D, p.id) : null, role = C.role;
-    /* cashier: no family; nurse: only who is responsible for a child */
-    if (!h || !h.household || role === "cashier" || (role === "nurse" && !p.child)) { host.hidden = true; return; }
+    var h = CS ? CS.household(D, p.id) : null, role = C.role, accs = D.accountsOfPatient ? D.accountsOfPatient(p.id) : [];
+    /* cashier: the bill-to chip in "Billed to" only; nurse: only who is responsible for a child */
+    if (!accs.length || role === "cashier" || (role === "nurse" && !p.child)) { host.hidden = true; return; }
     host.hidden = false;
-    var hd = el("div", "t-card-head"), h2 = el("h2"); h2.id = "pfHhT"; h2.appendChild(ico("users")); h2.appendChild(el("span", null, tx("العيلة", "Household")));
-    h2.style.display = "flex"; h2.style.alignItems = "center"; h2.style.gap = "var(--s-2)"; hd.appendChild(h2);
-    hd.appendChild(el("span", "t-badge muted", n(h.members.length))); host.appendChild(hd);
-    var hh = h.household, prim = h.primary;
-    var info = el("p", "t-small t-muted mb-2");
-    if (seesMobile()) {
-      info.appendChild(document.createTextNode(tx("رقم العيلة ", "Family number ")));
-      info.appendChild(el("b", "t-ltr", D.formatMobile(hh.mobile)));
-      info.appendChild(document.createTextNode(prim ? tx(" · صاحب الرقم: ", " · account holder: ") + t(prim) : ""));
-    } else info.textContent = prim ? tx("صاحب الرقم: ", "Account holder: ") + t(prim) : "";
-    host.appendChild(info);
+    var hd = el("div", "t-card-head"), h2 = el("h2"); h2.id = "pfHhT"; h2.appendChild(ico("users")); h2.appendChild(el("span", null, accs.length > 1 ? tx("حسابات العميل", "Customer accounts") : tx("حساب العميل", "Customer account")));
+    h2.style.display = "flex"; h2.style.alignItems = "center"; h2.style.gap = "var(--s-2)"; hd.appendChild(h2); host.appendChild(hd);
+    var chips = el("div", "t-row tight mb-2"); chips.style.flexWrap = "wrap";
+    accs.forEach(function (x) {
+      var a = el("a", "t-chip " + (x.primary ? "info" : "plain"), t(x.account) + " · " + (x.rel === "self" ? tx("هو العميل", "the customer") : relText(x.rel, p.sex)) + " · " + (x.primary ? tx("أساسي", "primary") : tx("إضافي", "secondary")));
+      a.href = "patient-account.html?org=" + encodeURIComponent(p.org) + "&acc=" + encodeURIComponent(x.account.id);
+      a.style.whiteSpace = "normal"; a.style.maxWidth = "100%"; a.style.overflowWrap = "anywhere";
+      a.title = x.primary ? tx("الحساب الأساسي: صاحب الموافقة على الملف والفواتير عليه", "Primary: owns the record consent and is billed by default") : tx("حساب إضافي: ممكن نكلّمه ويدفع", "Secondary: can be contacted and can pay");
+      chips.appendChild(a);
+    });
+    host.appendChild(chips);
+    var acc = D.account(p.account);
+    if (acc && seesMobile()) {
+      var info = el("p", "t-small t-muted mb-2");
+      info.appendChild(document.createTextNode(tx("رقم الحساب ", "Account number "))); info.appendChild(el("b", "t-ltr", D.formatMobile(acc.mobile)));
+      if (!acc.self) info.appendChild(document.createTextNode(tx(" · العميل مش مريض عندنا", " · the customer is not a patient here")));
+      host.appendChild(info);
+    }
     /* a child (or anyone without a mobile): who to call */
     var g = CS.guardianOf(D, p.id, C.lang), cl = CS.contactLine(D, p.id, C.lang);
     if (cl && g) {
@@ -1097,72 +1106,27 @@
       if (seesMobile() && g.phone) { ct.appendChild(document.createTextNode(" · ")); var tel = el("a", "t-ltr", g.phone); tel.href = "tel:" + g.phone.replace(/\s/g, ""); ct.appendChild(tel); }
       host.appendChild(call);
     }
-    var list = h.members.slice().sort(function (a, b) { return (a.rel === "self" ? -1 : 0) - (b.rel === "self" ? -1 : 0); });
-    if (role === "nurse") list = list.filter(function (m) { return m.patient.id === p.id || m.rel === "self" || (g && g.patient && m.patient.id === g.patient.id); });
+    if (!h || !h.household) return;
+    var list = h.members.filter(function (m) { return m.patient.id !== p.id; }).sort(function (a, b) { return (a.rel === "self" ? -1 : 0) - (b.rel === "self" ? -1 : 0); });
+    if (role === "nurse") list = list.filter(function (m) { return m.rel === "self" || (g && g.patient && m.patient.id === g.patient.id); });
+    if (!list.length) return;
+    host.appendChild(el("p", "t-small t-muted mb-1", tx("ملفات تانية على نفس الحساب", "Other patient files on this account")));
     var ul = el("ul", "pf-hh-list");
     list.forEach(function (m) {
-      var q = m.patient, li = el("li"), isMe = q.id === p.id;
-      var main = el("div", "t-grow");
-      var nm = isMe ? el("b", null, t(q)) : el("a", null, t(q)); if (!isMe) { nm.href = "patient-file.html?org=" + encodeURIComponent(q.org) + "&p=" + encodeURIComponent(q.id); }
+      var q = m.patient, li = el("li"), main = el("div", "t-grow");
+      var nm = el("a", null, t(q)); nm.href = "patient-file.html?org=" + encodeURIComponent(q.org) + "&p=" + encodeURIComponent(q.id);
       main.appendChild(nm);
-      var ag = D.ageOf(q), meta = [m.rel === "self" ? tx("صاحب الرقم", "Account holder") : relText(m.rel, q.sex)];
+      var ag = D.ageOf(q), meta = [m.rel === "self" ? tx("العميل نفسه", "The customer") : relText(m.rel, q.sex)];
       if (ag) meta.push(t(ag.label));
       meta.push(tx("ملف ", "File ") + q.fileNo);
-      if (q.mobile && seesMobile() && q.mobile !== hh.mobile) meta.push(tx(q.sex === "F" ? "موبايلها " : "موبايله ", "own mobile ") + D.formatMobile(q.mobile));
+      if (q.mobile && seesMobile() && acc && q.mobile !== acc.mobile) meta.push(tx(q.sex === "F" ? "موبايلها " : "موبايله ", "own mobile ") + D.formatMobile(q.mobile));
       main.appendChild(el("span", "t-meta", meta.join(" · ")));
       li.appendChild(main);
-      if (isMe) li.appendChild(el("span", "t-chip info", tx("الملف ده", "This file")));
       if (q.provisional) li.appendChild(el("span", "t-chip pending", tx("مبدئي", "Provisional")));
-      /* reception only: move a member, change the holder */
-      if (deskRole() && m.rel !== "self") {
-        var mv = el("button", "t-btn sm ghost", tx("انقل", "Move")); mv.type = "button"; mv.setAttribute("data-hh-move", q.id);
-        mv.setAttribute("aria-label", tx("انقل ", "Move ") + t(q) + tx(" لعيلة تانية", " to another family")); li.appendChild(mv);
-        if (ST && typeof ST.setPrimary === "function") {
-          var pr = el("button", "t-btn sm ghost", tx("خليه صاحب الرقم", "Make holder")); pr.type = "button"; pr.setAttribute("data-hh-primary", q.id); li.appendChild(pr);
-        }
-      }
       ul.appendChild(li);
-      if (moving === q.id && deskRole()) ul.appendChild(moveForm(q));
     });
     host.appendChild(ul);
-    if (deskRole()) host.appendChild(el("p", "t-hint mt-2 mb-0", tx("النقل وتغيير صاحب الرقم للاستقبال بس، وبيتسجلوا في سجل الملف.", "Moving a member or changing the holder is for reception only and is logged on the file.")));
   }
-  function moveForm(q) {
-    var li = el("li", "pf-hh-move"), f = el("div", "t-stack");
-    var r1 = el("div", "t-field"), l1 = el("label", "t-label", tx("رقم موبايل العيلة الجديدة", "Mobile of the new family")); l1.htmlFor = "pfMvMob"; r1.appendChild(l1);
-    var inp = el("input", "t-input t-ltr"); inp.id = "pfMvMob"; inp.inputMode = "tel"; inp.autocomplete = "off"; inp.placeholder = "010 0000 0000"; r1.appendChild(inp); f.appendChild(r1);
-    var r2 = el("div", "t-field"), l2 = el("label", "t-label", tx("صلته بصاحب الرقم", "Relation to the holder")); l2.htmlFor = "pfMvRel"; r2.appendChild(l2);
-    var sel = el("select", "t-select"); sel.id = "pfMvRel";
-    ["spouse", "son", "daughter", "father", "mother", "sibling", "other"].forEach(function (r) { var o = el("option", null, relText(r, q.sex)); o.value = r; if (r === q.rel) o.selected = true; sel.appendChild(o); });
-    r2.appendChild(sel); f.appendChild(r2);
-    var found = el("p", "t-small mb-0"); found.id = "pfMvFound"; found.setAttribute("aria-live", "polite"); f.appendChild(found);
-    var row = el("div", "t-row tight"), ok = el("button", "t-btn sm primary", tx("انقل", "Move")); ok.type = "button"; ok.setAttribute("data-hh-move-ok", q.id);
-    var cn = el("button", "t-btn sm ghost", tx("إلغاء", "Cancel")); cn.type = "button"; cn.setAttribute("data-hh-move-cancel", "");
-    row.appendChild(ok); row.appendChild(cn); f.appendChild(row); li.appendChild(f);
-    return li;
-  }
-  function doMove(pid) {
-    var q = D.patient(pid), mob = $("pfMvMob").value, rel = $("pfMvRel").value, out = $("pfMvFound");
-    var hit = ST && ST.findHousehold ? ST.findHousehold(q.org, mob) : null;
-    if (!hit) { out.textContent = tx("الرقم ده مش عليه عيلة في " + C.orgRec.ar + ". اكتب رقم عيلة موجودة.", "No family on this number in " + C.orgRec.en + ". Type the number of an existing family."); $("pfMvMob").classList.add("is-invalid"); $("pfMvMob").focus(); return; }
-    var by = (T.ctx.user) || null, r = ST.moveMember(pid, hit.household.id, rel, by);
-    if (!r.ok) { out.textContent = r.code === "primary" ? tx("ده صاحب الرقم: غيّر صاحب الرقم الأول.", "This is the account holder: change the holder first.") : tx("مقدرناش ننقله.", "Could not move this member."); return; }
-    if (NET) NET.enqueue({ kind: "register", ar: "نقل " + q.ar + " لعيلة " + hit.primary.ar, en: "Moved " + q.en + " to " + hit.primary.en + "'s family", screen: "patient-file", ref: pid });
-    moving = null;
-    T.toast(r.code === "same" ? tx("هو أصلًا في العيلة دي", "Already in that family") : tx("اتنقل " + TamargiData.firstName(q.ar) + " لعيلة " + hit.primary.ar.split(" ").slice(0, 2).join(" "), TamargiData.firstName(q.en) + " moved to " + hit.primary.en.split(" ").slice(0, 2).join(" ") + "'s family"));
-    render();
-  }
-  document.addEventListener("click", function (e) {
-    var b;
-    if ((b = e.target.closest("[data-hh-move]"))) { moving = b.getAttribute("data-hh-move"); renderHousehold(CUR); var i = $("pfMvMob"); if (i) i.focus(); return; }
-    if ((b = e.target.closest("[data-hh-move-cancel]"))) { moving = null; renderHousehold(CUR); return; }
-    if ((b = e.target.closest("[data-hh-move-ok]"))) { doMove(b.getAttribute("data-hh-move-ok")); return; }
-    if ((b = e.target.closest("[data-hh-primary]"))) {
-      var q = D.patient(b.getAttribute("data-hh-primary")), r = ST.setPrimary(q.household, q.id, (T.ctx.user) || null);
-      if (r && r.ok !== false) { T.toast(tx(TamargiData.firstName(q.ar) + " بقى صاحب الرقم", TamargiData.firstName(q.en) + " is now the account holder")); render(); }
-      else T.toast(tx("مقدرناش نغيّر صاحب الرقم", "Could not change the holder"));
-    }
-  });
 
   /* ---------- bookings tab: every booking of this file (website assistant ones with their reference) + past visits ---------- */
   var CH = { web: ["مساعد الموقع", "Website assistant"], online: ["مساعد الموقع", "Website assistant"], whatsapp: ["واتساب", "WhatsApp"], inbox: ["رسائل العيادة", "Clinic inbox"], phone: ["تليفون", "Phone"], walkin: ["من غير حجز", "Walk-in"] };
@@ -1215,7 +1179,7 @@
     var free = p.followupUntil && p.followupUntil >= D.today;
 
     /* banner (shared) */
-    var bn = T.patientBanner($("pf-banner"), p.id, {});
+    var bn = T.patientBanner($("pf-banner"), p.id, { debt: "hidden" });   /* no balance on the patient file (D108) */
     if (CS) CS.bannerChip(bn, D, p.id, C.lang);
     var PV = view(p), mm = moneyMode(), ta0 = todayAppt(p);
     /* header actions follow the role and carry this patient / today's visit */
@@ -1226,21 +1190,23 @@
     $("pf-visit-btn").href = vh || "#new-visit";
     $("pf-visit-btn").hidden = !canStartVisit();
     document.querySelectorAll("[data-new-visit]").forEach(function (b) { b.hidden = !canStartVisit(); });
-    $("pf-cash-btn").hidden = $("pf-acc-btn").hidden = mm === "none";
-    $("pf-acc-card").hidden = mm === "none";
+    $("pf-cash-btn").hidden = true;    /* billing lives on the customer account (D108) */
+    var accHref = p.account ? "patient-account.html?org=" + encodeURIComponent(p.org) + "&acc=" + encodeURIComponent(p.account) : "patient-account.html?p=" + encodeURIComponent(p.id);
+    $("pf-acc-btn").hidden = mm === "none" || !p.account;
+    $("pf-acc-card").hidden = mm === "none" || !p.account;
     $("pf-clin-card").hidden = !seesAllergies();
     renderHousehold(p);
     var visitBranches = []; past.forEach(function (a) { if (visitBranches.indexOf(a.branch) === -1) visitBranches.push(a.branch); });
     $("pf-sub").textContent = multi()
       ? tx("كل حاجة عن " + first(p) + " في صفحة واحدة: خط زمني واحد لكل فروع " + o.ar + "، الأحدث فوق.", "Everything about " + first(p) + " on one page: one timeline for every " + o.en + " branch, newest first.")
       : tx("كل حاجة عن " + first(p) + " في صفحة واحدة: خط زمني واحد، الأحدث فوق.", "Everything about " + first(p) + " on one page: one timeline, newest first.");
-    $("pf-acc-btn").href = $("pf-acc-link").href = "patient-account.html?p=" + p.id;
+    $("pf-acc-btn").href = $("pf-acc-link").href = accHref;
 
     /* details */
     var hh = CS ? CS.household(D, p.id) : null, mob = "";
     if (seesMobile()) {
       if (p.mobile) mob = "<dt>" + tx("الموبايل", "Mobile") + '</dt><dd><span class="t-ltr">' + esc(p.phone) + "</span></dd>";
-      else if (hh && hh.contact.via) mob = "<dt>" + tx("الموبايل", "Mobile") + '</dt><dd><span class="t-ltr">' + esc(hh.contact.phone) + '</span> <span class="t-faint t-small">' + esc(tx("(رقم العيلة · ", "(family number · ") + TamargiData.nameParts(t(hh.contact.patient)).slice(0, 2).join(" ") + ")") + "</span></dd>";
+      else if (hh && hh.contact.via) mob = "<dt>" + tx("الموبايل", "Mobile") + '</dt><dd><span class="t-ltr">' + esc(hh.contact.phone) + '</span> <span class="t-faint t-small">' + esc(tx("(رقم حساب العميل · ", "(customer account number · ") + TamargiData.nameParts(t(hh.contact.patient)).slice(0, 2).join(" ") + ")") + "</span></dd>";
       else if (p.phone) mob = "<dt>" + tx("الموبايل", "Mobile") + '</dt><dd><span class="t-ltr">' + esc(p.phone) + "</span></dd>";
     }
     var dl = "<dt>" + tx("السن", "Age") + "</dt><dd>" + esc(ageText(p)) + (p.dob && C.role !== "cashier" ? ' <span class="t-faint t-small t-ltr">' + F.date(p.dob) + "</span>" : "") + (p.dobApprox ? ' <span class="t-faint t-small">' + tx("(تقريبي)", "(approx.)") + "</span>" : "") + "</dd>" +
@@ -1310,13 +1276,14 @@
         "<p>" + docShort(a.doctor) + " · " + F.hour(a.from, C.lang) + tk + "</p>" +
         '<div class="pf-where">' + spTag(spOf(a)) + (multi() ? brTag(a.branch) : "") + roomTag(a.room) + "</div>" + clin + "</div>" });
     });
+    /* invoices are not shown on the patient file (they are on the customer account); only the test images they carry */
     (mm === "none" ? [] : invs).forEach(function (i) {
       var st = D.invoiceStatus[i.status], due = i.total - i.paid, cashier = D.member(i.cashier);
       var lines = i.lines.map(function (l) { return t(l) + " " + F.money(l.qty * l.price - l.discount); }).join(" + ");
       var paid = i.status === "credit" ? tx("اتعمل مرتجع " + i.creditNote.no + " — " + t(i.creditNote.reason), "Credit note " + i.creditNote.no + " — " + t(i.creditNote.reason))
         : tx("دفع " + F.money(i.paid) + " " + t(D.payMethods[i.method]) + (cashier ? " (" + TamargiData.firstName(D.memberName(cashier, "ar")) + ")" : "") + (due > 0 ? " · " + F.money(due) + " ج.م مديونية" : ""),
              "paid " + F.money(i.paid) + " " + t(D.payMethods[i.method]) + (cashier ? " (" + TamargiData.firstName(D.memberName(cashier, "en")) + ")" : "") + (due > 0 ? " · " + F.money(due) + " EGP left as debt" : ""));
-      items.push({ id: i.id, date: i.date, time: i.time, k: "pay", html:
+      if (false) items.push({ id: i.id, date: i.date, time: i.time, k: "pay", html:
         '<div class="pf-item"><div class="pf-item-head"><span class="t-chip ' + (i.status === "credit" ? "credit" : i.status) + '">' + t(st) + '</span><h3><span class="t-ltr">' + i.no + "</span> · " + F.money(i.total) + " " + t(D.currency) + "</h3>" +
         '<span class="t-end"><a class="t-btn sm ghost" href="invoice-detail.html">' + tx("فتح الفاتورة", "Open invoice") + "</a></span></div>" +
         "<p>" + lines + " · " + paid + "</p>" + (multi() ? '<div class="pf-where">' + brTag(i.branch) + "</div>" : "") + "</div>" });
@@ -1355,11 +1322,12 @@
     }).join("") : '<li class="t-faint">' + tx("لسه مفيش مرفقات.", "No attachments yet.") + "</li>";
     $("pf-cam-p").textContent = tx("امسح الكود بكاميرا موبايل العيادة. الصور هتنزل على ملف " + first(p) + " كـ«تحاليل». اللينك شغال ١٠ دقايق.", "Scan with the clinic phone's camera. Photos go straight into " + first(p) + "'s file as 'Lab result'. The link works for 10 minutes.");
 
-    /* account */
-    var fuLeft = free ? daysTo(p.followupUntil) : 0;
-    $("pf-acc").innerHTML = (mm === "full" ? "<dt>" + tx("مديونية", "Debt") + '</dt><dd><span class="t-money' + (p.debt ? " debt" : "") + '">' + F.money(p.debt) + cur() + "</span></dd>" +
-      "<dt>" + tx("رصيد مقدم", "Deposit") + '</dt><dd><span class="t-money">' + F.money(p.deposit) + cur() + "</span></dd>"
-      : "<dt>" + tx("الحساب", "Balance") + "</dt><dd>" + (p.debt ? tx("عليه حساب — التفاصيل عند الاستقبال", "Has a balance — details at reception") : tx("مفيش", "none")) + "</dd>") +
+    /* billed to (read-only): the customer account(s), never amounts */
+    var fuLeft = free ? daysTo(p.followupUntil) : 0, accs = D.accountsOfPatient ? D.accountsOfPatient(p.id) : [];
+    $("pf-acc").innerHTML = "<dt>" + tx("الفواتير على", "Billed to") + "</dt><dd>" + (accs.length ? accs.map(function (x) {
+        return '<a class="t-chip ' + (x.primary ? "info" : "plain") + '" style="white-space:normal;max-width:100%;overflow-wrap:anywhere" href="patient-account.html?org=' + encodeURIComponent(p.org) + "&acc=" + encodeURIComponent(x.account.id) + '">' + esc(t(x.account)) +
+          " · " + (x.primary ? tx("أساسي", "primary") : tx("إضافي", "secondary")) + "</a>";
+      }).join(" ") : tx("مفيش", "none")) + "</dd>" +
       "<dt>" + tx("متابعة مجانية", "Free follow-up") + "</dt><dd>" + (free ? tx("حتى " + dShort(p.followupUntil) + " (" + n(fuLeft) + " يوم)", "until " + dShort(p.followupUntil) + " (" + fuLeft + " days)") : tx("مفيش", "none")) + "</dd>" +
       "<dt>" + tx("الحجز الجاي", "Next booking") + "</dt><dd>" + (next ? (next.date === D.today ? tx("النهارده", "Today") : dShort(next.date)) + " " + F.hour(next.from, C.lang) + " · " + docShort(next.doctor) + (multi() ? " · " + tx(D.branch(next.branch).shortAr, D.branch(next.branch).shortEn) : "") : tx("مفيش", "none")) + "</dd>";
 
@@ -1386,7 +1354,7 @@
       d.hidden = !some; list.hidden = !some;
     });
     var none = $("pf-none"); if (none) { none.hidden = any || (tab === "all" && !!fv); none.textContent = tab === "book" ? tx("مفيش حجوزات في الملف.", "No bookings on file.") : tx("مفيش عناصر من النوع ده في الملف.", "Nothing of this type in the file yet."); }
-    var payTab = document.querySelector('[data-tl="pay"]'); if (payTab) payTab.hidden = moneyMode() === "none";
+    var payTab = document.querySelector('[data-tl="pay"]'); if (payTab) payTab.hidden = true;   /* payments are on the customer account */
   }
   var tabs = document.querySelectorAll("[data-tl]");
   tabs.forEach(function (tb) {
@@ -1415,7 +1383,7 @@
   document.addEventListener("keydown", function (e) {
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (e.key === "F2") { e.preventDefault(); if (canStartVisit()) startNewVisit(current()); }
-    if (e.key === "F9") { e.preventDefault(); location.href = "cashier-checkout.html"; }
+
   });
   document.addEventListener("click", function (e) {
     var a = e.target.closest('#pf-visit-btn[href="#new-visit"], [data-new-visit]'); if (!a) return;
@@ -1529,7 +1497,7 @@
   /* ---------- ID document (photo or file from the desk): only roles the matrix allows (never the cashier) ---------- */
   var IDDOC_CUR = null;
   function renderIdDoc(p) {
-    var d = ST && ST.idDocOf ? ST.idDocOf(p.id, C.role) : null; IDDOC_CUR = d;
+    var d = ST && ST.idDocOf ? ST.idDocOf(p.id, C.role, T.ctx.user) : null; IDDOC_CUR = d;   /* D109 */
     if (!d) return;
     var dl = $("pf-dl"), dt = document.createElement("dt"), dd = document.createElement("dd"), wrap = document.createElement("div");
     dt.textContent = tx("صورة البطاقة", "ID document"); wrap.className = "pf-iddoc";

@@ -416,18 +416,21 @@ test("cross-screen consistency: one place per patient today, waitlist, claims, p
   }
 });
 
-test("households: seeded, one mobile = one household per org, every patient in exactly one, children without own mobile", () => {
-  assert.ok(D.households.length > 0);
+test("customer accounts: seeded, one mobile = one account per org, every patient has exactly one primary account, children without own mobile", () => {
+  assert.ok(D.accounts.length > 0 && D.households.length === D.accounts.length);
   const seen = new Set(), member = new Map();
   for (const h of D.households) {
-    assert.match(h.id, /^hh-[a-z]+-01[0125]\d{8}$/);
-    assert.equal(h.id, "hh-" + h.org + "-" + h.mobile);
-    assert.ok(!seen.has(h.org + h.mobile), "one household per mobile: " + h.id); seen.add(h.org + h.mobile);
-    assert.equal(h.members.filter((m) => m.rel === "self").length, 1, h.id + " has one primary");
-    assert.equal(h.members.find((m) => m.rel === "self").patient, h.primary);
+    const a = D.account(h.id);
+    assert.match(h.id, /^ca-[a-z]+-01[0125]\d{8}$/);
+    assert.equal(h.id, "ca-" + h.org + "-" + h.mobile);
+    assert.ok(!seen.has(h.org + h.mobile), "one account per mobile: " + h.id); seen.add(h.org + h.mobile);
+    assert.ok(h.members.filter((m) => m.rel === "self").length <= 1, h.id + " has at most one self");
+    if (a.self) assert.equal(h.members.find((m) => m.rel === "self").patient, h.primary);
+    else { assert.equal(h.primary, a.id, "a customer who is not a patient"); assert.ok(a.ar && a.en); assert.equal(D.patient(a.id).holder, true); }
     for (const m of h.members) {
       assert.ok(P[m.patient] && P[m.patient].org === h.org, m.patient);
-      assert.ok(!member.has(m.patient), m.patient + " is in two households"); member.set(m.patient, h.id);
+      if (!m.primary) continue;
+      assert.ok(!member.has(m.patient), m.patient + " has two primary accounts"); member.set(m.patient, h.id);
     }
   }
   for (const p of D.patients) {
@@ -441,14 +444,21 @@ test("households: seeded, one mobile = one household per org, every patient in e
   }
   // the seeded families used by the demo journeys
   const fam = (id) => D.household(D.patient(id).household);
-  assert.equal(fam("s-p1").mobile, "01000000101"); assert.equal(fam("s-p1").members.length, 4); assert.equal(D.patient("s-p1").dob, "1974-03-12");
-  assert.deepEqual(fam("s-p1").members.map((m) => m.rel).sort(), ["daughter", "self", "son", "spouse"]);
+  assert.equal(fam("s-p1").mobile, "01000000101"); assert.equal(fam("s-p1").members.length, 5); assert.equal(D.patient("s-p1").dob, "1974-03-12");
+  assert.deepEqual(fam("s-p1").members.map((m) => m.rel).sort(), ["daughter", "mother", "self", "son", "spouse"]);
+  // the grandmother (no mobile) has two accounts: her son's (primary) and her daughter Hala's (secondary, Hala is not a patient)
+  const gm = fam("s-p1").members.find((m) => m.rel === "mother").patient;
+  assert.equal(D.patient(gm).mobile, null);
+  assert.deepEqual(D.accountsOfPatient(gm).map((x) => [x.account.id, x.primary]), [["ca-selim-01000000101", true], ["ca-selim-01000000102", false]]);
+  assert.equal(D.account("ca-selim-01000000102").self, null);
   assert.equal(fam("s-p5").mobile, "01000000105"); assert.equal(D.patient(fam("s-p5").primary).en, "Ahmed Abdelfattah Zaki"); assert.equal(D.patient("s-p5").rel, "daughter");
   assert.equal(fam("n-p18").members.length, 4);
   assert.ok(fam("n-p19").members.some((m) => m.rel === "spouse"));
   assert.equal(D.patient("n-p23").rel, "father"); assert.notEqual(fam("n-p23").primary, "n-p23");
   assert.equal(fam("m-p12").id, fam("m-p13").id, "twins under one parent");
-  assert.ok(D.patients.filter((p) => p.org === "mona" && p.child).every((p) => D.patient(D.household(p.household).primary).child !== true), "every mona child has a parent primary");
+  assert.ok(D.patients.filter((p) => p.org === "mona" && p.child).every((p) => D.patient(D.household(p.household).primary).child !== true), "every mona child has a parent customer");
+  // invoices belong to an account and name the patient per line
+  for (const i of D.invoices.slice(0, 200)) { assert.equal(i.account, D.patient(i.patient).account, "invoice owner " + i.id); for (const l of i.lines) assert.equal(l.patient, i.patient); }
   // existing ids, file numbers and clinical data are kept
   assert.equal(D.patient("n-p23").fileNo, "3123"); assert.equal(D.patient("n-p23").chronic.length, 4);
   for (const p of D.patients) assert.ok(["seed"].includes(p.source) && p.provisional === false && p.dobApprox === false, "seed fields " + p.id);

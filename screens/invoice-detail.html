@@ -74,6 +74,7 @@
 <script src="../assets/demo-data.js"></script>
 <script src="../assets/patient-store.js"></script>
 <script src="../assets/money.js"></script>
+<script src="../assets/i18n-msa.js"></script>
 <script src="../assets/shell.js"></script>
 <script>
 (function () {
@@ -226,7 +227,10 @@
           !cnOf(inv) ? h("button", { "class": "t-btn primary", type: "button", id: "cn-open", onclick: function () { openCredit(inv); } }, ico("receipt"), h("span", { text: tx("إشعار مرتجع", "Credit note") }), h("span", { "class": "t-kbd", text: "Alt R" })) : null)));
     var dl = h("dl", { "class": "t-dl mb-4", "data-note": "Header: patient (opens the account), doctor and specialty, branch, who issued it and when. Discounts show their tier and reason.", "data-note-ar": "رأس الفاتورة: المريض (بيفتح حسابه)، والدكتور وتخصصه، والفرع، ومين أصدرها وإمتى. الخصم بشريحته وسببه." });
     function di(a, bnode) { dl.appendChild(h("dt", { text: a })); dl.appendChild(h("dd", null, bnode)); }
-    di(tx("المريض", "Patient"), [h("a", { href: "patient-account.html?p=" + p.id, text: T(p) }), " · " + tx("ملف ", "File "), h("span", { "class": "t-ltr", text: p.fileNo })]);
+    /* D108: the invoice belongs to the customer account; each line names its patient */
+    var acc = D.invoiceAccount ? D.invoiceAccount(inv) : null;
+    if (acc) di(tx("الفاتورة على", "Bill to"), [h("a", { href: "patient-account.html?org=" + encodeURIComponent(acc.org) + "&acc=" + encodeURIComponent(acc.id), text: T(acc) }), " · ", h("span", { "class": "t-ltr", text: D.formatMobile(acc.mobile) }), " " , h("span", { "class": "t-chip plain", text: tx("حساب العميل", "Customer account") })]);
+    di(tx("المريض", "Patient"), [h("span", { text: T(p) }), " · " + tx("ملف ", "File "), h("span", { "class": "t-ltr", text: p.fileNo })]);
     di(tx("الطبيب", "Doctor"), [(C.lang === "en" ? d.shortEn : d.shortAr) + " ", d.sp.map(function (k) { var s = D.specialties[k]; return h("span", { "class": "t-spec-tag " + s.cls, text: T(s) }); })]);
     if (multi()) di(tx("الفرع", "Branch"), T(b));
     di(tx("صدرت", "Issued"), [when(inv), inv.cashier ? " · " + mname(inv.cashier) : ""]);
@@ -241,7 +245,7 @@
       var credited = cn && (!cn.lines || cn.lines.indexOf(i) > -1);
       lines.appendChild(h("div", { "class": "iv-l" },
         h("div", { style: "min-width:0" }, h("span", { "class": "t-name t-clamp2", text: T(l) + (l.qty > 1 ? " × " + l.qty : "") }),
-          h("span", { "class": "t-small t-muted", text: fm(l.price) + (l.discount ? tx(" · خصم ", " · discount ") + fm(l.discount) : "") }),
+          h("span", { "class": "t-small t-muted", text: fm(l.price) + (l.discount ? tx(" · خصم ", " · discount ") + fm(l.discount) : "") + (D.patient(l.patient || inv.patient) ? tx(" · المريض: ", " · patient: ") + T(D.patient(l.patient || inv.patient)) : "") }),
           credited ? h("span", { "class": "t-small t-muted", style: "display:block", text: tx("اتعمله مرتجع بـ ", "Credited by ") + cn.no }) : null),
         h("span", { "class": "iv-amt", text: fm(l.qty * l.price - (l.discount || 0)) }),
         cnOf(inv) ? h("span") : mode === "edit"

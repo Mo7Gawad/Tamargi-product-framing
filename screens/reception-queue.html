@@ -336,7 +336,9 @@
 <script src="../assets/demo-data.js"></script>
 <script src="../assets/patient-store.js"></script>
 <script src="../assets/queue-logic.js"></script>
+<script src="../assets/i18n-msa.js"></script>
 <script src="../assets/shell.js"></script>
+<script src="../assets/customer-account.js"></script>
 <script>
 (function () {
   "use strict";
@@ -558,7 +560,7 @@
     /* the same set on every row: [state action] [collect, when money is due] [patient file] [family account] [more].
        Patient file = this person's medical record; family account = the mobile-number household that holds bills and balance. */
     var file = "patient-file.html?p=" + encodeURIComponent(p.id);
-    var acct = "patient-account.html?p=" + encodeURIComponent(p.id);
+    var acct = p.account ? "patient-account.html?org=" + encodeURIComponent(p.org) + "&acc=" + encodeURIComponent(p.account) : "patient-account.html?p=" + encodeURIComponent(p.id);
     var payHref = "cashier-checkout.html?appt=" + encodeURIComponent(a.id);
     var collect = due ? el("a", "t-btn sm primary", [ic("cash", true), tx("تحصيل " + money(due), "Collect " + money(due))], { href: payHref })
       : unpaid(a) ? el("a", "t-btn sm", [ic("cash", true), tx("تحصيل " + money(fc), "Collect " + money(fc))], { href: payHref }) : null;
@@ -571,7 +573,7 @@
     else if (a.status === "noshow" || a.status === "cancelled") act = el("a", "t-btn sm ghost", tx("احجز تاني", "Rebook"), { href: "appointment-book.html?p=" + encodeURIComponent(p.id) });
     else act = null;
     var fileL = el("a", "t-btn sm ghost rq-link", [ic("file", true), tx("ملف المريض", "Patient file")], { href: file, title: tx("الملف الطبي للشخص ده", "This person's medical record"), "data-row": "file" });
-    var acctL = el("a", "t-btn sm ghost rq-link", [ic("wallet", true), tx("حساب العيلة", "Family account")], { href: acct, title: tx("حساب رقم الموبايل: الفواتير والرصيد للعيلة", "The mobile-number household: bills and balance"), "data-row": "account" });
+    var acctL = el("a", "t-btn sm ghost rq-link", [ic("wallet", true), tx("حساب العميل", "Customer account")], { href: acct, title: tx("حساب العميل: الفواتير والرصيد والتواصل للمرضى اللي على الحساب", "The customer account: invoices, balance and contact for the patients on it"), "data-row": "account" });
     var called2 = a.status === "called" ? el("button", "t-btn sm ghost", tx("نادِ تاني", "Call again"), { type: "button", "data-recall": a.id }) : null;
     var more = LIVE[a.status] || due ? el("div", "rq-more", el("button", "t-btn sm icon ghost", ic("more", true), { type: "button", "data-more": a.id, "aria-haspopup": "menu", "aria-label": tx("إجراءات أكتر", "More actions"), title: tx("إجراءات أكتر", "More actions") })) : null;
     var tk = a.status === "done" ? "done" : a.status === "arrived" ? "waiting" : LIVE[a.status] ? a.status : "";
@@ -805,7 +807,7 @@
     results = fam ? fam.members.map(function (m) { return m.patient; }) : !q ? list.slice(0, 4) : list.filter(function (p) { return Q.norm(p.ar).replace(/\s/g, "").indexOf(q) > -1 || Q.norm(p.en).replace(/\s/g, "").indexOf(q) > -1 || (q.length > 3 && Q.digits(p.phone).indexOf(q) > -1) || p.fileNo.indexOf(q) > -1; }).slice(0, 8);
     if (active >= results.length) active = Math.max(0, results.length - 1);
     clear(sugg);
-    sugg.appendChild(el("li", "t-faint", fam ? tx("عيلة ", "Family of ") + t(pview(fam.primary)) + " · " + TS.formatMobile(fam.household.mobile) : q ? tx("نتايج البحث", "Matches") : tx("آخر المرضى", "Recent patients"), { style: "cursor:default;font-size:12px" }));
+    sugg.appendChild(el("li", "t-faint", fam ? tx("حساب العميل: ", "Customer account: ") + t(fam.account) + " · " + TS.formatMobile(fam.household.mobile) : q ? tx("نتايج البحث", "Matches") : tx("آخر المرضى", "Recent patients"), { style: "cursor:default;font-size:12px" }));
     results.forEach(function (p, i) {
       var via = p.noMobile && p.contactVia ? D.patients.filter(function (x) { return x.id === p.contactVia; })[0] : null;
       sugg.appendChild(el("li", i === active ? "is-active" : null, [el("span", "t-avatar sm", D.initials(p, C.lang)),
@@ -856,7 +858,7 @@
     var hh = D.householdOf(p.id); $("rq-d-fam").hidden = !hh;
     if (hh) {
       $("rq-d-fam-l").textContent = tx("حد تاني من العيلة؟ (" + n(hh.members.length) + ")", "Someone else in the family? (" + hh.members.length + ")") + (p.rel ? " · " + t(D.relName(p.rel, p.sex)) : "");
-      T.householdPicker($("rq-d-hh"), { org: C.org, mobile: hh.mobile, role: role(),
+      TamargiAccounts.picker($("rq-d-hh"), { org: C.org, mobile: hh.mobile, role: role(),
         onPick: function (x) { $("rq-d-fam").open = false; openDrawer(x); },
         onAddMember: function () { location.href = "patient-quick-register.html?q=" + encodeURIComponent(hh.mobile) + "#state=family"; } });
     }
@@ -1047,7 +1049,7 @@
   }
   function askWa(a) {
     var p = patientOf(a), msg = waText(a), to = p.noMobile && p.contactVia ? D.patients.filter(function (x) { return x.id === p.contactVia; })[0] : p;
-    var body = [el("div", "rq-wa", t(msg)), el("p", "t-small t-muted mb-0", [tx("على رقم ", "To "), el("span", "t-ltr", to ? to.phone : "—"), p.noMobile && to ? tx(" (" + TamargiData.firstName(t(to)) + ")", " (" + TamargiData.firstName(t(to)) + ")") : ""])];
+    var body = [el("div", "rq-wa", t(msg), { "data-msa": "force" }), el("p", "t-small t-muted mb-0", [tx("على رقم ", "To "), el("span", "t-ltr", to ? to.phone : "—"), p.noMobile && to ? tx(" (" + TamargiData.firstName(t(to)) + ")", " (" + TamargiData.firstName(t(to)) + ")") : ""])];
     var foot = [el("button", "t-btn ghost", tx("إغلاق", "Close"), { type: "button", "data-m-close": "" })];
     if (NET.online()) {
       var link = el("a", "t-btn primary", [ic("whatsapp-line", true), tx("افتح واتساب", "Open WhatsApp")], { href: Q.waLink(to ? to.phone : "", t(msg)), target: "_blank", rel: "noopener" });

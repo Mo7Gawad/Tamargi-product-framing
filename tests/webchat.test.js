@@ -147,7 +147,7 @@ test("the conversation keeps its appointment, patient and family (validated)", (
     booking: booking({ appt: "x-bw-k1" }) }));
   assert.equal(c.booking.appt, "x-bw-k1");
   assert.equal(c.patient, "s-p1");
-  assert.equal(c.household, "hh-selim-01000000101");
+  assert.equal(c.household, "ca-selim-01000000101", "an older household id is read as the customer account id");
   assert.equal(c.review, true);
   const bad = W.clean(conv({ id: "bot-k2", patient: "<b>", household: "x", booking: null }));
   assert.equal(bad.patient, null);
@@ -159,7 +159,7 @@ test("familyChips: the person on the number first, first names + relation only (
   const { s } = newStore();
   const f = s.findHousehold("selim", "0100 000 0101");
   const chips = W.familyChips(f, D);
-  assert.equal(chips.length, 4);
+  assert.equal(chips.length, 5, "the customer, his wife, two children and his mother");
   assert.equal(chips[0].id, "s-p1");
   assert.equal(chips[0].you, true);
   assert.equal(chips[0].first.ar, "محمد");
@@ -210,7 +210,7 @@ test("toQueue: a family booking under one mobile goes to the chosen member, not 
   assert.ok(q.ok, JSON.stringify(q));
   assert.equal(q.appt.id, "x-bw-fam1");
   assert.equal(q.appt.patient, "s-f2", "the son, not the father who owns the number");
-  assert.equal(q.household, "hh-selim-01000000101");
+  assert.equal(q.household, "ca-selim-01000000101");
   assert.match(q.appt.ref, /^SLM-\d{4}-\d{4}$/);
   assert.equal(q.appt.status, "confirmed");
   // by name only (no patient id): the same name in the family is that member
@@ -231,7 +231,7 @@ test("toQueue: a family booking under one mobile goes to the chosen member, not 
   const q3 = W.toQueue(c3, s, { ar: "يوسف محمد العشري", sex: "M", dob: "٥/٦/٢٠٢٠", rel: "son" });
   assert.ok(q3.ok, JSON.stringify(q3));
   const yousef = D.patient(q3.patient);
-  assert.equal(yousef.household, "hh-selim-01000000101");
+  assert.equal(yousef.household, "ca-selim-01000000101");
   assert.equal(yousef.rel, "son");
   assert.equal(yousef.provisional, true);
   s.reset();
@@ -245,7 +245,7 @@ test("toQueue: three and more bookings for different members of one family all s
     booking: booking({ date: day.date, from: day.hs[i] }) }), s, { patient: pid }));
   done.forEach((q, i) => { assert.ok(q && q.ok, "booking " + (i + 1) + ": " + JSON.stringify(q && q.code)); assert.equal(q.appt.patient, who[i]); });
   assert.equal(new Set(done.map((q) => q.appt.ref)).size, 4, "each booking has its own reference");
-  assert.equal(s.bookings({ household: "hh-selim-01000000101", date: day.date }).filter((a) => a.status === "confirmed").length, 4);
+  assert.equal(s.bookings({ account: "ca-selim-01000000101", date: day.date }).filter((a) => a.status === "confirmed").length, 4);
   s.reset();
 });
 

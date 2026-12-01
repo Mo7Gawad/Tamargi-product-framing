@@ -249,7 +249,9 @@
 <script src="../assets/demo-data.js"></script>
 <script src="../assets/patient-store.js"></script>
 <script src="../assets/queue-logic.js"></script>
+<script src="../assets/i18n-msa.js"></script>
 <script src="../assets/shell.js"></script>
+<script src="../assets/customer-account.js"></script>
 <script>
 (function () {
   "use strict";
@@ -403,7 +405,7 @@
     $("pt-fam").hidden = !hh || !!moving;
     if (hh) {
       $("pt-fam-l").textContent = tx("احجز لحد تاني من العيلة (" + n(hh.members.length) + ")", "Book for someone else in the family (" + hh.members.length + ")");
-      T.householdPicker($("pt-hh"), { org: C.org, mobile: hh.mobile, role: role(),
+      TamargiAccounts.picker($("pt-hh"), { org: C.org, mobile: hh.mobile, role: role(),
         onPick: function (p) { choose(p); $("pt-fam").open = false; },
         onAddMember: function (h2) { st.prov = true; T.setState("provisional"); $("pv-mob").value = h2 ? h2.mobile : ""; st.pvMode = "member"; renderAll(); $("pv-name").focus(); } });
     }
@@ -415,7 +417,7 @@
     msg.className = raw.length >= 11 && !m ? "t-error" : "t-hint";
     msg.textContent = raw.length >= 11 && !m ? tx("الرقم لازم يبقى ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.", "11 digits starting 010, 011, 012 or 015.") : tx("بالرقم بنلاقي عيلته، وبيوصله التأكيد على واتساب.", "The number finds the family and gets the WhatsApp confirmation.");
     if (!m) { clear($("pv-hh")); $("pv-form").hidden = true; st.pvHh = null; return; }
-    st.pvHh = T.householdPicker($("pv-hh"), { org: C.org, mobile: m, role: role(), allowNewHousehold: false,
+    st.pvHh = TamargiAccounts.picker($("pv-hh"), { org: C.org, mobile: m, role: role(), allowNewHousehold: false,
       onPick: function (p) { choose(p); },
       onAddMember: function (hh) { st.pvMode = "member"; renderProv(); $("pv-name").focus(); } });
     if (!st.pvHh) st.pvMode = "new"; else if (st.pvMode !== "member") st.pvMode = "found";
@@ -732,7 +734,7 @@
     if (s.length < 2) { sug.hidden = true; return; }
     var mob = TS.mobile(pq.value), fam = mob ? TS.findHousehold(C.org, mob) : null;
     var list = fam ? fam.members.map(function (m) { return m.patient; }) : patients().filter(function (p) { return Q.norm(p.ar).replace(/\s/g, "").indexOf(s) > -1 || Q.norm(p.en).replace(/\s/g, "").indexOf(s) > -1 || (s.length > 3 && Q.digits(p.phone).indexOf(s) > -1) || p.fileNo.indexOf(s) > -1; }).slice(0, 8);
-    if (fam) sug.appendChild(el("li", "t-faint", tx("عيلة ", "Family of ") + t(view(fam.primary)) + " · " + TS.formatMobile(fam.household.mobile), { style: "cursor:default;font-size:12px" }));
+    if (fam) sug.appendChild(el("li", "t-faint", tx("حساب العميل: ", "Customer account: ") + t(fam.account) + " · " + TS.formatMobile(fam.household.mobile), { style: "cursor:default;font-size:12px" }));
     list.forEach(function (p) { sug.appendChild(el("li", null, [el("span", "t-avatar sm", D.initials(p, C.lang)), el("span", "t-grow", [el("span", "t-trunc", t(view(p)) + (p.rel && p.household ? " · " + t(D.relName(p.rel, p.sex)) : "")), el("small", "t-faint", (p.phone || tx("من غير موبايل", "no mobile")) + " · " + tx("ملف ", "file ") + p.fileNo)])], { "data-pid": p.id, role: "option" })); });
     if (mob && !fam) sug.appendChild(el("li", null, [ic("plus", true), tx("رقم جديد — افتح ملف عيلة واحجز", "New number — open a family file and book")], { "data-newp": mob }));
     else if (!list.length) sug.appendChild(el("li", null, [ic("plus", true), tx("مش لاقيه؟ ابدأ بالموبايل", "Not found? Start with the mobile")], { "data-newp": "" }));

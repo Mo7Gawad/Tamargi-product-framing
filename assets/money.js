@@ -259,7 +259,8 @@
   M.waLink = function (phone, text) {
     var p = String(phone || "").replace(/\D/g, "");
     if (/^0\d{10}$/.test(p)) p = "2" + p;
-    return "https://wa.me/" + p + "?text=" + encodeURIComponent(text || "");
+    /* patient-bound text is formal Arabic when the formal layer is loaded (assets/i18n-msa.js) */
+    return "https://wa.me/" + p + "?text=" + encodeURIComponent(typeof window !== "undefined" && window.TamargiMsa ? window.TamargiMsa.patient(text || "") : text || "");
   };
 
   /* ---------- reminders ---------- */
